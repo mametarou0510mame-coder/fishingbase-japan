@@ -1,0 +1,55 @@
+name: Mukoichi upload
+# 武庫川一文字 完全解説（long-mukoichi）を YouTube に上げる（一回きり。オーナー「アップロードして」2026-11-29）。
+# 収益化を公開前にオンにできるよう、非公開で上げて約2時間後に予約公開する（long-upload と同じ考え方）。
+on:
+  push:
+    branches: [video/mukoichi-zundamon]
+    paths:
+      - "media/long-mukoichi/**"
+      - ".github/workflows/mukoichi-upload.yml"
+permissions:
+  contents: write
+concurrency:
+  group: long-upload
+  cancel-in-progress: false
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          set -o pipefail
+          S=long-mukoichi
+          git fetch -q --depth 1 origin main
+          git show origin/main:data/sns/long-posts.json > data/sns/long-posts.json
+          python -c "import json,sys;sys.exit(0 if sys.argv[1] not in json.load(open('data/sns/long-posts.json')) else 1)" "$S" || { echo "::notice::$S は投稿済みです"; exit 0; }
+          export YT_PUBLISH_AT=$(python -c "
+          from datetime import datetime,timedelta,timezone
+          j=timezone(timedelta(hours=9)); t=datetime.now(j)+timedelta(hours=2)
+          t=t.replace(minute=17,second=0,microsecond=0)+(timedelta(hours=1) if t.minute>17 else timedelta(0))
+          print(t.isoformat())")
+          echo "::notice::予約公開 $YT_PUBLISH_AT"
+          M=media/long-mukoichi
+          python scripts/sns/yt_long.py "$S" "$M/$S.mp4" "$M/$S.jpg" "$M/$S-chapters.txt" --publish 2>&1 | tee /tmp/up.log
+          python -c "import json;d=json.load(open('data/sns/long-posts.json'));d['long-mukoichi']['extra']=True;json.dump(d['long-mukoichi'],open('/tmp/rec.json','w'),ensure_ascii=False)"
+          mkdir -p $M && cp /tmp/rec.json $M/upload-record.json && cp /tmp/up.log $M/upload-log.txt
+      - name: Save the record
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -f media/long-mukoichi/upload-record.json media/long-mukoichi/upload-log.txt
+          git commit -qm "武庫川一文字 完全解説：YouTube 投稿記録 [skip ci]" && git push origin HEAD:video/mukoichi-zundamon
+          # main の投稿記録にも足す（extra：1日の本数に数えない）
+          git fetch -q --depth 1 origin main && git checkout -q -B rec origin/main
+          for i in 1 2 3 4 5; do
+            python -c "import json;p='data/sns/long-posts.json';d=json.load(open(p));d['long-mukoichi']=json.load(open('media/long-mukoichi/upload-record.json')) if False else json.load(open('/tmp/rec.json'));json.dump(d,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent=1)"
+            git add data/sns/long-posts.json && git commit -qm "長尺動画の投稿記録: long-mukoichi" && git push origin rec:main && exit 0
+            sleep 10; git fetch -q --depth 1 origin main && git reset -q --hard origin/main
+          done
+          exit 1
