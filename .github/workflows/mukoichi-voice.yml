@@ -1,0 +1,29 @@
+name: Mukoichi voice
+# 武庫川一文字 完全解説のナレーション（ずんだもん）を作り、このブランチに out/mukoichi-voice/ としてコミットする（一回きり）
+on:
+  push:
+    branches: [video/mukoichi-zundamon]
+    paths:
+      - "scripts/video/mukoichi/**"
+      - ".github/workflows/mukoichi-voice.yml"
+permissions:
+  contents: write
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    services:
+      voicevox:
+        image: voicevox/voicevox_engine:cpu-ubuntu20.04-latest
+        ports:
+          - 50021:50021
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:50021/version >/dev/null && break; sleep 5; done
+          python3 scripts/video/mukoichi/synth.py
+      - run: |
+          git config user.name "tsuredoki-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add out/mukoichi-voice
+          git commit -qm "武庫川一文字 完全解説：ずんだもんのナレーション [skip ci]"
+          git push origin HEAD:video/mukoichi-zundamon
