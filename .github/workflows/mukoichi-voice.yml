@@ -24,6 +24,6 @@ jobs:
       - run: |
           git config user.name "tsuredoki-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add out/mukoichi-voice
+          git add -f out/mukoichi-voice
           git commit -qm "武庫川一文字 完全解説：ずんだもんのナレーション [skip ci]"
           git push origin HEAD:video/mukoichi-zundamon
