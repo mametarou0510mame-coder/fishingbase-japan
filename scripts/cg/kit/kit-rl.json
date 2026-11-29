@@ -1,0 +1,16 @@
+{
+ "title": "実物に近いルアー・仕掛けの見本（動画にはしない。2026-11-29）",
+ "video": {
+  "scenes": [
+   {"type": "kit_rl_tairaba", "nocap": true, "min": 6, "lines": ["タイラバの見本です。"]},
+   {"type": "kit_rl_tairaba_hit", "nocap": true, "min": 6, "lines": ["マダイの口にタイラバの針が掛かった見本です。"]},
+   {"type": "kit_rl_tairaba_hit", "nocap": true, "min": 6, "view": "mouth", "lines": ["口元の拡大です。"]},
+   {"type": "kit_rl_blade", "nocap": true, "min": 6, "lines": ["ブレードジグの見本です。"]},
+   {"type": "kit_rl_blade_hit", "nocap": true, "min": 6, "lines": ["サワラの口にブレードジグの針が掛かった見本です。"]},
+   {"type": "kit_rl_blade_hit", "nocap": true, "min": 6, "view": "mouth", "lines": ["口元の拡大です。"]},
+   {"type": "kit_rl_minnow", "nocap": true, "min": 6, "lines": ["ミノーの見本です。"]},
+   {"type": "kit_rl_minnow_hit", "nocap": true, "min": 6, "lines": ["サワラの口にミノーの針が掛かった見本です。"]},
+   {"type": "kit_rl_minnow_hit", "nocap": true, "min": 6, "view": "mouth", "lines": ["口元の拡大です。"]}
+  ]
+ }
+}

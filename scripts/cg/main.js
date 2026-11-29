@@ -575,8 +575,9 @@ function label(world3, text, sub, a, cls = "", dx = 0, dy = -110) {
 }
 
 // ---------- カメラ ----------
-function look(pos, target, fov = 50) {
+function look(pos, target, fov = 50, near = 0.1) {
   camera.position.copy(pos);
+  camera.near = near; // 小さな仕掛けの寄り（数cm）では near を小さくする（ふだんは 0.1）
   // 縦画面では、横の見える範囲が横画面の時と同じくらいになるように広げる
   camera.fov = PORTRAIT ? Math.min(88, (2 * Math.atan(Math.tan((fov * Math.PI) / 360) / (W / H) * 0.85) * 180) / Math.PI) : fov;
   camera.updateProjectionMatrix();
@@ -6898,10 +6899,636 @@ function makeJigReal(back, o = {}) {
   extras.push(p);
   return p;
 }
+// =====================================================================
+// 実物に近いルアー・仕掛けの部品（rl*）2026-11-29 オーナー：「模型ではなく本物に近い形に。今後も使うので念入りに」
+// 「魚の口が、ルアー・タイラバ・仕掛けの針に掛かっていること」（ずれると視聴者が冷める）。
+//   - 材質 rlMat（金属・塗装・クリア塗装・ホロ・ラメ・半透明のシリコン）、管・針の形 rlSweep・rlHookGeo・rlTrebleGeo・rlSplitRing・rlSwivel
+//   - タイラバ（遊動式）：rlBuildTairaba（trRig・trTail の中身）、針先 trHookTip(i)、掛かった向き trHookAim(i, 向き)
+//   - ブレードジグ makeBladeJig（ftJigBlade）、ミノー（ジャークベイト）makeMinnowReal（nbMinnowM）
+//   - 針先：rlHookTip(obj, i)（ワールド座標）、rlAim(obj, i, 向き)、rlHang(obj)（針を重さで下へ垂らす）
+//   - 魚の口を針先に合わせる：fkHookTo(f, 針先, 口の向き, 頭の上げ角, T, o)
+// 寸法と出典は docs/strategy/cg-assets.md の「実物に近いルアー（rl*）」。見本は kit_rl_*（scripts/cg/kit/kit-rl.json）
+// =====================================================================
+
+// ---- 材質 ----
+// o.col：色、o.col2：腹の色（模様つき）、o.metal 0〜1、o.rough 0〜1、o.coat：クリア塗装、o.holo：ホロ、o.flake：ラメ、o.trans：半透明（シリコン）
+// o.pattern：'minnow'（背・腹・ウロコ・側線・エラ）／'jig'（背・腹・ホロのウロコ）、o.sway：根元から先へ揺れる（属性 aU・aPh・aOut）
+function rlMat(o = {}) {
+  const defs = {};
+  if (o.sway) defs.SWAY = 1;
+  if (o.pattern) defs["PAT_" + o.pattern.toUpperCase()] = 1;
+  if (o.flake) defs.FLAKE = 1;
+  if (o.holo) defs.HOLO = 1;
+  if (o.trans) defs.TRANS = 1;
+  if (o.vcol) defs.VCOL = 1;
+  return new THREE.ShaderMaterial({
+    defines: defs,
+    uniforms: {
+      time: U.time, col: { value: new THREE.Color(o.col ?? 0xffffff) }, col2: { value: new THREE.Color(o.col2 ?? o.col ?? 0xffffff) },
+      metal: { value: o.metal ?? 0 }, rough: { value: o.rough ?? 0.4 }, coat: { value: o.coat ?? 0 }, holoK: { value: o.holoK ?? 1 }, flakeK: { value: o.flakeK ?? 1 },
+      spread: { value: 1 }, flow: { value: 1 }, opa: { value: o.opacity ?? 1 }, swayA: { value: o.swayA ?? 0.003 }, swayF: { value: o.swayF ?? 8 }, swayK: { value: o.swayK ?? 6 },
+      patS: { value: o.patS ?? 1 },
+    },
+    side: THREE.DoubleSide, transparent: (o.opacity ?? 1) < 1, depthWrite: (o.opacity ?? 1) >= 1,
+    vertexShader: `uniform float time; uniform float spread; uniform float flow; uniform float swayA; uniform float swayF; uniform float swayK;
+      varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vC;
+      #ifdef SWAY
+      attribute float aU; attribute float aPh; attribute vec3 aOut;
+      #endif
+      #ifdef VCOL
+      attribute vec3 aCol;
+      #endif
+      void main(){ vec3 p = position; vL = position; vC = vec3(1.0);
+        #ifdef VCOL
+        vC = aCol;
+        #endif
+        #ifdef SWAY
+        float u = aU;
+        p.xz *= mix(1.0, spread, u);
+        float w = sin(u*swayK - time*swayF*flow + aPh);
+        p += aOut * w * swayA * u * u;
+        p.x += sin(time*1.7 + aPh*2.0) * swayA * 0.35 * u;
+        #endif
+        vec4 w4 = modelMatrix*vec4(p,1.0); vW = w4.xyz; vN = normalize(mat3(modelMatrix)*normal);
+        gl_Position = projectionMatrix*viewMatrix*w4; }`,
+    fragmentShader: `uniform vec3 col; uniform vec3 col2; uniform float metal; uniform float rough; uniform float coat; uniform float holoK; uniform float flakeK; uniform float opa; uniform float time; uniform float patS;
+      varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vC;
+      float rh(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
+      vec3 envC(vec3 R){ float y = R.y;
+        vec3 c = mix(vec3(0.05,0.19,0.32), vec3(0.30,0.62,0.80), smoothstep(-0.6, 0.15, y));
+        c = mix(c, vec3(0.92,0.98,1.0), smoothstep(0.3, 0.9, y));
+        c += vec3(0.22) * smoothstep(0.8, 0.98, y) * (0.6 + 0.4*sin(R.x*20.0 + time*1.3)*sin(R.z*17.0 - time));
+        return c; }
+      void main(){
+        vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); if (dot(N,Vd) < 0.0) N = -N;
+        vec3 base = col * vC; float holo = 0.0; float dark = 0.0;
+        #ifdef PAT_MINNOW
+          // 長さ 1（頭 +x）。背（y 上）は col、腹は col2。体の横はホロのウロコ、側線、エラぶた
+          float yy = vL.y; float back = smoothstep(-0.004, 0.05, yy);
+          base = mix(col2, col, back);
+          vec2 sc = vec2(vL.x*95.0, vL.y*95.0 + floor(vL.x*95.0)*0.5);
+          vec2 cf = fract(sc) - 0.5; float scale = smoothstep(0.30, 0.48, length(cf));
+          holo = 1.0 - back*0.85;
+          base *= 1.0 - 0.10*scale*(1.0-back);
+          dark += smoothstep(0.004, 0.0, abs(yy - 0.008 - 0.01*sin(vL.x*3.0))) * step(-0.42, vL.x) * step(vL.x, 0.30) * 0.35;
+          float gill = abs(length(vec2((vL.x - 0.44)*1.0, yy*1.3)) - 0.085);
+          dark += smoothstep(0.004, 0.0, gill) * step(vL.x, 0.44) * 0.45;
+        #endif
+        #ifdef PAT_JIG
+          // ジグ：g の x が腹（+x）。背は col、腹は col2
+          float back = 1.0 - smoothstep(-0.03, 0.01, vL.x * patS);
+          base = mix(col2, col, back);
+          vec2 sc = vec2(vL.y*70.0, vL.x*70.0 + floor(vL.y*70.0)*0.5);
+          float scale = smoothstep(0.28, 0.48, length(fract(sc) - 0.5));
+          holo = (1.0 - back*0.7) * (0.75 + 0.25*scale);
+        #endif
+        base *= 1.0 - dark;
+        vec3 L = normalize(vec3(0.3,1.0,0.6));
+        float diff = clamp(dot(N,L),0.0,1.0);
+        vec3 R = reflect(-Vd, N); vec3 env = envC(R);
+        float fres = pow(1.0 - max(dot(N,Vd),0.0), 5.0);
+        float sh = mix(500.0, 10.0, rough);
+        vec3 H = normalize(L+Vd);
+        float spec = pow(max(dot(H, N),0.0), sh) * (1.0 - rough*0.85) * 1.6;
+        vec3 amb = mix(vec3(0.34,0.44,0.52), vec3(0.62,0.76,0.86), N.y*0.5+0.5);
+        vec3 dielec = base*(amb*0.7 + diff*0.72) + env*mix(0.04,1.0,fres)*(1.0-rough)*0.55;
+        vec3 metC = base*max(env, vec3(0.28,0.36,0.44))*1.2 + base*diff*0.25;
+        vec3 c = mix(dielec, metC, metal);
+        c += mix(vec3(1.0), base, metal*0.5)*spec;
+        #ifdef TRANS
+          float bk = pow(clamp(dot(Vd, -L),0.0,1.0), 2.0);
+          c += base*0.32*(bk + 0.5*(1.0-abs(dot(N,Vd))));
+        #endif
+        #ifdef HOLO
+          vec3 ir = 0.5+0.5*cos(6.2832*(vec3(0.0,0.33,0.67) + dot(R, vec3(1.0,0.6,0.3))*1.6 + vL.x*9.0 + vL.y*5.0));
+          float hm = holo > 0.0 ? holo : 1.0;
+          c = mix(c, c*0.55 + ir*env*0.9 + env*0.35, 0.55*holoK*hm);
+          c += ir*pow(max(dot(H,N),0.0), 40.0)*0.8*holoK*hm;
+        #endif
+        #ifdef FLAKE
+          vec3 cell = floor(vL*1100.0);
+          vec3 rn = vec3(rh(cell), rh(cell+3.1), rh(cell+7.7)) - 0.5;
+          vec3 n2 = normalize(N + rn*1.4);
+          float sp = pow(max(dot(reflect(-L, n2), Vd),0.0), 50.0) * step(0.55, rh(cell+1.3));
+          c += mix(vec3(1.0), base*1.6+0.2, 0.5) * sp * 1.4 * flakeK;
+        #endif
+        c += vec3(1.0)*pow(max(dot(H,N),0.0), 900.0)*coat*3.0 + env*fres*coat*0.55;
+        gl_FragColor = vec4(c, opa); }`,
+  });
+}
+
+// ---- 形の道具 ----
+// pts：中心線（Vector3 の配列、細かく）、rad(s)：s=0〜1 の太さ（半径）、n：まわりの分割
+function rlSweep(pts, rad, n = 8, caps = true) {
+  const m = pts.length, pos = [], nor = [], idx = [];
+  const T = pts.map((p, i) => pts[Math.min(m - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize());
+  let Nn = new THREE.Vector3(0, 0, 1);
+  if (Math.abs(T[0].dot(Nn)) > 0.9) Nn.set(1, 0, 0);
+  Nn.sub(T[0].clone().multiplyScalar(Nn.dot(T[0]))).normalize();
+  const len = [0];
+  for (let i = 1; i < m; i++) len.push(len[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const tot = len[m - 1] || 1;
+  for (let i = 0; i < m; i++) {
+    if (i > 0) { // 平行移動の枠
+      const ax = new THREE.Vector3().crossVectors(T[i - 1], T[i]), sn = ax.length();
+      if (sn > 1e-6) Nn.applyAxisAngle(ax.normalize(), Math.asin(Math.min(1, sn)));
+      Nn.sub(T[i].clone().multiplyScalar(Nn.dot(T[i]))).normalize();
+    }
+    const B = new THREE.Vector3().crossVectors(T[i], Nn), r = rad(len[i] / tot);
+    for (let j = 0; j < n; j++) {
+      const a = (j / n) * Math.PI * 2, d = Nn.clone().multiplyScalar(Math.cos(a)).add(B.clone().multiplyScalar(Math.sin(a)));
+      pos.push(pts[i].x + d.x * r, pts[i].y + d.y * r, pts[i].z + d.z * r); nor.push(d.x, d.y, d.z);
+    }
+  }
+  for (let i = 0; i < m - 1; i++) for (let j = 0; j < n; j++) {
+    const a = i * n + j, b = i * n + ((j + 1) % n), c = a + n, d = b + n;
+    idx.push(a, c, b, b, c, d);
+  }
+  if (caps) [[0, -1], [m - 1, 1]].forEach(([i, sg]) => {
+    const c0 = pos.length / 3; pos.push(pts[i].x, pts[i].y, pts[i].z); nor.push(T[i].x * sg, T[i].y * sg, T[i].z * sg);
+    for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + ((j + 1) % n); if (sg > 0) idx.push(c0, a, b); else idx.push(c0, b, a); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  return g;
+}
+// 位置・法線（と同じ名前の属性）を1つにまとめる
+function rlMerge(gs) {
+  const out = new THREE.BufferGeometry(), names = Object.keys(gs[0].attributes), arr = {}, idx = [];
+  names.forEach((k) => (arr[k] = []));
+  let off = 0;
+  gs.forEach((g) => {
+    names.forEach((k) => { const a = g.attributes[k]; for (let i = 0; i < a.count * a.itemSize; i++) arr[k].push(a.array[i]); });
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.array[i] + off);
+    else for (let i = 0; i < g.attributes.position.count; i++) idx.push(i + off);
+    off += g.attributes.position.count;
+  });
+  names.forEach((k) => out.setAttribute(k, new THREE.Float32BufferAttribute(arr[k], gs[0].attributes[k].itemSize)));
+  out.setIndex(idx);
+  return out;
+}
+// J字の針（1本）：軸の上端が原点、軸は -y、曲がりは +x、針先は上を向き少し内へ。
+// o.len 全長、o.gap ふところ（軸と針先の間）、o.wire 線の太さ、o.pt 針先の長さ。戻り値 { geo, tip（針先）, eye（上端） }
+function rlHookGeo(o = {}) {
+  const L = o.len ?? 0.018, gap = o.gap ?? 0.007, wr = (o.wire ?? 0.0008) / 2, pt = o.pt ?? L * 0.38, r = gap / 2;
+  const sL = L - r - wr, pts = [];
+  for (let i = 0; i <= 10; i++) pts.push(V(0, -sL * (i / 10), 0));
+  for (let i = 1; i <= 20; i++) { const a = Math.PI + (i / 20) * Math.PI; pts.push(V(r + r * Math.cos(a), -sL + r * Math.sin(a), 0)); }
+  const inb = o.inPt ?? gap * 0.16; // 針先は少し内向き（ネムリ）
+  for (let i = 1; i <= 12; i++) { const f = i / 12; pts.push(V(gap - inb * f * f, -sL + pt * f, 0)); }
+  const nS = 11 + 20, nT = pts.length;
+  const sPt = nS / nT;
+  const geo0 = rlSweep(pts, (s) => (s < sPt ? wr : wr * (1 - 0.9 * Math.pow((s - sPt) / (1 - sPt), 1.4))), 8);
+  // カエシ：針先から 1/3 の内側、下（軸の方）へ向く小さなとげ
+  const bh = wr * 3.2, bpos = V(gap - inb * 0.45, -sL + pt * 0.62, 0);
+  const barb = new THREE.ConeGeometry(wr * 0.8, bh, 6).translate(0, bh / 2, 0).rotateZ(Math.PI - 0.5).translate(bpos.x - wr * 0.2, bpos.y, 0);
+  barb.deleteAttribute("uv");
+  const geo = rlMerge([geo0, barb.index ? barb : barb]);
+  // bite：針先から少し根元（針先の長さの 45%）。ここを魚の口（あごの角）に合わせると、針先とカエシが皮の外に出て見える
+  const bite = V(gap - inb * 0.3, -sL + pt * 0.55, 0);
+  return { geo, tip: pts[nT - 1].clone(), bite, eye: V(0, 0, 0), sL, gap };
+}
+// トレブルフック（3本イカリ）：上にアイ、軸は -y、3本の針は 120° ずつ
+function rlTrebleGeo(o = {}) {
+  const h = rlHookGeo(o), wr = (o.wire ?? 0.0008) / 2, er = o.eyeR ?? 0.0012, gs = [], tips = [], bites = [], angs = [];
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2 + (o.rot ?? 0), g = h.geo.clone().translate(0, -er * 1.6, 0).rotateY(a);
+    gs.push(g); tips.push(h.tip.clone().add(V(0, -er * 1.6, 0)).applyAxisAngle(V(0, 1, 0), a)); bites.push(h.bite.clone().add(V(0, -er * 1.6, 0)).applyAxisAngle(V(0, 1, 0), a)); angs.push(a);
+  }
+  const eye = new THREE.TorusGeometry(er, wr * 0.9, 6, 14);
+  eye.deleteAttribute("uv");
+  gs.push(eye);
+  return { geo: rlMerge(gs), tips, bites, angs, eye: V(0, 0, 0) };
+}
+// スプリットリング（2巻きのらせん）。原点が中心、輪は xy 平面
+function rlSplitRing(R = 0.003, wire = 0.0005) {
+  const pts = [];
+  for (let i = 0; i <= 64; i++) { const a = (i / 64) * Math.PI * 4; pts.push(V(Math.cos(a) * R, Math.sin(a) * R, (i / 64 - 0.5) * wire * 2.1)); }
+  return rlSweep(pts, () => wire / 2, 6);
+}
+// サルカン（スイベル）：たる形の胴＋両はしの輪。-y へ伸びる（上の輪が原点）
+function rlSwivel(len = 0.009, w = 0.0024, wire = 0.0005) {
+  const er = len * 0.18, prof = [];
+  for (let i = 0; i <= 12; i++) { const f = i / 12; prof.push(new THREE.Vector2(w / 2 * (0.55 + 0.45 * Math.sin(Math.PI * f)), -er * 2 - f * len * 0.5)); }
+  const body = new THREE.LatheGeometry(prof, 14);
+  const e1 = new THREE.TorusGeometry(er, wire / 2, 6, 12).translate(0, -er, 0), e2 = new THREE.TorusGeometry(er, wire / 2, 6, 12).rotateY(Math.PI / 2).translate(0, -er * 3 - len * 0.5, 0);
+  [body, e1, e2].forEach((g) => g.deleteAttribute("uv"));
+  return { geo: rlMerge([body, e1, e2]), end: V(0, -er * 4 - len * 0.5, 0) };
+}
+// 目玉（ドーム）：虹彩と瞳。根元が原点で +y へふくらむ
+function rlEye(r, irisM, pupM, k = 0.58) {
+  const e = new THREE.Group(), a = 0.62;
+  const ir = new THREE.SphereGeometry(r / Math.sin(a), 20, 6, 0, Math.PI * 2, 0, a); ir.translate(0, -(r / Math.sin(a)) * Math.cos(a), 0);
+  const rp = r * k, pu = new THREE.SphereGeometry(rp / Math.sin(a), 16, 5, 0, Math.PI * 2, 0, a); pu.translate(0, -(rp / Math.sin(a)) * Math.cos(a) + r * 0.13, 0);
+  e.add(new THREE.Mesh(ir, irisM), new THREE.Mesh(pu, pupM));
+  return e;
+}
+// 針に「針先の印」を付けておく（rlHookTip で読む）
+function rlTipMark(parent, tip, list, bite, ang = 0) {
+  const m = new THREE.Object3D(); m.position.copy(tip); parent.add(m); list.push(m);
+  m.userData.hk = parent; m.userData.ang = ang; // 針の組（parent）と、その針が y 軸のまわりのどの角にあるか
+  if (bite) { const b = new THREE.Object3D(); b.position.copy(bite); parent.add(b); m.userData.bite = b; }
+  return m;
+}
+const _rlV = V(0, 0, 0), _rlQ = new THREE.Quaternion(), _rlQ2 = new THREE.Quaternion();
+// 針先のワールド座標（obj：ルアーやタイラバの組、i：何番目の針先）
+function rlHookTip(obj, i = 0, out = V(0, 0, 0)) {
+  const m = obj.userData.tips?.[i];
+  if (!m) return out.copy(obj.position);
+  obj.updateMatrixWorld(true);
+  return m.getWorldPosition(out);
+}
+// 吊るした針（pivot）を、ワールドの向き dir へ向ける（pivot の -y が dir を向く）
+function rlPointPivot(pv, dir) {
+  pv.parent.updateMatrixWorld(true);
+  pv.parent.getWorldQuaternion(_rlQ);
+  _rlQ.invert();
+  const d = dir.clone().normalize().applyQuaternion(_rlQ);
+  pv.quaternion.setFromUnitVectors(V(0, -1, 0), d);
+}
+// 針を重さで垂らす：真下へ（水に流される向き flow を少し足す）。T で小さく揺れる
+function rlHang(obj, T = U.time.value, flow) {
+  (obj.userData.pivots || []).forEach((pv, k) => {
+    const d = V(0, -1, 0);
+    if (flow) d.addScaledVector(flow, 0.35);
+    d.x += 0.06 * Math.sin(T * 2.3 + k * 1.7); d.z += 0.05 * Math.cos(T * 1.9 + k);
+    rlPointPivot(pv, d);
+  });
+}
+// 掛かったとき：i 番目の針の吊り元（pivot）を、魚の引く向き dir へ
+// lat（ワールド）を渡すと、その針のふところ（針先の側）が lat を向くように、針を軸のまわりに回す（あごの角から針先が外へ出る向き）
+function rlAim(obj, i, dir, lat) {
+  const pv = obj.userData.pivots?.[obj.userData.tipPivot?.[i] ?? i];
+  if (!pv) return;
+  rlPointPivot(pv, dir);
+  const m = obj.userData.tips?.[i], hk = m?.userData.hk;
+  if (lat && hk && hk.parent === pv) {
+    pv.updateMatrixWorld(true); pv.getWorldQuaternion(_rlQ); _rlQ.invert();
+    const l = lat.clone().applyQuaternion(_rlQ);
+    hk.rotation.set(0, Math.atan2(-l.z, l.x) - (m.userData.ang ?? 0), 0);
+  }
+}
+// 針の「刺さる所」（ワールド）
+function rlHookBite(obj, i = 0, out = V(0, 0, 0)) {
+  const m = obj.userData.tips?.[i];
+  if (!m) return out.copy(obj.position);
+  obj.updateMatrixWorld(true);
+  return (m.userData.bite ?? m).getWorldPosition(out);
+}
+
+// ---- 魚の口を針先に合わせる ----
+// f：Fish Kit の魚、tip：針先（ワールド）、yaw・pitch は fkPlace と同じ。o.inset：口先からどれだけ奥に針先を入れるか（体長の割合、ふつう 0.025）
+// o.dy：口の上下（体長の割合。+ で上あご側）。体の揺れ（amp）は小さめにする（頭が振れて口がずれないように）
+// 口の角（あごの角＝針が掛かりやすい所）の、魚の中での位置。魚は +z が頭・+y が背・x が横。side：+1／-1（どちらのほお）
+// 種類ごとの目安（体長の割合 [横, 上下, 口先からの奥行き]）。合わないときは o.corner で上書き
+// 2026-11-29：Fish Kit のモデルの下あご（属性 jaw）の上の縁＝くちびるの線を、体長 1 にして調べた。
+// [口の角の横, 口の角の上下, 口の角の口先からの奥行き, 口先の上下]（体長の割合）。合わないときは o.corner で上書き
+const FK_CORNER = { madai: [0.033, -0.068, 0.08, -0.053], kurodai: [0.031, -0.065, 0.08, -0.055], sawara: [0.024, -0.024, 0.08, -0.006], buri: [0.034, -0.012, 0.08, 0], hiramasa: [0.034, -0.012, 0.08, 0], aji: [0.024, -0.044, 0.08, -0.004], saba: [0.024, -0.03, 0.08, -0.005], mebaru: [0.032, -0.064, 0.1, -0.008], kasago: [0.045, -0.059, 0.11, -0.005], onagagure: [0.019, -0.044, 0.04, -0.022], kuchibuto: [0.02, -0.047, 0.05, -0.02], seabass: [0.027, -0.024, 0.09, -0.018], tachiuo: [0.004, -0.016, 0.06, -0.005] };
+function fkCornerOf(f, o = {}) { return o.corner ?? FK_CORNER[f.info?.id] ?? [0.025, -0.03, 0.07, -0.01]; }
+// くちびるの線の上の点（魚の中の座標）。k＝1 で口の角、k＝0 で口先。ルアーが短い針で掛かるときは、口先寄り（rlHit が自動で決める）
+function fkCornerLocal(f, side, o = {}) {
+  const L = f.length, c = fkCornerOf(f, o), k = o.k ?? 1;
+  return V(side * lerp(0.006, c[0], k) * L, lerp(c[3] ?? c[1], c[1], k) * L, L * (0.47 - c[2] * k));
+}
+// カメラの側（ワールドの +z）を向くほお
+function fkCamSide(f, o = {}) {
+  if (o.side) return o.side;
+  f.object.updateMatrixWorld(true);
+  const x = V(1, 0, 0).applyQuaternion(f.body.quaternion).applyQuaternion(f.object.quaternion);
+  return x.z >= 0 ? 1 : -1;
+}
+// ほおの外向き（ワールド）
+function fkLatWorld(f, side) { return V(side, 0, 0).applyQuaternion(f.body.quaternion).applyQuaternion(f.object.quaternion).normalize(); }
+function fkHookTo(f, tip, yaw, pitch, T, o = {}) {
+  if (!f) return null;
+  fkPlace(f, tip, yaw, pitch, T, { amp: 0.04, ...o });
+  f.object.updateMatrixWorld(true);
+  const m = f.object.localToWorld(fkCornerLocal(f, fkCamSide(f, o), o).applyQuaternion(f.body.quaternion));
+  f.object.position.add(tip.clone().sub(m));
+  f.object.updateMatrixWorld(true);
+  return f.object.position;
+}
+// 頭の向き ang（xy の平面の角度。0＝右、π/2＝上）で、口を針先に合わせる
+function fkHookAt(f, tip, ang, T, o = {}) { const r = Math.cos(ang) >= 0; return fkHookTo(f, tip, r ? 0 : Math.PI, r ? ang : Math.PI - ang, T, o); }
+// ヒットの絵：ルアー obj の i 番目の針先を魚 f の口に掛ける。魚の頭は ang の向き（体は反対側＝魚が引く向き）。針の吊り元をその向きへ回してから合わせる
+// 手順：魚の向きを決める → カメラ側のほおの外向き lat → 針を魚の引く向きへ向け、ふところを lat へ回す → 針の刺さる所（bite）に口の角を合わせる
+function rlHit(obj, i, f, ang, T, o = {}) {
+  const r = Math.cos(ang) >= 0, yaw = r ? 0 : Math.PI, pitch = r ? ang : Math.PI - ang;
+  let lat;
+  if (f) { fkPlace(f, obj.position, yaw, pitch, T, { amp: 0.04, ...o }); const sd = fkCamSide(f, o); lat = fkLatWorld(f, sd); o = { ...o, side: sd }; }
+  rlAim(obj, i, V(-Math.cos(ang), -Math.sin(ang), 0), lat);
+  const bite = rlHookBite(obj, i);
+  // ルアーの体が魚の頭にめりこまないように：吊り元とルアーの中心が口先より前に出るまで、掛かる所を口先の側へずらす
+  let k = o.k ?? 1;
+  for (let it = 0; it < 3; it++) {
+    fkHookTo(f, bite, yaw, pitch, T, { ...o, k });
+    if (!f || o.k != null) break;
+    const need = rlIntrude(obj, i, f, o.margin ?? 0.004);
+    if (need <= 0 || k <= 0) break;
+    k = Math.max(0, k - need / (fkCornerOf(f, o)[2] * f.length));
+  }
+  obj.userData.hitK = k;
+  return bite;
+}
+// ルアー（吊り元・中心）が魚の口先の面より何 m 奥に入っているか（入っていなければ 0 以下）
+function rlIntrude(obj, i, f, margin = 0.004) {
+  const pv = obj.userData.pivots?.[obj.userData.tipPivot?.[i] ?? i], L = f.length, pts = [obj.getWorldPosition(V(0, 0, 0))];
+  if (pv) pts.push(pv.getWorldPosition(V(0, 0, 0)));
+  f.object.updateMatrixWorld(true);
+  let need = -1;
+  pts.forEach((p) => { const q = f.body.worldToLocal(p.clone()); if (Math.abs(q.x) < 0.12 * L && Math.abs(q.y) < 0.15 * L) need = Math.max(need, 0.47 * L + margin - q.z); });
+  return need;
+}
+// 口の位置（ワールド）：確かめ用
+function fkMouthAt(f, o = {}) {
+  f.object.updateMatrixWorld(true);
+  return f.object.localToWorld(fkCornerLocal(f, fkCamSide(f, o), o).applyQuaternion(f.body.quaternion));
+}
+
+// ---- タイラバ（遊動式）----
+// 実寸（メートル）。原点＝ヘッドの中心、道糸は +y からヘッドの穴を通り、下のユニット（ビーズ・シリコンのバンド）で止まる。
+// ヘッド：鉛 80g の丸形＝直径約 24mm（鉛の比重 11.34 から）。穴にパイプ。ラメ塗装＋クリア、目玉シール。
+// スカート：シリコン 40本（幅 1mm・長さ 55〜62mm）。ネクタイ：カーリー2本（根元の幅 7mm・全長約 85mm）。
+// アシストライン 2本（30mm・40mm）の先に針（チヌ・グレ針の 10号ほど：全長 18mm・ふところ 7mm）。針はヘッドから 3〜4.5cm＝ネクタイの半分ほど。
+function rlBuildTairaba(rig, tail, o = {}) {
+  const colH = o.head ?? 0xff4d12, colS = o.skirt ?? [0xff7a1a, 0xffb21a, 0xd8261a], colT = o.tie ?? 0xff2f1f, colL = o.lineCol ?? 0xff6f3a;
+  const headR = o.R ?? 0.012;
+  // ヘッド：少し前後につぶれた丸（パーティングの段差）
+  const hg = new THREE.SphereGeometry(headR, 48, 32);
+  { const p = hg.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setZ(i, z * 0.97); } hg.computeVertexNormals(); }
+  const head = new THREE.Mesh(hg, rlMat({ col: colH, metal: 0.25, rough: 0.28, coat: 1, flake: true, flakeK: 1.2 }));
+  rig.add(head);
+  // 穴のパイプ（上下に少し出る）
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.0016, 0.0016, headR * 2 + 0.0016, 16, 1, true), rlMat({ col: 0xd9dde2, metal: 1, rough: 0.15 }));
+  rig.add(pipe);
+  const holeM = rlMat({ col: 0x101010, rough: 0.9 });
+  [1, -1].forEach((sg) => { const d = new THREE.Mesh(new THREE.CircleGeometry(0.0011, 14), holeM); d.rotation.x = -sg * Math.PI / 2; d.position.y = sg * (headR + 0.00082); rig.add(d); });
+  // 目玉シール（ドーム）：白〜金の虹彩と黒い瞳
+  const irisM = rlMat({ col: 0xf6e9c0, metal: 0.2, rough: 0.2, coat: 1 }), pupM = rlMat({ col: 0x070707, rough: 0.1, coat: 1 });
+  [-1, 1].forEach((sd) => {
+    const e = rlEye(0.0042, irisM, pupM, 0.55);
+    const dn = V(0.3, 0.12, sd).normalize();
+    e.position.set(dn.x * headR, dn.y * headR, dn.z * headR * 0.97).multiplyScalar(0.985);
+    e.quaternion.setFromUnitVectors(V(0, 1, 0), dn);
+    rig.add(e);
+  });
+  // ユニット（tail の原点＝ヘッドの下の端。-y がスカートの伸びる向き）
+  tail.position.set(0, 0, 0);
+  const unit = new THREE.Group(); unit.position.y = -headR; tail.add(unit);
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0019, 16, 10), rlMat({ col: 0xe8b23a, metal: 1, rough: 0.12 }));
+  bead.position.y = -0.0019; unit.add(bead);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0026, 0.0065, 18), rlMat({ col: 0xff8a2a, rough: 0.5, trans: true }));
+  band.position.y = -0.0038 - 0.00325; unit.add(band);
+  const y0 = -0.0105; // スカート・ネクタイ・アシストラインの根元
+  // スカート：細いリボン 40本（色は3色）。根元の輪から下へ、少し開いて垂れる
+  {
+    const NS = o.nSkirt ?? 40, seg = 12, pos = [], nor = [], aU = [], aPh = [], aOut = [], aCol = [], idx = [], r = rng(37);
+    for (let i = 0; i < NS; i++) {
+      const a = (i / NS) * Math.PI * 2 + r() * 0.12, L = 0.052 + r() * 0.008, flare = 0.14 + r() * 0.08, w = 0.0004, c = new THREE.Color(colS[i % colS.length]);
+      const rad = V(Math.cos(a), 0, Math.sin(a)), tan = V(-Math.sin(a), 0, Math.cos(a)), ph = r() * 6.28, base0 = pos.length / 3;
+      for (let j = 0; j <= seg; j++) {
+        const u = j / seg, rr = 0.0021 + Math.sin(flare) * L * u + 0.0015 * u * u, y = y0 - Math.cos(flare) * L * u;
+        const cx = rad.x * rr, cz = rad.z * rr;
+        [-1, 1].forEach((sg) => { pos.push(cx + tan.x * w * sg, y, cz + tan.z * w * sg); nor.push(rad.x, 0, rad.z); aU.push(u); aPh.push(ph); aOut.push(tan.x, 0, tan.z); aCol.push(c.r, c.g, c.b); });
+      }
+      for (let j = 0; j < seg; j++) { const k = base0 + j * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("aU", new THREE.Float32BufferAttribute(aU, 1)); g.setAttribute("aPh", new THREE.Float32BufferAttribute(aPh, 1));
+    g.setAttribute("aOut", new THREE.Float32BufferAttribute(aOut, 3)); g.setAttribute("aCol", new THREE.Float32BufferAttribute(aCol, 3));
+    g.setIndex(idx);
+    const m = new THREE.Mesh(g, rlMat({ col: 0xffffff, vcol: true, sway: true, swayA: 0.0045, swayF: 7, swayK: 5, rough: 0.35, trans: true, flake: true, flakeK: 0.7 }));
+    tail.add(m); tail.userData.skirt = m;
+  }
+  // ネクタイ（カーリー）：平たい鎌の形。根元はまっすぐ、先の半分がくるっと曲がる。厚み 0.8mm
+  tail.userData.ties = [];
+  [0, 1].forEach((k) => {
+    const sg = k ? 1 : -1, Ls = 0.056 + k * 0.005, R0 = 0.011 - k * 0.001, n = 40, center = [], wd = [];
+    for (let i = 0; i <= n; i++) {
+      const s = i / n, ll = s * (Ls + R0 * 2.6);
+      let p;
+      if (ll <= Ls) p = new THREE.Vector2(0, -ll);
+      else { const a = (ll - Ls) / R0; p = new THREE.Vector2(sg * R0 * (1 - Math.cos(a)), -Ls - R0 * Math.sin(a)); }
+      center.push(p); wd.push(0.0035 * (1 - 0.55 * s) * (s > 0.92 ? 1 - (s - 0.92) / 0.08 * 0.85 : 1) + 0.0003);
+    }
+    const left = [], right = [];
+    for (let i = 0; i <= n; i++) {
+      const a = center[Math.max(0, i - 1)], b = center[Math.min(n, i + 1)], t = b.clone().sub(a).normalize(), nn = new THREE.Vector2(-t.y, t.x);
+      left.push(center[i].clone().addScaledVector(nn, wd[i])); right.push(center[i].clone().addScaledVector(nn, -wd[i]));
+    }
+    const sh = new THREE.Shape([...left, ...right.reverse()]);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0006, bevelEnabled: true, bevelThickness: 0.0001, bevelSize: 0.0001, bevelSegments: 1, curveSegments: 1 });
+    g.translate(0, 0, -0.0003);
+    // 揺れの属性：aU＝根元からの長さの割合、aOut＝板の厚みの向き
+    const p = g.attributes.position, aU = [], aPh = [], aOut = [];
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i);
+      let best = 0, bd = 1e9; for (let j = 0; j <= n; j += 2) { const d = (center[j].x - x) ** 2 + (center[j].y - y) ** 2; if (d < bd) { bd = d; best = j; } }
+      aU.push(best / n); aPh.push(k * 2.2); aOut.push(0, 0, 1);
+    }
+    g.setAttribute("aU", new THREE.Float32BufferAttribute(aU, 1)); g.setAttribute("aPh", new THREE.Float32BufferAttribute(aPh, 1)); g.setAttribute("aOut", new THREE.Float32BufferAttribute(aOut, 3));
+    g.deleteAttribute("uv");
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, rlMat({ col: colT, rough: 0.3, trans: true, sway: true, swayA: 0.006, swayF: 8, swayK: 4.5, flake: true, flakeK: 0.6 }));
+    m.position.set(sg * 0.0012, y0 + 0.001, k ? 0.0012 : -0.0012);
+    m.rotation.y = k ? 0.12 : -0.12 + Math.PI;
+    tail.add(m); tail.userData.ties.push(m);
+  });
+  // アシストライン 2本＋針（チヌ・グレ針 10号ほど）。針は糸で軸を巻いて結ぶ（環なし・タタキ）
+  const pivots = [], tips = [], hookM = rlMat({ col: o.hookCol ?? 0x2a2a2e, metal: 1, rough: 0.18 }), lineM = rlMat({ col: colL, rough: 0.75 }), wrapM = rlMat({ col: colL, rough: 0.6 });
+  [[0.030, -1], [0.040, 1]].forEach(([ll, sg], k) => {
+    const pv = new THREE.Group(); pv.position.set(sg * 0.0006, y0 - 0.001, 0); tail.add(pv); pivots.push(pv);
+    const cord = rlSweep([V(0, 0, 0), V(sg * 0.0006, -ll * 0.5, 0), V(0, -ll, 0)].flatMap((p, i, a) => (i ? [a[i - 1].clone().lerp(p, 0.5), p] : [p])), () => 0.0003, 6);
+    pv.add(new THREE.Mesh(cord, lineM));
+    const hk = new THREE.Group(); hk.position.y = -ll + 0.003; hk.rotation.y = k ? 0.4 : Math.PI - 0.4; pv.add(hk);
+    const h = rlHookGeo({ len: 0.018, gap: 0.0072, wire: 0.00078, pt: 0.0068 });
+    hk.add(new THREE.Mesh(h.geo, hookM));
+    const tat = new THREE.Mesh(new THREE.BoxGeometry(0.0013, 0.0014, 0.00045), hookM); tat.position.y = 0.0004; hk.add(tat); // タタキ（軸の平たい端）
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.00072, 0.00072, 0.0042, 10), wrapM); wrap.position.y = -0.0022; hk.add(wrap); // 結び目（糸の巻き）
+    rlTipMark(hk, h.tip, tips, h.bite);
+  });
+  rig.userData.pivots = pivots; rig.userData.tips = tips; rig.userData.tail = tail;
+  return rig;
+}
+// タイラバの針先（ワールド）
+function trHookTip(i = 0, out = V(0, 0, 0)) { return rlHookTip(trRig, i, out); }
+// 掛かった針を、魚の引く向き dir（ワールド）へ向ける
+function trHookAim(i, dir, lat) { rlAim(trRig, i, dir, lat); }
+// マダイの口の角に、タイラバの i 番目の針を掛ける（rlHit と同じ手順）
+function trHit(i, f, ang, T, o = {}) { return rlHit(trRig, i, f, ang, T, o); }
+// 毎コマ：スカートの開き（速く動くほどすぼむ）・揺れの速さ、アシストラインと針は糸の流れに沿って垂らす
+function rlTairabaPose(rig, tail, sp, T) {
+  const sk = tail.userData.skirt;
+  if (sk) { sk.material.uniforms.spread.value = 1.0 - 0.55 * clamp01(sp / 0.6); sk.material.uniforms.flow.value = 0.6 + clamp01(sp / 0.6); }
+  (tail.userData.ties || []).forEach((m) => (m.material.uniforms.flow.value = 0.6 + clamp01(sp / 0.6)));
+  rig.updateMatrixWorld(true);
+  const down = V(0, -1, 0).applyQuaternion(tail.getWorldQuaternion(_rlQ2));
+  (rig.userData.pivots || []).forEach((pv, k) => {
+    const d = down.clone(); d.x += 0.05 * Math.sin(T * 3.1 + k * 2); d.z += 0.06 * Math.cos(T * 2.6 + k);
+    rlPointPivot(pv, d);
+  });
+}
+
+// ---- ブレードジグ ----
+// 単位はジグと同じ（1＝FT_JIG_U＝9.4cm）。頭が +x（g の中で頭は +y、+x が腹）。
+//   実物：40g で全長 47.5mm ほど（タングステンのブレードジグ。メーカーの仕様表）。低重心でずんぐり（腹が深い）、後ろに小さなフィン。
+//   前：アイ → スプリットリング → ソリッドリング（道糸とフロントのアシストフック）
+//   後ろ：アイ → スプリットリング → 太軸のシングルフック（リア）と、サルカン → スプリットリング → コロラドブレード（カップ状）
+function makeBladeJig(back = 0x2bb673, o = {}) {
+  const S = 1 / ((0.15 / 1.6) * 1000); // mm → ジグの単位（FT_JIG_U と同じ。ここでは FT_JIG_U がまだ無いので数で書く）
+  const Lmm = o.len ?? 48, Hmm = o.h ?? 15, Tmm = o.th ?? 8.5;
+  const g = new THREE.Group(), p = new THREE.Group();
+  // ボディ：断面は楕円（腹側が厚い）、長さ方向に高さが変わる
+  const NL = 48, NR = 28, pos = [], idx = [];
+  for (let i = 0; i <= NL; i++) {
+    const f = i / NL; // 0=尾 1=頭
+    const env = Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(f, 0.75) * 1.0)), 0.6);
+    const h = (Hmm / 2) * (0.18 + 0.82 * env) * (f > 0.92 ? 1 - (f - 0.92) / 0.08 * 0.35 : 1), th = (Tmm / 2) * (0.25 + 0.75 * env);
+    const off = 0.18 * h * Math.sin(Math.PI * f); // 腹が深い
+    for (let j = 0; j < NR; j++) {
+      const a = (j / NR) * Math.PI * 2, cx = Math.cos(a), cz = Math.sin(a);
+      const hx = cx > 0 ? h * 1.12 : h * 0.88; // 腹（+x）はふくらみ、背は平ら
+      pos.push((cx * hx + off) * S, (f - 0.5) * Lmm * S, cz * th * Math.pow(1 - 0.25 * cx * cx, 1) * S);
+    }
+  }
+  for (let i = 0; i < NL; i++) for (let j = 0; j < NR; j++) { const a = i * NR + j, b = i * NR + ((j + 1) % NR); idx.push(a, b, a + NR, b, b + NR, a + NR); }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
+  const body = new THREE.Mesh(bg, rlMat({ col: back, col2: 0xe6ecf2, pattern: "jig", patS: 1 / (Hmm * S), metal: 0.85, rough: 0.12, coat: 1, holo: true, holoK: 0.9 }));
+  g.add(body);
+  // 尾のフィン（薄い板）
+  const fin = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(2.6, -5), new THREE.Vector2(0, -3.6), new THREE.Vector2(-2.6, -5)].map((v) => v.multiplyScalar(S)));
+  const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.6 * S, bevelEnabled: false }); fg.translate(0, -Lmm / 2 * S + 1.5 * S, -0.3 * S);
+  g.add(new THREE.Mesh(fg, rlMat({ col: back, metal: 0.8, rough: 0.2, coat: 1 })));
+  // 目（ドーム）
+  const irisM = rlMat({ col: 0xf2d24a, metal: 0.6, rough: 0.15, coat: 1 }), pupM = rlMat({ col: 0x050505, rough: 0.1, coat: 1 });
+  [-1, 1].forEach((sd) => {
+    const e = rlEye(3.0 * S, irisM, pupM, 0.55);
+    e.position.set(-1.5 * S, (Lmm / 2 - 11) * S, sd * (Tmm / 2 - 0.9) * S); e.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, 0, sd));
+    g.add(e);
+  });
+  const steel = rlMat({ col: 0xc9ced4, metal: 1, rough: 0.14 }), hookM = rlMat({ col: 0x2b2c30, metal: 1, rough: 0.2 });
+  const pivots = [], tips = [], tipPivot = [];
+  // 前：アイ・スプリットリング・ソリッドリング
+  const fe = V(0, Lmm / 2 * S + 1.2 * S, 0);
+  const sr1 = new THREE.Mesh(rlSplitRing(2.6 * S, 0.55 * S), steel); sr1.position.copy(fe).add(V(0, 1.6 * S, 0)); sr1.rotation.y = Math.PI / 2; g.add(sr1);
+  const solid = new THREE.Mesh(new THREE.TorusGeometry(2.2 * S, 0.6 * S, 8, 18), steel); solid.position.copy(fe).add(V(0, 4.6 * S, 0)); g.add(solid);
+  // フロントのアシストフック（短い糸＋チューブ＋針）。吊り元はソリッドリング
+  {
+    const pv = new THREE.Group(); pv.position.copy(solid.position); g.add(pv); pivots.push(pv);
+    const cord = rlSweep([V(0, 0, 0), V(0.3 * S, -6 * S, 0), V(0, -12 * S, 0)].flatMap((q, i, a) => (i ? [a[i - 1].clone().lerp(q, 0.5), q] : [q])), () => 0.45 * S, 6);
+    pv.add(new THREE.Mesh(cord, rlMat({ col: 0xf2efe2, rough: 0.8 })));
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.0 * S, 1.0 * S, 5 * S, 12), rlMat({ col: 0xc8202a, rough: 0.4, coat: 0.5 })); tube.position.y = -13 * S; pv.add(tube);
+    const hk = new THREE.Group(); hk.position.y = -11.5 * S; hk.rotation.y = 0.3; pv.add(hk);
+    const h = rlHookGeo({ len: 17 * S, gap: 7 * S, wire: 0.9 * S, pt: 6.5 * S }); hk.add(new THREE.Mesh(h.geo, hookM)); rlTipMark(hk, h.tip, tips, h.bite); tipPivot.push(0);
+  }
+  // 後ろ：アイ → スプリットリング → リアフック と サルカン → ブレード
+  const te = V(0, -Lmm / 2 * S - 1.0 * S, 0);
+  const sr2 = new THREE.Mesh(rlSplitRing(2.6 * S, 0.55 * S), steel); sr2.position.copy(te).add(V(0, -1.8 * S, 0)); sr2.rotation.y = Math.PI / 2; g.add(sr2);
+  {
+    const pv = new THREE.Group(); pv.position.copy(sr2.position).add(V(0, -2 * S, 0)); g.add(pv); pivots.push(pv);
+    const hk = new THREE.Group(); pv.add(hk);
+    const h = rlHookGeo({ len: 19 * S, gap: 7.5 * S, wire: 1.1 * S, pt: 7 * S });
+    hk.add(new THREE.Mesh(h.geo.clone().translate(0, -2 * S, 0), hookM));
+    const eye = new THREE.Mesh(new THREE.TorusGeometry(1.4 * S, 0.5 * S, 6, 14).rotateY(Math.PI / 2), hookM); eye.position.y = -0.6 * S; hk.add(eye);
+    hk.rotation.y = -0.5; rlTipMark(hk, h.tip.clone().add(V(0, -2 * S, 0)), tips, h.bite.clone().add(V(0, -2 * S, 0))); tipPivot.push(1);
+  }
+  const bladeG = new THREE.Group(); bladeG.position.copy(sr2.position).add(V(0, -2.2 * S, 0)); g.add(bladeG); // 回る（y 軸＝糸の向き）
+  const sw = rlSwivel(9 * S, 2.6 * S, 0.5 * S); bladeG.add(new THREE.Mesh(sw.geo, steel));
+  const sr3 = new THREE.Mesh(rlSplitRing(2.0 * S, 0.45 * S), steel); sr3.position.copy(sw.end).add(V(0, -1.4 * S, 0)); bladeG.add(sr3);
+  {
+    // コロラドブレード：13×9.5mm の楕円、カップの深さ 1.6mm、上に穴
+    const bw = 9.5 * S, bh = 13 * S, cup = 1.6 * S, n = 18, m = 26, bp = [], bi = [];
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+      const r = i / n, a = (j / m) * Math.PI * 2, x = Math.cos(a) * r * bw / 2, y = Math.sin(a) * r * bh / 2;
+      bp.push(x, y, cup * (1 - r * r));
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + 1, c = a + m + 1, d = c + 1; bi.push(a, c, b, b, c, d); }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(bp, 3)); g2.setIndex(bi); g2.computeVertexNormals();
+    g2.translate(0, -bh / 2, -cup * 0.5);
+    const bl = new THREE.Mesh(g2, rlMat({ col: o.bladeCol ?? 0xf3c64a, metal: 1, rough: 0.06, coat: 0.5, holo: true, holoK: 0.25 }));
+    bl.position.copy(sr3.position).add(V(0, -1.6 * S, 0)); bl.rotation.x = 0.35; bladeG.add(bl);
+  }
+  g.rotation.z = -Math.PI / 2;
+  p.add(g);
+  Object.assign(p.userData, { blade: bladeG, pivots, tips, tipPivot, g, kind: "bladejig", lenUnits: Lmm * S });
+  world.add(p); extras.push(p);
+  return p;
+}
+
+// ---- ミノー（ジャークベイト）----
+// 長さ 1（頭が +x）＝実物 120mm（NB_UNIT_M）。高さ 22mm・厚み 13mm。短いリップ（10mm・下へ 35°）、鼻先にアイ、
+// 腹に2つ・尾に1つのトレブルフック（#6 ほど：全長 14mm・ふところ 5.5mm。120mm のミノーの標準の大きさ）。背は col、腹は銀、側面はホロのウロコ。
+function makeMinnowReal(back = 0x1f63c9, o = {}) {
+  const Lmm = o.len ?? 120, S = 1 / Lmm, Hmm = o.h ?? 22, Wmm = o.w ?? 13;
+  const p = new THREE.Group(), g = new THREE.Group();
+  const NL = 64, NR = 32, pos = [], idx = [];
+  const prof = (f) => { // f：0=尾 1=頭。[高さ(半分), 厚み(半分), 中心の上下]
+    const nose = f > 0.9 ? Math.sqrt(Math.max(0, 1 - Math.pow((f - 0.9) / 0.1, 2))) : 1;
+    const tail = f < 0.18 ? 0.32 + 0.68 * Math.pow(f / 0.18, 0.9) : 1;
+    const mid = 0.82 + 0.18 * Math.sin(Math.PI * Math.min(1, (f - 0.1) / 0.85));
+    return [Hmm / 2 * mid * tail * (0.15 + 0.85 * nose), Wmm / 2 * mid * Math.pow(tail, 1.4) * (0.2 + 0.8 * nose), -1.2 * Math.sin(Math.PI * f)];
+  };
+  for (let i = 0; i <= NL; i++) {
+    const f = i / NL, [h, w, cy] = prof(f);
+    for (let j = 0; j < NR; j++) {
+      const a = (j / NR) * Math.PI * 2, cy2 = Math.sin(a), cz = Math.cos(a);
+      const hh = cy2 < 0 ? h * 1.06 : h; // 腹は少し深い（角の丸いひし形）
+      const zz = w * cz * (1 - 0.18 * cy2 * cy2);
+      pos.push((f - 0.5) * Lmm * S, (cy + hh * cy2) * S, zz * S);
+    }
+  }
+  for (let i = 0; i < NL; i++) for (let j = 0; j < NR; j++) { const a = i * NR + j, b = i * NR + ((j + 1) % NR); idx.push(a, a + NR, b, b, a + NR, b + NR); }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
+  g.add(new THREE.Mesh(bg, rlMat({ col: back, col2: 0xe9eef2, pattern: "minnow", metal: 0.55, rough: 0.12, coat: 1, holo: true, holoK: 0.85 })));
+  // 目（ドーム）
+  const irisM = rlMat({ col: 0xe9c43c, metal: 0.6, rough: 0.12, coat: 1 }), pupM = rlMat({ col: 0x050505, rough: 0.1, coat: 1 });
+  [-1, 1].forEach((sd) => {
+    const e = rlEye(3.6 * S, irisM, pupM, 0.55);
+    const [, ww, cyE] = prof(0.89);
+    e.position.set(0.39, (cyE + 2.2) * S, sd * (ww * 0.86) * S); e.quaternion.setFromUnitVectors(V(0, 1, 0), V(0.2, 0.15, sd).normalize());
+    g.add(e);
+  });
+  // リップ：透明な板（10×9mm、角が丸い）。あごの下から前下へ 35°
+  {
+    const sh = new THREE.Shape(); const lw = 4.5, ll = 10;
+    sh.moveTo(-lw, 0); sh.lineTo(lw, 0); sh.lineTo(lw, ll - 3); sh.quadraticCurveTo(lw, ll, lw - 3, ll); sh.lineTo(-lw + 3, ll); sh.quadraticCurveTo(-lw, ll, -lw, ll - 3); sh.closePath();
+    const lg = new THREE.ExtrudeGeometry(sh, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.2, bevelSegments: 1 });
+    lg.scale(S, S, S); lg.rotateX(Math.PI / 2); lg.rotateY(Math.PI / 2); // 幅は z、長さは +x
+    const lip = new THREE.Mesh(lg, rlMat({ col: 0xd8ecf6, rough: 0.05, coat: 1, opacity: 0.55 }));
+    lip.position.set(0.47, -6 * S, 0); lip.rotation.z = -0.62; g.add(lip);
+  }
+  const steel = rlMat({ col: 0xc9ced4, metal: 1, rough: 0.14 }), hookM = rlMat({ col: 0x2b2c30, metal: 1, rough: 0.2 });
+  // 鼻先のアイ（糸を結ぶ）
+  const ne = new THREE.Mesh(new THREE.TorusGeometry(1.6 * S, 0.45 * S, 6, 14), steel); ne.position.set(0.505, -2.5 * S, 0); g.add(ne);
+  // フックの吊り元：腹 2つ（頭から 32mm・66mm）、尾（端）
+  const pivots = [], tips = [], tipPivot = [];
+  const tr = rlTrebleGeo({ len: (o.hookLen ?? 14) * S, gap: (o.hookGap ?? 5.5) * S, wire: 0.75 * S, pt: 5.2 * S, eyeR: 1.2 * S });
+  [[0.5 - 32 / Lmm, "belly"], [0.5 - 66 / Lmm, "belly"], [-0.5, "tail"]].forEach(([x, kind], k) => {
+    const f = x + 0.5, [h, , cy] = prof(f);
+    const hanger = new THREE.Mesh(new THREE.TorusGeometry(1.4 * S, 0.45 * S, 6, 14), steel);
+    const at = kind === "tail" ? V(x - 1.6 * S, cy * S, 0) : V(x, (cy - h * 1.06 - 1.0) * S, 0);
+    hanger.position.copy(at); if (kind === "tail") hanger.rotation.z = Math.PI / 2; g.add(hanger);
+    const ring = new THREE.Mesh(rlSplitRing(2.6 * S, 0.5 * S), steel);
+    const rc = kind === "tail" ? at.clone().add(V(-3.2 * S, 0, 0)) : at.clone().add(V(0, -2.8 * S, 0));
+    ring.position.copy(rc); ring.rotation.y = Math.PI / 2; g.add(ring);
+    const pv = new THREE.Group(); pv.position.copy(rc).add(kind === "tail" ? V(-2.6 * S, 0, 0) : V(0, -2.6 * S, 0)); g.add(pv); pivots.push(pv);
+    const hk = new THREE.Group(); hk.rotation.y = 0.5 + k * 0.7; pv.add(hk);
+    hk.add(new THREE.Mesh(tr.geo, hookM));
+    tr.tips.forEach((tp, j) => { rlTipMark(hk, tp, tips, tr.bites[j], tr.angs[j]); tipPivot.push(k); });
+  });
+  p.add(g);
+  Object.assign(p.userData, { g, pivots, tips, tipPivot, kind: "minnow" });
+  world.add(p); extras.push(p);
+  return p;
+}
+
 // 比べるときも同じ形・同じ重さ（色だけ変える）
 const ftJigC = makeJigReal(0x1a5fe0), ftJigR = makeJigReal(0xe0307a);
 // ジグの選び方（ag_jig）：ロング（タチウオに合わせる。銀）・ノーマル（イワシ）・ブレード付きの小さめ（マイクロベイト）
-const ftJigLong = makeJigReal(0xb8c4cc, { L: 1.55, W: 0.8 }), ftJigNorm = makeJigReal(0x1a5fe0), ftJigBlade = makeJigReal(0x2bb673, { L: 0.7, blade: true });
+const ftJigLong = makeJigReal(0xb8c4cc, { L: 1.55, W: 0.8 }), ftJigNorm = makeJigReal(0x1a5fe0), ftJigBlade = makeBladeJig(0x2bb673); // 2026-11-29：実物に近いブレードジグ（60mm・コロラドブレード・前後のフック）
 // マイクロベイト（小さい小魚の群れ。銀の点）
 const ftMicro = (() => {
   const n = 140, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), ph = new Float32Array(n), r = rng(911);
@@ -6978,6 +7605,8 @@ function ftPut(obj, x, y, th, sc = 1, off = 0) {
     const dx = -0.35 * Math.cos(th), dy = -0.65 - 0.35 * Math.sin(th), aw = Math.atan2(dy, dx) + 0.12 * Math.sin((U.time?.value ?? 0) * 2.3);
     h.rotation.z = aw + Math.PI - th;
   }
+  // 2026-11-29：実物に近いルアー（rl*）の針は重さで垂らす（掛かったときは、このあと rlAim で魚の引く向きへ）
+  if (obj.userData.pivots && obj.userData.kind) rlHang(obj, U.time?.value ?? 0, V(-Math.cos(th), -Math.sin(th), 0));
 }
 let ftPend = [];
 function ftBase() { base(0); U.under.value = 0; ftGrp.visible = true; ftGrp.userData.bed.visible = true; ftBand.visible = false; ftBoat.visible = true; ftPend = []; ftShadowN = 0; ftFlowPts.visible = false; }
@@ -7913,46 +8542,14 @@ Object.assign(FT_SEQ, {
   // アタリが出ても、同じ速さで巻き続ける → 重さが乗る
   tr_bite: { body: "tairaba", opt: { y0: -66, th0: 0 }, seq: [{ reel: 4, dur: 5.3, lin: 1 }, { mark: "n1" }, { reel: 0.3, dur: 0.4, lin: 1, fish: [0, -1.2] }, { reel: 1.2, dur: 1.6, lin: 1 }, { mark: "n2" }, { reel: 0.3, dur: 0.4, lin: 1, fish: [0, -1.2] }, { reel: 1.2, dur: 1.6, lin: 1 }, { mark: "hook" }, { reel: 5, dur: 7, lin: 1, fish: [0, -3.5] }, { wait: 6, fish: [0, -3] }] },
 });
-// タイラバの模型（実物大：ヘッドの直径約2.4cm）。原点＝ヘッドの中心。スカートとネクタイは -y へ垂れる
+// タイラバ（遊動式・実物大）：2026-11-29 実物に近い形に作り直した（rlBuildTairaba。ヘッド直径 24mm＝鉛 80g、スカート40本、カーリーネクタイ2本、アシストライン2本＋針2本）。
+// 原点＝ヘッドの中心。trTail の中身（ユニット・スカート・ネクタイ・針）は -y へ垂れ、trPlace が流れの向きへ回す。針先は trHookTip(i)
 const trRig = new THREE.Group();
 world.add(trRig);
 extras.push(trRig);
 const trTail = new THREE.Group();
-{
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.012, 24, 16), ftLit(0xff6a1a, { shine: 0.7 }));
-  const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff }), eyeB = new THREE.MeshBasicMaterial({ color: 0x111111 });
-  [-1, 1].forEach((sd) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0042, 10, 8), eyeW); e.position.set(0.004, 0.002, sd * 0.0105); const p = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 6), eyeB); p.position.set(0.0055, 0.002, sd * 0.0135); head.add(e, p); });
-  trRig.add(head);
-  trRig.add(trTail);
-  // スカート（細いゴムの束）
-  const skM = ftLit(0xff8a2a, { shine: 0.2 });
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2, L = 0.055 + (i % 3) * 0.006;
-    const g = new THREE.CylinderGeometry(0.0006, 0.0008, L, 4).translate(0, -L / 2, 0);
-    const m = new THREE.Mesh(g, skM);
-    m.position.set(Math.cos(a) * 0.004, -0.008, Math.sin(a) * 0.004);
-    m.rotation.set(Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22);
-    m.userData.a = a;
-    trTail.add(m);
-  }
-  // ネクタイ（くるっと曲がった板。ゆらゆら揺れる）
-  const tieM = new THREE.ShaderMaterial({
-    uniforms: { time: U.time, col: { value: new THREE.Color(0xff3d2a) } }, side: THREE.DoubleSide,
-    vertexShader: `uniform float time; attribute float ph; varying float vY; void main(){ vec3 p = position; float u = clamp(-p.y/0.09, 0., 1.);
-      p.x += sin(u*7.0 - time*9.0 + ph)*0.012*u; p.z += cos(u*5.0 - time*7.0 + ph)*0.004*u; vY = u; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-    fragmentShader: `uniform vec3 col; varying float vY; void main(){ gl_FragColor = vec4(col*(0.85+0.3*(1.0-vY)), 1.); }`,
-  });
-  [0, 1].forEach((i) => {
-    const g = new THREE.PlaneGeometry(0.008, 0.09, 1, 18).translate(0, -0.045 - 0.008, 0);
-    g.setAttribute("ph", new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(i * 2.1), 1));
-    const m = new THREE.Mesh(g, tieM);
-    m.position.set((i - 0.5) * 0.006, 0, (i - 0.5) * 0.004);
-    trTail.add(m);
-  });
-  // ハリ（2本）
-  const st = ftLit(0xc3cad0, { shine: 0.9 });
-  [-1, 1].forEach((sd) => { const h = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0007, 6, 14, Math.PI * 1.2), st); h.position.set(sd * 0.004, -0.045, 0); h.rotation.z = sd > 0 ? 0.6 : 2.5; trTail.add(h); });
-}
+trRig.add(trTail);
+rlBuildTairaba(trRig, trTail);
 const _trDir = V(0, -1, 0), _trDown = V(0, -1, 0);
 // タイラバを置く。スカートは進む向きと反対へ（止まっているときは下へ）なびく
 function trPlace(sim, ts, vis = 1, ox = 0) {
@@ -7964,7 +8561,7 @@ function trPlace(sim, ts, vis = 1, ox = 0) {
   _trDir.set(-vx / (sp || 1), -vy / (sp || 1), 0);
   _trDir.lerp(_trDown, clamp01(1 - sp / 0.25)).normalize();
   trTail.quaternion.setFromUnitVectors(_trDown, _trDir);
-  trTail.children.forEach((m, i) => { if (m.userData.a != null) m.rotation.x = Math.sin(m.userData.a) * 0.22 + Math.sin(U.time.value * 6 + i) * 0.05; });
+  rlTairabaPose(trRig, trTail, sp, U.time.value);
   return { x: a[0] + ox, y: a[1], dir: _trDir.clone(), vis };
 }
 // マダイ（Fish Kit。なければイラストの板）を、タイラバの後ろ（下）につける。dist：スカートの先からの距離
@@ -7976,10 +8573,15 @@ function trMadai(i, tp, dist, T, o = {}) {
   // 口がタイラバのスカートの先を向くように
   let ang = Math.atan2(tp.y + d.y * sk * 0.85 - my, tp.x + d.x * sk * 0.85 - mx), cx = mx - Math.cos(ang) * L * 0.47, cy0 = my - Math.sin(ang) * L * 0.47;
   if (o.hooked) {
-    // 掛かった：スカートの中ほどのハリが口にかかり、糸に引かれて頭を斜め上（約40°）に向ける。体は右下へ。首を振る（2026-11-12 オーナー：ヒットの絵を自然に）
-    const hx = tp.x + d.x * sk * 0.55, hy = tp.y + d.y * sk * 0.55;
+    // 掛かった：糸に引かれて頭を斜め上（約40°）に向ける。体は右下へ。首を振る（2026-11-12 オーナー：ヒットの絵を自然に）
+    // 2026-11-29 オーナー：口が針に掛かっていること。掛かった針（o.hook、ふつう 1）を魚の引く向きへ向け、その針先に口を合わせる（fkHookTo）
     ang = Math.PI - 0.7 + 0.14 * Math.sin(T * 6.5);
-    cx = hx - Math.cos(ang) * L * 0.47; cy0 = hy - Math.sin(ang) * L * 0.47;
+    trHit(o.hook ?? 1, f, ang, T + i, { freq: o.freq ?? 2.4, amp: 0.03, seed: i });
+    const c = f.object.position;
+    const lowH = c.y - FT.y - Math.abs(Math.sin(ang)) * L * 0.5 - 0.2 * L * Math.abs(Math.cos(ang));
+    ftClear(Math.max(lowH, FT_BOT + 0.4));
+    ftShade(c.x - FT.x, c.z - FT.z, Math.max(lowH, FT_BOT + 0.4) - FT_BOT, L);
+    return [mx, my];
   }
   let cy = cy0;
   const low = cy - Math.abs(Math.sin(ang)) * L * 0.5 - 0.2 * L * Math.abs(Math.cos(ang));
@@ -9199,34 +9801,62 @@ extras.push(sbSink);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.004, 0.0009, 6, 14), ftLit(0xc3cad0, { shine: 0.9 })); ring.position.y = 0.027;
   sbSink.add(lead, ring);
 }
-// ハリ（原点＝ハリスを結ぶ所、+x がハリスの先の向き）：軸・曲がり・魚の皮（サビキ）・ビーズ
+// ハリの組（2026-11-29 第2段：実物に近い形）。原点＝ハリスを結ぶ所（針の耳）、+x がハリスの先の向き（sbPlace が回す）。
+//   針：アジ針 10号ほど（全長 13mm・ふところ 5mm・線 0.6mm、金色。カエシ・ネムリつき。号数は目安）、耳の下に糸の巻き、耳の上に夜光玉（直径 2mm）。
+//   擬餌：ハゲ皮（白い魚の皮の細い帯。長さ 16mm・幅 3mm、先へ細くなる。真珠色に光り、ひらひら動く）。o.skin = "skin" で、ゴムのスキン（ピンク・緑の管）。
+//   中の組：u（置き場所）→ pv（吊り元。ふだんは -y がハリスの先＝+x を向く）→ hk（針・糸の巻き・擬餌）。魚が掛かった絵は sbHit(j, 魚, 頭の向き, T)（rlHit と同じ手順）
 const sbSkinMat = new THREE.ShaderMaterial({
-  uniforms: { time: U.time }, side: THREE.DoubleSide,
-  vertexShader: `uniform float time; attribute float ph; varying vec2 vUv; varying float vPh; void main(){ vUv = uv; vPh = ph; vec3 p = position; p.y += 0.0035*sin(time*7.0 + ph + p.x*120.0)*smoothstep(0.0, 0.03, p.x); gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-  fragmentShader: `uniform float time; varying vec2 vUv; varying float vPh; void main(){ float d = abs(vUv.y-0.5)*2.0; if (d > 1.0 - 0.75*pow(abs(vUv.x-0.45)*1.8, 2.0)) discard;
-    vec3 c = mix(vec3(0.95,1.0,0.96), 0.5 + 0.5*cos(6.28*(vec3(0.0,0.33,0.67) + vUv.x*1.5 + time*0.3 + vPh)), 0.28); gl_FragColor = vec4(c, 1.0); }`,
+  uniforms: { time: U.time }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+  vertexShader: `uniform float time; attribute float ph; varying vec2 vUv; varying float vPh; varying vec3 vN; varying vec3 vW;
+    void main(){ vUv = uv; vPh = ph; vec3 p = position; float v = 1.0 - uv.y;
+      p.z += 0.0011*sin(time*7.5 + ph + v*7.0)*pow(v, 1.4); p.x += 0.0004*sin(time*5.1 + ph*1.3 + v*5.0)*v;
+      vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform float time; varying vec2 vUv; varying float vPh; varying vec3 vN; varying vec3 vW;
+    void main(){ float v = 1.0 - vUv.y, hw = (1.0 - 0.6*pow(v, 1.5)) * (v > 0.9 ? sqrt(max(0.0, 1.0 - pow((v-0.9)/0.1, 2.0))) : 1.0);
+      if (abs(vUv.x - 0.5)*2.0 > hw) discard;
+      vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); float nv = abs(dot(N, Vd));
+      vec3 ir = 0.5 + 0.5*cos(6.2832*(vec3(0.0,0.33,0.67) + nv*1.3 + v*0.8 + vPh*0.1));
+      vec3 c = mix(vec3(0.93,0.95,0.97), ir, 0.32) * (0.75 + 0.35*nv);
+      c += vec3(1.0)*pow(nv, 30.0)*0.4;
+      float fib = 0.92 + 0.08*sin(vUv.x*60.0 + v*8.0);
+      gl_FragColor = vec4(c*fib, 0.92); }`,
 });
+const SB_HOOK = { len: 0.013, gap: 0.005, wire: 0.0006, pt: 0.005 };
 const sbUnits = SB_POS.map((_, j) => {
-  const u = new THREE.Group(), st = ftLit(0xc3cad0, { shine: 0.9 });
-  const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.0005, 0.0005, 0.012, 5).rotateZ(Math.PI / 2), st); shank.position.x = 0.006;
-  const bend = new THREE.Mesh(new THREE.TorusGeometry(0.0035, 0.0005, 5, 14, Math.PI * 1.15), st); bend.position.set(0.012, -0.0035, 0); bend.rotation.z = -Math.PI / 2;
-  const sg = new THREE.PlaneGeometry(0.03, 0.009, 8, 1).translate(0.014, 0.001, 0);
+  const u = new THREE.Group(), pv = new THREE.Group(), hk = new THREE.Group();
+  pv.rotation.z = Math.PI / 2; u.add(pv); pv.add(hk);
+  const gold = rlMat({ col: 0xd2b25a, metal: 1, rough: 0.16 });
+  const h = rlHookGeo(SB_HOOK);
+  hk.add(new THREE.Mesh(h.geo, gold));
+  // 耳の下の糸の巻き（ハリスを結んだ所）
+  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.00055, 0.0006, 0.0028, 10).translate(0, -0.0016, 0), rlMat({ col: 0xf2efe6, rough: 0.7 }));
+  hk.add(wrap);
+  // 夜光玉（耳の上、ハリスに通してある）
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.001, 12, 10), rlMat({ col: j % 2 ? 0xb6ff8a : 0xfff0a0, rough: 0.1, coat: 1, trans: true }));
+  bead.position.y = 0.0013; hk.add(bead);
+  // 擬餌：ハゲ皮（帯）とスキン（管）
+  const sg = new THREE.PlaneGeometry(0.003, 0.016, 2, 12).translate(-0.0003, -0.0012 - 0.008, 0.0004);
   sg.setAttribute("ph", new THREE.Float32BufferAttribute(new Array(sg.attributes.position.count).fill(j * 1.7), 1));
-  const skin = new THREE.Mesh(sg, sbSkinMat);
-  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 8, 6), new THREE.MeshBasicMaterial({ color: j % 2 ? 0xb6ff6a : 0xffe45e })); bead.position.x = -0.0005;
-  // エサのエビ（約4cm。o.bait: "ebi" のときだけ出す）
+  const skin = new THREE.Mesh(sg, sbSkinMat); skin.renderOrder = 8;
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0011, 0.009, 12, 1, true).translate(0, -0.0055, 0), rlMat({ col: j % 2 ? 0x7ad04a : 0xff7aa8, rough: 0.35, coat: 0.6, trans: true }));
+  hk.add(skin, tube);
+  const tips = [];
+  rlTipMark(hk, h.tip, tips, h.bite, 0);
+  // エサのエビ（約4cm。o.bait: "ebi" のときだけ出す。u の座標：+x がハリスの先）
   const ebi = new THREE.Group(), ebiM = ftLit(0xe3d2c2, { shine: 0.7 });
   ebi.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.002, 0.001, 0), V(0.014, 0.005, 0), V(0.027, 0.003, 0), V(0.037, -0.006, 0)]), 12, 0.0034, 8), ebiM));
   const fan = new THREE.Mesh(new THREE.ConeGeometry(0.005, 0.009, 6).rotateZ(Math.PI / 2), ftLit(0xd98a6a, { shine: 0.4 })); fan.position.set(0.0, 0.0005, 0); fan.scale.set(1, 0.4, 1.3);
   ebi.add(fan);
   [-1, 1].forEach((sd) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0011, 6, 5), new THREE.MeshBasicMaterial({ color: 0x111111 })); e.position.set(0.036, -0.003, sd * 0.003); ebi.add(e); });
   ebi.visible = false;
-  u.add(shank, bend, skin, bead, ebi);
-  u.userData = { skin, ebi };
+  u.add(ebi);
+  u.userData = { skin, tube, ebi, pv, hk, pivots: [pv], tips, tipPivot: [0], kind: "sabiki" };
   world.add(u);
   extras.push(u);
   return u;
 });
+// サビキの j 番目の針に魚を掛ける（sbPlace／sbRig のあとで呼ぶ）。頭の向き ang（0＝右、π/2＝上）。針先に口の角を合わせる
+function sbHit(j, f, ang, T, o = {}) { return rlHit(sbUnits[j], 0, f, ang, T, o); }
 // 仕掛けを置く。S：オモリの位置 [x, y]、tip：竿先 [x, y]、vel：オモリの速さ [vx, vy]（ハリスは動きと反対へなびく）
 // o.n：ハリの数（5）、o.vis：ハリを大きく見せる倍率、o.cur：潮（+x 向きの強さ）、o.hooked：{ハリの番号: true}＝魚が掛かっている（枝は下へ引かれる）
 function sbPlace(T, S, tip, vel, o = {}) {
@@ -9250,7 +9880,9 @@ function sbPlace(T, S, tip, vel, o = {}) {
     u.position.copy(FTp(ex, ey, FT_LZ));
     u.rotation.set(0, 0, Math.atan2(dy, dx));
     u.scale.setScalar(vis);
-    u.userData.skin.visible = o.bait !== "ebi";
+    u.userData.pv.rotation.set(0, 0, Math.PI / 2); u.userData.hk.rotation.set(0, 0, 0); // 掛かった絵（sbHit）で回した針を元に戻す
+    u.userData.skin.visible = o.bait !== "ebi" && o.skin !== "skin";
+    u.userData.tube.visible = o.bait !== "ebi" && o.skin === "skin";
     u.userData.ebi.visible = o.bait === "ebi";
     hooks.push({ px, py, x: ex, y: ey, dx, dy });
   }
@@ -13290,27 +13922,10 @@ function nbUnder(T, o = {}) {
   return { c, preds };
 }
 // ---- 横から見た断面（ftBase）：ルアーの動きは ftSim ----
-const nbMinnowM = (() => {
-  // ジャークベイト（小魚の形のルアー）。長さ 1（頭が +x）。背は青、腹は銀、口の前に下向きのリップ
-  const p = new THREE.Group(), g = new THREE.Group();
-  const up = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), ftLit(0x1f63c9, { shine: 0.8 }));
-  const lo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), ftLit(0xdfe8ee, { shine: 1.0 }));
-  [up, lo].forEach((m) => m.scale.set(1, 0.24, 0.13));
-  const lip = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.1), new THREE.MeshBasicMaterial({ color: 0xcfe6f5, transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
-  lip.position.set(0.53, -0.08, 0); lip.rotation.z = -0.55;
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), shadedMat(0xe8b923, { rough: 0.2 }));
-  eye.position.set(0.36, 0.03, 0.06); const eye2 = eye.clone(); eye2.position.z = -0.06;
-  const steel = shadedMat(0x9aa3ab, { rough: 0.08 });
-  // アイ（糸を結ぶ所）は口の先、針をつける輪は腹と尾（実物の写真のとおり）
-  [[0.04, -0.15, 0], [-0.52, 0, Math.PI / 2], [0.56, -0.01, Math.PI / 2]].forEach(([x, y, rz]) => { const h = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.009, 6, 14), steel); h.position.set(x, y, 0); h.rotation.set(0, 0, rz); g.add(h); });
-  g.add(up, lo, lip, eye, eye2);
-  p.add(g);
-  p.userData.g = g;
-  world.add(p); extras.push(p);
-  return p;
-})();
+// ジャークベイト（小魚の形のルアー）。長さ 1（頭が +x）＝実物 120mm。2026-11-29 実物に近い形に作り直した（makeMinnowReal：短いリップ・鼻先のアイ・腹2つと尾のトレブルフック・ホロのウロコ）
+const nbMinnowM = makeMinnowReal(0x1f63c9);
 // 左向き（頭が -x）でも腹とリップが下になるように、体の上下を返す
-function nbMinnowUp(st) { if (st) nbMinnowM.userData.g.rotation.x = Math.cos(st.th) < 0 ? Math.PI : 0; }
+function nbMinnowUp(st) { if (st) { nbMinnowM.userData.g.rotation.x = Math.cos(st.th) < 0 ? Math.PI : 0; rlHang(nbMinnowM, U.time.value, V(-Math.cos(st.th), -Math.sin(st.th), 0)); } }
 const nbJigM = makeJigReal(0x1a5fe0);
 const NB_UNIT_M = 0.12, NB_UNIT_J = 0.11 / 1.6;
 // ナブラの位置（断面）：ルアーが着水する x のまわり
@@ -15411,6 +16026,835 @@ Object.assign(SHOTS, {
       const a = fadeIn(t, 0.4 + i * 0.45);
       html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1300}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 30 : 34}px;padding:10px 0;width:${P ? 160 : 200}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 32 : 40}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
     });
+  },
+});
+
+// =====================================================================
+// 準備した部品（2026-11-29）：エギ（eg*）・コマセと撒き餌の粒（mk*）・フカセ仕掛け（fs*）・魚探の画面と探る範囲（fd*）・常夜灯の光の円すい（yl*）
+// 見本の場面は kit_egi・kit_komase・kit_fukase・kit_finder・kit_lamp（scripts/cg/kit/kit-parts.json）。形・動きは模式図
+// =====================================================================
+
+// ---- エギ（eg*）----
+// 2026-11-29 第2段：実物に近い形に作り直した。形は Squid Kit の写真から作ったエギ（scripts/cg/vendor/squidkit/egi、CC0）：
+//   3.5号＝全長 105mm（エギの号数は全長の目安で 1号＝約3cm）。布巻きの胴（写真の模様）・ドーム状の目玉・あごの下の鉛のシンカー・左右の羽根・
+//   カンナ（傘針）2段×12本（針先は頭の方へ、外へ開く。前の段と後ろの段は 15° ずらす）・カンナの根元の透明チューブ・鼻先のアイ。
+//   寸法は egi.json（写真から測った胴の高さ・幅・シンカー・羽根・目の位置）と、キットの addKanna（軸の半径・針先の半径 10.5mm・段の位置）。
+// ティップラン用（o.tip）：あごの下に追加のシンカー（涙形の鉛の板、約10g＝本体約20g と合わせて 30g 前後。3.5号のティップラン用エギは 27〜30g が多い）。
+// Squid Kit が読めるまでは、前の手作りの形（legacy）を出す（読めたら egFill で写真のエギに差しかわる）。
+// 決まり：長さ 1・頭が +x（nbMinnowM と同じ）。ftPut(obj, x, y, th, EG_UNIT × 倍率) で置く。左向きは egUp(obj, st) で腹を下に保つ。
+// カンナの針先：egKannaTip(obj, i)（i：0〜11 前の段、12〜23 後ろの段）。rlHookTip(obj, i) でも同じ。羽根のなびきは egAnim(obj, T, flutter)。
+// アオリイカが抱いた絵：sqkAt(key, T, { motion: "hooked" | "attack", home }) でイカを T まで進め、egHug(obj, イカ) でエギをイカの腕の中に置く。
+//   egHugPoints(obj, イカ) は、カンナの針先ごとに「イカの体（腕・触腕・頭）までのすきま」を近い順に返す（掛かる所＝すきまが小さい針先）。
+const EG_UNIT = 0.105, EG_KIT_LEN = 0.105;
+const egCloth = (back, belly, stripe) => new THREE.ShaderMaterial({
+  uniforms: { back: { value: new THREE.Color(back) }, belly: { value: new THREE.Color(belly) }, stripe: { value: new THREE.Color(stripe) } }, side: THREE.DoubleSide,
+  vertexShader: `varying vec3 vN; varying vec3 vW; varying vec3 vL; void main(){ vL = position; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform vec3 back; uniform vec3 belly; uniform vec3 stripe; varying vec3 vN; varying vec3 vW; varying vec3 vL;
+    void main(){ vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); if (dot(N, Vd) < 0.0) N = -N;
+      vec3 c = mix(belly, back, smoothstep(-0.03, 0.04, vL.y));
+      c = mix(c, stripe, 0.8 * smoothstep(0.6, 0.85, sin(vL.x*48.0 + vL.y*18.0)) * smoothstep(0.0, 0.06, vL.y));
+      c *= 0.93 + 0.07*sin(vL.x*700.0)*sin(vL.y*700.0 + vL.z*700.0);
+      vec3 Ld = normalize(vec3(0.3,1.0,0.6)); float diff = clamp(dot(N, Ld),0.,1.);
+      gl_FragColor = vec4(c*(0.5+0.62*diff) + vec3(1.0)*pow(max(dot(reflect(-Ld, N), Vd),0.), 30.0)*0.15, 1.0); }`,
+});
+// 細い棒（a→b）
+function egRod(g, a, b, r, mat) {
+  const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 5), mat);
+  m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(m);
+}
+const egR = (f) => 0.012 + 0.096 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(f, 1.6))), 0.7); // 胴の太さ（f：0＝尾 1＝鼻先）
+// 前の手作りの形（Squid Kit が読めないときだけ出る）
+function egLegacy(g, o) {
+  const prof = [];
+  for (let i = 0; i <= 40; i++) { const f = i / 40; prof.push(new THREE.Vector2(Math.max(0.004, egR(f)), f - 0.5)); }
+  const geo = new THREE.LatheGeometry(prof, 28).rotateZ(-Math.PI / 2).scale(1, 1, 0.72);
+  geo.computeVertexNormals();
+  const body = new THREE.Mesh(geo, egCloth(o.back ?? 0xff6a1a, o.belly ?? 0xf3c04a, o.stripe ?? 0x8a2a0c));
+  const steel = shadedMat(0x9aa3ab, { rough: 0.08 }), lead = shadedMat(o.tip ? 0x6a7078 : 0xa8aeb4, { rough: 0.3 });
+  const gold = shadedMat(0xe8b923, { rough: 0.2 }), black = new THREE.MeshBasicMaterial({ color: 0x0a0a0a });
+  [-1, 1].forEach((sd) => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), gold); e.position.set(0.3, 0.025, sd * 0.066);
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), black); pu.position.set(0.31, 0.027, sd * 0.09);
+    g.add(e, pu);
+  });
+  const eye = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 16), steel); eye.position.set(0.53, 0.005, 0);
+  const sink = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.04, 0.08), lead); sink.position.set(0.3, -0.096, 0); sink.rotation.z = 0.16;
+  g.add(body, eye, sink);
+  egRod(g, V(-0.49, 0, 0), V(-0.62, 0, 0), 0.008, steel);
+  [[-0.57, 0.05], [-0.62, 0.065]].forEach(([x0, R], k) => {
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + k * 0.31; egRod(g, V(x0, 0, 0), V(x0 + 0.045, R * Math.cos(a), R * Math.sin(a)), 0.0035, steel); }
+  });
+}
+// カンナ（Squid Kit の addKanna と同じ寸法・mm。z は尾の端から頭の方へ ＋）。段ごとに 12本、針先は半径 10.5mm
+const EG_KANNA = { y: -0.000729, tiers: [{ zb: -10.4, tip: -0.7, near: [9.9, 7.2], rot: 0 }, { zb: -20, tip: -11, near: [9.9, 7.2], rot: Math.PI / 12 }], rTip: 10.5, n: 12 };
+// カンナの針先と「刺さる所」（針先から少し根元）を、キットのエギの座標（m、頭が +z、原点が胴の中心）で返す
+function egKannaLocal(i) {
+  const t = EG_KANNA.tiers[Math.floor(i / EG_KANNA.n)], a = t.rot + ((i % EG_KANNA.n) / EG_KANNA.n) * Math.PI * 2, zt = -EG_KIT_LEN / 2, mm = 0.001;
+  const c = Math.cos(a), s = Math.sin(a);
+  return {
+    tip: V(c * EG_KANNA.rTip * mm, EG_KANNA.y + s * EG_KANNA.rTip * mm, zt + t.tip * mm),
+    bite: V(c * t.near[0] * mm, EG_KANNA.y + s * t.near[0] * mm, zt + (t.zb + t.near[1]) * mm),
+    ang: a,
+  };
+}
+// Squid Kit（アオリイカと写真のエギ）。Fish Kit と同じく読み込みを待ってから書き出す
+const SQK = { ok: false, mod: null, actors: {}, Egi: null, look: null };
+const EG_ALL = [];
+window.ready = Promise.all([window.ready,
+  import("./vendor/squidkit/squid-kit.js")
+    .then(async (mod) => {
+      await mod.loadSquids("vendor/squidkit/", ["aori"]);
+      SQK.mod = mod;
+      const a = mod.createSquid("aori"); // 写真のエギの作り方（クラスと見た目）を借りる。このイカは場面に出さない
+      SQK.Egi = a.egi.constructor; SQK.look = a.egi.bodySrc?.look ?? null;
+      SQK.ok = !!SQK.look;
+      if (SQK.ok) EG_ALL.forEach(egFill);
+    })
+    .catch((e) => console.warn("squidkit", e)),
+]);
+function makeEgi(o = {}) {
+  const p = new THREE.Group(), g = new THREE.Group(), legacy = new THREE.Group(), k = new THREE.Group();
+  egLegacy(legacy, o);
+  k.rotation.y = Math.PI / 2; k.scale.setScalar(1 / EG_KIT_LEN); // キットの座標（頭が +z、m）→ この部品（頭が +x、長さ 1）
+  g.add(legacy, k); p.add(g);
+  const tips = [];
+  for (let i = 0; i < EG_KANNA.tiers.length * EG_KANNA.n; i++) { const q = egKannaLocal(i); rlTipMark(k, q.tip, tips, q.bite, q.ang); }
+  Object.assign(p.userData, { g, k, legacy, o, tips, pivots: [], tipPivot: [], kind: "egi" });
+  world.add(p); extras.push(p); EG_ALL.push(p);
+  if (SQK.ok) egFill(p);
+  return p;
+}
+// 写真のエギに差しかえる（o.hue：色相を回す [rad]。o.tip：ティップラン用の追加シンカー）
+function egFill(p) {
+  const { k, legacy, o } = p.userData;
+  if (p.userData.kit) return;
+  const e = new SQK.Egi(SQK.look);
+  e.obj.traverse((m) => {
+    if (!m.isMesh || !o.hue || !(m.material?.sheen > 0)) return; // 布（sheen のある写真の材質）だけ
+    // 布の写真の色相を回す（オレンジ → ピンクなど）。形と模様はそのまま
+    const mat = m.material.clone(), ob = m.material.onBeforeCompile, hue = o.hue;
+    mat.onBeforeCompile = (sh) => {
+      ob(sh);
+      sh.fragmentShader = sh.fragmentShader.replace("texture2D(uTexT, vUvT).rgb, vWT);", `texture2D(uTexT, vUvT).rgb, vWT);
+        { float hc = cos(${hue.toFixed(4)}), hs = sin(${hue.toFixed(4)}); vec3 kk = vec3(0.57735);
+          diffuseColor.rgb = diffuseColor.rgb*hc + cross(kk, diffuseColor.rgb)*hs + kk*dot(kk, diffuseColor.rgb)*(1.0-hc); }`);
+    };
+    mat.customProgramCacheKey = () => "egi-photo-hue" + hue.toFixed(3);
+    m.material = mat;
+  });
+  k.add(e.obj);
+  if (o.tip) k.add(egTipSinker());
+  legacy.visible = false;
+  p.userData.kit = e;
+}
+// ティップラン用の追加シンカー（キットの座標）：あごの下のシンカーの下に付ける涙形の鉛の板（長さ 28mm・高さ 9mm・厚み 6mm＝約10g）と、留め金
+function egTipSinker() {
+  const g = new THREE.Group(), mm = 0.001, prof = [];
+  for (let i = 0; i <= 24; i++) { const f = i / 24; prof.push(new THREE.Vector2(Math.max(0.0002, 4.5 * mm * Math.pow(Math.sin(Math.PI * Math.pow(f, 0.7)), 0.8)), (f - 0.5) * 28 * mm)); }
+  const geo = new THREE.LatheGeometry(prof, 28).scale(6 / 9, 1, 1); // 横（x）に薄い：幅 6mm・高さ 9mm
+  geo.rotateX(-Math.PI / 2); // 長さを z（頭が +z）に。太い方が前
+  const lead = new THREE.Mesh(geo, rlMat({ col: 0x7d8288, metal: 0.45, rough: 0.55, flake: true, flakeK: 0.3 }));
+  lead.position.set(0, -16.8 * mm, 36 * mm); // 上の端が本体のシンカーの下（約 -13mm）に当たる
+  const clip = new THREE.Mesh(rlSweep([V(0, -14 * mm, 47 * mm), V(0, -12.2 * mm, 48.5 * mm), V(0, -10.8 * mm, 48 * mm), V(0, -11.2 * mm, 45 * mm)], () => 0.35 * mm, 6), rlMat({ col: 0xc9ced4, metal: 1, rough: 0.15 }));
+  g.add(lead, clip);
+  return g;
+}
+const egRiku = makeEgi(), egTip = makeEgi({ tip: true, hue: -1.75, back: 0xd23a8a, belly: 0xe8c25a, stripe: 0x5a1440 });
+function egUp(obj, st) { if (st) obj.userData.g.rotation.x = Math.cos(st.th) < 0 ? Math.PI : 0; }
+function egKannaTip(obj, i = 0, out = V(0, 0, 0)) { return rlHookTip(obj, i, out); }
+// 羽根のなびき（キットの EgiModel.update と同じ式を、時刻 T だけで）
+function egAnim(obj, T, flutter = 0.5) {
+  const e = obj.userData.kit;
+  if (!e) return;
+  e.fins.forEach((f) => {
+    const side = f.userData.side, w = Math.sin(T * 11 + side) * 0.16 + Math.sin(T * 4.3 + side * 2) * 0.07;
+    f.rotation.y = -side * (0.38 + w * flutter);
+    f.rotation.z = side * (0.7 + 0.08 * Math.sin(T * 7.7) * flutter);
+  });
+}
+// ---- アオリイカ（Squid Kit）----
+// sqkAt(key, T, o)：key ごとに1匹。作ってから t=0 → T まで dt=1/60 の決まった刻みで進める（Math.random は種つきの乱数に差しかえ）。
+//   T が前より小さい・動き（o.motion）や居場所（o.home）が変わったときは作り直す。だから分割して書き出しても、同じ T は同じ絵になる。
+//   o.home：イカの居場所（world の座標＝FTp などで出した点）、o.floorY：海底の高さ（world）、o.seed。イカの大きさは実寸（胴 30cm）
+function sqkAt(key, T, o = {}) {
+  if (!SQK.ok) return null;
+  const motion = o.motion ?? "hover", home = o.home ?? V(0, 0, 0);
+  let c = SQK.actors[key];
+  if (!c || c.t > T + 1e-6 || c.motion !== motion || c.home.distanceTo(home) > 1e-6) {
+    if (c) { world.remove(c.a.object); const i = extras.indexOf(c.a.object); if (i >= 0) extras.splice(i, 1); }
+    const r = rng(o.seed ?? 4101), MR = Math.random;
+    Math.random = r;
+    try {
+      const a = SQK.mod.createSquid("aori", { home: home.clone(), floorY: o.floorY ?? home.y - 3 });
+      if (o.anchor) a.brain.anchor.copy(o.anchor); // 掛かったイカが引かれる先（糸の先）
+      a.setMotion(motion);
+      c = SQK.actors[key] = { a, t: 0, motion, home: home.clone(), r };
+    } finally { Math.random = MR; }
+    world.add(c.a.object); extras.push(c.a.object);
+  }
+  const MR = Math.random, DT = 1 / 60;
+  Math.random = c.r;
+  try { while (c.t + DT <= T + 1e-9) { c.a.update(DT); c.t += DT; } } finally { Math.random = MR; }
+  c.a.object.visible = true;
+  return c.a;
+}
+const _egM = new THREE.Matrix4(), _egM2 = new THREE.Matrix4();
+// エギ obj を、イカ a が抱いている（または触腕で引き寄せている）エギの位置・向きに置く。キットのエギと糸は隠す
+// shift：腕の向きへ前にずらす量 [m]。キットはエギの尾の端を腕の付け根に置くので、カンナ（長さ 20mm）が頭の中に入る。
+//   ふつうは 0.016 前へ出して、カンナが腕の付け根の輪（口のまわり）に入り、腕の間から見えるようにする（実物の掛かり方）
+function egHug(obj, a, shift = 0.016) {
+  if (!a || !obj.userData.kit) return false;
+  const ke = a.egi.obj, { g, k } = obj.userData;
+  a.squid.root.updateMatrixWorld(true); ke.updateMatrixWorld(true);
+  g.rotation.set(0, 0, 0);
+  g.updateMatrix(); k.updateMatrix();
+  _egM.multiplyMatrices(g.matrix, k.matrix).invert();                 // この部品の中のキットの座標 → 部品の座標
+  _egM2.copy(world.matrixWorld).invert().multiply(ke.matrixWorld).multiply(_egM); // 部品の world の中での置き方
+  _egM2.decompose(obj.position, obj.quaternion, obj.scale);
+  if (shift) { const f0 = world.worldToLocal(a.squid.root.localToWorld(V(0, 0, 0))), f1 = world.worldToLocal(a.squid.root.localToWorld(V(0, 0, 1))); obj.position.addScaledVector(f1.sub(f0).normalize(), shift); }
+  obj.rotation.setFromQuaternion(obj.quaternion);
+  obj.visible = true; ke.visible = false; a.line.visible = false;
+  obj.updateMatrixWorld(true);
+  return true;
+}
+// カンナの針先ごとの、イカの体までのすきま [m]（近い順）。{ i, tip（world）, gap }。イカの頂点は毎コマ動くので、置いたあとに呼ぶ
+function egHugPoints(obj, a) {
+  const pts = [], tmp = V(0, 0, 0), tips = obj.userData.tips.map((_, i) => ({ i, tip: egKannaTip(obj, i, V(0, 0, 0)), gap: 1e9 }));
+  a.squid.root.updateMatrixWorld(true);
+  a.squid.root.traverse((m) => {
+    if (!m.isMesh || !m.visible || !m.geometry?.attributes?.position) return;
+    const pa = m.geometry.attributes.position, n = pa.count, step = Math.max(1, Math.floor(n / 6000));
+    for (let j = 0; j < n; j += step) { tmp.fromBufferAttribute(pa, j).applyMatrix4(m.matrixWorld); pts.push(tmp.x, tmp.y, tmp.z); }
+  });
+  tips.forEach((q) => { for (let j = 0; j < pts.length; j += 3) { const d = Math.hypot(pts[j] - q.tip.x, pts[j + 1] - q.tip.y, pts[j + 2] - q.tip.z); if (d < q.gap) q.gap = d; } });
+  return tips.sort((x, y) => x.gap - y.gap);
+}
+// 計算の条件（目安。実物の計測値ではない）：陸っぱり 3.5号 約20g（沈む速さ 1m あたり約3秒）、ティップラン 3.5号 約30g
+FT_BODY.egi = { m: 0.02, ma: 0.012, W: G_W(0.02, 1.21), I: 2e-5, len: 0.105, r: 0.011, eye: [0.05, 0], cp: -0.025, ka: 0.05, kn: 1.0, kl: 0.25, km: 0.004, kw: 1e-4, kw1: 3e-5 };
+FT_BODY.egiTip = { m: 0.03, ma: 0.014, W: G_W(0.02, 1.62) + G_W(0.01, 11.34), I: 3e-5, len: 0.105, r: 0.012, eye: [0.055, 0], cp: -0.02, ka: 0.06, kn: 1.1, kl: 0.25, km: 0.004, kw: 1.5e-4, kw1: 4e-5 };
+Object.assign(FT_SEQ, {
+  // 沈む速さを比べる（同じ所から落とす。水深12m）
+  eg_fall: { body: "egi", opt: { y0: -0.3, x0: 6, th0: -0.5, bot: -12 }, seq: [{ free: 45, thumb: 0.005 }] },
+  eg_tipfall: { body: "egiTip", opt: { y0: -0.3, x0: 6, th0: -0.5, bot: -12 }, seq: [{ free: 45, thumb: 0.005 }] },
+  // 陸っぱり：着底 → 2段しゃくり → フォール（3回）
+  eg_riku: { body: "egi", opt: { y0: -6, x0: 18, th0: -0.5, bot: -8 }, seq: [{ free: 8, thumb: 0.005 }, { wait: 1 }, ...FT_REP(3, [{ jerk: 1.8, up: 0.25, down: 0.35, turn: 1, rep: 2 }, { free: 5, thumb: 0.005 }, { wait: 1 }])] },
+  // ティップラン：船から着底 → 糸ふけを取る → 2〜3回しゃくって止める（ステイで抱かせる）。潮で横に流される
+  eg_tip: { body: "egiTip", opt: { y0: -27, th0: -0.3, bot: -30, cur: 0.25 }, seq: [{ free: 3 }, { reel: 1, dur: 0.8 }, ...FT_REP(3, [{ jerk: 0.5, up: 0.25, down: 0.35, turn: 0.4, rep: 3 }, { wait: 6 }])] },
+});
+
+// ---- コマセ・撒き餌の粒（mk*）----
+// mkCloud(key, T, o)：o.src [x, y]（出る所）、o.at（座標の関数。ふだんは FTp）、o.z、o.shots（出す時刻の配列）、o.n（1回の粒の数）、
+//   o.cur(y) 横の流れ [m/s]（関数か数）、o.sink [速い, 遅い]（沈む速さ [m/s]。粒ごとにばらつく）、o.spread（広がり [m/√s]）、o.life、o.col、o.size、o.bot（海底の高さ。そこで止まる）、o.top（それより上に出さない）
+// 戻り値：粒の中心 [x, y]（いちばん新しい1回分。群れを寄せる・ハリスを合わせる位置に使う）。動きは時刻だけで決まる
+const MK = {};
+const MK_N = 700;
+function mkPool(key) {
+  if (MK[key]) return MK[key];
+  const pos = new Float32Array(MK_N * 3), al = new Float32Array(MK_N), sz = new Float32Array(MK_N);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("al", new THREE.BufferAttribute(al, 1)); g.setAttribute("sz", new THREE.BufferAttribute(sz, 1));
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: { col: { value: new THREE.Color(0xd9845a) }, hpx: { value: H }, soft: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: `uniform float hpx; attribute float al; attribute float sz; varying float vA; void main(){ vA = al; vec4 mv = modelViewMatrix*vec4(position,1.); gl_PointSize = clamp(sz * projectionMatrix[1][1] * hpx * 0.5 / -mv.z, 1.5, 60.0); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 col; uniform float soft; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; float e = mix(smoothstep(0.5, 0.3, d), smoothstep(0.5, 0.0, d)*0.6, soft); gl_FragColor = vec4(col*(0.85 + 0.3*smoothstep(0.4,0.0,d)), vA*e); }`,
+  }));
+  p.frustumCulled = false; p.renderOrder = 9;
+  world.add(p); extras.push(p);
+  const r = rng(5501 + Object.keys(MK).length * 17), q = Array.from({ length: MK_N }, () => ({ a: r() * 6.283, b: r() * 2 - 1, c: r() * 2 - 1, s: r(), k: r() }));
+  return (MK[key] = { p, pos, al, sz, q });
+}
+function mkCloud(key, T, o = {}) {
+  const P = mkPool(key), at = o.at ?? FTp, z0 = o.z ?? FT_LZ, src = o.src ?? [0, -20], shots = o.shots ?? [0], n = Math.min(o.n ?? 120, Math.floor(MK_N / shots.length));
+  const cur = typeof o.cur === "function" ? o.cur : () => o.cur ?? 0.1, [s0, s1] = o.sink ?? [0.03, 0.015], spread = o.spread ?? 0.12, life = o.life ?? 40, bot = o.bot ?? -1e9;
+  P.p.visible = true; P.p.material.uniforms.col.value.set(o.col ?? 0xd9845a); P.p.material.uniforms.soft.value = o.soft ?? 0;
+  let cx = 0, cy = 0, cn = 0, last = -1;
+  shots.forEach((t0, j) => { if (T >= t0) last = j; });
+  for (let j = 0; j < shots.length; j++) {
+    for (let i = 0; i < n; i++) {
+      const id = j * n + i, q = P.q[id], age = T - shots[j] - q.k * 0.6; // 1回の中でも少しずつ出る
+      if (age <= 0 || age > life) { P.al[id] = 0; P.pos[id * 3 + 1] = -1e4; continue; }
+      const sink = lerp(s0, s1, q.s), rr = spread * Math.sqrt(age) * (0.3 + 0.7 * Math.abs(q.b));
+      let y = src[1] - sink * age + rr * q.c * 0.5;
+      const yy = Math.min(Math.max(y, bot + 0.05), o.top ?? 1e9), x = src[0] + cur(yy) * age + rr * Math.cos(q.a), z = z0 + rr * Math.sin(q.a) * 0.8;
+      const w = at(x, yy, z);
+      P.pos[id * 3] = w.x; P.pos[id * 3 + 1] = w.y; P.pos[id * 3 + 2] = w.z;
+      P.al[id] = (o.op ?? 0.85) * Math.min(1, age / 0.4) * (1 - Math.pow(age / life, 2));
+      P.sz[id] = (o.size ?? 0.05) * (0.6 + 0.8 * q.k);
+      if (j === last) { cx += x; cy += yy; cn++; }
+    }
+  }
+  for (let id = shots.length * n; id < MK_N; id++) { P.al[id] = 0; P.pos[id * 3 + 1] = -1e4; }
+  ["position", "al", "sz"].forEach((a) => (P.p.geometry.attributes[a].needsUpdate = true));
+  return cn ? [cx / cn, cy / cn] : src.slice();
+}
+// コマセカゴ（2026-11-29 第2段：実物に近い形）。中心が原点、上に糸を結ぶ輪。k：カゴに残っているコマセ（アミエビ）の割合（0〜1）
+//   "pura"（プラカゴ・下カゴのビシ）：紡錘形の半透明のプラスチック（オレンジ）、長さ 90mm・いちばん太い所の直径 42mm。まわりに縦長の窓、
+//     上下に放出量を変える調整リング（青）、下に鉛のオモリ（40号ほど）、上に針金の天秤の輪。
+//   "sten"（ステンカゴ）：ステンレスの細かい網の筒、直径 45mm・長さ 75mm、上下にふた（ステンレス）、下に鉛のオモリ、上に輪。
+//   寸法は市販品の目安（サビキ用は網目が細かいもの・放出量を調整できるもの、紡錘形は水の抵抗が小さい）
+function mkCageBuild(kind) {
+  const g = new THREE.Group(), mm = 0.001;
+  const steel = rlMat({ col: 0xc9ced4, metal: 1, rough: 0.15 }), lead = rlMat({ col: 0x7d8288, metal: 0.45, rough: 0.55, flake: true, flakeK: 0.3 });
+  let fillR, L;
+  if (kind === "sten") {
+    L = 75 * mm; const R = 22.5 * mm;
+    // 網の筒：細かい格子（2mm 目）。穴の所は捨てる
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L - 8 * mm, 48, 1, true), new THREE.ShaderMaterial({
+      uniforms: { col: { value: new THREE.Color(0xd5dade) } }, side: THREE.DoubleSide,
+      vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform vec3 col; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+        void main(){ vec2 q = vec2(vUv.x*70.0, vUv.y*33.0); vec2 f = abs(fract(q) - 0.5); if (min(f.x, f.y) > 0.1) discard;
+          vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); float nv = abs(dot(N, Vd));
+          gl_FragColor = vec4(col*(0.55 + 0.45*nv) + vec3(1.0)*pow(nv, 12.0)*0.35, 1.0); }`,
+    }));
+    g.add(mesh);
+    [L / 2 - 4 * mm, -L / 2 + 4 * mm].forEach((y, i) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.6 * mm, R + 0.6 * mm, 8 * mm, 48), steel); c.position.y = y; g.add(c); });
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(11 * mm, 15 * mm, 18 * mm, 32), lead); w.position.y = -L / 2 - 9 * mm; g.add(w);
+    fillR = R - 1.5 * mm;
+  } else {
+    L = 90 * mm; const prof = [];
+    for (let i = 0; i <= 30; i++) { const f = i / 30, r = 21 * mm * Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * f)), 0.55); prof.push(new THREE.Vector2(r, (f - 0.5) * L)); }
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), new THREE.ShaderMaterial({
+      uniforms: { col: { value: new THREE.Color(0xff8a1e) } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+      vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform vec3 col; varying vec2 vUv; varying vec3 vN; varying vec3 vW;
+        void main(){ // 縦長の窓（8列×3段）
+          vec2 q = vec2(fract(vUv.x*8.0) - 0.5, vUv.y); float win = step(abs(q.x), 0.18) * (step(0.22, q.y)*step(q.y, 0.38) + step(0.44, q.y)*step(q.y, 0.6) + step(0.66, q.y)*step(q.y, 0.8));
+          if (win > 0.5) discard;
+          vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); float nv = abs(dot(N, Vd));
+          vec3 c = col*(0.6 + 0.45*nv) + vec3(1.0)*pow(nv, 40.0)*0.5 + vec3(1.0)*pow(1.0-nv, 3.0)*0.2;
+          gl_FragColor = vec4(c, 0.62 + 0.3*(1.0-nv)); }`,
+    }));
+    shell.renderOrder = 9;
+    g.add(shell);
+    // 調整リング（青、上下）
+    [0.3, -0.3].forEach((f) => { const y = f * L, r = 21 * mm * Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * (f + 0.5))), 0.55); const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.4 * mm, 1.2 * mm, 8, 48).rotateX(Math.PI / 2), rlMat({ col: 0x2a6ad6, rough: 0.3, coat: 0.6 })); ring.position.y = y; g.add(ring); });
+    // 下の鉛のオモリ（紡錘の先を包む）
+    const w = new THREE.Mesh(new THREE.LatheGeometry([[0.5, -18], [8, -16], [10.5, -10], [9, -2], [5, 0]].map(([r, y]) => new THREE.Vector2(r * mm, y * mm)), 32), lead); w.position.y = -L / 2 + 2 * mm; g.add(w);
+    fillR = 17 * mm;
+  }
+  // 上の輪（天秤やサルカンにつなぐ）
+  const eye = new THREE.Mesh(new THREE.TorusGeometry(3 * mm, 0.6 * mm, 8, 20), steel); eye.position.y = L / 2 + 4 * mm; g.add(eye);
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.5 * mm, 0.5 * mm, 6 * mm, 8).translate(0, L / 2 + 0.5 * mm, 0), steel));
+  // 中のアミエビ（粒の集まり。残りの量で高さが変わる）
+  const fill = new THREE.Group(), fm = rlMat({ col: 0xc86a52, rough: 0.6, trans: true }), r = rng(kind === "sten" ? 77 : 78);
+  const fh = (L - 16 * mm) * 0.9;
+  for (let i = 0; i < 320; i++) { const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * fillR * 0.92, y = r() * fh; const s = new THREE.Mesh(new THREE.SphereGeometry(1.4 * mm, 6, 4), fm); s.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr); s.scale.set(1.6, 0.7, 0.8); s.rotation.set(r() * 3, r() * 3, 0); s.userData.y = y; fill.add(s); }
+  fill.position.y = -fh / 2;
+  g.add(fill);
+  Object.assign(g.userData, { fill, fh, L, kind });
+  world.add(g); extras.push(g);
+  return g;
+}
+const mkCage = mkCageBuild("pura"), mkCageSten = mkCageBuild("sten");
+function mkCagePut(x, y, vis = 1, k = 1, at = FTp, z = FT_LZ, kind = "pura") {
+  const c = kind === "sten" ? mkCageSten : mkCage;
+  c.visible = true; c.position.copy(at(x, y, z)); c.scale.setScalar(vis);
+  const lim = c.userData.fh * Math.max(0.02, k);
+  c.userData.fill.children.forEach((s) => (s.visible = s.userData.y <= lim));
+  return c;
+}
+
+// ---- フカセ釣りの仕掛け（fs*）----
+// 2026-11-29 第2段：実物に近い形に作り直した。上から順に：ウキ止め（道糸に結んだ糸）・シモリ玉（直径 3mm）・円すいウキ（中通し）・
+//   からまん棒（ウキの下のゴム）・サルカン（道糸とハリスのつなぎ）・ガン玉（B＝0.55g＝直径 約4.5mm、G2＝0.31g＝約3.7mm、G5＝0.16g＝約3mm）・針＋オキアミ。
+// 円すいウキ：直径 28mm・高さ 34mm（市販の円すいウキの多くは直径 25〜30mm）。上の面は色つきでドーム、まん中の穴に道糸が通り、下は細い管。
+// 針：グレ針 5号ほど（全長 13mm・ふところ 5.2mm）、o.hook = "chinu" でチヌ針 2号ほど（全長 14.5mm・ふところ 6mm・太め）。号数は目安。
+// オキアミ：体長 約40mm（生オキアミの L ほど）。殻つきの胴（頭胸部＋腹の6節）・尾の扇・黒い目・触角・脚。
+//   付け方は「尾を取って、切り口から針を入れ、腹側に針先を出す」（針は胴の中、針先と少しの曲がりだけが腹から出る）。
+// fsRig(T, o)：o.at（座標）、o.z、o.u（ウキの横の位置）、o.tana（ウキから付けエサまでの長さ [m]）、o.drift（付けエサが潮で先に流れる横の量 [m]。＋で沖）、
+//   o.vis（見やすくする倍率）、o.surf(u, T)（海面の高さ）、o.sink（0〜1）、o.hook（"gure"｜"chinu"）、o.bait（false で付けエサを隠す＝食われた後）。
+//   戻り値：{ uki, bait（付けエサ＝針の耳の位置）}。針に魚を掛ける絵は fsHit(魚, 頭の向き, T)（fsRig のあとで呼ぶ）
+const FS_HOOK = { gure: { len: 0.013, gap: 0.0052, wire: 0.00068, pt: 0.0052 }, chinu: { len: 0.0145, gap: 0.006, wire: 0.00078, pt: 0.0058 } };
+const fsUki = (() => {
+  const g = new THREE.Group(), mm = 0.001;
+  // 縦の断面（半径, 高さ）。上の端が原点（y=0）、下へ 34mm
+  const prof = [[1.2, -34], [1.6, -33.5], [2.2, -31], [4.5, -26], [7.5, -19], [10.5, -12], [12.8, -6.5], [13.9, -3.2], [14, -2.4], [13.2, -1.1], [10.5, -0.3], [6, 0.2], [2.4, 0.35], [1.1, 0.3], [1.1, -34]]
+    .map(([r, y]) => new THREE.Vector2(r * mm, y * mm));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), rlMat({ col: 0x1d2228, col2: 0x1d2228, metal: 0.15, rough: 0.12, coat: 1 }));
+  // 上の面（ドーム）だけ色：オレンジ
+  const capP = [[0.0011, 0.0003], [0.0024, 0.00035], [0.006, 0.0002], [0.0105, -0.0003], [0.0132, -0.0011], [0.014, -0.0024], [0.01405, -0.0026]].map(([r, y]) => new THREE.Vector2(r, y + 0.00005));
+  const cap = new THREE.Mesh(new THREE.LatheGeometry(capP, 48), rlMat({ col: 0xff6a10, rough: 0.18, coat: 1, flake: true, flakeK: 0.4 }));
+  // 胴の帯（金のライン）
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.01392, 0.00025, 6, 64).rotateX(Math.PI / 2), rlMat({ col: 0xe8c45a, metal: 1, rough: 0.2 })); band.position.y = -0.0034;
+  g.add(body, cap, band);
+  world.add(g); extras.push(g);
+  return g;
+})();
+// 道糸の小物：ウキ止め（糸の結び）・シモリ玉・からまん棒・サルカン
+const fsKnot = (() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.003, 8), rlMat({ col: 0xff4d2a, rough: 0.7 })); world.add(m); extras.push(m); return m; })();
+const fsShimori = (() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.0015, 14, 10), rlMat({ col: 0xffe24a, rough: 0.15, coat: 1, trans: true })); world.add(m); extras.push(m); return m; })();
+const fsKaraman = (() => {
+  const g = new THREE.Group(), m = rlMat({ col: 0x2a2f36, rough: 0.5 });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 0.012, 10), m));
+  [-1, 1].forEach((sd) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.0003, 0.0003, 0.008, 6), m); w.position.set(sd * 0.0016, 0.001, 0); w.rotation.z = sd * 0.5; g.add(w); });
+  world.add(g); extras.push(g); return g;
+})();
+const fsSwivel = (() => { const s = rlSwivel(0.008, 0.0022, 0.00045), m = new THREE.Mesh(s.geo, rlMat({ col: 0x2b2c30, metal: 1, rough: 0.2 })); world.add(m); extras.push(m); return m; })();
+// ガン玉（割れ目のある鉛の玉）。B・G2・G5
+const FS_SHOT_D = [0.0045, 0.0037, 0.003];
+const fsShot = FS_SHOT_D.map((d) => {
+  const g = new THREE.Group(), m = rlMat({ col: 0x6d7278, metal: 0.4, rough: 0.45, flake: true, flakeK: 0.25 });
+  [-1, 1].forEach((sd) => { const h = new THREE.Mesh(new THREE.SphereGeometry(d / 2, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), m); h.rotation.x = sd > 0 ? 0 : Math.PI; h.position.y = sd * 0.00012; g.add(h); });
+  world.add(g); extras.push(g); return g;
+});
+// オキアミ（胴の中心線を hk の -y にそって、尾の切り口が y≈0、頭が y≈-0.040。腹は +x 側＝針の曲がりの側、背は -x）
+//   形：頭胸部（全長の約 35%、背が少し盛り上がる）＋腹の6節（節ごとにくびれ、尾へ細くなる。尾の扇は取ってある）。
+//   色：半透明の淡いピンク、背は橙赤、節の背の後ろに赤い色素の点、頭胸部の中に暗い内臓、大きな黒い目。頂点の色（aCol）で塗る
+function fsOkiamiGeo() {
+  const g = new THREE.Group(), L = 0.04, NS = 96, NR = 24, pos = [], col = [], idx = [];
+  const cl = (s) => V(0.0042 * Math.pow(Math.max(0, s - 0.5), 2) * 4 + 0.0005 * Math.sin(Math.PI * s), -L * s, 0); // 腹の側へ少し丸まる
+  const segB = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.62];                                     // 腹の節の境目（s）
+  const groove = (s) => { if (s >= 0.62) return 0; let d = 1; segB.forEach((b) => (d = Math.min(d, Math.abs(s - b)))); return Math.exp(-Math.pow(d / 0.012, 2)); };
+  const rxz = (s) => { // [背腹の半径, 横の半径]
+    let rx, rz;
+    if (s < 0.62) { const f = s / 0.62; rx = 0.0017 + 0.0011 * Math.pow(f, 0.7); rz = rx * 0.82; }
+    else { const f = (s - 0.62) / 0.38; rx = 0.0029 + 0.0005 * Math.sin(Math.PI * Math.min(1, f * 1.3)); rz = 0.0026 + 0.0002 * Math.sin(Math.PI * f); }
+    const tip = s > 0.95 ? Math.sqrt(Math.max(0.04, 1 - Math.pow((s - 0.95) / 0.05, 2))) : 1, gr = 1 - 0.12 * groove(s);
+    return [rx * tip * gr, rz * tip * gr];
+  };
+  const base = [0.9, 0.55, 0.45], back = [0.86, 0.3, 0.2], spot = [0.7, 0.08, 0.05], gut = [0.25, 0.2, 0.12];
+  for (let i = 0; i <= NS; i++) {
+    const s = i / NS, c = cl(s), [rx, rz] = rxz(s), c2 = cl(Math.min(1, s + 0.01)), c1 = cl(Math.max(0, s - 0.01));
+    const tx = c2.x - c1.x, ty = c2.y - c1.y, tl = Math.hypot(tx, ty), nx = -ty / tl, ny = tx / tl; // 腹の向き（+x 寄り）
+    const hump = s > 0.62 ? 0.00035 * Math.sin(Math.PI * (s - 0.62) / 0.38) : 0;          // 頭胸部の背の盛り上がり
+    for (let j = 0; j < NR; j++) {
+      const a = (j / NR) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);                // ca>0 が腹、ca<0 が背
+      const r = ca < 0 ? rx + hump * -ca : rx;
+      pos.push(c.x + nx * ca * r, c.y + ny * ca * r, sa * rz);
+      const dors = clamp01(-ca * 1.2), segK = s < 0.62 ? Math.exp(-Math.pow(((s % 0.1) - 0.075) / 0.014, 2)) * clamp01(-ca - 0.3) * (Math.abs(sa) < 0.6 ? 1 : 0) : 0;
+      const gutK = s > 0.66 && s < 0.9 ? 0.45 * clamp01(-ca + 0.2) * Math.exp(-Math.pow((s - 0.78) / 0.08, 2)) : 0;
+      let cc = base.map((v, k) => lerp(v, back[k], dors * 0.75));
+      cc = cc.map((v, k) => lerp(v, spot[k], segK * 0.9));
+      cc = cc.map((v, k) => lerp(v, gut[k], gutK));
+      cc = cc.map((v) => v * (1 - 0.08 * groove(s)));
+      col.push(...cc);
+    }
+  }
+  for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) { const a2 = i * NR + j, b2 = i * NR + ((j + 1) % NR); idx.push(a2, a2 + NR, b2, b2, a2 + NR, b2 + NR); }
+  // 尾の切り口（ふた）
+  const c0 = cl(0), k0 = pos.length / 3; pos.push(c0.x, c0.y, c0.z); col.push(0.98, 0.86, 0.8);
+  for (let j = 0; j < NR; j++) idx.push(k0, (j + 1) % NR, j);
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute("aCol", new THREE.Float32BufferAttribute(col, 3)); bg.setIndex(idx); bg.computeVertexNormals();
+  g.add(new THREE.Mesh(bg, rlMat({ col: 0xffffff, rough: 0.22, coat: 0.8, trans: true, vcol: true })));
+  // 目（頭の先の左右。大きく黒い、少し飛び出す）
+  [-1, 1].forEach((sd) => { const c = cl(0.955), e = new THREE.Mesh(new THREE.SphereGeometry(0.00125, 14, 12), rlMat({ col: 0x070707, rough: 0.08, coat: 1 })); e.position.set(c.x - 0.0004, c.y - 0.0004, sd * 0.0024); g.add(e); });
+  // 触角（頭の先から前へ、2対）、胸の脚（羽のように細い、8対の目安で6対）、腹の遊泳脚（5対）
+  const thin = rlMat({ col: 0xf4b8a2, rough: 0.4, trans: true });
+  [[-1, 0.022], [1, 0.022], [-1, 0.012], [1, 0.012]].forEach(([sd, len], k) => { const c = cl(1); g.add(new THREE.Mesh(rlSweep([c, c.clone().add(V(0.0015, -0.004, sd * 0.0015)), c.clone().add(V(0.003 + k * 0.0005, -len * 0.6, sd * (0.003 + k * 0.001))), c.clone().add(V(0.004, -len, sd * (0.004 + k * 0.0015)))], (q) => 0.00018 * (1 - 0.75 * q), 5), thin)); });
+  for (let i = 0; i < 6; i++) {
+    const s = 0.66 + i * 0.05, c = cl(s), r = rxz(s)[0];
+    [-1, 1].forEach((sd) => g.add(new THREE.Mesh(rlSweep([c.clone().add(V(r * 0.8, 0, sd * 0.0007)), c.clone().add(V(r + 0.0022, -0.0012, sd * 0.0014)), c.clone().add(V(r + 0.004, 0.0002, sd * 0.0018))], (q) => 0.00016 * (1 - 0.5 * q), 4), thin)));
+  }
+  for (let i = 0; i < 5; i++) {
+    const s = 0.06 + i * 0.1, c = cl(s), r = rxz(s)[0];
+    [-1, 1].forEach((sd) => g.add(new THREE.Mesh(rlSweep([c.clone().add(V(r * 0.8, 0, sd * 0.0005)), c.clone().add(V(r + 0.0016, 0.0008, sd * 0.0009))], () => 0.00014, 4), thin)));
+  }
+  return g;
+}
+// 針＋オキアミ（fsTerm）：原点＝針の耳（ハリスの端）。中の組：fsTerm → pv（吊り元。-y が付けエサの垂れる向き）→ hk（針とオキアミ）
+const fsTerm = (() => {
+  const p = new THREE.Group(), pv = new THREE.Group(), hk = new THREE.Group();
+  p.add(pv); pv.add(hk);
+  const steel = rlMat({ col: 0x3a3c42, metal: 1, rough: 0.18 });
+  const hooks = {}, tips = [];
+  Object.entries(FS_HOOK).forEach(([k, d], i) => { const h = rlHookGeo(d), m = new THREE.Mesh(h.geo, steel); m.visible = i === 0; hk.add(m); hooks[k] = { m, h }; });
+  // 針先の印は、グレ針・チヌ針で2つ（0：グレ、1：チヌ）
+  rlTipMark(hk, hooks.gure.h.tip, tips, hooks.gure.h.bite, 0);
+  rlTipMark(hk, hooks.chinu.h.tip, tips, hooks.chinu.h.bite, 0);
+  const oki = fsOkiamiGeo(); oki.position.y = -0.0012; hk.add(oki);
+  Object.assign(p.userData, { pv, hk, hooks, oki, tips, pivots: [pv], tipPivot: [0, 0], kind: "fukase" });
+  world.add(p); extras.push(p);
+  return p;
+})();
+const fsOkiami = fsTerm; // 前の名前（付けエサの位置の組）
+function fsRig(T, o = {}) {
+  const at = o.at ?? FTp, z = o.z ?? FT_LZ, vis = o.vis ?? 1, u = o.u ?? 0, surf = o.surf ?? (() => 0), tana = o.tana ?? 3, sk = clamp01(o.sink ?? 1);
+  const uy = surf(u, T) + 0.006 * Math.sin(T * 2.1), drift = (o.drift ?? 0.6) * sk, hookK = o.hook === "chinu" ? "chinu" : "gure";
+  show(fsUki, fsTerm, fsKnot, fsShimori, fsKaraman, fsSwivel);
+  fsUki.position.copy(at(u, uy, z)); fsUki.scale.setScalar(vis); fsUki.rotation.z = 0.08 * Math.sin(T * 1.3);
+  // ウキ止めとシモリ玉（ウキの上の道糸。ウキの上の端から 4・2cm × 倍率）、からまん棒（ウキの下 2cm）
+  fsKnot.position.copy(at(u, uy + 0.04 * vis, z)); fsKnot.scale.setScalar(vis);
+  fsShimori.position.copy(at(u, uy + 0.02 * vis, z)); fsShimori.scale.setScalar(vis);
+  // 付けエサ：沈むほど潮下へ流れる。道糸とハリスはゆるい弧
+  const by = uy - 0.034 * vis - tana * sk, bx = u + drift;
+  const pts = [];
+  for (let i = 0; i <= 24; i++) { const f = i / 24; pts.push([u + drift * Math.pow(f, 1.6), lerp(uy - 0.034 * vis, by, f)]); }
+  const P = (f) => { const x = f * 24, i = Math.min(23, Math.floor(x)), t = x - i; return [lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]; };
+  const ang = (f) => { const a = P(Math.max(0, f - 0.01)), b = P(Math.min(1, f + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  const putOn = (obj, f) => { const q = P(f); obj.position.copy(at(q[0], q[1], z)); obj.scale.setScalar(vis); obj.rotation.set(0, 0, ang(f) + Math.PI / 2); };
+  putOn(fsKaraman, Math.min(0.2, (0.026 * vis) / Math.max(0.05, tana * sk)));
+  putOn(fsSwivel, o.swivelAt ?? 0.3);
+  ftPend.push(() => { pathLine([at(u, uy + 0.06 * vis, z), at(u, uy, z)], o.lineCol ?? "#ffe08a", 1, o.lw ?? 3); pathLine(pts.map(([x, y]) => at(x, y, z)), o.lineCol ?? "#ffe08a", 1, o.lw ?? 3); });
+  // ガン玉（B・G2・G5 の順に下へ。ハリスの上・中ほど・付けエサの近く）
+  [0.4, 0.62, 0.82].forEach((f, i) => { fsShot[i].visible = (o.shots ?? 1) > i; putOn(fsShot[i], f); });
+  // 針とオキアミ：耳が付けエサの位置、針と胴はハリスの向き（下）へ垂れる
+  const U2 = fsTerm.userData;
+  Object.entries(U2.hooks).forEach(([k, h]) => (h.m.visible = k === hookK));
+  U2.oki.visible = o.bait !== false;
+  fsTerm.position.copy(at(bx, by, z)); fsTerm.scale.setScalar(vis); fsTerm.rotation.set(0, 0, 0);
+  U2.hk.rotation.set(0, 0.25 + 0.15 * Math.sin(T * 0.9), 0);
+  rlPointPivot(U2.pv, V(Math.cos(ang(1)), Math.sin(ang(1)), 0).add(V(0.25, 0, 0)).normalize());
+  fsTerm.userData.hookIdx = hookK === "chinu" ? 1 : 0;
+  return { uki: [u, uy], bait: [bx, by] };
+}
+// フカセの針に魚を掛ける（fsRig のあとで呼ぶ）。頭の向き ang。付けエサは食われた後として o.bait=false で隠しておくと自然
+function fsHit(f, ang, T, o = {}) { return rlHit(fsTerm, fsTerm.userData.hookIdx ?? 0, f, ang, T, o); }
+// 撒き餌：海面の o.src に打つ。オキアミの粒（沈む速さ 0.05〜0.12m/s の目安）と、配合エサの濁り（ゆっくり・やわらかい粒）の2つ
+function fsMaki(T, o = {}) {
+  const base = { at: o.at, z: o.z, shots: o.shots ?? [0], cur: o.cur ?? 0.15, bot: o.bot, life: o.life ?? 60, top: -0.03 }; // 海面より上には出さない
+  mkCloud("fs_cloud", T, { ...base, src: o.src ?? [0, -0.1], n: 120, sink: [0.03, 0.008], spread: 0.25, col: 0xc9b48a, size: 0.35, soft: 1, op: 0.35 });
+  return mkCloud("fs_okiami", T, { ...base, src: o.src ?? [0, -0.1], n: 80, sink: [0.12, 0.05], spread: 0.08, col: 0xf2a08a, size: 0.05 });
+}
+// 磯の断面（フカセの見本用・模式図）：足場（+1.5m）から岩が沖へ下がり、水深 8m ほどで砂と沈み根
+const FS = V(0, 0, -7600), FS_LZ = 1.5;
+const fsBed = (u) => (u < 0 ? 1.5 : u < 4 ? 1.5 - 1.6 * u + 0.2 * Math.sin(u * 3) : u < 20 ? Math.max(-8.5, -4.9 - 0.25 * (u - 4) + 0.5 * Math.sin(u * 1.3)) : -8.5 + 1.6 * Math.exp(-Math.pow((u - 26) / 2.2, 2)));
+const fsSec = makeSection({ origin: FS, bed: fsBed, kind: (u) => (u < 20 ? 1 : 0), u0: -30, u1: 90, depth: 10 });
+const FSp = fsSec.P;
+const fsMan = secAngler(fsSec, -1.4, 1.5, FS_LZ - 0.3);
+function fsBase(nightK = 0) { secBase(fsSec, nightK); fsMan.man.visible = true; }
+
+// ---- 魚探（fd*）----
+// 実際の水の中と同じ時刻で描く魚探の画面。fdScreen(T, o)：o.samp(tt) → { bot: 海底の深さ [m], fish: [深さ…], lure: 深さ or null }、
+//   o.win（画面の幅＝何秒分）、o.maxD（いちばん下の深さ）、o.title、o.pos（画面の位置 [left, top, width]）。右端が「いま」。
+// fdEcho(dx, dep, top, half)：船（振動子）から横に dx・深さ dep の魚が、探る範囲（半角 half）に入っていれば、画面に出る深さ（斜めの距離）を返す。
+//   船の下を魚が横切ると、斜めの距離が先に深く→浅く→深くなるので、画面では山形（アーチ）に出る（本物の魚探と同じしくみ）
+function fdEcho(dx, dep, top = 0, half = 0.35) { const h = dep - top; return h > 0 && Math.abs(dx) <= Math.tan(half) * h ? top + Math.hypot(dx, h) : null; }
+function fdScreen(T, o = {}) {
+  const a = o.a ?? 1;
+  if (a <= 0.01) return;
+  const P = PORTRAIT, win = o.win ?? 20, maxD = o.maxD ?? 40, N = 90, Wv = 240, Hv = 250, pos = o.pos ?? (P ? [40, 230, 380] : [70, 140, 420]);
+  let cols = "", fish = "", lure = "";
+  const yy = (d) => 10 + (d / maxD) * (Hv - 14);
+  for (let i = 0; i <= N; i++) {
+    const tt = T - win * (1 - i / N);
+    if (tt < 0) continue;
+    const s = o.samp(tt), x = (i / N) * Wv, w = Wv / N + 0.6;
+    cols += `<rect x="${x.toFixed(1)}" y="${yy(s.bot).toFixed(1)}" width="${w.toFixed(1)}" height="${(Hv - yy(s.bot)).toFixed(1)}" fill="#b3402a"/><rect x="${x.toFixed(1)}" y="${(yy(s.bot) - 2).toFixed(1)}" width="${w.toFixed(1)}" height="4" fill="#ffd23c"/>`;
+    (s.fish || []).forEach((d) => { if (d < s.bot) fish += `<ellipse cx="${x.toFixed(1)}" cy="${yy(d).toFixed(1)}" rx="2.4" ry="1.6" fill="#ff5a36"/><ellipse cx="${x.toFixed(1)}" cy="${yy(d).toFixed(1)}" rx="3.6" ry="2.6" fill="#ffd23c" opacity=".45"/>`; });
+    if (s.lure != null && i % 2 === 0) lure += `<circle cx="${x.toFixed(1)}" cy="${yy(s.lure).toFixed(1)}" r="1.4" fill="#e8f6ff"/>`;
+  }
+  const grid = [0, 0.5, 1].map((f) => `<text x="${Wv - 4}" y="${(yy(maxD * f) + (f === 0 ? 12 : f === 1 ? -4 : 4)).toFixed(0)}" text-anchor="end" font-size="13" fill="#fff" font-weight="800">${Math.round(maxD * f)}m</text>`).join("");
+  html += `<div style="position:absolute;left:${pos[0]}px;top:${pos[1]}px;width:${pos[2]}px;opacity:${a};background:#10202e;border:5px solid #c8d2da;border-radius:18px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.4)">
+    <div style="color:#bfe6ea;font-size:${P ? 24 : 22}px;font-weight:900">${o.title ?? "魚探の画面（同じ時刻）"}</div>
+    <svg viewBox="0 0 ${Wv} ${Hv}" width="100%"><rect width="${Wv}" height="${Hv}" fill="#0b3a66"/>${cols}${fish}${lure}${grid}
+    <line x1="${Wv - 1}" y1="0" x2="${Wv - 1}" y2="${Hv}" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/><text x="${Wv - 6}" y="${Hv - 30}" text-anchor="end" font-size="13" font-weight="900" fill="#fff">いま →</text>
+    <text x="4" y="${Hv - 30}" font-size="13" font-weight="800" fill="#bfe6ea">← ${win}秒前</text></svg></div>`;
+}
+// 探る範囲の円すい（船の下、半角 half、長さ len）。3D の画面で、魚が範囲に入る・出るを見せる
+const fdBeam = (() => {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 40, 1, true).translate(0, -0.5, 0), new THREE.ShaderMaterial({
+    uniforms: { op: { value: 0.5 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float op; varying vec2 vUv; void main(){ float a = op * (0.25 + 0.75*vUv.y) * (0.6 + 0.4*smoothstep(0.0, 0.08, abs(fract(vUv.x*2.0)-0.5))); gl_FragColor = vec4(vec3(0.35,1.0,0.75)*a*0.35, 1.0); }`,
+  }));
+  m.renderOrder = 7; world.add(m); extras.push(m);
+  return m;
+})();
+function fdBeamPut(x, top, len, half = 0.35, a = 1, at = FTp, z = FT_LZ) {
+  fdBeam.visible = a > 0.01; fdBeam.material.uniforms.op.value = a;
+  // 頂点（振動子）が原点、下へ広がる
+  fdBeam.position.copy(at(x, top, z)); fdBeam.scale.set(Math.tan(half) * len, len, Math.tan(half) * len);
+}
+
+// ---- 常夜灯の光の円すい（yl*）----
+// 水の中に入った光を、海面から下へ広がる円すいで描く（模式図）。ylCone(at, u, R, depth, a, z)：u（光の中心の横の位置）、R（海面での半径）、depth（届く深さ）。
+// ylEdge(u, R, depth, y)：深さ y での「明暗の境目」の横の位置 [沖側, 岸側]（ラベルや魚の位置に使う）
+const ylMesh = (() => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.6, 1, 48, 1, true).translate(0, -0.5, 0), new THREE.ShaderMaterial({
+    uniforms: { op: { value: 1 }, time: U.time }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float op; uniform float time; varying vec2 vUv; void main(){ float a = op * pow(vUv.y, 1.8) * (0.9 + 0.1*sin(time*1.7 + vUv.x*30.0)); gl_FragColor = vec4(vec3(1.0,0.9,0.55)*a*0.13, 1.0); }`,
+  }));
+  m.renderOrder = 7; world.add(m); extras.push(m);
+  return m;
+})();
+// 灯りの柱（岸の上に立てる。高さ約5m）
+const ylPole = (() => {
+  const g = new THREE.Group(), m = ftLit(0x5a646c, { shine: 0.3 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 5, 10), m); pole.position.y = 2.5;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.08), m); arm.position.set(0.55, 4.95, 0);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), new THREE.MeshBasicMaterial({ color: 0xfff1c0 })); bulb.position.set(1.1, 4.85, 0);
+  g.add(pole, arm, bulb); world.add(g); extras.push(g);
+  return g;
+})();
+function ylPolePut(at, u, y, z = 0) { ylPole.visible = true; ylPole.position.copy(at(u, y, z)); }
+function ylCone(at, u, R, depth, a = 1, z = 0) {
+  ylMesh.visible = a > 0.01; ylMesh.material.uniforms.op.value = a;
+  ylMesh.position.copy(at(u, 0, z)); ylMesh.scale.set(R, depth, R * 0.6);
+}
+const ylEdge = (u, R, depth, y) => { const r = R * (1 + 0.6 * clamp01(-y / depth)); return [u + r, u - r]; };
+
+Object.assign(SHOTS, {
+  // ---------- 見本の場面（新しい部品。動画には使わない）----------
+  kit_egi(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, y0 = -6, vis = 3;
+    // 左：陸っぱり用 3.5号、右：ティップラン用（追加のシンカー）。どちらも頭が右、少し前下がり
+    ftPut(egRiku, -0.35, y0 + 0.02 * Math.sin(T), -0.35, EG_UNIT * vis); egUp(egRiku, { th: -0.35 });
+    ftPut(egTip, 0.35, y0 + 0.02 * Math.sin(T + 1), -0.15, EG_UNIT * vis); egUp(egTip, { th: -0.15 });
+    [[-0.35, -0.35], [0.35, -0.15]].forEach(([x, th]) => { const e = FTp(x + Math.cos(th) * 0.053 * vis * 0.95, y0 + Math.sin(th) * 0.053 * vis, FT_LZ); ftPend.push(() => ftSeg(e, FTp(x + 0.3, y0 + 1.4, FT_LZ), "#ffb45e", 3)); });
+    look(FTp(0, y0 + 0.05, FT_LZ + 1.1), FTp(0, y0 - 0.02, FT_LZ), 50);
+    ftFlush();
+    label(FTp(-0.35, y0 + 0.01, FT_LZ), "陸っぱり用（egRiku）", "3.5号＝10.5cm", 1, "", -120, -170);
+    label(FTp(0.35 + 0.15, y0 - 0.06, FT_LZ), "ティップラン用（egTip）", "あごの下に追加のシンカー", 1, "gold", 220, -200);
+    label(FTp(-0.35 - 0.6 * EG_UNIT * vis * Math.cos(0.35), y0 + 0.6 * EG_UNIT * vis * Math.sin(0.35), FT_LZ), "傘針", "尾に2段・針先は頭の方へ開く", 1, "", -60, 200);
+    ftNote("見本：エギ（makeEgi）。形は実物の比率の模式図。沈む速さは FT_BODY.egi・egiTip（目安）");
+  },
+  kit_komase(t, d, s) {
+    ftBase();
+    const T = t + 5, cy = -22, cur = (y) => 0.12 + 0.002 * y; // 下ほど少し遅い
+    const shots = [0, 8, 16], fill = 1 - 0.3 * shots.filter((x) => T - 2 >= x).length;
+    const c = mkCloud("komase", T - 2, { src: [0.2, cy - 0.05], shots, n: 200, cur, sink: [0.035, 0.012], spread: 0.16, size: 0.06, life: 30 });
+    const tip = FTp(0, FT_TIP, FT_LZ);
+    mkCagePut(0, cy, 6, fill);
+    fkSchool("aji", T, { cx: c[0] + 0.3, sx: 1.4, h0: 48 + (c[1] + 22) - 0.6, h1: 48 + (c[1] + 22) + 0.6, n: 14, cm: 26, face: 1, zc: FT_LZ - 1.2, sz: 0.8 });
+    look(FTp(1.2, cy - 0.6, FT_LZ + 7.5), FTp(1.2, cy - 0.9, FT_LZ), 50);
+    ftPend.push(() => { ftSeg(tip, FTp(0, cy + 0.36, FT_LZ), "#ffb45e", 3); ftSeg(FTp(0, cy - 0.36, FT_LZ), FTp(0, cy - 3, FT_LZ), "#ffe9c4", 2); });
+    ftFlush();
+    label(FTp(0, cy, FT_LZ), "コマセカゴ（mkCagePut）", "中の量が減る", 1, "gold", -260, -120);
+    label(FTp(c[0], c[1], FT_LZ), "コマセの煙幕（mkCloud）", "潮で流れ、ゆっくり沈む", 1, "", 300, -160);
+    ftNote("見本：コマセの粒。動きは時刻だけで決まる模式図（流れ 0.1m/s・沈む速さは目安）");
+  },
+  kit_fukase(t, d, s) {
+    fsBase(0);
+    const T = t + 5, u = 9, surf = (x, TT) => 0.06 * Math.sin(x * 0.7 + TT * 1.1);
+    const sk = clamp01((t + 2) / 12);
+    const c = fsMaki(T, { at: FSp, z: FS_LZ - 0.4, src: [u - 0.3, -0.05], shots: [0, 6], cur: 0.12, bot: -8 });
+    const r = fsRig(T, { at: FSp, z: FS_LZ, u, tana: 4, drift: 1.2, vis: 8, surf, sink: sk });
+    fkPut("kuchibuto", 0, r.bait[0] + 0.5, r.bait[1] - 0.2, Math.PI - 0.2, T, { at: FSp, floor: (x) => fsBed(x), z: FS_LZ - 0.4, cm: 35 });
+    fkPut("kurodai", 1, 16, -7.2, Math.PI - 0.05, T, { at: FSp, floor: (x) => fsBed(x), z: FS_LZ - 0.8, cm: 40 });
+    const tip = FSp(1.2, 3.6, FS_LZ);
+    ftRodSet(fsMan.rod, FSp(-0.9, 2.5, FS_LZ - 0.3), tip);
+    look(FSp(10, -3, 30 * (PORTRAIT ? 1.6 : 1)), FSp(10, -3.2, 0), 30);
+    ftPend.push(() => ftSeg(tip, FSp(u, r.uki[1] + 0.05, FS_LZ), "#ffe08a", 2));
+    ftFlush();
+    label(FSp(u, r.uki[1], FS_LZ), "円すいウキ（fsRig）", "見やすく8倍", 1, "gold", -200, -140);
+    label(FSp(r.bait[0], r.bait[1], FS_LZ), "付けエサ（オキアミ）", "潮下へ流れながら沈む", 1, "", 260, 40);
+    label(FSp(c[0], c[1], FS_LZ - 0.4), "撒き餌（fsMaki）", "粒と濁り", 1, "", -260, 60);
+    ftNote("見本：フカセ仕掛けと撒き餌。磯の断面（fsBase・fsBed・FSp）は模式図");
+  },
+  kit_finder(t, d, s) {
+    ftBase();
+    const T = t + 5, bx = 0, half = 0.35;
+    // アジの群れが船の下を右から左へ横切る（深さ 25〜28m）
+    const fishAt = (tt) => Array.from({ length: 12 }, (_, i) => { const q = FK_OFF[i]; return [14 - tt * 1.1 + q.x * 2.5, -25.5 - q.h * 2.5]; });
+    fishAt(T).forEach(([x, y], i) => fkPut("aji", 70 + i, x, y, Math.PI - 0.05, T, { cm: 26, z: FT_LZ - 0.6 + FK_OFF[i].z * 0.8 }));
+    fdBeamPut(bx, -0.5, 34, half, 0.7);
+    look(FTp(0, -20, FT_LZ + 46), FTp(2, -22, FT_LZ), 50);
+    ftFlush();
+    fdScreen(T, { win: 24, maxD: 40, samp: (tt) => ({ bot: 35, fish: fishAt(tt).map(([x, y]) => fdEcho(x - bx, -y, 0.5, half)).filter((v) => v != null) }) });
+    label(FTp(bx + 6, -18, FT_LZ), "魚探が探る範囲（fdBeamPut）", "この中の魚だけ画面に出る", 1, "gold", 260, -100);
+    ftNote("見本：魚探の画面（fdScreen）は 3D と同じ時刻。横切る魚は山形（アーチ）に出る");
+  },
+  kit_lamp(t, d, s) {
+    // 堤防の断面（cg-oto の otSec）を夜にして、岸壁の上の常夜灯から水の中へ光を入れる
+    otBase(0); secBase(otSec, 1); otMan.man.visible = true;
+    const T = t + 5, u = 4.2, R = 2, dep = 7, y = -3;
+    otSec.uni.lamp.value.set(u, -1.5, 3.2, 0.6);
+    ylPolePut(OTp, -0.6, OT_TOP, OT_LZ - 1.2);
+    ylCone(OTp, u, R, dep, 1, OT_LZ - 0.8);
+    const [eo] = ylEdge(u, R, dep, y);
+    fkSchool("aji", T, { at: OTp, floor: (x) => otBed(x), cx: u + 0.3, sx: 1.4, h0: 2.2, h1: 3.4, zc: OT_LZ - 1, sz: 0.8, n: 10, cm: 18, face: 0 });
+    fkPut("mebaru", 30, eo + 0.5, y, Math.PI - 0.15, T, { at: OTp, floor: (x) => otBed(x), z: OT_LZ - 0.3, cm: 22 });
+    otWide(t, 4, -3, 46);
+    ftFlush();
+    label(OTp(u, -1.2, OT_LZ), "常夜灯の光（ylCone）", "海面から下へ広がる", 1, "gold", -260, -160);
+    label(OTp(eo, y, OT_LZ), "明暗の境目（ylEdge）", "暗い側で待つメバル", 1, "", 240, -120);
+    ftNote("見本：常夜灯の光の円すい（ylPolePut・ylCone・ylEdge）。堤防の断面は cg-oto のもの。光の形は模式図");
+  },
+
+});
+
+
+// ---- 見本：実物に近いルアー・仕掛け（rl*）。scripts/cg/kit/kit-rl.json。s.view で寄り（close・mouth）を切りかえる ----
+Object.assign(SHOTS, {
+  kit_rl_tairaba(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -30, P = FTp(0, Y, FT_LZ), vis = s.vis ?? 1;
+    trRig.visible = true; trRig.position.copy(P); trRig.scale.setScalar(vis); trRig.rotation.set(0, 0.35 * Math.sin(T * 0.3) + (s.yaw ?? 0.5), 0);
+    const sp = s.sp ?? 0.25, dir = V(-0.55, -1, 0).normalize();
+    trTail.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
+    rlTairabaPose(trRig, trTail, sp, T);
+    const c = FTp(-0.012 * vis, Y - 0.04 * vis, FT_LZ);
+    look(c.clone().add(V(0.0, 0.01 * vis, 0.22 * vis)), c, 32);
+    ftFlush();
+    ftSeg(FTp(0, Y + 1, FT_LZ), FTp(0, Y + 0.012 * vis, FT_LZ), "#ffb45e", 3);
+    label(FTp(0.009 * vis, Y + 0.004 * vis, FT_LZ), "ヘッド", "鉛80g・直径24mm・穴に糸が通る", 1, "gold", 260, -120);
+    label(trHookTip(0), "針（2本）", "全長18mm・カエシつき", 1, "", -300, 60);
+    ftNote("見本：タイラバ（遊動式）rlBuildTairaba。実寸。スカート40本・カーリーネクタイ2本・アシストライン30／40mm");
+  },
+  kit_rl_tairaba_hit(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -60, vis = 1;
+    trRig.visible = true; trRig.position.copy(FTp(0, Y, FT_LZ)); trRig.scale.setScalar(vis); trRig.rotation.set(0, 0, 0);
+    trTail.quaternion.setFromUnitVectors(V(0, -1, 0), V(0.5, -1, 0).normalize());
+    rlTairabaPose(trRig, trTail, 0.2, T);
+    const f = fkGet("madai", 41, 50), ang = Math.PI - 0.7 + 0.1 * Math.sin(T * 6.5);
+    const tip = trHit(1, f, ang, T, { freq: 2.4, seed: 1 });
+    const m = f ? fkMouthAt(f, { k: trRig.userData.hitK }) : tip;
+    if (s.view === "mouth") look(tip.clone().add(V(0.06, 0.04, 0.4)), tip, 9);
+    else look(FTp(0.12, Y - 0.12, FT_LZ + 0.75), FTp(0.12, Y - 0.12, FT_LZ), 45);
+    ftFlush();
+    ftSeg(FTp(0, Y + 1, FT_LZ), FTp(0, Y + 0.012, FT_LZ), "#ffb45e", 3);
+    if (s.view !== "mouth") label(tip, "針が口の角に", "口の角と針のずれ " + (m.distanceTo(tip) * 1000).toFixed(1) + "mm", 1, "gold", -260, -150);
+    ftNote("見本：マダイの口に針（trHookAim → trHookTip → fkHookAt）。魚の動きはイメージ");
+  },
+  kit_rl_blade(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -20, vis = s.vis ?? 1, sc = FT_JIG_U * vis, th = 0.08 * Math.sin(T);
+    ftPut(ftJigBlade, 0, Y, th, sc);
+    ftJigBlade.userData.blade.rotation.y = T * 28;
+    look(FTp(0.0, Y + 0.005, FT_LZ + 0.2 * vis), FTp(0.0, Y - 0.003, FT_LZ), 32);
+    ftFlush();
+    ftSeg(FTp(0.06 * vis, Y, FT_LZ), FTp(2, Y + 0.2, FT_LZ), "#ffb45e", 3);
+    label(FTp(0, Y, FT_LZ), "ブレードジグ（makeBladeJig）", "48mm（40g）・低重心・腹がふくらむ", 1, "gold", 120, -200);
+    label(rlHookTip(ftJigBlade, 1), "リアの太軸シングル", "", 1, "", -150, 150);
+    ftNote("見本：ブレードジグ。後ろのブレードはサルカンで回る（コロラド 13×9.5mm・カップ状）。前はアシストフック");
+  },
+  kit_rl_blade_hit(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -12, sc = FT_JIG_U;
+    ftPut(ftJigBlade, 0, Y, 0.25, sc);
+    ftJigBlade.userData.blade.rotation.y = T * 28;
+    const f = fkGet("sawara", 41, 70), ang = 0.3 + 0.08 * Math.sin(T * 5); // 頭は糸（釣り人）の側。体はルアーの後ろへ
+    const tip = rlHit(ftJigBlade, 1, f, ang, T, { freq: 3, seed: 2 });
+    const m = f ? fkMouthAt(f, { k: ftJigBlade.userData.hitK }) : tip;
+    if (s.view === "mouth") look(tip.clone().add(V(0.05, 0.05, 0.4)), tip, 10);
+    else look(FTp(0.25, Y - 0.03, FT_LZ + 1.0), FTp(0.25, Y - 0.03, FT_LZ), 45);
+    ftFlush();
+    ftSeg(FTp(0.03, Y + 0.008, FT_LZ), FTp(2, Y + 0.6, FT_LZ), "#ffb45e", 3);
+    if (s.view !== "mouth") label(tip, "リアフックが口に", "ずれ " + (m.distanceTo(tip) * 1000).toFixed(1) + "mm", 1, "gold", -240, -160);
+    ftNote("見本：サワラの口にブレードジグのリアフック（rlHit）。魚の動きはイメージ");
+  },
+  kit_rl_minnow(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -2, vis = s.vis ?? 1, sc = NB_UNIT_M * vis, th = s.left ? Math.PI + 0.05 : 0.05 * Math.sin(T);
+    ftPut(nbMinnowM, 0, Y, th, sc); nbMinnowUp({ th });
+    look(FTp(-0.005 * vis, Y + 0.0, FT_LZ + 0.24 * vis), FTp(-0.005 * vis, Y - 0.012 * vis, FT_LZ), 32);
+    ftFlush();
+    ftSeg(FTp(Math.cos(th) * 0.062 * vis, Y - 0.002 * vis, FT_LZ), FTp(Math.cos(th) * 2, Y + 0.3, FT_LZ), "#ffb45e", 3);
+    label(FTp(0, Y + 0.01 * vis, FT_LZ), "ミノー（makeMinnowReal）", "120mm・短いリップ・トレブル3つ", 1, "gold", 60, -220);
+    ftNote("見本：ジャークベイト（シンキング）。リップは透明、アイは鼻先、フックは腹2つと尾");
+  },
+  kit_rl_minnow_hit(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -1.5, sc = NB_UNIT_M, th = 0.35;
+    ftPut(nbMinnowM, 0, Y, th, sc); nbMinnowUp({ th });
+    const f = fkGet("sawara", 42, 70), ang = th + 0.05 * Math.sin(T * 5); // 頭は糸の側。尾のトレブル（6〜8）をくわえる
+    const tip = rlHit(nbMinnowM, s.tip ?? 6, f, ang, T, { freq: 3, seed: 3 });
+    const m = f ? fkMouthAt(f, { k: nbMinnowM.userData.hitK }) : tip;
+    if (s.view === "mouth") look(tip.clone().add(V(0.05, 0.05, 0.4)), tip, 10);
+    else look(FTp(0.25, Y - 0.04, FT_LZ + 1.0), FTp(0.25, Y - 0.04, FT_LZ), 45);
+    ftFlush();
+    ftSeg(FTp(Math.cos(th) * 0.062, Y + Math.sin(th) * 0.062, FT_LZ), FTp(2, Y + 1.2, FT_LZ), "#ffb45e", 3);
+    if (s.view !== "mouth") label(tip, "尾のトレブルが口に", "ずれ " + (m.distanceTo(tip) * 1000).toFixed(1) + "mm", 1, "gold", -240, -160);
+    ftNote("見本：サワラの口にミノーの尾のトレブルフック（rlHit）。魚の動きはイメージ");
+  },
+});
+
+// ---- 見本：実物に近いエギ・サビキ・コマセカゴ・フカセ（第2段）。scripts/cg/kit/kit-rl2.json。s.view で寄りを切りかえる ----
+Object.assign(SHOTS, {
+  kit_rl2_egi(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -6, vis = 1, close = s.view === "kanna";
+    ftPut(egRiku, -0.07, Y + 0.004 * Math.sin(T), -0.12, EG_UNIT * vis); egUp(egRiku, { th: -0.12 }); egAnim(egRiku, T, 0.6);
+    ftPut(egTip, 0.07, Y + 0.004 * Math.sin(T + 1), -0.12, EG_UNIT * vis); egUp(egTip, { th: -0.12 }); egAnim(egTip, T + 0.7, 0.6);
+    if (close) { const k = egKannaTip(egRiku, 3); look(k.clone().add(V(0.004, 0.02, 0.2)), k.clone().add(V(0.006, -0.004, 0)), 13, 0.02); }
+    else look(FTp(0, Y + 0.01, FT_LZ + 0.33), FTp(0, Y - 0.006, FT_LZ), 30);
+    ftFlush();
+    [[-0.07, egRiku], [0.07, egTip]].forEach(([x, e]) => { const th = -0.12, nose = FTp(x + Math.cos(th) * 0.053, Y + Math.sin(th) * 0.053 - 0.0005, FT_LZ); ftSeg(nose, FTp(x + 0.4, Y + 1.2, FT_LZ), "#ffb45e", 2); });
+    if (!close) {
+      label(FTp(-0.07, Y + 0.012, FT_LZ), "陸っぱり用 3.5号（egRiku）", "全長105mm・布巻き・カンナ2段×12本", 1, "gold", -60, -200);
+      label(FTp(0.085, Y - 0.026, FT_LZ), "ティップラン用（egTip）", "あごの下に追加のシンカー（約10g）", 1, "", 160, 170);
+      ftNote("見本：エギ（Squid Kit の写真から作った形。makeEgi）。カンナの針先は egKannaTip(obj, i)");
+    } else ftNote("見本：カンナ（傘針）。2段×12本、針先は頭の方へ外向き。根元に透明のチューブ");
+  },
+  kit_rl2_hug(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = (s.T0 ?? 6) + t * 0.2, Y = -5, home = FTp(0, Y, FT_LZ);
+    const a = sqkAt("kit_hug", T, { motion: s.motion ?? "hooked", home, anchor: home.clone().add(V(-3, 2.5, 0)), floorY: FTp(0, FT_BOT, FT_LZ).y, seed: 7 });
+    if (!a) { ftNote("Squid Kit NG"); return; }
+    const ok = egHug(egRiku, a); egAnim(egRiku, T, 0.3);
+    a.squid.root.updateMatrixWorld(true);
+    const c = a.getCenter(V(0, 0, 0)), eg = egRiku.getWorldPosition(V(0, 0, 0));
+    const hp = ok ? egHugPoints(egRiku, a) : [];
+    const near = hp.filter((q) => q.gap < 0.004);
+    // イカの向き（腕の向き fwd・横 side）から、横から見る
+    const R = a.squid.root.matrixWorld, fwd = V(0, 0, 1).transformDirection(R), side = V(1, 0, 0).transformDirection(R);
+    if (side.z < 0) side.negate();
+    if (s.view === "close" && hp.length) { const k = hp[0].tip, m = k.clone().lerp(eg, 0.35); look(m.clone().addScaledVector(side, 0.32).addScaledVector(fwd, 0.08).add(V(0, 0.06, 0)), m, 22, 0.02); }
+    else { const m = c.clone().lerp(eg, 0.45); look(m.clone().addScaledVector(side, 0.62).add(V(0, 0.1, 0)), m, 40); }
+    ftFlush();
+    if (hp.length) {
+      const vis2 = (near.length ? near : hp).slice().sort((x, y) => y.tip.clone().sub(eg).dot(side) - x.tip.clone().sub(eg).dot(side))[0];
+      label(vis2.tip, "カンナが腕に掛かる所", `腕・体まで ${(hp[0].gap * 1000).toFixed(1)}mm（4mm 以内の針先 ${near.length}本）`, 1, "gold", -260, -170);
+      window.__hugGap = hp[0].gap; window.__hugNear = near.length;
+    }
+    ftNote("見本：アオリイカ（Squid Kit）が抱いたエギ（egHug・egHugPoints）。イカの動きはイメージ");
+  },
+  kit_rl2_sabiki(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, S = [0, -10.6];
+    sbRigAt(T, S, 0, [0, 0], { rod: false, vis: 1, lw: 3, cur: 0.4, skin: s.skin });
+    const u = sbUnits[1].getWorldPosition(V(0, 0, 0));
+    look(u.clone().add(V(0.01, 0.004, 0.13)), u.clone().add(V(0.012, -0.006, 0)), 32);
+    ftFlush();
+    label(rlHookTip(sbUnits[1], 0), s.skin === "skin" ? "スキン（ゴムの管）" : "ハゲ皮（魚の皮の帯）", "アジ針 10号ほど・全長13mm・夜光玉", 1, "gold", 200, -160);
+    ftNote("見本：サビキの針（sbUnits）。枝ス14cm・6本針（船サビキの一例）。擬餌は o.skin で切りかえ");
+  },
+  kit_rl2_sb_hit(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, S = [0, -12];
+    sbRigAt(T, S, 0, [0, 0], { rod: false, vis: 1, lw: 3, cur: 0.3, hooked: { 2: true } });
+    const f = fkGet("aji", 43, 28), ang = Math.PI / 2 + 0.55 + 0.06 * Math.sin(T * 6); // 頭はハリスの側（上）、体は下へ引く
+    const tip = sbHit(2, f, ang, T, { freq: 3, seed: 4 });
+    const m = f ? fkMouthAt(f, { k: sbUnits[2].userData.hitK }) : tip;
+    if (s.view === "mouth") look(tip.clone().add(V(0.02, 0.03, 0.3)), tip, 9, 0.02);
+    else look(tip.clone().add(V(-0.05, -0.08, 0.7)), tip.clone().add(V(-0.05, -0.08, 0)), 40);
+    ftFlush();
+    if (s.view !== "mouth") label(tip, "アジの口の角に針", "ずれ " + (m.distanceTo(tip) * 1000).toFixed(1) + "mm", 1, "gold", 240, -150);
+    window.__hitGap = m.distanceTo(tip);
+    ftNote("見本：サビキの針にアジ（sbHit）。魚の動きはイメージ");
+  },
+  kit_rl2_cage(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = t + 5, Y = -15, k = 0.6;
+    mkCagePut(-0.06, Y, 1, k, FTp, FT_LZ, "pura").rotation.set(0, 0.4 * Math.sin(T * 0.3), 0.05);
+    mkCagePut(0.06, Y + 0.01, 1, k, FTp, FT_LZ, "sten").rotation.set(0, 0.3, -0.04);
+    look(FTp(0, Y + 0.02, FT_LZ + 0.3), FTp(0, Y - 0.005, FT_LZ), 34);
+    ftFlush();
+    ftSeg(FTp(-0.06, Y + 0.05, FT_LZ), FTp(-0.06, Y + 1, FT_LZ), "#ffb45e", 2); ftSeg(FTp(0.06, Y + 0.054, FT_LZ), FTp(0.06, Y + 1, FT_LZ), "#ffb45e", 2);
+    label(FTp(-0.06, Y + 0.02, FT_LZ), "プラカゴ（ビシ）", "紡錘形・窓・調整リング・下にオモリ", 1, "gold", -200, -170);
+    label(FTp(0.06, Y + 0.02, FT_LZ), "ステンカゴ", "細かい網・上下のふた・下にオモリ", 1, "", 200, -170);
+    ftNote("見本：コマセカゴ（mkCagePut の 7番目の引数 \"pura\"｜\"sten\"）。中のアミエビは残りの量（k）で減る");
+  },
+  kit_rl2_fukase(t, d, s) {
+    fsBase(0);
+    const T = t + 5, u = 9, surf = (x, TT) => 0.004 * Math.sin(x * 0.7 + TT * 1.1);
+    const r = fsRig(T, { at: FSp, z: FS_LZ, u, tana: 0.16, drift: 0.04, vis: 1, surf, sink: 1, hook: s.hook });
+    const bait = s.view === "bait";
+    if (bait) { const b = fsTerm.getWorldPosition(V(0, 0, 0)); look(b.clone().add(V(0.01, -0.012, 0.22)), b.clone().add(V(0.004, -0.018, 0)), 13, 0.02); }
+    else look(FSp(u + 0.02, -0.1, FS_LZ + 0.42), FSp(u + 0.02, -0.105, FS_LZ), 36);
+    ftFlush();
+    if (bait) label(rlHookTip(fsTerm, fsTerm.userData.hookIdx), "針先（腹から出す）", s.hook === "chinu" ? "チヌ針 2号ほど" : "グレ針 5号ほど", 1, "gold", 220, -120);
+    else { label(FSp(u, r.uki[1], FS_LZ), "円すいウキ", "直径28mm・高さ34mm・中通し", 1, "gold", -240, -150); label(FSp(r.bait[0], r.bait[1], FS_LZ), "オキアミ（約4cm）", "尾から刺して腹に針先", 1, "", 240, 40); }
+    ftNote("見本：フカセ仕掛け（fsRig）。ウキ止め・シモリ玉・ウキ・からまん棒・サルカン・ガン玉（B・G2・G5）・針＋オキアミ");
+  },
+  kit_rl2_fs_hit(t, d, s) {
+    fsBase(0);
+    const T = t + 5, u = 9, chinu = s.fish === "kurodai";
+    fsRig(T, { at: FSp, z: FS_LZ, u, tana: 1.2, drift: 0.3, vis: 1, sink: 1, hook: chinu ? "chinu" : "gure", bait: false });
+    const f = fkGet(s.fish ?? "kuchibuto", 44, chinu ? 40 : 35), ang = Math.PI / 2 + 0.75 + 0.05 * Math.sin(T * 5);
+    const tip = fsHit(f, ang, T, { freq: 2.6, seed: 5 });
+    const m = f ? fkMouthAt(f, { k: fsTerm.userData.hitK }) : tip;
+    if (s.view === "mouth") look(tip.clone().add(V(0.025, 0.03, 0.32)), tip, 10, 0.02);
+    else look(tip.clone().add(V(-0.08, -0.1, 0.9)), tip.clone().add(V(-0.08, -0.1, 0)), 40);
+    ftFlush();
+    if (s.view !== "mouth") label(tip, (chinu ? "チヌ" : "グレ") + "の口の角に針", "ずれ " + (m.distanceTo(tip) * 1000).toFixed(1) + "mm", 1, "gold", 240, -150);
+    window.__hitGap = m.distanceTo(tip);
+    ftNote("見本：フカセの針に" + (chinu ? "チヌ（クロダイ）" : "グレ（口太）") + "（fsHit）。付けエサは食われた後。魚の動きはイメージ");
   },
 });
 

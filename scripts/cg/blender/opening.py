@@ -504,6 +504,15 @@ hookm = mat("hook", b_hook)
 hooks = [make_curve(f"hook{i}", 4, 0.0007, hookm) for i in range(2 if M.LURE == "tairaba" else 0)]
 
 
+# 2026-11-29：実物に近いタイラバ（lures.RealTairaba：鉛80g＝直径24mm・スカート40本・カーリーネクタイ・カエシつきの針）。
+# 場面に LURE_REAL = True と書いたときだけ使う（書かない場面は今までどおり）。針先は real_tr.hook_tip(k)
+real_tr = None
+if M.LURE == "tairaba" and getattr(M, "LURE_REAL", False):
+    import lures
+    real_tr = lures.RealTairaba(mat)
+    for o in [head, *head.children, *skirt, *ties, *hooks]:
+        o.hide_render = True
+
 sabiki = None
 if M.LURE == "sabiki":
     import parts
@@ -513,6 +522,16 @@ if M.LURE == "sabiki":
 def place_lure(t):
     L = lure_now(t)
     hooked = t >= T_BITE
+    if real_tr is not None:
+        line.location = L + Vector((0, 0, 0.012)) + Vector((0, 0, 6.0))
+        line.scale = (1, 1, 12.0)
+        bk = (Vector((0, 0, -1)) * 0.75 + (-heading(t)) * 0.25).normalized() if hooked else Vector((0, 0, -1))
+        sd = bk.cross(Vector((1, 0, 0)))
+        sd = (sd if sd.length > 1e-3 else bk.cross(Vector((0, 1, 0)))).normalized()
+        knot = L + bk * 0.0225
+        aim = {0: (snout(t) - knot).normalized()} if hooked and (snout(t) - knot).length > 1e-4 else None
+        real_tr.update(L, bk, sd, t, aim=aim, sp=0.05 if hooked else 0.25)
+        return
     up = Vector((0, 0, 1))
     if hooked:
         d = heading(t)

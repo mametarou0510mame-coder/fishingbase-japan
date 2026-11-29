@@ -1,0 +1,12 @@
+{
+ "title": "新しい部品の見本（動画にはしない。2026-11-29）",
+ "video": {
+  "scenes": [
+   {"type": "kit_egi", "nocap": true, "min": 6, "lines": ["エギの見本です。"]},
+   {"type": "kit_komase", "nocap": true, "min": 14, "lines": ["コマセの煙幕の見本です。"]},
+   {"type": "kit_fukase", "nocap": true, "min": 14, "lines": ["フカセ仕掛けと撒き餌の見本です。"]},
+   {"type": "kit_finder", "nocap": true, "min": 16, "lines": ["魚探の画面の見本です。"]},
+   {"type": "kit_lamp", "nocap": true, "min": 6, "lines": ["常夜灯の光の見本です。"]}
+  ]
+ }
+}
