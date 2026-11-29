@@ -3,34 +3,7 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## 作りかけ：cg-neuo-fuyu（特別制作。2026-11-29 オーナー指示。オーナー OK（もう少し明るく → NIGHT 0.6・常夜灯 200000W で full 中））
-「冬の堤防、メバルとガシラはどこにいる？」。台本はオーナー承認済み（Projects の claude/cg-handoff/cg-neuo-fuyu.md）。push できないセッションで書き出しの直前まで作り、patch（claude/cg-handoff/cg-neuo-fuyu-work.patch）で渡した。
-- [x] content/cg/cg-neuo-fuyu.json（無音の見積もり 約2分31秒）・short-cg-neuo-fuyu.json（約37秒＋声で伸びる）
-- [x] main.js の nw_*（nwSec の断面・捨て石・常夜灯・時間の式 nwAtHour）とサムネ nw_thumb（常夜灯の明暗の境目で、メバルが小エビに下から食い上げるアップ。注釈の丸・線なし）
-- [x] Blender の場面 scenes/neuo.py（opening.py に NIGHT・LAMPS・EXTRA・prey を足した。bpy は未確認）、check_scene.py neuo（最小 0.250m）
-- [x] 事実（fish-knowledge.md「冬の堤防のメバル・ガシラ」）、固定コメント data/sns/yt-comments/cg-neuo-fuyu.txt と affiliate.py、企画表の行
-- [x] ローカルで --stills・--thumb・ショート --portrait --stills・--clear（最小 0.34m）
-- [ ] push（この節と patch の中身）
-- [ ] cg-video.yml（slug=cg-neuo-fuyu, chunks=8）→ cg-compress.yml → long-media を確かめる
-- [ ] cg-blender-open.yml mode=test（常夜灯の光の筋の強さ LAMPS・夜の暗さ NIGHT・カサゴと小エビが出るか・サムネで口とエビ）→ 直してから mode=full
-- [ ] オーナーに確認用の報告（動画・サムネ）。go が出たら ORDER へ（それまで入れない）
-
-使い回せる部品の一覧は docs/strategy/cg-assets.md。
-
-**魚の色は 3D モデルのまま（2026-11-22 オーナー）**：魚の色を水中の見え方に加工しない。色の見え方が主題の回だけ加工あり。くわしくは cg-video-plan.md の共通ルール。
-
-## 作りかけ：cg-tairaba-awasenai（特別制作）
-2026-11-29 オーナー指示の1回きりの特別制作（毎日の「3DCG動画の制作」とは別。ORDER にはオーナーの go が出てから入れる）。台本はプロジェクト「ツレドキ」の claude/cg-handoff/cg-tairaba-awasenai.md。
-- [x] 部品の差分3つ（parts-83bab43・parts1-ba9d185・parts2-16bce7e）を main に当てた（1コミット。cg-tachiuo-kari の後ろにつないだ）
-- [x] 事実確認 → fish-knowledge.md「タイラバのアタリと合わせ」。確かめられなかった2つ（アタリが止まっても同じ魚がまた食う・合わせると口から抜ける）は台本から外し、言い方を変えた
-- [x] content/cg/cg-tairaba-awasenai.json・short-cg-tairaba-awasenai.json（46秒）
-- [x] main.js の ta_*（FT_SEQ.ta_awase・ta_maki、ftControl に awase）とサムネ ta_thumb。ローカルで --stills・--thumb・ショートの --portrait --stills・--clear（最小 2.07m）を確認。ヒットは rlHit（口の角に針、拡大で確認）
-- [x] 固定コメント data/sns/yt-comments/cg-tairaba-awasenai.txt・affiliate.py（ASIN は検索結果で照合のみ。掲載前に目で確かめる）
-- [x] Blender のサムネ用の場面 scenes/tairaba_awase.py（LURE_REAL = True。bpy は未確認）
-- [ ] push（2026-11-29 の実行ではリポジトリへの書き込み権限がなく push できなかった。差分はプロジェクトの claude/cg-handoff/cg-tairaba-awasenai-work.patch）
-- [ ] cg-video.yml（slug=cg-tairaba-awasenai, chunks=8）→ cg-compress.yml → long-media を確かめる
-- [ ] cg-blender-open.yml mode=test samples=24 → サムネの口の角と針を確かめる → mode=full samples=64、check 画像と最小すきま 0.2m 以上
-- [ ] オーナーに報告して go を待つ（go が出たら ORDER へ）
+（2026-11-29 特別制作 4本（cg-tairaba-awasenai・cg-komase・cg-neuo-fuyu・cg-tiprun）と cg-tachiuo-kari を、オーナーの「今日作った動画を全部投稿」で YouTube に投稿して完了。ショートも long-upload から続けて投稿。tairaba は冒頭の章 13.24 秒に前作の clip が足りず、clip の使い回しをやめ SEC 14 で書き出し（full 46238806418）。neuo はオーナー指示で明るく（NIGHT 0.6・常夜灯 200000W、full 46238821958）。long-upload は concurrency で待ちが1本までなので、slug 指定で出すときは1本ずつ）
 
 （2026-11-29 特別制作 cg-komase・cg-tiprun をオーナー OK で ORDER に入れて完了。komase：書き出し 46227521324・Blender full 46231237049・最小すきま 2.568m。tiprun：書き出し 46227524591・Blender なし。ショートは cg-short 46229213110 で書き出し済み・未投稿）
 
