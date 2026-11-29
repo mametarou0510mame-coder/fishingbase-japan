@@ -1381,11 +1381,19 @@
   },
   {
    "slot": "cg-short",
-   "key": "short-cg-tiprun",
-   "id": "cg-tiprun-2026-11-29",
-   "at": "2026-11-29T20:59+09:00",
-   "instagram": "18028068581946808",
-   "youtube": "-eu48vksRzs"
+   "key": "short-cg-komase",
+   "id": "cg-komase-2026-11-29",
+   "at": "2026-11-29T20:49+09:00",
+   "instagram": "18111891527637651",
+   "youtube": "c7CAczCUKj4"
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-neuo-fuyu",
+   "id": "cg-neuo-fuyu-2026-11-29",
+   "at": "2026-11-29T21:13+09:00",
+   "instagram": "17929326372203384",
+   "youtube": "GiIe7NPC7Tk"
   }
  ]
 }
