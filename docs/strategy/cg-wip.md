@@ -17,7 +17,7 @@
 - [x] 4 静止画・すきまの確認（横。最小すきま 0.84m）。縦とサムネイルはまだ
 - [x] 5 Blender の場面 scenes/tachiuo.py（立ち泳ぎ9匹。check_scene 最小すきま 0.578m）
 - [ ] 6 cg-video（46204731599 実行中）・cg-compress
-- [ ] 7 Blender test・full
+- [ ] 7 Blender test（46204787189 済み・静止画とサムネイルを確認・最小すきま 0.637m）・full はまだ（cg-video 完了後）
 - [ ] 8 ORDER・企画表（固定コメント data/sns/yt-comments/cg-tachiuo-kari.txt は済み）
 
 （作りかけはなし。2026-11-28 アカデミー R16「イカナゴは夏、砂の中で眠る？」cg-ikanago を ORDER に入れて完了。書き出し 46109222828・圧縮 46112150760・Blender full 46112984740・最小すきま 0.231m。カタクチイワシの新しいモデルは _JAW（VEC2）で Blender の glTF 読み込みが止まるので opening.py で外すようにした）
