@@ -61,6 +61,8 @@ ORDER = ["long-shore-jigging", "long-sawara", "long-tachiuo", "long-sabiki", "lo
          "cg-tachiuo-kari",  # 2026-11-28 3D タチウオはなぜ立って泳ぐ？（3DCG 定期タスク。Blender の冒頭・サムネイル差しかえずみ。書き出し 46204731599・圧縮 46206269802・full 46208088800・最小すきま 0.637m）
          "cg-komase",  # 2026-11-29 特別制作 船のアジ釣りのコマセと同調（オーナー OK。書き出し 46227521324・圧縮・Blender full 46231237049・最小すきま 2.568m）
          "cg-tiprun",  # 2026-11-29 特別制作 ティップランエギング（オーナー OK。書き出し 46227524591・圧縮。Blender なし＝three.js の冒頭・サムネ）
+         "cg-tairaba-awasenai",  # 2026-11-29 特別制作 タイラバのアタリと合わせ（オーナー OK。書き出し 46227519762・Blender full 46238806418・最小すきま 0.241m）
+         "cg-neuo-fuyu",  # 2026-11-29 特別制作 冬の堤防のメバル・ガシラ（オーナー OK・もう少し明るく。書き出し 46227523012・Blender full 46238821958）
          # 2026-11-27 オーナー「long は毎日2本ずつ出していい。順番は任せる。事実の再確認が前提」→ 9本を事実確認して直し、書き出し直した。
          # 季節もの（冬の堤防）を先に。12月の関西は 12/1 から（NOT_BEFORE）。
          "long-fuyu-teibou", "long-hajimete-ichinichi", "long-shime", "long-tsureta-jikan",
