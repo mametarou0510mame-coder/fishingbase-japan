@@ -68,6 +68,11 @@ for f in range(n):
     for i in range(len(M.SCHOOL)):
         p, d, _, ln = M.school(i, t)
         g = min(g, gap(p, d, ln))
+    for _eid, eln, efn in getattr(M, "EXTRA", []):   # 2026-11-29 ほかの種類の魚（EXTRA）も見る
+        p, d, _ = efn(t)
+        g = min(g, gap(p, d, eln))
+    if hasattr(M, "prey"):
+        M.prey(t)
     if g < worst:
         worst, wt = g, t
     tg = tgap(s, h, L)

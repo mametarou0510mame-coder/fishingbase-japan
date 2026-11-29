@@ -6572,6 +6572,8 @@ function ftControl(seq) {
 }
 function ftSim(b, ctl, opt = {}) {
   // opt.x0：はじめの横の位置（竿先が x=0）、opt.tip0：竿先の高さ、opt.botf(x)：場所で変わる海底の高さ（サーフのかけあがりなど）。ふだんは平らな海底
+  // opt.tipv：竿先が横（+x）へ一定の速さで動く [m/s]（2026-11-29 ドテラ流し：船が風で横に流れる。水は止まっているとして計算）。
+  //   竿先の横の位置は tipv×t。糸が水を切る抵抗（opt.dline＝½×水の密度×抵抗係数×糸の太さ [N/(m·(m/s)²)]）の半分が、仕掛けを後ろへ引く力になるとする
   const dt = 1 / 2000, dur = opt.dur ?? ctl.dur, N = Math.round(dur / dt), BOT0 = opt.bot ?? -70, tip0 = opt.tip0 ?? 2, REC = 20, botf = opt.botf;
   let x = opt.x0 ?? 0, y = opt.y0 ?? -60, vx = 0, vy = 0, th = opt.th0 ?? 0, om = opt.om0 ?? 0;
   const eye0 = b.eye[0] * Math.sin(th) + b.eye[1] * Math.cos(th);
@@ -6592,9 +6594,10 @@ function ftSim(b, ctl, opt = {}) {
     // 糸
     const tipV = (c0.tip - prevTip) / dt, reelV = (c0.reel - prevReel) / dt;
     prevTip = c0.tip; prevReel = c0.reel;
-    const dx = -(x + ex), dy = tip0 + c0.tip - (y + ey), dist = Math.hypot(dx, dy);
+    const tvx = opt.tipv ?? 0, tipX = tvx * t;
+    const dx = tipX - (x + ex), dy = tip0 + c0.tip - (y + ey), dist = Math.hypot(dx, dy);
     const evx = vx - om * ey, evy = vy + om * ex;
-    const rate = (-(dx * evx + dy * evy) + dy * tipV) / dist;
+    const rate = (-(dx * evx + dy * evy) + dy * tipV + dx * tvx) / dist;
     let T = 0;
     if (c0.free) {
       if (dist > L) { const sp = Math.max(0, rate); T = c0.thumb + FT_KLD * L * sp * sp; L = dist; }
@@ -6610,7 +6613,8 @@ function ftSim(b, ctl, opt = {}) {
     if (c0.fish) { Fx += c0.fish[0]; Fy += c0.fish[1]; }
     // 潮が糸を押す力（糸の長さ×流れの速さ²。opt.cline は目安の係数。2026-11-11 船の青物ジギング用。ふだんは 0）
     if (opt.cline) Fx += opt.cline * L * (opt.cur ?? 0) * Math.abs(opt.cur ?? 0);
-    if (i % REC === 0) out.push([x, y, th, T, c0.tip, c0.reel, c0.free ? 1 : 0, c0.turning ? 1 : 0]);
+    if (opt.dline && tvx) { const vn = tvx * Math.abs(dy) / dist; Fx -= 0.5 * opt.dline * L * vn * Math.abs(vn); } // 糸の水の抵抗の半分が仕掛けにかかる（糸に直角な速さで）
+    if (i % REC === 0) out.push([x, y, th, T, c0.tip, c0.reel, c0.free ? 1 : 0, c0.turning ? 1 : 0, tipX, L]);
     vx += Fx / mt * dt; vy += Fy / mt * dt; om += tau / b.I * dt;
     x += vx * dt; y += vy * dt; th += om * dt;
     const low = y - Math.abs(Math.sin(th)) * b.len / 2 - b.r;
@@ -15326,6 +15330,415 @@ Object.assign(SHOTS, {
 });
 
 // =====================================================================
+// 【見える化】冬の堤防、メバルとガシラはどこにいる？（cg-neuo-fuyu、nw_*）2026-11-29 特別制作
+// 事実は docs/research/fish-knowledge.md「冬の堤防のメバル・ガシラ（cg-neuo-fuyu）」「メバル」「カサゴ（ガシラ）」「テトラ帯」「漁港のスロープ」の節だけ：
+//   メバル 1月から産仔（愛媛県）、カサゴ 成熟個体 11〜5月・岩礁域・季節的な回遊をしない（三重県）、堤防のメバリングは晩秋〜春（Honda）、
+//   夜行性で目が大きい（シマノ）、群れで底から数m上まで（ダイワ）、常夜灯にプランクトン→アジ・メバル、明暗の境目をゆっくり（BE-PAL）、
+//   暗い側に隠れ境目で食べる（TSURI HACK・考え方として）、根魚は昼は底・まずめに浮く（BE-PAL）、カサゴは昼は隙間に隠れ夜に活発（Honda・シマノ）。
+// 使わない：高さ・水深の数値を言い切ること（絵の高さは模式図）、「待ち伏せ」と断定すること、特定の釣り場の名前。
+// 土台：堤防の断面 nwSec（makeSection。岸壁の上 +2.0m、壁のすその捨て石 NW_ROCKS、砂の底 約-5m。模式図）。常夜灯は ylCone・ylEdge・ylPolePut。
+// 魚は Fish Kit（mebaru・kasago・katakuchi。色はモデルのまま、断面では大きく表示）。動きは時刻 T の式（イメージ）。
+// 使い回せる部品：nwBase（夜の強さ・常夜灯）、nwFloor（砂と捨て石のいちばん高い所）、nwBand（底に沿った帯）、nwTag（線のない名札）、nwTicks（深さの目盛り）、nwPlankton
+// =====================================================================
+const NW = V(0, 0, -8800), NW_LZ = 1.5, NW_TOP = 2.0, NW_SC = 2.2;
+const NW_LU = 1.4, NW_LR = 1.5, NW_LD = 5.2; // 常夜灯の光：中心の横の位置・海面での半径・届く深さ（模式図）
+const NW_HOLES = [1.45, 3.15]; // ガシラのいる石のすき間（u）
+const nwBed = (u) => (u < 0 ? NW_TOP : -5.0 - 0.025 * Math.max(0, u - 5) + 0.04 * Math.sin(u * 1.7));
+const nwSec = makeSection({ origin: NW, bed: nwBed, kind: (u) => (u < 0.2 ? 3 : 0), u0: -30, u1: 90, depth: 8 });
+const NWp = nwSec.P;
+const nwMan = secAngler(nwSec, -1.4, NW_TOP, NW_LZ - 0.3);
+const nwMound = (u) => -5.0 + 2.6 * Math.pow(clamp01(1 - u / 4.6), 0.9);
+// 捨て石：[u, y, z, 半径]。手前の列（z > NW_LZ）は低く、すき間の前はあける。魚の面（NW_LZ）とは重ねない
+const NW_ROCKS = (() => {
+  const r = rng(5101), out = [], rows = [NW_LZ - 0.75, NW_LZ - 1.6, NW_LZ - 2.5, NW_LZ - 3.4, NW_LZ - 4.3, NW_LZ - 5.2, NW_LZ + 0.8];
+  rows.forEach((z, zi) => {
+    for (let L = 0; L < 4; L++) for (let u = 0.25 + ((zi + L) % 2) * 0.36; u < 4.6; u += 0.78) {
+      const rr = 0.32 + r() * 0.18, y = -5.0 + rr * 0.7 + L * 0.66, front = zi === 6;
+      if (y + rr * 0.5 > nwMound(u) + 0.25) continue;
+      if (front && (L > 0 || NW_HOLES.some((hu) => Math.abs(u - hu - 0.4) < 1.0))) continue;
+      out.push([u + (r() - 0.5) * 0.2, y + (r() - 0.5) * 0.1, z + (front ? 1 : -1) * r() * 0.2, rr]);
+    }
+  });
+  return out;
+})();
+const nwRockTop = (u, z) => { let h = -99; NW_ROCKS.forEach(([ru, ry, rz, rr]) => { const R = rr * 1.12, q = R * R - (u - ru) ** 2 - (z - rz) ** 2; if (q > 0) h = Math.max(h, ry + Math.sqrt(q)); }); return h; };
+// 底（砂・捨て石のいちばん高い所）。z は魚の奥行き（省くと魚の面 NW_LZ）
+const nwFloor = (u, z = NW_LZ) => Math.max(nwBed(u), nwRockTop(u, z));
+const nwRocks = (() => {
+  const g = new THREE.IcosahedronGeometry(1, 4), pos = g.attributes.position, r = rng(78);
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = 0.9 + 0.1 * Math.sin(x * 2.3 + 1) * Math.sin(y * 2.9 + z * 1.7) + 0.05 * Math.sin(x * 7 + y * 5 + z * 6) + 0 * r(); pos.setXYZ(i, x * k, y * k * 0.86, z * k); }
+  g.computeVertexNormals();
+  const im = new THREE.InstancedMesh(g, secMat(nwSec, 0xc4bdb0, 0.15), NW_ROCKS.length), rr = rng(97);
+  NW_ROCKS.forEach(([u, y, z, s], i) => { _p.set(u, y, z); _q.setFromEuler(_e2.set(rr() * 6, rr() * 6, rr() * 6)); _s.setScalar(s); _m.compose(_p, _q, _s); im.setMatrixAt(i, _m); });
+  im.frustumCulled = false;
+  nwSec.grp.add(im);
+  return im;
+})();
+// 海藻（壁と石の上の短い葉。毎コマ少しゆらす）
+const nwWeeds = (() => {
+  const grp = new THREE.Group(), m = secMat(nwSec, 0x7fae4a, 0.1), r = rng(6611), list = [];
+  for (let i = 0; i < 40; i++) {
+    const wall = i < 8, u = wall ? 0.02 : 0.3 + r() * 4.0, z = wall ? NW_LZ - 1.2 - r() * 5 : NW_LZ - 0.9 - r() * 4.5;
+    const y = wall ? -4.6 + r() * 4.0 : nwRockTop(u, z) - 0.08, hgt = 0.18 + r() * 0.22;
+    if (y < -90) continue;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.07 + r() * 0.05, hgt, 1, 3).translate(0, hgt / 2, 0), m);
+    pl.position.set(u + (wall ? 0.03 : 0), y - 0.03, z); pl.rotation.set(0, r() * 3, wall ? -0.5 : (r() - 0.5) * 0.5);
+    pl.userData = { ph: r() * 6.28, z0: pl.rotation.z };
+    grp.add(pl); list.push(pl);
+  }
+  nwSec.grp.add(grp);
+  grp.userData.list = list;
+  return grp;
+})();
+// 小さなエビ（オキアミの形 fsOkiamiGeo を使い回す。断面では大きく表示）
+const nwShrimp = Array.from({ length: 7 }, () => { const g = fsOkiamiGeo(); world.add(g); extras.push(g); return g; });
+function nwShrimpPut(i, u, y, z, head, sc = 4, T = 0) {
+  const g = nwShrimp[i]; g.visible = true; g.position.copy(NWp(u, y, z)); g.scale.setScalar(sc);
+  g.rotation.set(0, 0, (head < 0 ? -1 : 1) * Math.PI / 2 + 0.15 * Math.sin(T * 6 + i));
+  return g;
+}
+function nwBase(nk = 1, T = 0, o = {}) {
+  secBase(nwSec, nk);
+  nwMan.man.visible = o.man !== false; nwMan.rod.visible = false;
+  nwMan.man.position.set(-1.4, NW_TOP, NW_LZ - 0.3);
+  nwWeeds.userData.list.forEach((pl) => (pl.rotation.z = pl.userData.z0 + 0.18 * Math.sin(T * 0.9 + pl.userData.ph)));
+  const la = o.lamp ?? 0;
+  ylPolePut(NWp, -0.9, NW_TOP, NW_LZ - 1.2);
+  nwSec.uni.lamp.value.set(NW_LU, -1.0, 3.6, 0.75 * la);
+  if (la > 0.01) ylCone(NWp, NW_LU, NW_LR, NW_LD, la, NW_LZ - 0.8);
+}
+// 明暗の境目（沖側）の横の位置。y：深さ
+const nwEdge = (y) => ylEdge(NW_LU, NW_LR, NW_LD, y)[0];
+function nwWide(t, cu = 2.4, cy = -2.2, dist = 36) {
+  const P = PORTRAIT;
+  look(NWp(cu + 0.25 * Math.sin(t * 0.05), cy + (P ? 0.3 : 0), NW_LZ + dist * (P ? 1.25 : 1)), NWp(cu, cy + (P ? 0.3 : 0), NW_LZ), 20);
+}
+// 魚：メバルの群れ（o.cx・o.sx・o.h0〜h1＝底からの高さ・o.face）、ガシラ（すき間 i）
+function nwMebarus(T, o = {}) {
+  fkSchool("mebaru", T, { at: NWp, floor: (x, z) => nwFloor(x, z), gap: 0.34, cx: o.cx ?? 5.4, sx: o.sx ?? 1.0, h0: o.h0 ?? 2.0, h1: Math.min(3.5, o.h1 ?? 3.3), n: o.n ?? 9, cm: 20, sc: o.sc ?? NW_SC, zc: NW_LZ - 0.5, sz: 0.5, face: o.face ?? 0, pitch: o.pitch ?? 0.06, i0: 1500, freq: 1.1, amp: 0.05 });
+}
+function nwKasago(i, T, o = {}) {
+  const u = NW_HOLES[i] + (o.du ?? 0), h = o.h ?? 0.42, ang = o.ang ?? (i ? Math.PI - 0.08 : 0.08);
+  return fkPut("kasago", 1560 + i, u + Math.cos(ang) * 0.35, nwBed(u) + h + (o.dy ?? 0), ang, T, { at: NWp, floor: (x, z) => nwFloor(x, z), gap: 0.34, z: NW_LZ + 0.3, cm: 22, sc: o.sc ?? 2.6, freq: o.freq ?? 0.5, amp: o.amp ?? 0.02 });
+}
+// 底に沿った帯（底からの高さ lo〜hi）
+function nwBand(u0, u1, lo, hi, a = 1, col = "#2ecc71", op = 0.28) {
+  if (a <= 0.01) return;
+  const top = [], bot = [];
+  for (let i = 0; i <= 30; i++) { const u = lerp(u0, u1, i / 30), f = nwBed(u); top.push(project(NWp(u, f + hi, NW_LZ))); bot.push(project(NWp(u, f + lo, NW_LZ))); }
+  const pts = top.concat(bot.reverse()).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  lines += `<polygon points="${pts}" fill="${col}" opacity="${(op * a).toFixed(2)}" stroke="${col}" stroke-width="4" stroke-opacity="${(0.9 * a).toFixed(2)}"/>`;
+}
+// 線のない名札（注釈の丸・引き出し線は使わない）
+function nwTag(w3, text, sub, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const p = project(w3);
+  if (p.behind) return;
+  const x = Math.max(PORTRAIT ? 150 : 120, Math.min(W - (PORTRAIT ? 150 : 120), p.x + (o.dx ?? 0))), y = p.y + (o.dy ?? -30);
+  const bg = o.bg ?? "rgba(6,28,48,.82)", fs = o.fs ?? (PORTRAIT ? 30 : 32);
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-100%);opacity:${a};background:${bg};color:#fff;font-weight:900;font-size:${fs}px;padding:8px 20px;border-radius:14px;white-space:nowrap;text-align:center;border:2px solid ${o.border ?? "rgba(255,255,255,.35)"}">${text}${sub ? `<div style="font-size:${Math.round(fs * 0.68)}px;font-weight:800;color:#cfe6ff">${sub}</div>` : ""}</div>`;
+}
+// 深さの目盛り（岸壁のすぐ沖。海面 0m から海底まで）
+function nwTicks(a = 1, u = 0.25) {
+  if (a <= 0.01) return;
+  for (let dm = 0; dm <= 5; dm++) {
+    const p = project(NWp(u, -dm, NW_LZ + 0.9)), q = project(NWp(u + 0.35, -dm, NW_LZ + 0.9));
+    lines += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#fff" stroke-width="3" opacity="${0.85 * a}"/><text x="${q.x + 8}" y="${q.y + 8}" font-size="${PORTRAIT ? 24 : 24}" font-weight="900" fill="#fff" opacity="${a}" style="paint-order:stroke" stroke="#06213a" stroke-width="5">${dm === 0 ? "海面" : dm + "m"}</text>`;
+  }
+}
+// 常夜灯の光の中のプランクトン（光の中だけ明るい粒）
+function nwPlankton(a, T) {
+  if (a <= 0.01) return;
+  const r = rng(7311);
+  for (let i = 0; i < 90; i++) {
+    const s = r(), y = -s * NW_LD * 0.9 - 0.15, half = NW_LR * (1 + 0.6 * s) * 0.92, u = NW_LU + (r() * 2 - 1) * half + 0.15 * Math.sin(T * 0.3 + i);
+    const p = project(NWp(u, y + 0.08 * Math.sin(T * 0.7 + i * 1.3), NW_LZ - 0.2));
+    lines += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(2.2 + 1.6 * r()).toFixed(1)}" fill="#fff6c8" opacity="${(a * (0.45 + 0.4 * (1 - s))).toFixed(2)}"/>`;
+  }
+}
+// 明暗の境目の線（黄緑）
+function nwEdgeLine(a, w = 6, dash = "") {
+  if (a <= 0.01) return;
+  const q = [];
+  for (let i = 0; i <= 12; i++) { const y = -NW_LD * 0.92 * (i / 12); q.push(project(NWp(nwEdge(y), y, NW_LZ))); }
+  lines += `<polyline points="${q.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="none" stroke="#b6f03c" stroke-width="${w}" opacity="${a.toFixed(2)}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linecap="round"/>`;
+}
+// 常夜灯の中の小魚（カタクチイワシ）
+function nwBait(T, a = 1) { if (a > 0.01) fkSchool("katakuchi", T, { at: NWp, floor: (x, z) => nwFloor(x, z), gap: 0.34, cx: NW_LU + 0.2, sx: 0.8, h0: 3.6, h1: 4.4, n: 12, cm: 9, sc: 2.6, zc: NW_LZ - 0.9, sz: 0.5, face: 0, i0: 1530, freq: 3 }); }
+// 境目にならぶメバル（暗い側。頭は光の方へ）
+function nwEdgeMebaru(T, o = {}) {
+  const n = o.n ?? 5;
+  for (let i = 0; i < n; i++) {
+    const y = -1.2 - i * 0.62 + 0.08 * Math.sin(T * 0.4 + i), u = nwEdge(y) + 0.55 + 0.25 * (i % 2) + 0.06 * Math.sin(T * 0.5 + i * 2);
+    fkPut("mebaru", 1520 + i, u, y, Math.PI - 0.1 + 0.08 * Math.sin(T * 0.3 + i), T, { at: NWp, floor: (x, z) => nwFloor(x, z), gap: 0.34, z: NW_LZ - 0.2 - (i % 3) * 0.25, cm: 20, sc: NW_SC, freq: 1.0, amp: 0.04 });
+  }
+}
+const nwNote = (txt = "断面・光の形は模式図。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+// 時刻（時）→ 夜の強さ・底からの高さ（模式図。数値は言わない）
+const NW_KEY = [[12, 0, 0.8, 0.35], [15, 0, 0.9, 0.35], [17, 0.4, 2.6, 0.7], [18.5, 1, 3.0, 0.8], [22, 1, 3.3, 0.95], [28, 1, 3.3, 0.95], [29.5, 0.6, 2.8, 0.75], [31, 0.15, 1.6, 0.5], [33, 0, 0.8, 0.35]];
+function nwAtHour(hr) {
+  let h = hr; if (h < 12) h += 24;
+  for (let i = 0; i < NW_KEY.length - 1; i++) {
+    const a = NW_KEY[i], b = NW_KEY[i + 1];
+    if (h <= b[0]) { const f = ease((h - a[0]) / (b[0] - a[0])); return { nk: lerp(a[1], b[1], f), m: lerp(a[2], b[2], f), k: lerp(a[3], b[3], f) }; }
+  }
+  return { nk: 0, m: 0.8, k: 0.35 };
+}
+const nwClock = (hr) => { const h = ((Math.floor(hr) % 24) + 24) % 24, mm = Math.floor((hr % 1) * 60 / 10) * 10; return `${h}:${String(mm).padStart(2, "0")}`; };
+
+Object.assign(SHOTS, {
+  // サムネ：常夜灯の明暗の境目で、メバルが下から小さなエビに食い上げる瞬間（アップ）。注釈の丸・線は使わない
+  nw_thumb(t, d, s) {
+    const T = 12.35, P = PORTRAIT;
+    // 夜の水の中（hyWater）に、常夜灯の光の筋（ylCone）を左上から。境目の暗い側から、メバルが体をひねって食い上げる
+    hyWater(1);
+    const Y = -4.2, X = 0.0, prey = HYp(X - 0.02, Y + 0.02, 0.1);
+    ylCone(HYp, X - 1.15, 0.9, 9, 1.0, -0.6);
+    if (FK.lights) { FK.lights[0].intensity = 1.9; FK.lights[1].intensity = 0.8; }
+    // エサ（小さなエビ）：明るい側から境目へ流れてきた所
+    const g = nwShrimp[0]; g.visible = true; g.scale.setScalar(1.15); g.position.copy(prey).add(V(-0.026, 0.021, 0.004)); g.rotation.set(0.15, 0.2, 0.8);
+    const f = fkGet("mebaru", 1590, 22), ang = Math.PI / 2 + 0.38;
+    if (f) {
+      f.object.scale.setScalar(1);
+      fkHookTo(f, prey, Math.PI, Math.PI - ang, T, { k: 0, amp: 0.14, freq: 2.2, bend: 0.9, roll: -0.12, seed: 3 });
+      f.mesh.mouth && f.mesh.mouth(0.5);
+      f.mesh.gill && f.mesh.gill(0.3);
+      // エサの頭を口の中（口先と口の角のあいだ）に入れ、体は口の外へ（頭の向き）出す
+      f.object.updateMatrixWorld(true);
+      const fw = V(0, 0, 1).applyQuaternion(f.body.getWorldQuaternion(new THREE.Quaternion())).normalize();
+      const head = fkMouthAt(f, { k: 0.6 }).addScaledVector(fw, 0.002);
+      g.quaternion.setFromUnitVectors(V(0, -1, 0), fw.clone().negate().add(V(0.25, 0, 0.15)).normalize());
+      g.position.copy(head).addScaledVector(fw.clone().add(V(-0.25, 0, -0.15)).normalize(), 0.046 * 1.15);
+      window.__thumbGap = head.distanceTo(fkMouthAt(f, { k: 0.6 }));
+    }
+    // 奥：暗い側にならぶ群れ（ぼけて見える）、光の中の小魚
+    for (let i = 0; i < 6; i++) fkPlace(fkGet("mebaru", 1591 + i, 20), HYp(X + 0.25 + (i % 3) * 0.3, Y - 0.25 + Math.floor(i / 3) * 0.32 + 0.06 * (i % 2), -0.9 - (i % 3) * 0.5), Math.PI, 0.25, T + i, { freq: 1.0, amp: 0.05, seed: i });
+    for (let i = 0; i < 10; i++) fkPlace(fkGet("katakuchi", 1530 + i, 9), HYp(X - 1.3 + (i % 5) * 0.22, Y + 0.6 + Math.floor(i / 5) * 0.3 + 0.05 * Math.sin(i * 2), -1.2 - (i % 3) * 0.4), i % 2 ? 0 : Math.PI, 0.1, T + i, { freq: 3, amp: 0.1, seed: i });
+    iwCam(prey.clone().add(V(0.1, -0.08, 0)), 0.66, 0.12, -0.12, 34);
+    look(camera.position, prey.clone().add(V(P ? 0.02 : -0.05, -0.07, 0)), 34, 0.02);
+    ftFlush();
+    // 泡（口のまわりから上へ）と、明るい側から差す光の筋
+    const pm = project(prey), sc = W / 1920, rb = rng(902);
+    for (let i = 0; i < 22; i++) {
+      const rr = (3 + rb() * 11) * sc, x = pm.x + (rb() - 0.35) * 160 * sc, y = pm.y - rb() * 300 * sc + 30 * sc;
+      lines += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}" fill="rgba(220,240,255,.18)" stroke="rgba(235,248,255,.85)" stroke-width="${(1.6 * sc).toFixed(1)}"/><circle cx="${(x - rr * 0.35).toFixed(1)}" cy="${(y - rr * 0.35).toFixed(1)}" r="${(rr * 0.25).toFixed(1)}" fill="#fff" opacity=".85"/>`;
+    }
+    // 常夜灯の明るい側（左上）と暗い側（右）の境目
+    if (!P) html += `<div style="position:absolute;inset:0;mix-blend-mode:screen;background:linear-gradient(100deg,rgba(255,214,140,.42) 0%,rgba(255,214,140,.2) 34%,rgba(255,214,140,.07) 46%,rgba(0,0,0,0) 52%)"></div><div style="position:absolute;inset:0;background:linear-gradient(100deg,rgba(0,0,0,0) 55%,rgba(0,6,20,.3) 100%)"></div>`;
+    // ピントの外をぼかす（主役のまわりだけくっきり）
+    html += `<div style="position:absolute;inset:0;backdrop-filter:blur(${(7 * sc).toFixed(1)}px);-webkit-mask-image:radial-gradient(ellipse ${(560 * sc).toFixed(0)}px ${(470 * sc).toFixed(0)}px at ${pm.x.toFixed(0)}px ${(pm.y + 150 * sc).toFixed(0)}px, transparent 55%, #000 100%);mask-image:radial-gradient(ellipse ${(560 * sc).toFixed(0)}px ${(470 * sc).toFixed(0)}px at ${pm.x.toFixed(0)}px ${(pm.y + 150 * sc).toFixed(0)}px, transparent 55%, #000 100%)"></div>`;
+    if (s.clean) return;
+    html += ftThumbText(s, P ? 1080 : 1000);
+  },
+  // つかみ：夜の堤防の断面がゆっくり明るくなる。光の中の小魚、境目のメバル、石のすき間のガシラ。2か所に「？」（本番は Blender の冒頭に差しかわる）
+  nw_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 2;
+    nwBase(1, T, { lamp: 1 });
+    nwBait(T); nwEdgeMebaru(T); nwKasago(0, T); nwKasago(1, T);
+    nwPlankton(fadeIn(t, 0.5, 1.5), T);
+    nwWide(t, P ? 2.6 : 2.0, -2.0, 34 - 3 * ease(t / d));
+    ftFlush();
+    const q = (w3, a) => { if (a <= 0.01) return; const p = project(w3); html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-50%) scale(${0.7 + 0.3 * a});opacity:${a};width:${P ? 84 : 96}px;height:${P ? 84 : 96}px;border-radius:24px;background:rgba(6,28,48,.85);border:3px solid #fff;color:#fff;font-size:${P ? 62 : 70}px;font-weight:900;display:flex;align-items:center;justify-content:center">？</div>`; };
+    q(NWp(nwEdge(-2.4) + 1.6, -1.0, NW_LZ), fadeIn(t, 2.0));
+    q(NWp(NW_HOLES[0] + 0.4, -3.6, NW_LZ), fadeIn(t, 2.6));
+    html += acDim(0.85 * (1 - fadeIn(t, 0, 2.2)));
+    const a = P ? 1 : clamp01(t / 0.25);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.6),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 90, "冬の堤防の足元、<br>どこにいる？", "メバルとガシラを断面で見える化", a);
+    nwNote();
+  },
+  // 冬が盛り：k0 1年の帯（冬〜春を緑） → k1 どちらも子どもを産む魚（卵胎生）。魚は Fish Kit を2尾ならべる
+  nw_season(t, d, s, k) {
+    const P = PORTRAIT, T = t + 15, tk = t - (s[`_k${k}`] ?? 0);
+    hyWater(0.9);
+    const c = hyC();
+    fkPlace(fkGet("mebaru", 1580, 22), HYp(P ? 0 : -0.3, -HY_D + (P ? 1.15 : 1.0), 0), 0, 0.04 * Math.sin(T * 0.5), T, { freq: 1.2, amp: 0.05, seed: 1 });
+    fkPlace(fkGet("kasago", 1581, 22), HYp(P ? 0.02 : 0.12, -HY_D + (P ? 0.6 : 0.55), 0.05), Math.PI, 0.02, T, { freq: 0.6, amp: 0.03, seed: 2 });
+    iwCam(c.clone().add(V(P ? 0 : 0.42, P ? 0 : -0.2, 0)), P ? 1.7 : 1.4, 0.08 * Math.sin(t * 0.08), 0.05, 40);
+    nwTag(HYp(P ? 0 : -0.3, -HY_D + (P ? 1.15 : 1.0) + 0.1, 0), "メバル", "", fadeIn(t, 0.5), { dy: P ? -20 : 240 });
+    nwTag(HYp(P ? 0.02 : 0.12, -HY_D + (P ? 0.6 : 0.55) + 0.1, 0.05), "ガシラ（カサゴ）", "", fadeIn(t, 0.9), { dy: -20 });
+    if (k === 0) {
+      const mon = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], on = (m) => m <= 4 || m === 12;
+      const cells = mon.map((m, i) => `<div style="flex:1;text-align:center;padding:12px 0;font-size:${P ? 24 : 24}px;font-weight:900;background:${on(m) ? "#2ecc71" : "#e3eaf0"};color:${on(m) ? "#fff" : "#7a8a98"};opacity:${fadeIn(t, 0.4 + i * 0.06)}">${m}</div>`).join("");
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">メバル釣りの<span style="color:#1d8a3a">よく釣れる時期</span>（目安）</b><div style="display:flex;gap:3px;margin-top:14px;border-radius:12px;overflow:hidden">${cells}</div><div style="font-size:${P ? 28 : 28}px;font-weight:900;margin-top:10px;color:#1d8a3a">冬から春が盛りと言われる</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">月（例）。地域・年で変わります</div>`, fadeIn(t, 0.2), [1060, 170, 790], [60, 1540, 960]);
+      rcSrc("Honda 釣り倶楽部（堤防のメバリング）の解説から");
+    } else {
+      const row = (nm, txt, src, i) => `<div style="margin-top:12px;opacity:${fadeIn(tk, 0.3 + i * 0.5)}"><b style="font-size:${P ? 32 : 32}px">${nm}</b>　<span style="font-size:${P ? 30 : 30}px;font-weight:900;color:#c2410c">${txt}</span><div style="font-size:22px;color:#3a5a78">${src}</div></div>`;
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">どちらも<span style="color:#1d8a3a">子どもを産む魚</span>（卵胎生）</b>${row("メバル", "1月から子どもを産む", "愛媛県の資料", 0)}${row("ガシラ", "子を持つ魚が11〜5月に見られる", "三重県の資料（地域で時期はちがう）", 1)}`, fadeIn(tk, 0.2), [1060, 170, 790], [60, 1540, 960]);
+    }
+    hyNote("魚の動きはイメージ（色は3Dモデルのまま）");
+  },
+  // 足元の断面：k0 壁・積まれた石（捨て石）・砂、深さの目盛り → k1 海藻・貝に小さな生き物
+  nw_section(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30, tk = t - (s[`_k${k}`] ?? 0);
+    nwBase(0.35, T, { lamp: 0 });
+    nwKasago(0, T, { h: 0.4 });
+    nwWide(t, P ? 1.8 : 3.0, -1.6, 38);
+    ftFlush();
+    nwTicks(fadeIn(t, 0.4));
+    if (k === 0) {
+      nwTag(NWp(-1.2, NW_TOP - 1.5, NW_LZ + 1), "岸壁（堤防）", "", fadeIn(t, 0.6));
+      nwTag(NWp(2.4, -3.5, NW_LZ + 1), "壁のすそに積まれた石", "すき間がたくさん", fadeIn(t, 1.2), { dy: -60 });
+      nwTag(NWp(P ? 6 : 8, -5, NW_LZ), "砂の底", "", fadeIn(t, 1.8), { dy: -30 });
+    } else {
+      for (let i = 0; i < 5; i++) { const u = 0.6 + i * 0.75 + 0.15 * Math.sin(T * 0.3 + i); nwShrimpPut(i + 1, u, nwFloor(u, NW_LZ - 0.6) + 0.12, NW_LZ - 0.6, i % 2 ? 1 : -1, 4, T); }
+      nwTag(NWp(0.1, -0.7, NW_LZ), "壁にも海藻・貝", "", fadeIn(tk, 0.3), { dx: P ? 160 : 260, dy: 10 });
+      nwTag(NWp(3.6, -3.6, NW_LZ), "小さなエビ・カニが集まる", "（イメージ）", fadeIn(tk, 0.8), { dx: P ? 0 : 120, dy: -50 });
+    }
+    nwNote("断面は模式図（水深は例：約5m）。生き物の動きはイメージ");
+  },
+  // ガシラは底：石のすき間で頭を出して待つ → 近くを小エビが通ると、短く飛び出して戻る（イメージ）。底から 0〜0.5m の帯
+  nw_gashira(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50, tk = t - (s[`_k${k}`] ?? 0);
+    nwBase(0.45, T, { lamp: 0 });
+    // 小エビが右から左へ流れ、ガシラの前で食べられる（k1 の頭から）
+    const tp = k >= 1 ? tk : -1, ev = tp - 1.6; // ev=0 で食べる
+    const dart = ev < -0.25 ? 0 : ev < 0 ? ease((ev + 0.25) / 0.25) : ev < 0.35 ? 1 : ev < 1.4 ? 1 - ease((ev - 0.35) / 1.05) : 0;
+    nwKasago(0, T, { du: 0.55 * dart, dy: 0.12 * dart, ang: 0.08 + 0.25 * dart, freq: 0.5 + 2 * dart, amp: 0.02 + 0.06 * dart });
+    nwKasago(1, T, {});
+    if (k >= 1 && ev < 0) { const u = lerp(4.4, NW_HOLES[0] + 0.95, clamp01(tp / 1.6)); nwShrimpPut(1, u, nwBed(u) + 0.62 + 0.05 * Math.sin(T * 3), NW_LZ + 0.4, -1, 5, T); }
+    nwWide(t, P ? 2.0 : 2.6, -4.0, P ? 12 : 11);
+    ftFlush();
+    nwBand(0.2, 4.6, 0, 0.6, fadeIn(t, 0.8), "#2ecc71", 0.1);
+    nwTag(NWp(4.0, -4.3, NW_LZ), "底から 0〜50cm", "ねらう高さ（模式図）", fadeIn(t, 1.2), { dx: P ? -60 : 80, dy: -40 });
+    if (k === 0) {
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">ガシラ（カサゴ）</b><div style="font-size:${P ? 31 : 30}px;font-weight:900;margin-top:8px">浅い<span style="color:#c2410c">岩場</span>にすみ、<br>季節で<span style="color:#c2410c">遠くへ移動しない</span></div><div style="font-size:22px;color:#3a5a78;margin-top:6px">三重県の資料（カサゴの資源評価）</div>`, fadeIn(t, 0.3), [1160, 150, 700], [60, 1540, 960]);
+      rcSrc("三重県「カサゴの資源評価」");
+    } else {
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">すき間に隠れて、エサを食べる</b><div style="font-size:${P ? 30 : 29}px;font-weight:900;margin-top:8px">昼は石のすき間などにひそみ、<br>夜は活発に動くと言われる</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">Honda・シマノの解説から</div>`, fadeIn(tk, 0.3), [1160, 150, 700], [60, 1540, 960]);
+    }
+    nwNote("断面は模式図。ガシラ・エビの動きはイメージ（大きく表示）");
+  },
+  // メバルは浮く：群れが底から数m上をゆっくり漂う。中層の帯 → k1 目が大きく夜に活発
+  nw_mebaru(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, tk = t - (s[`_k${k}`] ?? 0);
+    nwBase(0.7, T, { lamp: 0 });
+    nwMebarus(T, { h0: 2.0, h1: 3.4, n: 10 });
+    nwKasago(0, T); nwKasago(1, T);
+    if (k >= 1) { const c = NWp(5.6, -2.3, NW_LZ); look(c.clone().add(V(0, 0.2, 15 * (P ? 1.25 : 1))), c, 20); }
+    else nwWide(t, P ? 3.4 : 3.6, -2.4, 30);
+    ftFlush();
+    if (k === 0) nwBand(3.4, 7.8, 1.8, 3.8, fadeIn(t, 0.8), "#2ecc71", 0.16);
+    if (k === 0) {
+      nwBand(0.2, 4.6, 0, 0.6, 0.5 * fadeIn(t, 1.0), "#ff8a3d", 0.12);
+      nwTag(NWp(6.6, -1.0, NW_LZ), "メバルの群れ", "底から数m上まで（模式図）", fadeIn(t, 1.2), { dx: P ? -80 : 60, dy: -40 });
+      nwTag(NWp(2.0, -4.6, NW_LZ + 1), "ガシラは底", "", fadeIn(t, 1.8), { dy: 70, bg: "rgba(120,50,10,.8)" });
+      rcSrc("ダイワ（メバル・カサゴの釣り方）の解説から");
+    } else {
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">メバル</b><div style="font-size:${P ? 31 : 30}px;font-weight:900;margin-top:8px"><span style="color:#c2410c">目が大きく</span>、<br><span style="color:#1f4f9a">夜に活発</span>になるとされる</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">シマノ・Honda の解説から</div>`, fadeIn(tk, 0.3), [1160, 150, 700], [60, 1540, 960]);
+    }
+    nwNote("断面・高さは模式図。魚の動きはイメージ（魚は大きく表示）");
+  },
+  // 常夜灯の明暗：k0 光の円すい・プランクトン・小魚・メバル → k1 明暗の境目（黄緑の線）と、ルアーをゆっくり通す道（水色の点）
+  nw_light(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, tk = t - (s[`_k${k}`] ?? 0);
+    nwBase(1, T, { lamp: fadeIn(t, 0, 1.2) });
+    nwBait(T); nwEdgeMebaru(T); nwKasago(0, T); nwKasago(1, T);
+    nwWide(t, P ? 2.4 : 2.6, -2.3, 30);
+    ftFlush();
+    nwPlankton(fadeIn(t, 0.6, 1.2), T);
+    if (k === 0) {
+      nwTag(NWp(NW_LU, -0.4, NW_LZ), "常夜灯の光", "", fadeIn(t, 0.8), { dy: -20 });
+      nwTag(NWp(NW_LU - 0.9, -2.6, NW_LZ), "プランクトン", "", fadeIn(t, 1.6), { fs: 28 });
+      nwTag(NWp(NW_LU + 0.3, -0.85, NW_LZ), "小魚", "", fadeIn(t, 2.3), { dy: 70, fs: 28 });
+      nwTag(NWp(nwEdge(-2.4) + 1.4, -2.0, NW_LZ), "メバル", "", fadeIn(t, 3.0), { dx: 60, dy: -10 });
+      rcSrc("BE-PAL（ルアー釣りのポイント）の解説から");
+    } else {
+      nwEdgeLine(0.8 + 0.2 * Math.sin(t * 4), 7);
+      nwTag(NWp(nwEdge(-0.6), -0.6, NW_LZ), "明暗の境目", "暗い側から見ている、と考えられる", fadeIn(tk, 0.3), { dx: P ? 60 : 160, dy: -10, border: "#b6f03c" });
+      // ルアーをゆっくり通す道（例）：沖から境目に沿って
+      const pts = [];
+      for (let i = 0; i <= 40; i++) { const f = i / 40, y = -1.4 - 0.25 * Math.sin(f * 3), u = lerp(8.5, nwEdge(y) - 0.1, ease(f)); pts.push(project(NWp(u, y, NW_LZ + 0.3))); }
+      const prog = fadeIn(tk, 1.6, 4.5), nshow = Math.floor(prog * 40);
+      pts.slice(0, nshow + 1).forEach((p, i) => { if (i % 2 === 0) lines += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="#7fd8ff" opacity="0.95"/>`; });
+      if (nshow > 2) legend([["#7fd8ff", "ルアーを通す道（例）"], ["#b6f03c", "明暗の境目"]], fadeIn(tk, 1.6));
+      rcSrc("TSURI HACK・BE-PAL の解説から");
+    }
+    nwNote("光の形・境目の線は模式図。魚の動きはイメージ（魚は大きく表示）");
+  },
+  // 夕方・夜・朝：時計を進め、空と水の明るさ・常夜灯・魚の高さが時刻の式で変わる。下に高さのグラフ（模式図）
+  nw_time(t, d, s, k) {
+    const P = PORTRAIT, hr = 14 + 18.5 * clamp01((t - 0.5) / Math.max(1, d - 1.5)), st = nwAtHour(hr), T = t + 110;
+    const lampA = clamp01((st.nk - 0.6) / 0.3);
+    nwBase(st.nk, T, { lamp: lampA });
+    nwMebarus(T, { h0: Math.max(0.5, st.m - 0.6), h1: st.m + 0.5, n: 9 });
+    nwKasago(0, T, { h: 0.12 + st.k * 0.6 }); nwKasago(1, T, { h: 0.12 + st.k * 0.55 });
+    nwWide(t, P ? 3.0 : 3.6, -2.4, 31);
+    ftFlush();
+    nwPlankton(lampA * 0.7, T);
+    // 時計のチップ
+    const nm = st.nk > 0.85 ? "夜" : hr < 20 && hr > 15.5 ? "夕方（まずめ）" : hr > 27 && hr < 31.5 ? "朝（まずめ）" : "昼";
+    html += `<div style="position:absolute;${P ? "left:60px;top:860px" : "left:70px;top:170px"};background:rgba(6,28,48,.85);color:#fff;border-radius:18px;padding:12px 26px;font-weight:900;font-size:${P ? 40 : 42}px;border:2px solid rgba(255,255,255,.4)">🕒 ${nwClock(hr)}　<span style="color:#ffd166">${nm}</span></div>`;
+    // 高さのグラフ（底からの高さ・模式図）
+    const gx = (h) => 60 + ((h - 14) / 18.5) * 560, gy = (v) => 230 - v * 55;
+    let g = "";
+    [["メバル", 2, "#4cc3ff"], ["ガシラ", 3, "#ff8a3d"]].forEach(([nm2, j, col]) => {
+      const pts = []; for (let h = 14; h <= hr + 0.001; h += 0.25) pts.push(`${gx(h).toFixed(1)},${gy(nwAtHour(h)[j === 2 ? "m" : "k"]).toFixed(1)}`);
+      g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>`;
+      g += `<circle cx="${gx(hr)}" cy="${gy(j === 2 ? st.m : st.k)}" r="10" fill="${col}"/>`;
+    });
+    [[14, "14時"], [18, "18時"], [24, "0時"], [30, "6時"]].forEach(([h, tx]) => (g += `<line x1="${gx(h)}" y1="20" x2="${gx(h)}" y2="236" stroke="#c9d6e2" stroke-width="2"/><text x="${gx(h)}" y="262" font-size="22" text-anchor="middle" font-weight="800" fill="#3a5a78">${tx}</text>`));
+    g += `<line x1="60" y1="236" x2="620" y2="236" stroke="#8aa0b4" stroke-width="3"/><text x="0" y="242" font-size="20" font-weight="800" fill="#3a5a78">底</text>`;
+    html += ftCard(P, `<b style="font-size:${P ? 32 : 30}px">底からの高さ（模式図）</b> <span style="font-size:24px;font-weight:900;color:#1f6fd1">━ メバル</span> <span style="font-size:24px;font-weight:900;color:#e06a1a">━ ガシラ</span><svg viewBox="0 0 640 270" width="100%">${g}</svg>`, 1, [1180, 150, 680], [60, 1540, 960]);
+    nwNote("時間と高さの変わり方は模式図（数値ではない）。魚の動きはイメージ（魚は大きく表示）");
+    rcSrc(k === 0 ? "BE-PAL（根魚釣りのコツ）の解説から" : "");
+  },
+  // クイズ：A 灯りの真ん中・B 明暗の境目・C 真っ暗な沖 → 正解 B
+  nw_quiz(t, d, s, k) {
+    const P = PORTRAIT, T = t + 140, tk = t - (s[`_k${k}`] ?? 0);
+    nwBase(1, T, { lamp: 1 });
+    nwBait(T); nwEdgeMebaru(T); nwKasago(0, T); nwKasago(1, T);
+    nwWide(t, P ? 3.4 : 2.6, -2.0, P ? 30 : 32);
+    ftFlush();
+    nwPlankton(0.8, T);
+    const ans = k >= 2 && tk > 0.3;
+    if (ans) nwEdgeLine(fadeIn(tk, 0.3), 7);
+    const spots = [["A", NWp(NW_LU, -1.0, NW_LZ)], ["B", NWp(nwEdge(-1.6), -1.6, NW_LZ)], ["C", NWp(P ? 7.5 : 9.5, -1.6, NW_LZ)]];
+    if (k >= 1) spots.forEach(([n, w3], i) => {
+      const p = project(w3), a = fadeIn(tk + (k > 1 ? 9 : 0), 0.2 + i * 0.6), ok = ans && i === 1, R = P ? 44 : 50;
+      if (ok) { const ph = (t * 0.9) % 1; lines += `<circle cx="${p.x}" cy="${p.y}" r="${R + 40 * ph}" fill="none" stroke="#2ecc71" stroke-width="6" opacity="${1 - ph}"/>`; }
+      html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-50%);opacity:${ans && !ok ? 0.45 * a : a};width:${R * 2}px;height:${R * 2}px;border-radius:50%;background:${ok ? "#2ecc71" : "#e3412b"};border:4px solid #fff;color:#fff;font-size:${P ? 52 : 58}px;font-weight:900;display:flex;align-items:center;justify-content:center">${n}</div>`;
+    });
+    const opts = [["A", "灯りの真ん中"], ["B", "明暗の境目"], ["C", "真っ暗な沖"]];
+    html += `<div class="card" style="${P ? "left:60px;right:60px;top:150px" : "left:1180px;top:150px;width:660px"};padding:20px 30px"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">クイズ</b><div style="font-size:${P ? 36 : 40}px;font-weight:900;margin:${P ? 8 : 14}px 0 4px">${P ? "常夜灯でメバル、" : "夜の常夜灯でメバル、<br>ルアーを"}<span style="color:#1f6fd1">どこに通す</span>？</div>${k < 1 ? "" : opts.map(([n, o], i) => `<div class="opt" style="opacity:${fadeIn(tk + (k > 1 ? 9 : 0), 0.2 + i * 0.6)};${ans && i === 1 ? "background:#2ecc71;color:#fff" : ans ? "opacity:.45" : ""}"><i>${n}</i>${o}</div>`).join("")}</div>`;
+    nwNote(ans ? "ねらい目と言われる（釣りの解説から）。光の形は模式図。魚の動きはイメージ" : "光の形は模式図。魚の動きはイメージ（魚は大きく表示）");
+  },
+  // 安全：夜の堤防の上。ライフジャケット・ライト・すべりにくい靴 → k1 釣り禁止・漁師さんの仕事のじゃまをしない
+  nw_safe(t, d, s, k) {
+    const P = PORTRAIT, T = t + 160, tk = t - (s[`_k${k}`] ?? 0);
+    nwBase(1, T, { lamp: 1 });
+    nwWide(t, P ? -0.6 : 1.2, 1.0, P ? 18 : 22);
+    ftFlush();
+    // ヘッドライトの光（頭から足元へ）
+    const hd = project(NWp(-1.25, NW_TOP + 1.62, NW_LZ - 0.3)), ft = project(NWp(-0.4, NW_TOP, NW_LZ - 0.3)), ft2 = project(NWp(-0.1, NW_TOP, NW_LZ - 0.3));
+    lines += `<polygon points="${hd.x},${hd.y} ${ft.x},${ft.y} ${ft2.x},${ft2.y}" fill="#fff3b0" opacity="${0.35 * fadeIn(t, 0.8)}"/><circle cx="${hd.x}" cy="${hd.y}" r="9" fill="#fffbe0" opacity="${fadeIn(t, 0.8)}"/>`;
+    // 岸壁のふち（段差・落ちる所）を赤い点線で
+    const e0 = project(NWp(-3, NW_TOP + 0.02, NW_LZ + 0.6)), e1 = project(NWp(0, NW_TOP + 0.02, NW_LZ + 0.6));
+    lines += `<line x1="${e0.x}" y1="${e0.y}" x2="${e1.x}" y2="${e1.y}" stroke="#ff4a3a" stroke-width="7" stroke-dasharray="16 10" opacity="${fadeIn(t, 1.4)}"/>`;
+    nwTag(NWp(-0.2, NW_TOP, NW_LZ + 0.6), "ふち・段差に注意", "", fadeIn(t, 1.6), { dy: 90, bg: "rgba(180,30,20,.85)" });
+    const row = (ic, txt, i, a) => `<div style="display:flex;align-items:center;gap:18px;margin-top:14px;opacity:${a}"><b style="background:${["#e3412b", "#ffb02e", "#1f6fd1"][i % 3]};color:#fff;font-size:30px;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none">${ic}</b><div style="font-size:${P ? 34 : 33}px;font-weight:900">${txt}</div></div>`;
+    const inner = k === 0
+      ? `<b style="font-size:38px">冬の夜の堤防は、<span style="color:#e3412b">安全が先</span></b>${row("1", "ライフジャケットを着ける", 0, fadeIn(t, 0.4))}${row("2", "ライトで足元を照らす", 1, fadeIn(t, 1.0))}${row("3", "すべりにくい靴をはく", 2, fadeIn(t, 1.6))}`
+      : `<b style="font-size:38px">釣りをしない場所</b>${row("✕", "釣り禁止・立入禁止の場所", 0, fadeIn(tk, 0.3))}${row("✕", "漁師さんの仕事のじゃまになる所", 0, fadeIn(tk, 0.9))}`;
+    html += ftCard(P, inner, fadeIn(t, 0.2), [1060, 170, 790], [60, 1540, 960]);
+  },
+  nw_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 180;
+    nwBase(1, T, { lamp: 1 });
+    nwBait(T); nwEdgeMebaru(T); nwKasago(0, T); nwKasago(1, T);
+    nwWide(t, 2.6, -2.2, 34);
+    ftFlush();
+    html += acDim(0.5);
+    const rows = [["ガシラ", "底の石のまわり", "すき間にひそむ。ねらうのは底から近い所", "#c2410c"], ["メバル", "浮いて、常夜灯の明暗の境目", "群れで底から数m上まで。境目をゆっくり", "#1f4f9a"], ["時間", "夕方・夜・朝で高さが変わる", "まずめと夜は浮くことがある", "#2a9d5c"]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 62 : 60}px;opacity:${fadeIn(t, 0.1)}">冬の堤防の足元 まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1300}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 28 : 32}px;padding:10px 0;width:${P ? 200 : 240}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 30 : 38}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+  },
+});
+
+// =====================================================================
 // 【CG実験】船の仕掛けはどう沈む？ オモリの重さ・潮の速さ・二枚潮（cg-nimaishio、nk_*）2026-11-27
 // 事実は docs/research/fish-knowledge.md「船の仕掛けの沈み方（オモリ・潮・二枚潮）」の節だけ
 //   （ダイワ 換算表・オモリの種類／TSURI HACK「船釣りの道具は周りとそろえる」・二枚潮／シマノ 走水のアジ・沖イカ／Honda 細いライン／つりニュース 速潮）
@@ -16248,6 +16661,24 @@ Object.assign(FT_SEQ, {
   // ティップラン：船から着底 → 糸ふけを取る → 2〜3回しゃくって止める（ステイで抱かせる）。潮で横に流される
   eg_tip: { body: "egiTip", opt: { y0: -27, th0: -0.3, bot: -30, cur: 0.25 }, seq: [{ free: 3 }, { reel: 1, dur: 0.8 }, ...FT_REP(3, [{ jerk: 0.5, up: 0.25, down: 0.35, turn: 0.4, rep: 3 }, { wait: 6 }])] },
 });
+// ---- 船のティップランエギング（cg-tiprun、tq_*）2026-11-29：ドテラ流し（竿先が横へ一定の速さで動く opt.tipv）----
+// 1ノット＝0.514m/s。0.3ノット＝0.154m/s、0.8ノット＝0.411m/s。水深30m（rfBase の RF_BOT）。係数は目安で実測ではない
+// 重いティップラン（追加のシンカーをもう1つ＝約20g 重い）：クイズの「重くする」
+//   egiTq：ティップラン用（約30g）。あごの下のシンカーで重心が頭の近く・アイの下にあるとして、糸を結ぶ所（eye）を重心のすぐ上・少し前に置く
+//   （止めたとき、水平に近い姿勢で漂う。FT_BODY.egiTip はアイが頭の先で、つり下げると頭が上を向く）
+FT_BODY.egiTq = { ...FT_BODY.egiTip, eye: [0.003, 0.016], cp: -0.03, kl: 0.08, kw: 3e-4, kw1: 8e-5 };
+const TQ_DLINE = 0.5 * 1025 * 1.2 * 0.00013; // 道糸 PE0.6号ほど（太さ約0.13mm）を想定
+FT_BODY.egiTipH = { ...FT_BODY.egiTq, m: 0.06, ma: 0.016, W: FT_BODY.egiTq.W + G_W(0.03, 11.34), I: 3.6e-5, r: 0.013 };
+const TQ_KN = 0.514;
+// 落として着底 → 糸ふけを取る → [しゃくり3回 → 止め 8秒]×4。船は流れ続ける
+const tqSeq = (v, body = "egiTq") => ({ body, opt: { y0: -8, x0: -0.3, th0: -0.3, bot: -30, tipv: v * TQ_KN, dline: TQ_DLINE },
+  seq: [{ free: 23.5, thumb: 0.004 }, { mark: "land" }, { reel: 1.2, dur: 1.0 }, { wait: 0.6 }, ...FT_REP(4, [{ mark: "jerk" }, { jerk: 0.6, up: 0.22, down: 0.38, turn: 0.15, rep: 3 }, { mark: "stay" }, { wait: 8 }])] });
+Object.assign(FT_SEQ, {
+  tq_v03: tqSeq(0.3),
+  tq_v08: tqSeq(0.8),
+  tq_v08h: tqSeq(0.8, "egiTipH"),
+});
+const TQ_END = 0; // （tqsim の区切り）
 
 // ---- コマセ・撒き餌の粒（mk*）----
 // mkCloud(key, T, o)：o.src [x, y]（出る所）、o.at（座標の関数。ふだんは FTp）、o.z、o.shots（出す時刻の配列）、o.n（1回の粒の数）、
@@ -17216,6 +17647,909 @@ Object.assign(SHOTS, {
     });
   },
 });
+
+// =====================================================================
+// 【見える化】船のアジ、コマセの煙幕はどう流れる？（cg-komase、kmk_*）2026-11-29 特別制作
+// 接頭辞：km_* は cg-kakou（河口）で使っているので kmk_*（komase）にした。
+// 船の断面（ftBase）・コマセの粒 mkCloud・コマセカゴ mkCagePut・サビキの針 sbUnits（sbHit）・Fish Kit のマアジを使う。
+// 事実は docs/research/fish-knowledge.md「船のアジ釣りのコマセと同調」：シマノ（付けエサをコマセの煙幕の中に同調／寄せエサを一気に出しすぎると
+//   流れたエサにアジが付いて船から離れる／潮が速いとコマセがすぐ横に流される）、ダイワ（タナより下で振って巻き上げ、指示ダナへ）、
+//   水産研究・教育機構（マアジは成長につれて大型の動物プランクトン、幼魚以降は魚食性が強くなる）、漁港漁場漁村技術研究所（人工魚礁の潮上側の魚群反応）。
+// カゴと仕掛けのつけ方は地域・釣り方で違う（関西の船アジの主流は確かめられなかった）ので、「カゴの下にサビキが垂れる例」として描く。
+// コマセの粒は「潮で横に流れる＋ゆっくり沈む＋広がる」の簡単な物理モデル（mkCloud。時刻だけで決まる）。沈む速さ・広がりは目安（実測ではない）。
+// カゴの上下（振る・巻き上げる）は ftSim（FT_SEQ.kmk_douchou・kmk_zure）。仕掛けの形・アジの動きはイメージ。
+// ヒットは必ず sbHit（口の角に針）。ハリを大きく見せる場面（vis）では、掛かったハリだけ実物大にする。
+// =====================================================================
+const KMK_Y = -56;                  // 仕掛けを止めるカゴの深さ（海底は -70。タナの場面だけ底の近くへずらす）
+const KMK_KT = 0.5144;              // 1ノット [m/s]
+const KMK_SINK = [0.07, 0.03];      // 粒の沈む速さ [m/s]（速い粒〜遅い粒。目安）
+const KMK_SPREAD = 0.22;            // 広がり [m/√s]（目安）
+const KMK_SLOW = 0.06;              // 同調の場面の潮（ゆるいとき・0.1ノットほど）
+Object.assign(FT_SEQ, {
+  // 同調：タナより約2m下で振る → 約1m巻いてもう一度振る → 約1m巻いてタナで止める（ダイワの手順の例）
+  kmk_douchou: { body: "omori30", opt: { y0: KMK_Y - 2.1, th0: 0 }, seq: [{ wait: 0.8 }, { mark: "s1" }, { jerk: 0.6, up: 0.35, down: 0.55 }, { wait: 0.5 }, { mark: "r1" }, { reel: 1.6, dur: 1.5 }, { mark: "s2" }, { jerk: 0.6, up: 0.35, down: 0.55 }, { wait: 0.5 }, { mark: "r2" }, { reel: 1.6, dur: 1.5 }, { mark: "stop" }, { wait: 40 }] },
+  // ずれ：タナで振ったまま止める（カゴの下に垂れたサビキは、煙幕の下になる）
+  kmk_zure: { body: "omori30", opt: { y0: KMK_Y, th0: 0 }, seq: [{ wait: 0.8 }, { mark: "s1" }, { jerk: 0.6, up: 0.35, down: 0.55 }, { wait: 1.5 }, { mark: "s2" }, { jerk: 0.6, up: 0.35, down: 0.55 }, { mark: "stop" }, { wait: 45 }] },
+});
+// 2つめのカゴとサビキ（左右に並べる場面の右側）。sbUnits を写す（userData は写さず、手で入れ直す）
+const kmkCage2 = mkCageBuild("pura");
+const kmkUnits2 = sbUnits.map((u) => {
+  const keep = [];
+  u.traverse((o) => { keep.push([o, o.userData]); o.userData = {}; });
+  const c = u.clone(true);
+  keep.forEach(([o, ud]) => (o.userData = ud));
+  const pv = c.children[0], hk = pv.children[0];
+  c.userData = { pv, hk, skin: hk.children[3], tube: hk.children[4], ebi: c.children[1], pivots: [pv], tips: [], tipPivot: [0], kind: "sabiki" };
+  world.add(c); extras.push(c);
+  return c;
+});
+function kmkCagePut(side, x, y, vis, k) {
+  if (!side) return mkCagePut(x, y, vis, k);
+  const c = kmkCage2;
+  c.visible = true; c.position.copy(FTp(x, y, FT_LZ)); c.scale.setScalar(vis);
+  const lim = c.userData.fh * Math.max(0.02, k);
+  c.userData.fill.children.forEach((s) => (s.visible = s.userData.y <= lim));
+  return c;
+}
+// サビキをカゴの下に垂らす。S：幹糸の上の端（カゴの下）、u：幹糸の向き（下へ）。j＝0 がいちばん下のハリ。
+// o.vis：ハリを大きく見せる倍率、o.cur：枝のなびき、o.hooked：{番号: true}（枝は魚に引かれる）、o.real：{番号: true}（そのハリだけ実物大）
+function kmkSabiki(units, T, S, u, o = {}) {
+  const vis = o.vis ?? 1, n = o.n ?? 5, cur = o.cur ?? 0.3, hooks = [];
+  for (let j = 0; j < n; j++) {
+    const dist = (SB_TOP - SB_POS[j]) * (o.len ?? 1), px = S[0] + u[0] * dist, py = S[1] + u[1] * dist;
+    const v = o.real && o.real[j] ? 1 : vis, bl = SB_BR * Math.min(v, 1.8);
+    let dx = cur + 0.18 * Math.sin(T * 1.3 + j * 1.7), dy = -0.12 + 0.14 * Math.sin(T * 1.7 + j * 2.3);
+    if (o.hooked && o.hooked[j]) { dx = 0.75 + 0.15 * Math.sin(T * 7 + j * 2); dy = -0.65; } // 魚に引かれて、幹糸から離れる向きへ
+    const dl = Math.hypot(dx, dy) || 1;
+    dx /= dl; dy /= dl;
+    const ex = px + dx * bl, ey = py + dy * bl, un = units[j];
+    un.visible = true;
+    un.position.copy(FTp(ex, ey, FT_LZ));
+    un.rotation.set(0, 0, Math.atan2(dy, dx));
+    un.scale.setScalar(v);
+    un.userData.pv.rotation.set(0, 0, Math.PI / 2); un.userData.hk.rotation.set(0, 0, 0);
+    un.userData.skin.visible = true; un.userData.tube.visible = false; un.userData.ebi.visible = false;
+    hooks.push({ px, py, x: ex, y: ey });
+  }
+  const eL = (SB_TOP - SB_POS[0]) * (o.len ?? 1) + 0.12, end = [S[0] + u[0] * eL, S[1] + u[1] * eL];
+  ftPend.push(() => {
+    if (!o.noTrunk) ftSeg(FTp(S[0], S[1], FT_LZ), FTp(end[0], end[1], FT_LZ), "#ffe9c9", o.lw ?? 3);
+    hooks.forEach((h) => ftSeg(FTp(h.px, h.py, FT_LZ), FTp(h.x, h.y, FT_LZ), "#ffe9c9", 2));
+  });
+  return hooks;
+}
+// カゴ＋サビキ＋道糸。side：0（ふだん・左）／1（右）。(x, y)：カゴの中心。o.lean：幹糸が潮下へ傾く量。o.tip：竿先 [x, y]（なければ真上へ）
+function kmkRigAt(T, side, x, y, o = {}) {
+  const cv = o.cageVis ?? 5, cage = kmkCagePut(side, x, y, cv, o.fill ?? 0.7);
+  cage.rotation.set(0, 0.3 + 0.12 * Math.sin(T * 0.4 + side), 0.04 * Math.sin(T * 0.7 + side));
+  const L = cage.userData.L * cv, top = y + L / 2 + 0.007 * cv, bot = y - L / 2 - 0.016 * cv;
+  const lean = o.lean ?? 0.25, ul = Math.hypot(lean, 1), u = [lean / ul, -1 / ul];
+  const hooks = kmkSabiki(side ? kmkUnits2 : sbUnits, T, [x, bot], u, { vis: o.vis ?? 4, cur: o.cur ?? 0.35, hooked: o.hooked, real: o.real, n: o.n ?? 5, len: o.len });
+  ftPend.push(() => ftSeg(FTp(x, top, FT_LZ), o.tip ? FTp(o.tip[0], o.tip[1], FT_LZ) : FTp(x, top + 30, FT_LZ), "#ffb45e", o.lw ?? 4));
+  return { hooks, top, bot, x, y };
+}
+// カゴを振ったときに出るコマセ。sim の印（marks）mk の時刻からポロポロと2秒ほど出る。粒（実の粒）とにごり（大きく淡い粒）の2層。
+// key ごとに粒の組を持つ（左右で別の key）。o.cur：潮 [m/s]、o.ox：横にずらす、o.k：粒を大きく見せる倍率。戻り値：各回の { src, t0 }
+function kmkPuffs(key, T, sim, mks, o = {}) {
+  const cur = o.cur ?? KMK_SLOW, out = [];
+  mks.forEach((m, i) => {
+    const t0 = sim.marks[m] + 0.3, a = sim.at(t0), src = [a[0] + (o.ox ?? 0), a[1] - 0.05 + (o.oy ?? 0)];
+    const shots = Array.from({ length: 8 }, (_, j) => t0 + j * 0.25);
+    const base = { src, shots, cur, sink: KMK_SINK, spread: KMK_SPREAD, life: 60, bot: FT_BOT };
+    mkCloud(`${key}${i}`, T, { ...base, n: o.n ?? 45, size: 0.028 * (o.k ?? 1), col: 0xd98a5e, op: 0.9 });
+    mkCloud(`${key}${i}h`, T, { ...base, n: 16, size: 0.3 * Math.max(0.5, o.k ?? 1), col: 0xc9a07a, soft: 1, op: 0.2, spread: KMK_SPREAD * 1.15 });
+    out.push({ src, t0 });
+  });
+  return out;
+}
+// 煙幕の範囲（計算の式から：まん中は潮で流れて沈み、半径は時間の平方根で広がる）。戻り値 [x0, y0, x1, y1]（断面の座標）か null
+function kmkBox(puffs, T, cur = KMK_SLOW) {
+  let b = null;
+  const sm = (KMK_SINK[0] + KMK_SINK[1]) / 2;
+  puffs.forEach(({ src, t0 }) => {
+    const age = T - t0 - 0.9;
+    if (age <= 0.2) return;
+    const cx = src[0] + cur * age, cy = src[1] - sm * age, r = KMK_SPREAD * Math.sqrt(age) * 0.7 + 0.15;
+    const q = [cx - r, cy - r * 0.75, cx + r, cy + r * 0.6];
+    b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])] : q;
+  });
+  return b;
+}
+const kmkIn = (b, h) => b && h.x >= b[0] && h.x <= b[2] && h.y >= b[1] && h.y <= b[3];
+// 枠（緑＝中、赤＝外）。画面の上に描く
+function kmkFrame(b, col, a = 1, txt = "") {
+  if (!b || a <= 0.01) return;
+  const p = [project(FTp(b[0], b[3], FT_LZ)), project(FTp(b[2], b[1], FT_LZ))];
+  if (p[0].behind || p[1].behind) return;
+  const x = Math.min(p[0].x, p[1].x), y = Math.min(p[0].y, p[1].y), w = Math.abs(p[1].x - p[0].x), h = Math.abs(p[1].y - p[0].y);
+  lines += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="18" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="18 10" opacity="${(0.95 * a).toFixed(3)}"/>`;
+  if (txt) html += `<div style="position:absolute;left:${x.toFixed(0)}px;top:${(y - (PORTRAIT ? 64 : 58)).toFixed(0)}px;opacity:${a};background:${col};color:#fff;font-weight:900;font-size:${PORTRAIT ? 34 : 30}px;padding:2px 16px;border-radius:12px">${txt}</div>`;
+}
+// 物の横に出す札（引き出し線や丸は使わない）
+function kmkTag(p3, txt, sub, a = 1, col = "#10345a", dx = 0, dy = 0) {
+  if (a <= 0.01) return;
+  const p = project(p3);
+  if (p.behind) return;
+  html += `<div style="position:absolute;left:${(p.x + dx).toFixed(0)}px;top:${(p.y + dy).toFixed(0)}px;transform:translate(-50%,-50%);opacity:${a};background:rgba(255,255,255,.94);border-left:10px solid ${col};border-radius:14px;padding:6px 18px;color:#10345a;font-weight:900;font-size:${PORTRAIT ? 32 : 32}px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3)">${txt}${sub ? `<div style="font-size:${PORTRAIT ? 21 : 21}px;color:#3a5a78">${sub}</div>` : ""}</div>`;
+}
+// 煙幕のまわりのアジの群れ（イメージ）。c：煙幕のまん中 [x, y]
+function kmkSchool(T, c, o = {}) {
+  fkSchool("aji", T, { cx: c[0], sx: o.sx ?? 0.9, h0: c[1] - FT_BOT - (o.h ?? 0.5), h1: c[1] - FT_BOT + (o.h ?? 0.5), n: o.n ?? 8, cm: o.cm ?? 24, face: o.face ?? -1, zc: o.zc ?? FT_LZ - 0.9, sz: o.sz ?? 0.6, i0: o.i0 ?? 300, pitch: 0.05, freq: 1.8 });
+}
+// アジがハリに掛かった絵（sbHit。頭はハリスの側、体は下へ引く）。戻り値：針先とずれ [m]
+function kmkHit(units, j, T, o = {}) {
+  const f = fkGet("aji", o.i ?? 340, o.cm ?? 25);
+  if (!f) return null;
+  const ang = o.ang ?? Math.PI / 2 + 0.55 + 0.08 * Math.sin(T * 6.3);
+  const tip = rlHit(units[j], 0, f, ang, T, { freq: o.freq ?? 3.4, amp: o.amp ?? 0.06, seed: 4, roll: o.roll ?? 0 });
+  if (f.mesh.mouth) f.mesh.mouth(o.mouth ?? 0.7);
+  f.object.updateMatrixWorld(true);
+  const m = fkMouthAt(f, { k: units[j].userData.hitK }), low = f.object.position.y - FT.y - 0.12;
+  rfClear(low - FT_BOT);
+  window.__hitGap = m.distanceTo(tip);
+  return { f, tip, gap: window.__hitGap };
+}
+// 流れた距離の札（計算・目安）
+function kmkDist(x, y, head, m, col, a = 1, foot = "計算・目安") {
+  if (a <= 0.01) return;
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;opacity:${a};background:rgba(6,22,42,.88);border:4px solid ${col};border-radius:20px;padding:8px 22px;color:#fff;font-weight:900;font-size:${PORTRAIT ? 32 : 28}px;text-align:center">${head}<div style="font-size:${PORTRAIT ? 62 : 56}px;color:${col}">約 ${m.toFixed(1)} m</div><div style="font-size:${PORTRAIT ? 22 : 20}px;color:#cfe3f2">${foot}</div></div>`;
+}
+const KMK_NOTE = "コマセの粒は簡単な物理モデルの計算（潮・沈む速さ・広がりは目安）。仕掛けの形とアジの動きはイメージ。カゴとハリは大きく表示";
+// 同調の場面（左＝同調・右＝ずれ）をまとめて置く。ts：計算の時刻。戻り値：{ L, R, bL, bR, pL, pR }
+const KMK_XL = -3.0, KMK_XR = 1.2;
+function kmkPair(T, ts, o = {}) {
+  const simA = ftRun("kmk_douchou"), simB = ftRun("kmk_zure");
+  const a = simA.at(ts), b = simB.at(ts);
+  const pL = kmkPuffs("kmkL", ts, simA, ["s1", "s2"], { ox: KMK_XL, k: o.k ?? 1.2 });
+  const pR = kmkPuffs("kmkR", ts, simB, ["s1", "s2"], { ox: KMK_XR, k: o.k ?? 1.2 });
+  const L = kmkRigAt(T, 0, a[0] + KMK_XL, a[1], { vis: o.vis ?? 8, lean: 0.25, cur: 0.3, hooked: o.hookL, real: o.hookL });
+  const R = kmkRigAt(T, 1, b[0] + KMK_XR, b[1], { vis: o.vis ?? 8, lean: 0.25, cur: 0.3 });
+  return { L, R, bL: kmkBox(pL, ts), bR: kmkBox(pR, ts), pL, pR, simA, simB };
+}
+// 煙幕に入っているハリの数
+const kmkCount = (rig, b) => rig.hooks.filter((h) => kmkIn(b, h)).length;
+// 左右の札
+function kmkSplit(a = 1, xs = 0) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, p = project(FTp(xs, KMK_Y - 1, FT_LZ));
+  html += `<div style="position:absolute;left:${p.x.toFixed(0)}px;top:${P ? 560 : 120}px;bottom:${P ? 520 : 170}px;border-left:4px dashed rgba(255,255,255,.55);opacity:${a}"></div>`;
+  [["同調", "#2a9d5c", `right:${(W - p.x + 30).toFixed(0)}px`], ["ずれ", "#e3412b", `left:${(p.x + 30).toFixed(0)}px`]].forEach(([tx, col, pos]) => {
+    html += `<div style="position:absolute;${pos};top:${P ? 580 : 140}px;opacity:${a};background:${col};color:#fff;font-weight:900;font-size:${P ? 50 : 48}px;padding:6px 28px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.35)">${tx}</div>`;
+  });
+}
+
+Object.assign(SHOTS, {
+  // サムネイル：コマセの煙幕の中で、アジがサビキの針をくわえる瞬間のアップ（後ろから群れが押し寄せる）。注釈の丸・線は使わない
+  kmk_thumb(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = s.T ?? 12.3, Y = KMK_Y - 1.2, X = 0.3;
+    const hooks = kmkSabiki(sbUnits, T, [X, Y + 1.6], [0.1, -0.995], { vis: 1, cur: 0.25, hooked: { 2: true }, n: 5, noTrunk: true });
+    const hit = kmkHit(sbUnits, 2, T, { ang: s.ang ?? Math.PI / 2 + 0.6, amp: 0.15, freq: 4.2, roll: s.roll ?? -0.3, mouth: 1, i: 341, cm: 26 });
+    const tip = hit ? hit.tip : FTp(X, Y, FT_LZ);
+    const tx = tip.x - FT.x, ty = tip.y - FT.y;
+    // コマセの粒：手前を大きく舞い、奥はにごり
+    const near = { src: [tx - 0.25, ty + 0.25], shots: [0, 0.5, 1, 1.5], cur: 0.06, sink: [0.05, 0.02], spread: 0.09, life: 60, z: FT_LZ + 0.05 };
+    mkCloud("kmkT1", T, { ...near, src: [tx - 0.1, ty + 0.15], n: 170, size: 0.0028, col: 0xd98a5e, op: 0.95, spread: 0.07 });
+    mkCloud("kmkT2", T, { ...near, n: 90, size: 0.06, col: 0xc9a07a, soft: 1, op: 0.3, spread: 0.16, z: FT_LZ - 0.25 });
+    mkCloud("kmkT3", T, { ...near, src: [tx + 0.1, ty + 0.3], n: 240, size: 0.007, col: 0xe09a6a, op: 0.85, spread: 0.2, z: FT_LZ - 0.6 });
+    // 後ろの群れ：煙幕の奥から押し寄せる（右奥から、ハリの方へ）
+    fkSchool("aji", T, { cx: tx + 0.9, sx: 0.8, h0: ty - FT_BOT - 0.45, h1: ty - FT_BOT + 0.35, n: 20, cm: 25, face: -1, zc: FT_LZ - 1.5, sz: 1.0, i0: 360, pitch: -0.08, freq: 3.2 });
+    const c = tip.clone().add(V(s.cx ?? -0.09, s.cy ?? -0.07, 0));
+    look(c.clone().add(V(-0.04, 0.03, s.cz ?? 0.4)), c, 40, 0.02);
+    if (s.view === "mouth") { look(tip.clone().add(V(0.01, 0.01, 0.12)), tip, 30, 0.005); ftFlush(); return; }
+    ftFlush();
+    if (s.clean) return;
+    skBlur([0, 0, 720, H], 6, 1);
+    html += ftThumbText(s, 980);
+  },
+  // つかみ：カゴを振ると煙幕が広がる → カメラが引くと、サビキは煙幕の下にある
+  kmk_hook(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 2, sim = ftRun("kmk_zure"), ts = 0.4 + t;
+    const pz = kmkPuffs("kmkH", ts, sim, ["s1", "s2"], { k: lerp(0.5, 1.2, ease((t - 3) / 4.5)) });
+    const a = sim.at(ts), r = kmkRigAt(T, 0, a[0], a[1], { vis: 7, lean: 0.25 });
+    const b = kmkBox(pz, ts);
+    if (b) kmkSchool(T, [(b[0] + b[2]) / 2 + 0.3, (b[1] + b[3]) / 2], { n: 7, sx: 0.8 });
+    const pull = P && s.bar ? ease((t - 0.8) / 2.6) : ease((t - 3) / 4.5), cx = lerp(0.1, 0.5, pull), cy = lerp(a[1] - 0.2, KMK_Y - 1.1, pull), dist = lerp(2.2, 6.2, pull) * (P ? 1.15 : 1);
+    look(FTp(cx, cy + 0.2, FT_LZ + dist), FTp(cx, cy, FT_LZ), 50);
+    ftFlush();
+    const hin = kmkCount(r, b);
+    if (pull > 0.6) kmkFrame(b, "#e3412b", fadeIn(pull, 0.6, 0.3), "コマセの煙幕");
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 420 : 160}px;background:linear-gradient(rgba(2,14,28,.75),rgba(2,14,28,0))"></div>`;
+    html += `<div class="big" style="top:${P ? 230 : 34}px;font-size:${P ? 64 : 60}px;opacity:${fadeIn(t, 0.1)}">${k >= 1 || pull > 0.5 ? `あなたの仕掛け、<span style="color:#ffd166">煙幕の中にある？</span>` : `竿を振って、<span style="color:#ffd166">コマセを出した</span>`}</div>`;
+    if (pull > 0.8) kmkTag(FTp(r.hooks[1].x, r.hooks[1].y, FT_LZ), "サビキ", `煙幕に入っているハリ ${hin}本／5本`, fadeIn(pull, 0.85, 0.2), "#e3412b", P ? 120 : 240, 0);
+    window.__kmkIn = hin;
+    ftNote(KMK_NOTE);
+    drawBar(s);
+  },
+  // 仕掛け：道糸 → コマセカゴ → サビキ（カゴの下に垂れる例）。k1 で振るとコマセが出る
+  kmk_rig(t, d, s, k) {
+    ftBase(); ftBoat.visible = false;
+    const P = PORTRAIT, T = t + 20, sim = ftRun("kmk_zure"), t1 = s._k1 ?? 99;
+    const ts = k >= 1 ? Math.min(0.5 + (t - t1) * 0.8, 9) : 0.3;
+    kmkPuffs("kmkG", ts, sim, ["s1", "s2"], { k: 0.45 });
+    const a = sim.at(ts), r = kmkRigAt(T, 0, a[0], a[1], { vis: 4, cageVis: 3, lean: 0.12, len: 0.3, fill: k >= 1 ? 0.45 : 0.9 });
+    const cam = k >= 1 ? 0.7 : ease(t / 6);
+    const c = FTp(lerp(0.05, 0.2, cam), lerp(KMK_Y - 0.35, KMK_Y - 0.5, cam) + (k >= 1 ? 0.45 : 0), FT_LZ);
+    look(c.clone().add(V(0.05, 0.05, lerp(1.5, 2.0, cam) * (P ? 1.6 : 1))), c, 50);
+    ftFlush();
+    const P0 = FTp(a[0], a[1], FT_LZ);
+    if (k === 0) {
+      kmkTag(FTp(a[0], a[1] + 0.3, FT_LZ), "道糸", "竿から", fadeIn(t, 0.4), "#ffb45e", P ? 160 : 220, 0);
+      kmkTag(P0, "コマセカゴ", "中にアミエビのコマセ", fadeIn(t, 1.2), "#ff8a1e", P ? -230 : -320, 80);
+      kmkTag(FTp(r.hooks[2].x, r.hooks[2].y, FT_LZ), "サビキ（ハリ）", "カゴの下に垂れる例", fadeIn(t, 2.2), "#2a9d5c", P ? 190 : 300, 0);
+      ftChip("つけ方は、釣り方・地域で違う（一例）", "#3a6ea5", fadeIn(t, 3.5));
+    } else ftChip(ts < sim.marks.s1 + 0.4 ? "竿を振ると…" : "コマセが、煙のように広がる", "#e08a2a");
+    ftNote("カゴとサビキは実物に近い形（プラカゴ 90mm・アジ針 10号ほど）。大きく表示し、ハリの間はちぢめた模式図。コマセの粒は簡単な物理モデルの計算");
+    drawBar(s);
+  },
+  // アジとエサ：水の中のマアジの群れ（イメージ）と、調べてわかったこと
+  kmk_aji(t, d, s, k) {
+    rcBase(8); rcLight(8);
+    const P = PORTRAIT, T = t + 40, c = RCp(0, -8, 0);
+    mkCloud("kmkP", T, { at: (x, y, z) => RCp(x, y, z), z: 0, src: [0, -8], shots: [-40], n: 500, cur: 0.02, sink: [0.004, 0.001], spread: 0.45, size: 0.035, col: 0xe6efd2, op: 0.7, life: 999 });
+    ajSchool(T, c.clone().add(V(0.3, 0, 0)), { R: 1.5, n: 26, d: 0, sc: 1.6 });
+    iwCam(c, (P ? 7.5 : 5.2), 0.25 + t * 0.012, 0.3, 50, c.clone().add(V(P ? 0 : -0.9, 0, 0)));
+    if (k === 0) html += ftCard(P, `<b style="font-size:34px">マアジが食べるもの（調査）</b><div style="font-size:30px;font-weight:900;margin-top:8px">小さいころ：<span style="color:#c2410c">動物プランクトン</span><br>大きくなると：<span style="color:#c2410c">小魚</span>も食べる</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">水産研究・教育機構の資料から</div>`, fadeIn(t, 0.6), [70, 150, 640], [60, 300, 900]);
+    else {
+      const a = fadeIn(t - (s._k1 ?? 0), 0.4);
+      const svg = `<svg viewBox="0 0 520 190" width="100%"><rect width="520" height="190" rx="14" fill="#1c5a8e"/><rect x="0" y="160" width="520" height="30" fill="#b9a67c"/>
+        <rect x="250" y="96" width="90" height="64" fill="none" stroke="#e6edf3" stroke-width="7"/><line x1="250" y1="96" x2="340" y2="160" stroke="#e6edf3" stroke-width="5"/><line x1="340" y1="96" x2="250" y2="160" stroke="#e6edf3" stroke-width="5"/>
+        <ellipse cx="170" cy="112" rx="58" ry="30" fill="#ff5a36" opacity=".8"/><text x="170" y="70" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">群れの反応</text>
+        <text x="330" y="38" font-size="22" font-weight="900" fill="#cfe8f6">潮の流れ</text><line x1="330" y1="56" x2="470" y2="56" stroke="#8ff0ff" stroke-width="6"/><polygon points="470,46 492,56 470,66" fill="#8ff0ff"/>
+        <text x="60" y="185" font-size="20" font-weight="900" fill="#10345a">潮上側</text><text x="300" y="185" font-size="20" font-weight="900" fill="#10345a">魚礁</text></svg>`;
+      html += ftCard(P, `<b style="font-size:32px">人工魚礁の調査（昼間）</b>${svg}<div style="font-size:26px;font-weight:900">魚礁の<span style="color:#c2410c">潮上側</span>に、アジの仲間を含む群れの反応</div><div style="font-size:21px;color:#3a5a78">漁港漁場漁村技術研究所の報告（2005〜2006年の調査）。図は模式図</div>`, a, [70, 130, 640], [60, 300, 900]);
+    }
+    ajNote("アジの動きはイメージ（コマセに寄ってくる場面はイメージで描く）。魚は大きく表示");
+    drawBar(s);
+  },
+  // 煙幕は流れる：k0 潮 0.5ノット → k1 1.5ノット。煙幕のまん中が流れた距離（計算・目安）
+  kmk_nagare(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 60, t1 = s._k1 ?? 99, fast = k >= 1, cur = (fast ? 1.5 : 0.5) * KMK_KT;
+    const FF = 3, age0 = (fast ? t - t1 : t) * FF, Y = -30; // 早送り（3倍）
+    // カゴから出続けるコマセ（0.4秒ごと）。帯の先が、いちばん先に出た粒
+    const src = [0.05, Y - 0.1], base = { src, shots: Array.from({ length: 63 }, (_, j) => j * 0.4), cur, sink: KMK_SINK, spread: KMK_SPREAD, life: 60 };
+    mkCloud("kmkN", age0 + 0.2, { ...base, n: 11, size: 0.11, col: 0xd98a5e, op: 0.95 });
+    mkCloud("kmkNh", age0 + 0.2, { ...base, n: 6, size: 0.7, col: 0xc9a07a, soft: 1, op: 0.22, spread: KMK_SPREAD * 1.15 });
+    ftFlow(0.8, { v1: cur * 1.6, v2: cur * 1.6 });
+    const r = kmkRigAt(T, 0, 0, Y, { vis: 6, cageVis: 9, lean: fast ? 0.6 : 0.3, tip: [0, FT_TIP] });
+    const cx = P ? 4.5 : 7;
+    look(FTp(cx, Y - 0.8, FT_LZ + (P ? 21 : 16.5)), FTp(cx, Y - 1.1, FT_LZ), 50);
+    ftFlush();
+    const age = Math.max(0, age0 + 0.2 - 0.3), mx = src[0] + cur * age, my = src[1] - ((KMK_SINK[0] + KMK_SINK[1]) / 2) * age;
+    // ものさし：カゴの真下から煙幕の先（最初に出た粒のまん中）まで
+    const p0 = project(FTp(0, my - 1.2, FT_LZ)), p1 = project(FTp(mx, my - 1.2, FT_LZ));
+    if (age > 0.5) lines += `<line x1="${p0.x.toFixed(1)}" y1="${p0.y.toFixed(1)}" x2="${p1.x.toFixed(1)}" y2="${p1.y.toFixed(1)}" stroke="#ffd166" stroke-width="6"/><line x1="${p1.x.toFixed(1)}" y1="${(p1.y - 16).toFixed(1)}" x2="${p1.x.toFixed(1)}" y2="${(p1.y + 16).toFixed(1)}" stroke="#ffd166" stroke-width="6"/><line x1="${p0.x.toFixed(1)}" y1="${(p0.y - 16).toFixed(1)}" x2="${p0.x.toFixed(1)}" y2="${(p0.y + 16).toFixed(1)}" stroke="#ffd166" stroke-width="6"/>`;
+    ftChip(`潮の速さ ${fast ? "1.5" : "0.5"}ノット（例）`, fast ? "#e3412b" : "#3a6ea5");
+    html += `<div style="position:absolute;${P ? "right:40px;top:720px" : "right:70px;top:140px"};background:#7a5ad0;color:#fff;font-weight:900;font-size:30px;padding:4px 18px;border-radius:12px">早送り ×${FF}</div>`;
+    kmkDist(P ? 560 : 1380, P ? 1010 : 540, `${age.toFixed(0)}秒で、煙幕の先が流れた距離`, cur * age, "#ffd166", fadeIn(age, 0.5));
+    if (fast) html += `<div style="position:absolute;${P ? "left:60px;top:1010px" : "left:70px;top:540px"};background:rgba(255,255,255,.94);border-radius:18px;padding:10px 20px;color:#10345a;font-weight:900;font-size:${P ? 28 : 26}px">10秒で（計算・目安）<br>0.5ノット：約 ${(0.5 * KMK_KT * 10).toFixed(1)} m<br><span style="color:#c2410c">1.5ノット：約 ${(1.5 * KMK_KT * 10).toFixed(1)} m</span></div>`;
+    window.__kmkNagare = [cur, age];
+    ftNote("コマセの粒は簡単な物理モデルの計算（潮で横に流れ、ゆっくり沈み、広がる。沈む速さ・広がりは目安）。船は止まっているとして計算。粒とカゴは大きく表示");
+    drawBar(s);
+  },
+  // 同調：左右に並べる。左＝タナより下で振って巻き上げ、煙幕の中へ（緑）。右＝タナで振ったまま、煙幕の下（赤）。k2 で左のアジが食う
+  kmk_doucho(t, d, s, k) {
+    ftBase(); ftBoat.visible = false;
+    const P = PORTRAIT, T = t + 80, ts = 0.4 + t * (P ? 1.2 : 0.75), t2 = s._k2 ?? 99;
+    const hookL = k >= 2 && t - t2 > 1.2 ? { 1: true } : null;
+    const q = kmkPair(T, ts, { hookL });
+    const midX = (KMK_XL + KMK_XR) / 2 + 0.75;
+    if (q.bL) kmkSchool(T, [(q.bL[0] + q.bL[2]) / 2 + 0.2, (q.bL[1] + q.bL[3]) / 2], { n: 6, sx: 0.5, i0: 300 });
+    if (q.bR) kmkSchool(T, [(q.bR[0] + q.bR[2]) / 2 + 0.2, (q.bR[1] + q.bR[3]) / 2], { n: 6, sx: 0.5, i0: 310 });
+    if (hookL) kmkHit(sbUnits, 1, T, { i: 342 });
+    look(FTp(midX, KMK_Y - 1.0, FT_LZ + (P ? 9.5 : 7.4)), FTp(midX, KMK_Y - (P ? 1.0 : 1.3), FT_LZ), 50);
+    ftFlush();
+    const nL = kmkCount(q.L, q.bL), nR = kmkCount(q.R, q.bR), af = k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.3) : 0;
+    kmkSplit(1, midX);
+    kmkFrame(q.bL, "#2ecc71", af, `煙幕の中 ハリ ${nL}本`);
+    kmkFrame(q.bR, "#e3412b", af, `煙幕の中 ハリ ${nR}本`);
+    window.__kmkPair = [nL, nR];
+    ftNote(KMK_NOTE + "。潮がゆるいとき（0.1ノットほど）の例");
+    drawBar(s);
+  },
+  // タナを守る：k0 船の断面に指示ダナの帯と目盛り・振る手順 → k1 タナで止めて待つと食う（アップ）
+  kmk_tana(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 120, t1 = s._k1 ?? 99;
+    if (k === 0) {
+      // 底の近く（カゴを止める深さ＝底から 5.3m）へずらして描く
+      const dy = FT_BOT + 5.3 - KMK_Y, simA = ftRun("kmk_douchou"), ts = Math.min(0.4 + t * 0.7, 9), a = simA.at(ts);
+      kmkPuffs("kmkA", ts, simA, ["s1", "s2"], { k: 2.4, oy: dy });
+      kmkRigAt(T, 0, a[0], a[1] + dy, { vis: 9, cageVis: 9, lean: 0.25, tip: [0, FT_TIP] });
+      ftOthers(T, FT_BOT + 5);
+      look(FTp(1.2, FT_BOT + 3.4, FT_LZ + (P ? 24 : 14)), FTp(1.2, FT_BOT + 4.6, FT_LZ), 50);
+      ftFlush();
+      // 指示ダナの帯（底から 4〜6m の例）と目盛り
+      const band = (y0, y1, col, op) => { const q = [FTp(-8, y1, FT_LZ), FTp(10, y1, FT_LZ), FTp(10, y0, FT_LZ), FTp(-8, y0, FT_LZ)].map(project); lines += `<polygon points="${q.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="${col}" opacity="${op}"/>`; };
+      band(FT_BOT + 4.3, FT_BOT + 6.3, "#2ecc71", 0.22 * fadeIn(t, 0.5));
+      const pb = project(FTp(-6, FT_BOT, FT_LZ));
+      [2, 4, 6, 8].forEach((m) => { const p = project(FTp(-6, FT_BOT + m, FT_LZ)); lines += `<line x1="${p.x - 14}" y1="${p.y}" x2="${p.x + 14}" y2="${p.y}" stroke="#fff" stroke-width="4"/>`; html += `<div style="position:absolute;left:${(p.x - 120).toFixed(0)}px;top:${(p.y - 18).toFixed(0)}px;width:96px;text-align:right;color:#fff;font-weight:900;font-size:26px;text-shadow:0 2px 6px #000">${m}m</div>`; });
+      const pt = project(FTp(-6, FT_BOT + 9.5, FT_LZ));
+      html += `<div style="position:absolute;left:${(pt.x - 130).toFixed(0)}px;top:${(pt.y - 18).toFixed(0)}px;color:#fff;font-weight:900;font-size:26px;text-shadow:0 2px 6px #000">底からの高さ</div>`;
+      kmkTag(FTp(6, FT_BOT + 5.3, FT_LZ), "指示のタナ（例：底から5m）", "船長の指示", fadeIn(t, 1), "#2a9d5c", 0, 0);
+      const st = ts < simA.marks.r1 ? "① タナより下で振る" : ts < simA.marks.stop ? "② 巻き上げながら、もう一度振る" : "③ タナで止めて待つ";
+      ftChip(st, "#e08a2a");
+      ftNote("タナの数字は一例（船長の指示に従う）。コマセの粒は簡単な物理モデルの計算。カゴとハリは大きく表示");
+    } else {
+      // アップ：タナで止めたサビキに、煙幕の中のアジが食う（ハリは実物大）
+      const simA = ftRun("kmk_douchou"), ts = 9 + (t - t1) * 0.6, a = simA.at(ts);
+      kmkPuffs("kmkA", ts, simA, ["s1", "s2"], { k: 0.3 });
+      const bite = t - t1 > 2.2, r = kmkRigAt(T, 0, a[0], a[1], { vis: 1, cageVis: 1, lean: 0.25, cur: 0.3, hooked: bite ? { 2: true } : null });
+      const h = r.hooks[2];
+      kmkSchool(T, [h.x + 0.9, h.y + 0.2], { n: 9, sx: 0.8, h: 0.45, i0: 320, zc: FT_LZ - 1.8, sz: 0.7 });
+      const hit = bite ? kmkHit(sbUnits, 2, T, { i: 343, ang: 0.35 * Math.PI + 0.06 * Math.sin(T * 6.3) }) : null;
+      if (!bite) { const f = fkGet("aji", 343, 25), w = 1 - ease((t - t1) / 2.2); fkPut("aji", 343, h.x + 0.02 + 0.3 * w, h.y - 0.01 + 0.05 * w, Math.PI - 0.15, T, { cm: 25, z: FT_LZ, freq: 3 }); if (f?.mesh.mouth) f.mesh.mouth(w < 0.3 ? 0.8 : 0); }
+      const c = FTp(h.x + 0.05, h.y - 0.02, FT_LZ);
+      look(c.clone().add(V(0.02, 0.05, P ? 0.95 : 0.85)), c, 50, 0.02);
+      if (s.view === "mouth" && hit) { look(hit.tip.clone().add(V(0.01, 0.01, 0.12)), hit.tip, 30, 0.005); ftFlush(); return; }
+      ftFlush();
+      ftChip(bite ? "タナで止めて待つと…食った（イメージ）" : "タナで止めて、待つ", "#2a9d5c");
+      ftNote("アジの動きはイメージ。ハリは実物大（アジ針 10号ほど）。コマセの粒は簡単な物理モデルの計算");
+    }
+    drawBar(s);
+  },
+  // クイズ：たくさん振る（左）と、少しずつ（右）。k2 正解 B
+  kmk_quiz(t, d, s, k) {
+    ftBase(); ftBoat.visible = false;
+    const P = PORTRAIT, T = t + 160, cur = 0.15, XL = -3.2, XR = 1.4, Y = KMK_Y, t2 = s._k2 ?? 99;
+    const tt = (t % 20) + 0.5;
+    // 左：一度にたくさん（粒の数を多く・長く出す）。右：3秒ごとに少しずつ
+    const big = { src: [XL, Y - 0.1], shots: Array.from({ length: 14 }, (_, j) => 0.3 + j * 0.2), cur, sink: KMK_SINK, spread: KMK_SPREAD * 1.6, life: 60 };
+    mkCloud("kmkQa", tt, { ...big, n: 40, size: 0.04, col: 0xd98a5e, op: 0.9 });
+    mkCloud("kmkQah", tt, { ...big, n: 14, size: 0.5, col: 0xc9a07a, soft: 1, op: 0.25 });
+    const small = { src: [XR, Y - 0.1], shots: Array.from({ length: 7 }, (_, j) => 0.3 + j * 3), cur, sink: KMK_SINK, spread: KMK_SPREAD, life: 60 };
+    mkCloud("kmkQb", tt, { ...small, n: 50, size: 0.04, col: 0xd98a5e, op: 0.9 });
+    mkCloud("kmkQbh", tt, { ...small, n: 14, size: 0.5, col: 0xc9a07a, soft: 1, op: 0.22 });
+    kmkRigAt(T, 0, XL, Y, { vis: 8, lean: 0.35, fill: clamp01(1 - tt / 3) * 0.9 + 0.02 });
+    kmkRigAt(T, 1, XR, Y, { vis: 8, lean: 0.35, fill: 0.7 });
+    // 群れ：左は流れたコマセについて船から離れていく（イメージ）、右は仕掛けのまわり
+    const ga = Math.max(0, tt - 2), gx = XL + 0.8 + cur * ga * 1.0;
+    kmkSchool(T, [gx, Y - 1 - 0.03 * ga], { n: 8, sx: 0.8, face: 1, i0: 300 });
+    kmkSchool(T, [XR + 0.6, Y - 1.2], { n: 8, sx: 0.6, i0: 310 });
+    const midX = (XL + XR) / 2 + 0.9;
+    look(FTp(midX + 0.6, Y - 1.2, FT_LZ + (P ? 14 : 8.2)), FTp(midX + 0.6, Y - 1.3, FT_LZ), 50);
+    ftFlush();
+    if (k <= 1) {
+      html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.72),rgba(2,14,28,0))"></div>`;
+      html += `<div class="big" style="top:${P ? 260 : 110}px;font-size:${P ? 64 : 60}px">クイズ　コマセは<br><span style="color:#ffd166">振るほど釣れる？</span></div>`;
+      if (k === 1) {
+        const o = [["A", "たくさん振るほどよい"], ["B", "少しずつ、こまめに振る"]];
+        html += `<div style="position:absolute;left:${P ? 120 : 560}px;top:${P ? 1000 : 400}px;width:${P ? 840 : 800}px">${o.map(([n, x], i) => `<div class="opt" style="opacity:${fadeIn(t - (s._k1 ?? 0), 0.2 + i * 0.35)}"><i>${n}</i>${x}</div>`).join("")}</div>`;
+      }
+    } else {
+      ftChip("正解 B（と言われることが多い）", "#2a9d5c");
+      const a = fadeIn(t - t2, 0.4);
+      html += ftCard(P, `<b style="font-size:32px">一度にたくさん出すと…</b><div style="font-size:28px;font-weight:900;margin-top:6px">流れたコマセにアジがついて、<span style="color:#c2410c">船から離れていく</span>と言われる</div><div style="font-size:21px;color:#3a5a78;margin-top:4px">シマノの解説から。群れの動きはイメージ</div>`, a, [70, 640, 760], [60, 1350, 960]);
+      const pa = project(FTp(XL + 0.6, Y + 0.8, FT_LZ)), pb2 = project(FTp(XR + 0.5, Y + 0.8, FT_LZ));
+      [[pa, "A たくさん", "#e3412b"], [pb2, "B 少しずつ", "#2a9d5c"]].forEach(([p, tx, col]) => (html += `<div style="position:absolute;left:${p.x.toFixed(0)}px;top:${p.y.toFixed(0)}px;transform:translate(-50%,-50%);background:${col};color:#fff;font-weight:900;font-size:${P ? 40 : 40}px;padding:4px 22px;border-radius:14px;opacity:${a}">${tx}</div>`));
+    }
+    ftNote("コマセの粒は簡単な物理モデルの計算（目安）。アジの動きはイメージ。カゴとハリは大きく表示");
+    drawBar(s);
+  },
+  // 安全とマナー
+  kmk_safe(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 200, bob = ftSurf(0, T) * 0.5;
+    ftBoat.position.set(-1, bob, 0); ftBoat.rotation.z = Math.sin(T * 0.7) * 0.012;
+    ftRodSet(ftRods[0], FTp(0.05, 2.25 + bob, 1.45), FTp(0, FT_TIP + bob, FT_LZ));
+    ftOthers(T, -20);
+    ftPend.push(() => ftSeg(FTp(0, FT_TIP + bob, FT_LZ), FTp(0, -20, FT_LZ), "#ffb45e", 3));
+    if (P) look(FTp(-0.5, 5, 25), FTp(-0.5, 1.6, 0), 45);
+    else look(FTp(1.0 + t * 0.06, 4.2, 15.5), FTp(-0.8, 1.7, 0), 45);
+    ftFlush();
+    const rows = [["ライフジャケット", "船の上では必ず着ける・船長の指示を聞く"], ["甲板はすべりやすい", "海水やエサでぬれている"], ["最後はきれいに流す", "釣り座のまわりを掃除して"]];
+    html += ftCard(P, rows.map(([a1, b1], i) => `<div style="opacity:${fadeIn(t, 0.4 + i * 1.8)};margin:${i ? 14 : 0}px 0 0"><b style="font-size:38px;color:#c2410c">${a1}</b><div style="font-size:28px;font-weight:900">${b1}</div></div>`).join(""), 1, [1180, 150, 600], [60, 1150, 900]);
+  },
+  // まとめ
+  kmk_sum(t, d, s, k) {
+    ftBase(); ftBoat.visible = false;
+    const P = PORTRAIT, T = t + 240, ts = 12 + t * 0.3;
+    const simA = ftRun("kmk_douchou"), a = simA.at(ts);
+    const pz = kmkPuffs("kmkA", ts, simA, ["s1", "s2"], { k: 1 }), b = kmkBox(pz, ts);
+    kmkRigAt(T, 0, a[0], a[1], { vis: 7, lean: 0.25 });
+    if (b) kmkSchool(T, [(b[0] + b[2]) / 2 + 0.2, (b[1] + b[3]) / 2], { n: 8, sx: 0.6 });
+    look(FTp(0.6, KMK_Y - 1.2, FT_LZ + (P ? 9 : 5)), FTp(0.6, KMK_Y - 1.3, FT_LZ), 50);
+    ftFlush();
+    html += acDim(0.55);
+    const rows = [["煙幕は流れる", "沈みながら、潮下へ。潮が速いほど長く流れる", "計算・目安"], ["同調", "タナより下で振って巻き上げ、仕掛けを煙幕の中へ", "指示のタナで止めて待つ"], ["少しずつ、こまめに", "一度にたくさん出すと、アジが船から離れることも", "と言われる"]];
+    html += `<div class="big" style="top:${P ? 520 : 100}px;font-size:${P ? 64 : 60}px;opacity:${fadeIn(t, 0.1)}">コマセと同調 まとめ</div>`;
+    rows.forEach(([a1, b1, c1], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.5);
+      html += `<div class="card" style="left:${P ? 60 : 300}px;top:${(P ? 740 : 230) + i * (P ? 250 : 200)}px;width:${P ? 900 : 1300}px;padding:18px 28px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:24px"><b style="background:#2a9d5c;color:#fff;font-size:${P ? 54 : 56}px;width:${P ? 80 : 86}px;height:${P ? 80 : 86}px;line-height:${P ? 80 : 86}px;text-align:center;border-radius:50%;flex:none">✓</b><div><div style="font-size:${P ? 28 : 30}px;font-weight:900;color:#c2410c">${a1}</div><div style="font-size:${P ? 34 : 40}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 27}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+  },
+});
+
+// =====================================================================
+// 【見える化】船のティップランエギング（cg-tiprun、tq_*）2026-11-29 特別制作
+// 事実は docs/research/fish-knowledge.md「船のティップランエギング」「アオリイカ」「アジ・タチウオ・アオリイカの行動」の節だけ
+//   （Honda釣り倶楽部 2017・シマノ「ティップエギングとは？」・海上保安庁サイト掲載 小野信昭「アオリイカ釣り」・シマノ 田辺沖 2026、徳島県・長崎県）
+// エギと糸の動きは ftSim（opt.tipv＝竿先が横へ一定の速さで動く＝ドテラ流し）の計算。係数は目安で実測ではない。画面には「計算・目安」と出す。
+// アオリイカは Squid Kit（sqkAt：決まった刻みで進めるので分割書き出しでも同じ絵）。イカの動きと見え方は「イメージ」。
+// 水深30m（rfBase の砂と低い根）。エギは egTip（ティップラン用：あごの下の追加シンカー）
+// =====================================================================
+const TQ_OX = { v03: -56, v08: 44, v08h: -56 }; // 計算の x を画面の x にずらす量（根の山にかからない砂の上）
+const TQ_SIM_LAND = { v03: 22.9, v08: 21.5 };
+const TQ_LEG = [["#ffb45e", "糸とエギ（計算）"], ["#8ff0ff", "エギが通った道（点）"]];
+let tqPovCut = false;
+// イカの寄りの場面の水の背景（まわりを囲む筒。内側に深さで変わる水の色と、遠くの砂のかすみ）。手前の切り口は隠す
+const tqDome = new THREE.Mesh(new THREE.CylinderGeometry(22, 22, 60, 48, 1, true), new THREE.ShaderMaterial({
+  uniforms: { time: U.time }, side: THREE.BackSide, depthWrite: false,
+  vertexShader: `varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float time; varying vec3 vL;
+    void main(){ float wy = vL.y - 20.0; float d = clamp(-wy/70.0, 0.0, 1.0);
+      vec3 c = mix(vec3(0.38,0.76,0.89), vec3(0.10,0.36,0.60), pow(d, 0.75));
+      float a = atan(vL.z, vL.x);
+      float ray = smoothstep(0.55, 1.0, sin(a*9.0 + wy*0.06 + time*0.12)*sin(a*3.0 - time*0.05 + 1.0));
+      c += vec3(0.08,0.10,0.09) * ray * smoothstep(-34.0, -5.0, wy);
+      c = mix(c, vec3(0.36,0.50,0.52), smoothstep(-26.5, -30.5, wy));
+      gl_FragColor = vec4(c, 1.0); }`,
+}));
+tqDome.position.copy(FTp(39, -20, FT_LZ - 1.5));
+tqDome.renderOrder = -1;
+world.add(tqDome); extras.push(tqDome);
+function tqBase() {
+  rfBase();
+  ftBoat.rotation.set(0, 0, 0);
+  rfGrp.children[1].visible = !tqPovCut; // 手前の切り口（イカの寄りでは隠して、まわりを水の筒で囲む）
+  tqDome.visible = tqPovCut;
+  tqPovCut = false;
+}
+const tqNote = (sq = false) => ftNote(`エギと糸の動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り・船の流れ）。数値は目安${sq ? "。イカの動きはイメージ" : ""}`);
+const tqImage = (txt = "イメージ", a = 1) => { if (a <= 0.01) return; html += `<div style="position:absolute;${PORTRAIT ? "right:40px;top:300px" : "right:60px;top:120px"};opacity:${a};background:rgba(6,22,42,.88);border:4px solid #ffd166;border-radius:16px;padding:6px 22px;color:#ffd166;font-weight:900;font-size:${PORTRAIT ? 40 : 36}px;z-index:4">${txt}</div>`; };
+const tqTh = (th) => Math.atan2(Math.sin(th), Math.cos(th));
+// 船（ドテラ流し：船の横腹を流れる向きへ。船首は手前と奥）・竿・糸・エギを置く。竿先は計算の a[8]（＝tipv×t）
+//   o.ox：画面へずらす量、o.vis：エギを大きく見せる倍率、o.dot：遠くでも見えるように糸の先に丸、o.boat：false で船を出さない
+function tqRig(T, sim, ts, o = {}) {
+  const a = sim.at(ts), c0 = sim.ctl(ts), ox = o.ox ?? 0, vis = o.vis ?? 1, th = tqTh(a[2]), tx = a[8] + ox;
+  const bob = ftSurf(tx, T) * 0.5;
+  if (o.boat !== false) {
+    ftBoat.visible = true;
+    ftBoat.position.set(tx + 2.3, bob, FT_LZ - 1.0);
+    ftBoat.rotation.set(0, Math.PI / 2, Math.sin(T * 0.7) * 0.012);
+  }
+  const tip = FTp(tx, FT_TIP + a[4] + bob, FT_LZ);
+  ftRodSet(ftRods[o.rodI ?? 0], FTp(tx + 1.25, 2.3 + bob, FT_LZ - 0.25), tip);
+  const eg = o.obj ?? egTip;
+  ftPut(eg, a[0] + ox, a[1], th, EG_UNIT * vis); egUp(eg, { th }); egAnim(eg, T, 0.5);
+  const nose = FTp(a[0] + ox + Math.cos(th) * 0.05 * vis, a[1] + Math.sin(th) * 0.05 * vis, FT_LZ);
+  ftPend.push(() => {
+    if (o.trail) ftTrail(sim, ts, o.trail, ox, "#8ff0ff", true);
+    ftSeg(tip, nose, o.col ?? "#ffb45e", o.lw ?? 4, a[3] < 0.03 && !c0.free ? "10 12" : "");
+    if (o.dot) { const q = project(nose); if (!q.behind) lines += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${o.dot}" fill="${o.col ?? "#ffb45e"}" stroke="#fff" stroke-width="4"/>`; }
+  });
+  const ang = Math.atan2(tx - (a[0] + ox), FT_TIP - a[1]); // 糸の角度（真下から。+ は船の後ろ＝エギが遅れている）
+  return { a, c0, tip, nose, x: a[0] + ox, y: a[1], th, T: a[3], h: a[1] - RF_BOT, ang, tx };
+}
+// 竿先の拡大（カードの中の SVG）。mode：bend（エギの重さでしなる）・modoru（フワッと戻る）・hiki（引き込まれる）・furue（小さく震える）・awase（竿を立てて合わせる）
+function tqTipSvg(mode, u, w = 300, col = "#20262c") {
+  // u：0〜1 のくり返しの時刻。しなり b（下へのたわみ、px）
+  const cyc = (x) => x - Math.floor(x);
+  const v = cyc(u);
+  let b = 46, lift = 0, buzz = 0;
+  if (mode === "modoru") b = v < 0.45 ? 46 : v < 0.55 ? lerp(46, 4, ease((v - 0.45) / 0.1)) : lerp(4, 6, Math.sin((v - 0.55) * 30) * 0.5 + 0.5);
+  if (mode === "hiki") b = v < 0.45 ? 46 : v < 0.6 ? lerp(46, 86, ease((v - 0.45) / 0.15)) : 86 + 3 * Math.sin(v * 40);
+  if (mode === "furue") { b = 46; buzz = v > 0.4 ? 5 * Math.sin(v * 160) : 0; }
+  if (mode === "awase") { b = v < 0.35 ? 46 : lerp(46, 70, ease((v - 0.35) / 0.12)); lift = v < 0.35 ? 0 : ease((v - 0.35) / 0.15) * 70; }
+  const x0 = 10, y0 = 150 - lift * 0.3, x1 = 260, y1 = 60 - lift + b + buzz;
+  const cx = 150, cy = 92 - lift * 0.7 + b * 0.25;
+  return `<svg viewBox="0 0 280 220" width="${w}"><rect width="280" height="220" rx="18" fill="#dff1fb"/>
+    <path d="M${x0} ${y0} Q ${cx} ${cy} ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="${x1}" cy="${y1}" r="6" fill="#e3412b"/>
+    <line x1="${x1}" y1="${y1}" x2="${x1 - 6}" y2="220" stroke="#ffb45e" stroke-width="3.5"/>
+    <line x1="${x1 - 40}" y1="${60 + 46}" x2="${x1 + 14}" y2="${60 + 46}" stroke="#2ecc71" stroke-width="3" stroke-dasharray="6 6" opacity=".9"/></svg>`;
+}
+// 底からの高さのグラフ（右。横画面だけ）：t0〜t1 の計算を、いま ts まで
+function tqGraph(sim, t0, t1, ts, a = 1, title = "エギの、底からの高さ（計算）") {
+  if (PORTRAIT || a <= 0.01) return;
+  const W0 = 330, H0 = 150, n = 110, ys = [];
+  for (let i = 0; i <= n; i++) ys.push(sim.at(t0 + ((t1 - t0) * i) / n)[1] - RF_BOT);
+  const y1 = Math.max(4, ...ys.slice(Math.round(n * 0.1)));
+  const X = (i) => 8 + ((W0 - 16) * i) / n, Y = (v) => H0 - 10 - ((H0 - 24) * Math.min(v, y1)) / y1;
+  const m = Math.round(clamp01((ts - t0) / (t1 - t0)) * n);
+  let stops = "";
+  for (let i = 0; i < n; i++) { const c = sim.ctl(t0 + ((t1 - t0) * (i + 0.5)) / n); if (c.kind === "wait") stops += `<rect x="${X(i).toFixed(1)}" y="6" width="${((W0 - 16) / n + 0.5).toFixed(1)}" height="${H0 - 12}" fill="#2ecc71" opacity=".2"/>`; }
+  html += `<div style="position:absolute;right:60px;top:500px;width:360px;opacity:${a};background:rgba(255,255,255,.94);border-radius:22px;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.3);color:#10345a"><b style="font-size:22px">${title}</b>
+    <svg viewBox="0 0 ${W0} ${H0}" width="100%">${stops}<line x1="8" y1="${Y(0)}" x2="${W0 - 8}" y2="${Y(0)}" stroke="#b9a67c" stroke-width="4"/><polyline points="${ys.slice(0, m + 1).map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#e08a2a" stroke-width="4" stroke-linejoin="round"/><circle cx="${X(m)}" cy="${Y(ys[m])}" r="6" fill="#e08a2a" stroke="#fff" stroke-width="2"/></svg>
+    <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:800;color:#3a5a78"><span>時間 →</span><span><i style="display:inline-block;width:14px;height:14px;background:#2ecc71;opacity:.5;margin-right:4px"></i>止めている間</span></div></div>`;
+}
+// 糸の角度の弧と数字（計算・目安）
+function tqAngle(st, a = 1, txt) {
+  if (a <= 0.01) return;
+  const p = project(st.tip), q = project(FTp(st.tx, FT_TIP - 9, FT_LZ)), r = project(st.nose);
+  const a0 = Math.atan2(q.y - p.y, q.x - p.x), a1 = Math.atan2(r.y - p.y, r.x - p.x), R = PORTRAIT ? 120 : 110;
+  lines += `<line x1="${p.x}" y1="${p.y}" x2="${p.x + Math.cos(a0) * R * 1.6}" y2="${p.y + Math.sin(a0) * R * 1.6}" stroke="#fff" stroke-width="3" stroke-dasharray="8 8" opacity="${0.8 * a}"/>`;
+  lines += `<path d="M${p.x + Math.cos(a0) * R} ${p.y + Math.sin(a0) * R} A ${R} ${R} 0 0 ${a1 > a0 ? 1 : 0} ${p.x + Math.cos(a1) * R} ${p.y + Math.sin(a1) * R}" fill="none" stroke="#ffd166" stroke-width="6" opacity="${a}"/>`;
+  const am = (a0 + a1) / 2;
+  html += `<div style="position:absolute;left:${p.x + Math.cos(am) * (R + 70)}px;top:${p.y + Math.sin(am) * (R + 40)}px;transform:translate(-50%,-50%);opacity:${a};background:rgba(6,22,42,.86);border:3px solid #ffd166;border-radius:14px;padding:2px 14px;color:#ffd166;font-weight:900;font-size:${PORTRAIT ? 34 : 32}px;white-space:nowrap">${txt ?? `約${Math.round(Math.abs(st.ang) * 180 / Math.PI)}°`}</div>`;
+}
+// ---- アオリイカの目の高さ（POV）----
+// イカは +z（手前）を向いて始まる（キットのまま。object を回すと抱いたエギの位置がずれる）。手前の切り口は隠し、水の筒 tqDome で囲む。
+// エギはイカの前 0.6m に置き、跳ねて止まる動き（tqJump）は時刻だけで決まる模式図
+const TQ_POV_HOME = () => FTp(39, RF_BOT + 1.25, FT_LZ - 1.5);
+const TQ_JUMP = [[0, 0, 0.05], [0.9, 0, 0.05], [1.15, 0.16, 0.75], [1.7, 0.11, 0.25], [2.3, 0.07, 0.1], [2.55, 0.22, 0.8], [3.05, 0.15, 0.25], [3.45, 0.13, 0.06], [9, 0.12, 0.03]];
+function tqJump(u) {
+  let i = 0;
+  while (i < TQ_JUMP.length - 2 && u > TQ_JUMP[i + 1][0]) i++;
+  const [u0, y0, p0] = TQ_JUMP[i], [u1, y1, p1] = TQ_JUMP[i + 1], k = ease(clamp01((u - u0) / (u1 - u0)));
+  return { dy: lerp(y0, y1, k), pitch: lerp(p0, p1, k), stop: u > 3.45 ? clamp01((u - 3.45) / 0.3) : 0 };
+}
+// イカ（hover）と、目の位置のカメラ。戻り値：{ a, eye, fwd, egi（エギの位置）}
+function tqPov(T, u, o = {}) {
+  const home = TQ_POV_HOME();
+  const a = sqkAt(o.key ?? "tq_pov", T, { motion: "hover", home, floorY: FTp(0, RF_BOT, 0).y, seed: o.seed ?? 21 });
+  if (!a) return null;
+  a.squid.root.updateMatrixWorld(true);
+  const e0 = a.squid.eyes[0].getWorldPosition(V(0, 0, 0)), e1 = a.squid.eyes[1].getWorldPosition(V(0, 0, 0));
+  const R = a.squid.root.matrixWorld, fwd = V(0, 0, 1).transformDirection(R), up = V(0, 1, 0).transformDirection(R);
+  const eyeW = e0.clone().add(e1).multiplyScalar(0.5);
+  const eye = world.worldToLocal(eyeW.clone());
+  const j = tqJump(u);
+  // エギ：イカの前（はじめの向き＝-z）0.85m、少し上。止まったあとは、ふわりと小さくゆれる
+  const egi = home.clone().add(V(0.04 + 0.02 * Math.sin(T * 0.6), 0.07 + j.dy + 0.012 * j.stop * Math.sin(T * 1.3), 0.52));
+  ftPut(egTip, 0, 0, 0, EG_UNIT * (o.vis ?? 1));
+  egTip.position.copy(egi);
+  egTip.rotation.set(0, -0.45 + 0.15 * Math.sin(T * 0.4) * (1 - j.stop), j.pitch, "YZX"); // 頭（+x）を右・少し奥へ（イカから横向きに見える）。跳ねると頭が上がる
+  egTip.userData.g.rotation.x = 0;
+  egAnim(egTip, T, 0.5 + 0.5 * (1 - j.stop));
+  // カメラ：イカの目の高さ・頭の少し前（イカの小さなゆれにはつけない＝見やすさ優先）。手前に腕の先が入る
+  const cam = home.clone().add(V(0, o.cy ?? 0.065, o.cf ?? 0.0));
+  return { a, eye, eyeW, fwd: world.worldToLocal(eyeW.clone().add(fwd)).sub(eye).normalize(), up, egi, j, cam };
+}
+const tqNoseW = (obj) => obj.localToWorld(V(0.52, 0.02, 0));
+// ---- アオリイカが抱きつく（Squid Kit の attack：notice → approach → aim → strike → grab → pull → hold）----
+// 種 7 で strike 5.70秒・grab 5.75・pull 5.80・hold 6.25（render の前に確かめた値）
+const TQ_ATT = { strike: 5.7, grab: 5.75, pull: 5.8, hold: 6.25 };
+const TQ_ATT_HOME = () => FTp(38.5, RF_BOT + 1.0, FT_LZ - 1.2);
+function tqAttack(T, key = "tq_att") {
+  const home = TQ_ATT_HOME();
+  const a = sqkAt(key, T, { motion: "attack", home, floorY: FTp(0, RF_BOT, 0).y, seed: 7 });
+  if (!a) return null;
+  const hold = T >= TQ_ATT.hold - 0.02;
+  egHug(egTip, a, hold ? 0.016 : 0);
+  egAnim(egTip, T, hold ? 0.25 : 0.6);
+  a.squid.root.updateMatrixWorld(true);
+  const R = a.squid.root.matrixWorld, f0 = world.worldToLocal(a.squid.root.localToWorld(V(0, 0, 0))), f1 = world.worldToLocal(a.squid.root.localToWorld(V(0, 0, 1))), s1 = world.worldToLocal(a.squid.root.localToWorld(V(1, 0, 0)));
+  const fwd = f1.clone().sub(f0).normalize(), side = s1.clone().sub(f0).normalize();
+  const c = world.worldToLocal(a.getCenter(V(0, 0, 0)));
+  const eg = egTip.position.clone(), head = world.worldToLocal(a.squid.root.getWorldPosition(V(0, 0, 0)));
+  return { a, hold, fwd, side, c, eg, R, head };
+}
+// 攻撃の時刻（スロー）：x（シーンの秒）→ T。 strike の前後 [T0, T1] を slow 倍に
+function tqSlowT(x, T0 = 5.45, T1 = 6.45, slow = 0.25) {
+  if (x <= T0) return x;
+  const L = (T1 - T0) / slow;
+  if (x <= T0 + L) return T0 + (x - T0) * slow;
+  return T1 + (x - T0 - L);
+}
+// 泡（サムネと寄りの絵）：画面の座標で、時刻だけで決まる
+function tqBubbles(T, cx, cy, n = 26, sc = 1, a = 1) {
+  const r = rng(913);
+  let h = "";
+  for (let i = 0; i < n; i++) {
+    const ph = r() * 10, sp = 40 + r() * 80, R = (5 + r() * 22) * sc, x = cx + (r() - 0.5) * 380 * sc + Math.sin(T * 2 + ph) * 8, y = cy + 120 * sc - ((T * sp + ph * 60) % (520 * sc));
+    h += `<div style="position:absolute;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${(2 * R).toFixed(1)}px;height:${(2 * R).toFixed(1)}px;border-radius:50%;opacity:${(a * (0.55 + 0.4 * r())).toFixed(2)};background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.95) 0 14%, rgba(220,245,255,.35) 40%, rgba(200,240,255,.08) 66%, rgba(255,255,255,.55) 72%, rgba(255,255,255,0) 78%);filter:blur(${R > 18 * sc ? 2.5 : 0}px)"></div>`;
+  }
+  html += h;
+}
+// 遠くのぼけた光の粒（背景のぼかし）
+function tqBokeh(T, a = 1) {
+  const r = rng(77);
+  for (let i = 0; i < 18; i++) {
+    const R = 20 + r() * 60, x = r() * W + Math.sin(T * 0.3 + i) * 10, y = r() * H * 0.75;
+    html += `<div style="position:absolute;left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;background:radial-gradient(circle, rgba(220,250,255,${(0.18 * a).toFixed(2)}), rgba(220,250,255,0) 70%);filter:blur(6px)"></div>`;
+  }
+}
+const tqDim = (v) => acDim(v);
+// 2隻目の船（比べる絵）：ftBoat の複製。base() で隠れる
+const tqBoat2 = ftBoat.clone(true);
+world.add(tqBoat2); extras.push(tqBoat2);
+function tqBoat2At(tx, T) { tqBoat2.visible = true; tqBoat2.position.copy(FTp(tx + 2.3, ftSurf(tx, T) * 0.5, FT_LZ - 1.0)); tqBoat2.rotation.set(0, Math.PI / 2, Math.sin(T * 0.7 + 1) * 0.012); }
+// 水深の札（左下）
+const tqDepth = () => { html += `<div style="position:absolute;${PORTRAIT ? "left:40px;top:370px" : "left:70px;top:185px"};background:rgba(185,166,124,.95);border-radius:12px;padding:4px 16px;color:#3a2a10;font-weight:900;font-size:${PORTRAIT ? 30 : 28}px">水深30m・砂の海底（計算の条件）</div>`; };
+const tqCard = (P, inner, a, posL = [70, 150, 760], posP = [60, 300, 960]) => ftCard(P, inner, a, posL, posP);
+
+Object.assign(SHOTS, {
+  // サムネ：アオリイカが腕を広げ、触腕を伸ばしてエギに抱きつく瞬間（Squid Kit の attack の grab の寄り）。注釈の丸・線は使わない
+  tq_thumb(t, d, s) {
+    tqPovCut = true; tqBase(); ftBoat.visible = false;
+    const T = s.T ?? 5.79, at = tqAttack(T, "tq_thumb");
+    s = { cf: 0.12, cs: 0.3, ml: 0.3, cy: 0.04, ...s };
+    if (!at) { ftNote("Squid Kit NG"); return; }
+    // 手前（エギの側・ななめ前）から、触腕が伸びてくるイカの顔を見る
+    const { head, eg, fwd, side } = at, m = head.clone().lerp(eg, s.ml ?? 0.4);
+    const sd = side.x > 0 ? side : side.clone().negate();
+    const ahead = eg.clone().sub(head).dot(fwd);
+    const cam = head.clone().addScaledVector(fwd, ahead + (s.cf ?? 0.3)).addScaledVector(sd, s.cs ?? 0.2).add(V(0, s.cy ?? 0.08, 0));
+    const tg = m.clone(), rgt = V(0, 0, 0).crossVectors(tg.clone().sub(cam).normalize(), V(0, 1, 0)).normalize();
+    const shf = s.clean ? 0 : (s.sh ?? 0.14); // 文字の分だけ、カメラを左へ平行に動かす（イカとエギは右へ）
+    look(cam.addScaledVector(rgt, -shf), tg.addScaledVector(rgt, -shf), s.fov ?? 42, 0.01);
+    ftFlush();
+    tqBokeh(T, 1);
+    tqBubbles(T, project(eg).x - 40, project(eg).y - 40, 30, 1.1, 0.9);
+    if (s.clean) return;
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:980px;background:linear-gradient(90deg,rgba(2,14,28,.82),rgba(2,14,28,0))"></div><div style="position:absolute;left:60px;top:170px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px">${s.tag}</span><div style="font-size:126px;line-height:1.12;margin-top:30px;-webkit-text-stroke:3px #06213a">${s.l1}<br><span style="color:#ffd166">${s.l2}</span></div></div>`;
+  },
+  // つかみ：k0 アオリイカの目の高さ。エギが跳ねて、跳ねて、ピタッと止まる → k1 カメラが引いて、船の断面へ
+  tq_hook(t, d, s, k) {
+    const P = PORTRAIT, T = t + 3, cut = s._k1 != null ? s._k1 - 0.2 : 99;
+    if (t < cut) {
+      tqPovCut = true;
+      tqBase(); ftBoat.visible = false;
+      const pv = tqPov(T, t * 1.05 - 0.4, { cy: s.cy, cf: s.cf });
+      if (!pv) return;
+      const back = ease((t - cut + 1.4) / 1.4);
+      const cam = pv.cam.clone().add(V(back * 0.7, back * 0.35, -back * 0.15));
+      look(cam, pv.egi.clone().add(V(0, (s.ty ?? -0.035) - 0.5 * pv.j.dy, 0)), 50, 0.005);
+      ftFlush();
+      const nose = tqNoseW(egTip);
+      ftSeg(nose, nose.clone().add(V(-0.6, 4, 1.2)), "#ffd9a8", 3);
+      skBlur([0, H * (P ? 0.72 : 0.68), W, H * (P ? 0.28 : 0.32)], 7, 1); // 手前の腕の先はぼんやり
+      tqImage("イカの目の高さ（イメージ）");
+      const w = (tt, txt, keep = 0.6) => { const a = fadeIn(t, tt, 0.15) * (1 - fadeIn(t, tt + keep, 0.2)); if (a > 0.01) html += `<div style="position:absolute;left:${P ? 0 : 120}px;right:${P ? 0 : "auto"};top:${P ? 1150 : 470}px;text-align:${P ? "center" : "left"};opacity:${a};font-size:${P ? 110 : 100}px;font-weight:900;color:#fff;-webkit-text-stroke:3px #06213a;text-shadow:0 6px 20px rgba(0,0,0,.6)">${txt}</div>`; };
+      w(1.2, "跳ねて、"); w(2.75, "跳ねて、"); w(3.65, "<span style='color:#ffd166'>ピタッ</span>", 2.5);
+      return;
+    }
+    tqBase();
+    const sim = ftRun("tq_v03"), ts = 28.5 + (t - cut) * 0.6, kk = ease((t - cut) / 3.2);
+    const st = tqRig(T, sim, ts, { ox: TQ_OX.v03, vis: lerp(1, 14, kk), dot: kk > 0.5 ? 12 : 0 });
+    const cx = lerp(st.x, st.x + 4, kk), cy = lerp(st.y + 0.05, -14, kk);
+    look(FTp(cx, cy + lerp(0.05, 1, kk), FT_LZ + lerp(0.8, P ? 62 : 46, kk)), FTp(cx, cy, FT_LZ), 50);
+    ftFlush();
+    const a = fadeIn(t - cut, 0.8);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.66),rgba(2,14,28,0));opacity:${a}"></div>`;
+    bigText(P ? 160 : 70, "ティップランのエギ、<br>海の中では？", "船の下を計算で見える化", a);
+    label(st.nose, "エギ", "底の近く", fadeIn(t - cut, 1.6), "gold", P ? 160 : 260, -150);
+    tqNote(true);
+  },
+  // ティップランとは：k0 重めのエギ（ティップラン用）の寄り → k1 竿先（ティップ）がピョンと戻る
+  tq_what(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30, t1 = t - (s._k1 ?? 99);
+    tqBase();
+    if (k === 0) {
+      ftBoat.visible = false;
+      const Y = -12;
+      ftPut(egTip, 0.0, Y + 0.004 * Math.sin(T), -0.1, EG_UNIT); egUp(egTip, { th: -0.1 }); egAnim(egTip, T, 0.6);
+      egTip.rotation.y = 0.35 * Math.sin(t * 0.35);
+      look(FTp(0.01, Y + 0.02, FT_LZ + (P ? 0.4 : 0.3)), FTp(0.0, Y - 0.004, FT_LZ), 34, 0.01);
+      ftFlush();
+      ftSeg(tqNoseW(egTip), FTp(0.5, Y + 1.5, FT_LZ), "#ffb45e", 3);
+      label(egTip.localToWorld(V(0.05, 0.12, 0)), "重めのエギ", "船のティップラン用", fadeIn(t, 0.6), "gold ans", P ? -80 : -320, P ? -320 : -170);
+      label(egTip.localToWorld(V(0.32, -0.16, 0)), "あごの下に、追加のシンカー（おもり）", "", fadeIn(t, 1.6), "gold", P ? 40 : 260, P ? 330 : 230);
+      ftNote("エギは実物の比率の模式図（Squid Kit の写真から作った形）");
+      return;
+    }
+    const sim = ftRun("tq_v03"), ts = 28.5 + t * 0.5, st = tqRig(T, sim, ts, { ox: TQ_OX.v03, vis: 14, dot: 12 });
+    ftWide0(st);
+    ftFlush();
+    const u = (t1 / 2.6) % 1, md = u < 0.45 ? "まがる" : "ピョン！";
+    html += tqCard(P, `<div style="display:flex;align-items:center;gap:24px"><div>${tqTipSvg("modoru", u, P ? 360 : 330)}</div><div><b style="font-size:${P ? 40 : 38}px">竿先（ティップ）</b><div style="font-size:${P ? 34 : 32}px;font-weight:900;margin-top:8px">エギの重さで<span style="color:#1f6fd1">しなる</span></div><div style="font-size:${P ? 34 : 32}px;font-weight:900">抱かれると<span style="color:#c2410c">ピョンと戻る</span></div><div style="font-size:${P ? 28 : 26}px;color:#3a5a78;font-weight:800;margin-top:6px">＝ラン（走る）が名前の由来と言われる</div><div style="font-size:${P ? 48 : 44}px;font-weight:900;color:${u < 0.45 ? "#1f6fd1" : "#c2410c"};margin-top:6px">${md}</div></div></div>`, fadeIn(t1, 0.2), [70, 150, 900], [60, 330, 960]);
+    label(st.tip, "竿先＝ティップ", "", fadeIn(t1, 0.8), "gold", P ? 120 : 220, P ? 260 : 170);
+    tqNote();
+  },
+  // なぜ船で：k0 水温が低い時期は分布の中心が沖へ（徳島県の資料。模式図） → k1 船で沖の深い所をねらう・田辺沖の例
+  tq_season(t, d, s, k) {
+    const P = PORTRAIT, T = t + 60, t1 = t - (s._k1 ?? 99);
+    tqBase();
+    const sim = ftRun("tq_v03"), st = tqRig(T, sim, 30 + t * 0.4, { ox: TQ_OX.v03, vis: 16, dot: 12 });
+    ftWide0(st, 0.5);
+    ftFlush();
+    html += tqDim(0.35);
+    const cold = k === 0 ? clamp01((Math.sin(t * 0.9 - 1.2) + 1) / 2) : 1;
+    const cx = lerp(95, 255, cold), sx = lerp(70, 40, cold);
+    const sea = `<svg viewBox="0 0 360 170" width="100%"><defs><linearGradient id="tqs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6cc4e4"/><stop offset="1" stop-color="#1c4f86"/></linearGradient></defs>
+      <rect x="0" y="0" width="360" height="30" fill="#cfe8f6"/><path d="M0 30 L360 30 L360 170 L0 170 Z" fill="url(#tqs)"/><path d="M0 30 L40 30 L80 70 L170 110 L360 150 L360 170 L0 170 Z" fill="#b9a67c"/><path d="M0 0 L0 30 L40 30 L30 10 Z" fill="#8fbf6a"/>
+      <ellipse cx="${cx}" cy="${lerp(62, 105, cold)}" rx="${sx}" ry="20" fill="#ffd166" opacity=".55"/><text x="${cx}" y="${lerp(66, 109, cold)}" text-anchor="middle" font-size="17" font-weight="900" fill="#10345a">アオリイカ</text>
+      <text x="10" y="22" font-size="15" font-weight="900" fill="#10345a">岸</text><text x="350" y="22" text-anchor="end" font-size="15" font-weight="900" fill="#10345a">沖 →</text>
+      ${k >= 1 ? `<path d="M232 28 L288 28 L296 18 L240 18 Z" fill="#fff" stroke="#10345a" stroke-width="2"/><line x1="262" y1="28" x2="250" y2="118" stroke="#ffb45e" stroke-width="3"/><text x="262" y="12" text-anchor="middle" font-size="14" font-weight="900" fill="#c2410c">船</text>` : ""}</svg>`;
+    html += tqCard(P, `<b style="font-size:${P ? 36 : 34}px">アオリイカのいる所（模式図）</b><div style="font-size:${P ? 30 : 28}px;font-weight:900;margin:6px 0">${cold < 0.5 ? `<span style="color:#e08a2a">水温が高い時期</span>：岸の近くに広く` : `<span style="color:#1f6fd1">水温が低い時期</span>：分布の中心が<span style="color:#c2410c">沖へ</span>`}</div>${sea}<div style="font-size:${P ? 22 : 20}px;color:#3a5a78;font-weight:800;margin-top:4px">徳島県の調査（上田幸男「アオリイカの生活史」）から</div>`, fadeIn(t, 0.2), [70, 150, 760], [60, 330, 960]);
+    if (k >= 1) html += tqCard(P, `<b style="font-size:${P ? 36 : 34}px">岸から届かない沖を、<span style="color:#c2410c">船から</span></b><div style="font-size:${P ? 30 : 28}px;font-weight:900;margin-top:8px">関西の例：和歌山県 <span style="color:#1f6fd1">田辺沖</span>（12月にも）</div><div style="font-size:${P ? 22 : 20}px;color:#3a5a78;font-weight:800">シマノの記事（2026）から。時期・場所は年や船で変わる</div>`, fadeIn(t1, 0.3), [900, 560, 900], [60, 1180, 960]);
+  },
+  // ドテラ流し：k0 上から見た海で、船が横向きに流れる → k1 断面で 0.3ノットと 0.8ノットの糸の角度を比べる（計算・目安）
+  tq_dotera(t, d, s, k) {
+    const P = PORTRAIT, T = t + 80, t1 = t - (s._k1 ?? 99);
+    if (k === 0) {
+      nbBase();
+      const x = -8 + t * 0.9, z = 0;
+      nbBoat(0, x, z, Math.PI / 2, 0, T);
+      nbLook(x + 2, 0, 34, 26, 44);
+      ftFlush();
+      const a = fadeIn(t, 0.4);
+      for (let i = 0; i < 3; i++) nbArrow(x - 22, -8 + i * 8, x - 12, -8 + i * 8, "#e9f6ff", a * 0.9, 10);
+      nbArrow(x + 5, 9, x + 13, 9, "#ffd166", fadeIn(t, 1.2), 14);
+      nbPath([[x - 2, 0], [x - 9, 0.3], [x - 13, 0.4]], "#ffb45e", fadeIn(t, 2), 6, "12 10");
+      label(NBp(x - 18, 1, 8), "風", "", a, "", P ? -60 : -140, -120);
+      label(NBp(x + 12, 1, 9), "船が流れる向き", "", fadeIn(t, 1.2), "gold", P ? 60 : 200, -150);
+      label(NBp(x, 2, -6), "船の横腹を風に向けて、横向きに", "いかりで止めない", fadeIn(t, 2.2), "gold ans", P ? 0 : -120, P ? -330 : -220);
+      nbTag("上から見た模式図（船の大きさ・流れる速さは目安）");
+      return;
+    }
+    tqBase();
+    const sA = ftRun("tq_v03"), sB = ftRun("tq_v08"), ts = Math.min(68, 27 + t1 * 2.6);
+    const A = tqRig(T, sA, ts, { ox: TQ_OX.v03, vis: 18, dot: 14, rodI: 0 });
+    const bob = ftSurf(0, T) * 0.5;
+    const B = tqRig(T, sB, ts, { ox: TQ_OX.v08, vis: 18, dot: 14, rodI: 1, boat: false });
+    tqBoat2At(B.tx, T);
+    const focA = t1 < Math.max(4, (d - (s._k1 ?? 0)) * 0.45), onA = !P || focA, onB = !P || !focA;
+    if (P) { const st = focA ? A : B, cx = (st.tx + st.x) / 2; look(FTp(cx, -14, 44), FTp(cx, -14, 0), 50); }
+    else look(FTp((A.tx + B.tx) / 2 - 6, -13, 98), FTp((A.tx + B.tx) / 2 - 6, -14, 0), 50);
+    ftFlush();
+    const lab = (st, v, a) => { const p = project(FTp(st.tx, 4, FT_LZ)); if (a > 0.01) html += `<div style="position:absolute;left:${p.x}px;top:${p.y - (P ? 120 : 90)}px;transform:translateX(-50%);opacity:${a};background:${v > 0.5 ? "#e3412b" : "#1f6fd1"};color:#fff;font-weight:900;font-size:${P ? 40 : 36}px;padding:4px 20px;border-radius:14px;white-space:nowrap">船 ${v}ノット ▶</div>`; };
+    if (onA) lab(A, 0.3, fadeIn(t1, 0.2)); if (onB) lab(B, 0.8, P ? 1 : fadeIn(t1, 0.5));
+    const show = ts > 31;
+    if (onA) tqAngle(A, fadeIn(ts, 31, 1));
+    if (onB) tqAngle(B, P ? 1 : fadeIn(ts, 31, 1));
+    if (show) {
+      if (onA) label(A.nose, `底から 約${Math.max(0, A.h).toFixed(0)}m`, "", fadeIn(ts, 33, 1), "", P ? -60 : 220, P ? 160 : -150);
+      if (onB) label(B.nose, `底から 約${Math.max(0, B.h).toFixed(0)}m`, "", fadeIn(ts, 33, 1), "gold ans", P ? 60 : 150, P ? 160 : 120);
+    }
+    html += `<div style="position:absolute;${P ? "left:40px;top:300px" : "left:70px;top:130px"};background:rgba(6,22,42,.86);border-radius:14px;padding:6px 18px;color:#fff;font-weight:900;font-size:${P ? 30 : 28}px">糸の角度・高さは計算（目安）　▶▶ 早送り</div>`;
+    tqDepth();
+    tqNote();
+  },
+  // しゃくりと止め：k0 着底 → しゃくる → 止める（エギを追うカメラ） → k1 止めている間、底の少し上を船に引かれてゆっくり進む
+  tq_sasoi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 100, sim = ftRun("tq_v03"), ts = 21.6 + t * 0.95;
+    tqBase();
+    const st = tqRig(T, sim, ts, { ox: TQ_OX.v03, vis: 3, trail: 3 });
+    ftCam(sim, ts, 2.4, { ox: TQ_OX.v03, dy: 0.25 });
+    const L = sim.landed, pf = ts - L, c0 = st.c0;
+    if (pf > 0 && pf < 1.5) {
+      const p = project(FTp(st.x, RF_BOT + 0.03, FT_LZ)), R = (70 + pf * 190) * (P ? 0.8 : 1);
+      html += `<div style="position:absolute;left:${p.x - R}px;top:${p.y - R * 0.5}px;width:${2 * R}px;height:${R}px;border-radius:50%;background:radial-gradient(ellipse at center, rgba(222,208,170,${(0.8 * (1 - pf / 1.5)).toFixed(2)}), rgba(222,208,170,0) 70%)"></div>`;
+    }
+    const mode = c0.free ? ["落とす", "#1f6fd1"] : c0.kind === "up" || c0.kind === "down" ? ["しゃくる", "#e3412b"] : c0.turning ? ["糸ふけを取る", "#e08a2a"] : ["止める", "#2a9d5c"];
+    if (pf > -0.2 && pf < 2.2) label(st.nose, "着底", "", fadeIn(pf, -0.1), "gold ans", P ? 0 : 280, P ? -300 : -170);
+    else if (pf >= 2.2) label(st.nose, mode[0], mode[0] === "止める" ? "船に引かれて、ゆっくり進む" : "", 1, mode[0] === "止める" ? "gold ans" : "gold", P ? 0 : -330, P ? -300 : -170);
+    ftCtl({ a: st.a, c0, T: st.T * 30 }, 1, pf < 0 ? ["落とす", "#1f6fd1"] : mode);
+    tqGraph(sim, 20, 21.6 + d * 0.95, ts);
+    if (!P) legend(TQ_LEG);
+    tqNote();
+  },
+  // イカの目の高さから：k0 カメラをイカの目の高さに → k1 跳ねたエギが目の前でふわりと止まる → k2 抱く場面（イメージ。横から、スロー）
+  tq_pov(t, d, s, k) {
+    const P = PORTRAIT, t2 = t - (s._k2 ?? 99);
+    if (t2 < 0) {
+      tqPovCut = true;
+      tqBase(); ftBoat.visible = false;
+      const t1 = t - (s._k1 ?? 99), u = t1 > -0.5 ? t1 + 0.4 : 0, T = t + 140;
+      const pv = tqPov(T, u, { key: "tq_pov2", seed: 33 });
+      if (!pv) return;
+      const zin = 1 - ease(t / 2.2);
+      look(pv.cam.clone().add(V(0.3 * zin, 0.25 * zin, -0.9 * zin)), pv.egi.clone().add(V(0, -0.035 - 0.5 * pv.j.dy, 0)), 50, 0.005);
+      ftFlush();
+      const nose = tqNoseW(egTip);
+      ftSeg(nose, nose.clone().add(V(-0.6, 4, 1.2)), "#ffd9a8", 3);
+      skBlur([0, H * (P ? 0.72 : 0.68), W, H * (P ? 0.28 : 0.32)], 7, 1 - zin);
+      tqImage("イカの目の高さ（イメージ）");
+      if (k >= 1 && pv.j.stop > 0.2) label(nose, "目の前で、ふわり", "止まったエギ", pv.j.stop, "gold ans", P ? 0 : 260, P ? -280 : -190);
+      return;
+    }
+    // 抱く場面：attack を横から。strike の前後はスロー（触腕が伸びる・腕で抱く）
+    tqPovCut = true; tqBase(); ftBoat.visible = false;
+    const Ta = tqSlowT(3.8 + t2), at = tqAttack(Ta, "tq_att");
+    if (!at) return;
+    const { c, eg, fwd, side, a } = at, sd = side.x > 0 ? side : side.clone().negate();
+    const m = c.clone().lerp(eg, 0.5);
+    look(m.clone().addScaledVector(sd, 0.95).addScaledVector(fwd, 0.25).add(V(0, 0.18, 0)), m, 42, 0.01);
+    ftFlush();
+    if (at.hold) { const nose = tqNoseW(egTip); ftSeg(nose, nose.clone().add(V(0, 6, -1.5)), "#ffd9a8", 3); }
+    const slow = Ta > 5.45 && Ta < 6.45;
+    if (slow) html += `<div style="position:absolute;${P ? "left:40px;top:300px" : "left:70px;top:130px"};font-size:34px;font-weight:900;color:#fff;background:#e3412b;padding:6px 20px;border-radius:12px">スロー再生</div>`;
+    tqImage("抱く場面はイメージ");
+    if (at.hold) {
+      const hp = egHugPoints(egTip, a), near = hp.filter((q) => q.gap < 0.004);
+      window.__hugGap = hp[0]?.gap; window.__hugNear = near.length;
+      label(eg, "エギを抱きかかえる", "", fadeIn(Ta, TQ_ATT.hold + 0.3, 0.5), "gold ans", P ? 0 : 280, P ? -300 : -200);
+    }
+    ftNote("イカの動きはイメージ（3Dモデル：Squid Kit のアオリイカ）。獲物を抱きかかえて食べることは、長崎県総合水産試験場の観察");
+  },
+  // アタリの出方：k0 竿先の3つの変化（フワッと戻る・引き込まれる・震える） → k1 すぐ、しっかり合わせる
+  tq_atari(t, d, s, k) {
+    const P = PORTRAIT, t1 = t - (s._k1 ?? 99);
+    tqPovCut = true; tqBase(); ftBoat.visible = false;
+    const at = tqAttack(TQ_ATT.hold + 1.5 + t * 0.6, "tq_att3");
+    if (!at) return;
+    const { c, eg, fwd, side } = at, sd = side.x > 0 ? side : side.clone().negate(), m = c.clone().lerp(eg, 0.5);
+    look(m.clone().addScaledVector(sd, 1.0).add(V(0, 0.22, 0)).addScaledVector(fwd, -0.2), m.clone().add(V(0, 0.12, 0)), 44, 0.01);
+    ftFlush();
+    const nose = tqNoseW(egTip); ftSeg(nose, nose.clone().add(V(0, 6, -1.5)), "#ffb45e", 4);
+    html += tqDim(0.25);
+    if (k === 0) {
+      const u = (t / 2.4) % 1, box = (md, ttl, col, i) => `<div style="flex:1;text-align:center;opacity:${fadeIn(t, 0.3 + i * 0.7)}">${tqTipSvg(md, u, P ? 300 : 340)}<div style="font-size:${P ? 34 : 34}px;font-weight:900;color:${col}">${ttl}</div></div>`;
+      html += tqCard(P, `<b style="font-size:${P ? 36 : 36}px">止めている間の、竿先の変化（言われる例）</b><div style="display:flex;flex-direction:${P ? "column" : "row"};gap:18px;margin-top:12px">${box("modoru", "フワッと戻る", "#c2410c", 0)}${box("hiki", "引き込まれる", "#1f6fd1", 1)}${box("furue", "小さく震える", "#2a9d5c", 2)}</div><div style="font-size:${P ? 22 : 20}px;color:#3a5a78;font-weight:800;margin-top:8px">緑の点線＝止めていた時の竿先。シマノの解説から（模式図）</div>`, fadeIn(t, 0.1), [70, 140, 1180], [60, 280, 960]);
+    } else {
+      const u = clamp01(t1 / 2.2) * 0.99;
+      html += tqCard(P, `<div style="display:flex;align-items:center;gap:24px">${tqTipSvg("awase", u, P ? 360 : 360)}<div><b style="font-size:${P ? 44 : 44}px;color:#c2410c">すぐ、しっかり合わせる</b><div style="font-size:${P ? 30 : 30}px;font-weight:900;margin-top:8px">変化が出たら、竿を立てる</div></div></div>`, fadeIn(t1, 0.2), [70, 150, 900], [60, 330, 960]);
+    }
+    tqImage("イカの動きはイメージ");
+  },
+  // クイズ：k0 船が速く（0.8ノット）流れて、エギが浮く → k1 A 重くする B しゃくりを大きく → k2 正解 A（計算：重いエギと比べる）
+  tq_quiz(t, d, s, k) {
+    const P = PORTRAIT, T = t + 160, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    tqBase();
+    const sB = ftRun("tq_v08"), sH = ftRun("tq_v08h"), ts = k < 2 ? 40 + t * 0.6 : Math.min(68, 40 + t2 * 2);
+    const B = tqRig(T, sB, ts, { ox: TQ_OX.v08, vis: 18, dot: 14, rodI: 0 });
+    if (k < 2) {
+      look(FTp(B.tx - 8, -15, P ? 56 : 52), FTp(B.tx - 8, -16, 0), 50);
+      ftFlush();
+      label(B.nose, "エギが浮く", `底から 約${Math.max(0, B.h).toFixed(0)}m（計算）`, fadeIn(t, 0.6), "gold", P ? 0 : -250, P ? -300 : -170);
+      html += `<div style="position:absolute;left:0;right:0;top:${P ? 400 : 120}px;text-align:center"><span style="display:inline-block;background:#e3412b;color:#fff;font-weight:900;font-size:${P ? 46 : 42}px;padding:6px 26px;border-radius:16px">船 0.8ノット：速く流れる</span></div>`;
+      if (k >= 1) {
+        const opt = (L, txt, i) => `<div style="flex:1;background:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:${fadeIn(t1, 0.2 + i * 0.6)}"><b style="display:inline-block;background:#10345a;color:#fff;font-size:44px;width:70px;text-align:center;border-radius:14px">${L}</b><div style="font-size:${P ? 40 : 38}px;font-weight:900;margin-top:10px;color:#10345a">${txt}</div></div>`;
+        html += `<div style="position:absolute;${P ? "left:60px;right:60px;top:1100px;flex-direction:column" : "left:330px;right:330px;top:640px"};display:flex;gap:30px">${opt("A", "エギやシンカーを重くする", 0)}${opt("B", "しゃくりを大きくする", 1)}</div>`;
+      }
+      tqNote();
+      return;
+    }
+    const Hh = tqRig(T, sH, ts, { ox: TQ_OX.v08h, vis: 18, dot: 14, rodI: 1, boat: false, col: "#7ee08a" });
+    tqBoat2At(Hh.tx, T);
+    if (P) { const st = t2 < 3.5 ? Hh : B, cx = (st.tx + st.x) / 2; look(FTp(cx, -14, 44), FTp(cx, -14, 0), 50); }
+    else look(FTp((Hh.tx + B.tx) / 2 - 6, -13, 98), FTp((Hh.tx + B.tx) / 2 - 6, -14, 0), 50);
+    ftFlush();
+    const tag = (st, txt, col, a) => { const q = project(FTp(st.tx, 4, FT_LZ)); if (a > 0.01) html += `<div style="position:absolute;left:${q.x}px;top:${q.y - (P ? 120 : 90)}px;transform:translateX(-50%);opacity:${a};background:${col};color:#fff;font-weight:900;font-size:${P ? 38 : 34}px;padding:4px 18px;border-radius:14px;white-space:nowrap">${txt}</div>`; };
+    tag(Hh, "重いエギ（0.8ノット）", "#2a9d5c", fadeIn(t2, 0.2)); tag(B, "ふつう（0.8ノット）", "#e3412b", fadeIn(t2, 0.2));
+    label(Hh.nose, `底から 約${Math.max(0, Hh.h).toFixed(0)}m`, "", fadeIn(t2, 1.2), "gold ans", P ? 0 : 180, P ? 160 : 120);
+    label(B.nose, `底から 約${Math.max(0, B.h).toFixed(0)}m`, "", fadeIn(t2, 1.2), "", P ? 0 : 150, P ? 160 : 120);
+    html += `<div style="position:absolute;left:0;right:0;top:${P ? 400 : 120}px;text-align:center;opacity:${fadeIn(t2, 0.1)}"><span style="display:inline-block;background:#2a9d5c;color:#fff;font-weight:900;font-size:${P ? 50 : 46}px;padding:6px 28px;border-radius:16px">正解 A：重くする</span></div>`;
+    tqDepth();
+    tqNote();
+  },
+  // 安全：k0 ライフジャケット・船長の指示 → k1 取り込みはスミに注意
+  tq_safe(t, d, s, k) {
+    const P = PORTRAIT, T = t + 220, t1 = t - (s._k1 ?? 99);
+    tqBase();
+    const bob = ftSurf(0, T) * 0.5;
+    ftBoat.position.set(-1, bob, 0); ftBoat.rotation.set(0, 0, Math.sin(T * 0.7) * 0.012);
+    const tip = FTp(0, FT_TIP + bob, FT_LZ);
+    ftRodSet(ftRods[0], FTp(0.05, 2.25 + bob, 1.45), tip);
+    if (P) look(FTp(-0.5, 5, 25), FTp(-0.5, 1.6, 0), 45);
+    else look(FTp(1.0 + t * 0.06, 4.2, 15.5), FTp(-0.8, 1.7, 0), 45);
+    ftFlush();
+    ftSeg(tip, FTp(-0.3, -6, FT_LZ), "#ffb45e", 3);
+    label(FTp(0, 1.15 + 1.2 + bob, 1.45), "ライフジャケット", "必ず着ける", fadeIn(t, 0.4), "gold ans", P ? 0 : 420, P ? -330 : -230);
+    html += tqCard(P, `<b style="font-size:40px">船の上では、<span style="color:#c2410c">船長の指示</span>を聞く</b>`, fadeIn(t, 0.8), [70, 150, 760], [60, 330, 960]);
+    if (k >= 1) html += tqCard(P, `<b style="font-size:38px">イカは<span style="color:#1f6fd1">スミ</span>を吐くことがある</b><div style="font-size:30px;font-weight:900;margin-top:6px">取り込むときは、まわりの人にも気をつける</div>`, fadeIn(t1, 0.2), [70, 330, 820], [60, 560, 960]);
+  },
+  tq_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 240;
+    tqBase();
+    const sim = ftRun("tq_v03"), st = tqRig(T, sim, 30 + (t % 30), { ox: TQ_OX.v03, vis: 16, dot: 12 });
+    ftWide0(st);
+    ftFlush();
+    html += acDim(0.5);
+    const rows = [["ドテラ流し", "糸が斜めに。エギは浮き上がりやすい", "重さで底の近くを保つ（計算・目安）", "#1f6fd1"], ["誘い", "しゃくって、ピタッと止める", "止めている間に抱きつくと言われる", "#c2410c"], ["アタリ", "竿先の変化を見のがさない", "フワッと戻る・引き込まれる・震える", "#2a9d5c"]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 66 : 64}px;opacity:${fadeIn(t, 0.1)}">ティップラン まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 330}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1200}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 32 : 36}px;padding:10px 0;width:${P ? 220 : 240}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 38 : 44}px;font-weight:900">${b1}</div><div style="font-size:${P ? 27 : 30}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+  },
+  // 確かめ用（動画には使わない）：抱いた所の拡大。s.view＝"close"
+  tq_hugcheck(t, d, s) {
+    tqPovCut = true; tqBase(); ftBoat.visible = false;
+    const T = s.T ?? TQ_ATT.hold + 1.2, at = tqAttack(T, "tq_chk");
+    if (!at) return;
+    const { a, eg, side, fwd } = at, sd = side.x > 0 ? side : side.clone().negate();
+    const hp = egHugPoints(egTip, a), near = hp.filter((q) => q.gap < 0.004);
+    const kp = hp[0].tip.clone(), m = s.view === "close" ? kp.clone().lerp(eg, 0.3) : at.c.clone().lerp(eg, 0.45);
+    const dist = s.view === "close" ? 0.2 : 0.62;
+    if (s.view === "kanna") look(kp.clone().addScaledVector(sd, 0.07).addScaledVector(fwd, -0.02).add(V(0, -0.06, 0)), kp, 40, 0.002); // 下から腕の間をのぞく
+    else look(m.clone().addScaledVector(sd, dist).addScaledVector(fwd, 0.05).add(V(0, dist * 0.2, 0)), m, s.view === "close" ? 26 : 40, 0.005);
+    ftFlush();
+    label(hp[0].tip, "カンナが腕に掛かる所", `腕・体まで ${(hp[0].gap * 1000).toFixed(1)}mm（4mm 以内の針先 ${near.length}本）`, 1, "gold", -260, -170);
+    window.__hugGap = hp[0].gap; window.__hugNear = near.length;
+    ftNote("確かめ用：egHug・egHugPoints。イカの動きはイメージ");
+  },
+});
+// 船の断面を広く（エギと船が入るように）
+function ftWide0(st, dy = 0) {
+  const P = PORTRAIT, cx = (st.tx + st.x) / 2 - 1;
+  if (P) look(FTp(cx, -14 + dy, 48), FTp(cx, -15 + dy, 0), 50);
+  else look(FTp(cx + 4, -13 + dy, 44), FTp(cx + 4, -14 + dy, 0), 50);
+}
 
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }

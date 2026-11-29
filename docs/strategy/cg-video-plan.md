@@ -39,7 +39,7 @@
 - 読み方の追加（2026-11-23 オーナー）：SUP→サップ（narrate.py の READINGS に入れた）。
 - **アイキャッチ（2026-11-12 検討の結論）**：2〜4分の動画には入れない（中身のない数秒は離脱のきっかけになりやすく、章の区切りは章番号・字幕・目次で足りている）。5分を超える動画を作るときだけ、真ん中に1回（3秒以内、Blender の絵＋次の問い）を試す。
 
-## 制作済み（38本＋道具紹介3本）
+## 制作済み（41本＋道具紹介3本）
 | シリーズ | タイトル | slug | 投稿 |
 |---|---|---|---|
 | 3D解剖 | 堤防の海の中、魚はどこにいる？ 表層・中層・底・テトラ・潮目・常夜灯 | cg-teibou-3d | 10/28 |
@@ -77,11 +77,14 @@
 | 見える化（A3） | 魚からはどこまで見えている？ 視力0.1〜0.4の近視と、マダイの死角（sk_*。ぼかし skBlur・見える範囲の扇 skFan、ルアーは rcLures、冒頭は Blender の shikai） | cg-shikai | 11/26 投稿予定（11/24 制作） |
 | アカデミー R11 | 冬のチヌはノリを食べに来る？ 1時間に249尾が写った養殖の網（nr_*。ノリ網 nrNet・ノリの葉 nrNori・クロダイ nrFish、冒頭は Blender の nori（ENV="nori"）） | cg-nori | 11/27 投稿予定（11/24 制作） |
 | 見える化（A4） | 堤防の足音・話し声は魚に届く？ 水面で跳ね返る音と、魚の耳・側線（ot_*。堤防の断面 otSec・音の円弧 otArc・跳ね返る音の線 otRay、内耳・うきぶくろ・側線の模式図、冒頭は Blender の oto） | cg-oto | 11/28 投稿予定（11/25 制作） |
+| 見える化 | 冬の堤防、メバルとガシラはどこにいる？ 同じ足元でも「高さ」がちがう 夕方・夜・朝で追う（nw_*。夜の堤防の断面 nwSec・捨て石 NW_ROCKS・常夜灯 ylCone、時間の式 nwAtHour、サムネ nw_thumb、Blender は neuo） | cg-neuo-fuyu | オーナーの go 待ち（11/29 特別制作。書き出し前） |
 | CG実験 | 船の仕掛けはどう沈む？ オモリの重さ・潮の速さ・二枚潮を計算で見える化（nk_*。糸の鎖の計算 nkSim・二枚潮 nkTwo、冒頭は Blender の nimai） | cg-nimaishio | 11/30 投稿予定（11/27 制作） |
 | アカデミー R12 | カツオは昼も夜も浅い？ 浮魚礁とアーカイバルタグ（kt_*。カツオはキハダの3Dモデルで代用・断り書きあり。浮魚礁の係留ロープ、冒頭は Blender の katsuo（ENV="fad"）） | cg-katsuo | 11/29 投稿予定（11/27 制作） |
 | アカデミー R16 | イカナゴは夏、砂の中で眠る？ 水温24℃が合図の「夏眠」（ik_*。切り口つきの砂の海底 ikBase・眠る小魚 ikSleep、イカナゴはカタクチイワシの3Dモデルで代用・断り書きあり、冒頭は Blender の ikanago） | cg-ikanago | 12/1 投稿予定（11/28 制作） |
 | 3D | タチウオはなぜ立って泳ぐ？ 昼は立ち泳ぎ、夜は浮いて狩る（tk_*。tkFish・tkStand・tkCruise・tkBait・tkFin・tkFang・tkDay、土台は hyWater、冒頭は Blender の tachiuo） | cg-tachiuo-kari | 12/2 投稿予定（11/28〜29 制作） |
 | 見える化 | タイラバのアタリ、合わせると何が起きる？ 巻き続けたときのハリの動きを計算でくらべる（ta_*。taRig・taMadai・taMadaiLeave・taGraph・FT_SEQ.ta_awase／ta_maki、ftControl の awase、サムネ ta_thumb、Blender は tairaba_awase） | cg-tairaba-awasenai | オーナーの go 待ち（11/29 特別制作。書き出し前） |
+| 見える化 | 船のアジ、コマセの煙幕はどう流れる？ 仕掛けを煙幕の中に入れる「同調」を計算で（kmk_*。km_ は cg-kakou が使っているので kmk_。kmkRigAt（カゴの下にサビキ）・kmkPuffs（mkCloud）・kmkBox（煙幕の範囲）・kmkPair（同調／ずれの左右比較）・kmkHit（sbHit）、FT_SEQ.kmk_douchou／kmk_zure、サムネ kmk_thumb、Blender は komase。**季節待ちの「サビキ釣りの海の中 アジの群れ」（5〜6月・生態）と「船のサビキ・鬼アジ、群れはどのタナに？」（時期確認待ち）に近い**。こちらはコマセの流れと同調が主題で、群れの層の話は短い。2本を作るときは、群れの昼夜・タナの層を主役にして重ねない） | cg-komase | オーナーの go 待ち（11/29 特別制作。書き出し前） |
+| 見える化（特別制作） | ティップランのエギ、アオリイカの目の高さから見るとこう見える 船が流れる中のエギの姿勢と「止め」（tq_*。ドテラ流しは ftSim の opt.tipv、エギは egTip・egiTq、アオリイカは Squid Kit の sqkAt＋egHug。冒頭とサムネは three.js：Blender にイカの形がまだないため） | cg-tiprun | オーナーの go 待ち（11/29 制作。ORDER には入れない） |
 | 道具紹介【PR】 | ショアジギングのおすすめタックルセット | cg-gear-tackle | 11/4 |
 | 道具紹介【PR】 | ジグとラインの選び方（HOLD：オーナーが日時を決めて出す） | cg-gear-lure | 未投稿 |
 | 道具紹介【PR】 | あると便利な道具5選（HOLD：同上） | cg-gear-goods | 未投稿 |

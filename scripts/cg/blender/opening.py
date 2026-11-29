@@ -370,6 +370,42 @@ for i in range(len(M.SCHOOL)):
     mates.append(o)
 
 
+# 2026-11-29 ほかの種類の魚（場面に EXTRA = [(id, 長さ, fn(t) → (口先, 向き, (位相, 振れ)))]。cg-neuo-fuyu のカサゴ）
+extras_f = []
+for _eid, _elen, _efn in getattr(M, "EXTRA", []):
+    bpy.ops.import_scene.gltf(filepath=_strip_vec2(os.path.join(ROOT, f"scripts/cg/vendor/fishkit/fish/{_eid}.glb")))
+    _eo = [o for o in bpy.context.selected_objects if o.type == "MESH"][0]
+    _eo.parent = None
+    _eo.rotation_mode = "QUATERNION"
+    _EV = np.zeros(len(_eo.data.vertices) * 3)
+    _eo.data.vertices.foreach_get("co", _EV)
+    _EV = _EV.reshape(-1, 3)
+    _EV *= _elen / float((_EV.max(0) - _EV.min(0)).max())
+    _ee = _EV.max(0) - _EV.min(0)
+    _axl, _axs = int(np.argmax(_ee)), int(np.argmin(_ee))
+    for m in _eo.data.materials:
+        p = m.node_tree.nodes.get("Principled BSDF") if m.use_nodes else None
+        if p:
+            p.inputs["Roughness"].default_value = 0.4
+    extras_f.append((_eo, _EV, _axl, _axs, float(_EV[:, _axl].max()), float(_ee[_axl]), _efn))
+
+
+def place_extra(t):
+    for eo, EV, axl, axs, sn, ln, efn in extras_f:
+        nose, d, (cyc, amp) = efn(t)
+        s = (sn - EV[:, axl]) / ln
+        A = 0.10 + 0.90 * s * s
+        V = EV.copy()
+        V[:, axs] += ln * amp * A * np.sin(2 * np.pi * (s / 1.05 - cyc))
+        eo.data.vertices.foreach_set("co", V.ravel())
+        eo.data.update()
+        q = d.to_track_quat("X", "Z")
+        eo.rotation_quaternion = q
+        nv = Vector((0, 0, 0))
+        nv[axl] = sn
+        eo.location = nose - q @ nv
+
+
 def bend(ob, cyc, amp, scale=1.0):
     s = (SNOUT - V0[:, AX_LEN]) / LEN_M
     A = 0.10 + 0.90 * s * s
@@ -517,6 +553,68 @@ sabiki = None
 if M.LURE == "sabiki":
     import parts
     sabiki = parts.Sabiki(M.N_HOOK, mat, make_curve, make_ribbon, hookm, line)
+
+# 2026-11-29 cg-komase：実物に近いサビキの針（lures.build_sabiki_hook）・コマセカゴ（lures.build_cage）・カゴの下の幹糸・コマセの粒。
+# 場面に SABIKI_REAL = True と hook_frame(j, t)（耳の位置と針の3つの軸）、CAGE と cage(t)、trunk(t)、komase(t)（[(x, y, z, 大きさ)]）を書いたときだけ使う
+from mathutils import Matrix
+sb_real, cage_ob, trunk_cu, kom = [], None, None, None
+if sabiki is not None and getattr(M, "SABIKI_REAL", False):
+    import lures
+    for i in range(M.N_HOOK):
+        root, _tip, _bite = lures.build_sabiki_hook(f"sbr{i}", mat)
+        root.rotation_mode = "QUATERNION"
+        sb_real.append(root)
+    for o in sabiki.hook + sabiki.skin + sabiki.bead:   # 線で描いた簡単な針と皮は出さない
+        o.hide_render = True
+    if getattr(M, "HIDE_SINK", False):
+        sabiki.sink.hide_render = True
+    if getattr(M, "CAGE", None):
+        cage_ob = lures.build_cage("cage", mat, M.CAGE)
+        cage_ob.rotation_mode = "QUATERNION"
+    if hasattr(M, "trunk"):
+        trunk_cu = make_curve("sb_trunk", 2, 0.00035, sabiki.branch[0].data.materials[0])
+if hasattr(M, "komase"):
+    def b_komase(nt, n, l):
+        p = principled(nt)
+        p.inputs["Base Color"].default_value = (0.86, 0.47, 0.33, 1)
+        p.inputs["Roughness"].default_value = 0.45
+        try:
+            p.inputs["Subsurface Weight"].default_value = 0.35
+            p.inputs["Subsurface Radius"].default_value = (0.003, 0.0015, 0.001)
+        except KeyError:
+            pass
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1.0)
+    _ico = bpy.context.object
+    KOM_IV = np.array([v.co[:] for v in _ico.data.vertices])
+    KOM_IF = [tuple(pl.vertices) for pl in _ico.data.polygons]
+    bpy.data.objects.remove(_ico)
+    _nv = len(KOM_IV)
+    _me = bpy.data.meshes.new("komase")
+    _me.from_pydata(np.zeros((M.N_KOMASE * _nv, 3)).tolist(), [], [tuple(i * _nv + f for f in fc) for i in range(M.N_KOMASE) for fc in KOM_IF])
+    kom = bpy.data.objects.new("komase", _me)
+    sc.collection.objects.link(kom)
+    _me.materials.append(mat("komase", b_komase))
+
+
+def place_komase_rig(t):
+    """サビキの針・カゴ・幹糸・コマセの粒を置く（cg-komase）"""
+    for j, root in enumerate(sb_real):
+        E, x, y, z = M.hook_frame(j, t)
+        root.location = E
+        root.rotation_quaternion = Matrix((tuple(x), tuple(y), tuple(z))).transposed().to_quaternion()
+    if cage_ob is not None:
+        c, up = M.cage(t)
+        cage_ob.location = c
+        cage_ob.rotation_quaternion = Vector((0, 1, 0)).rotation_difference(Vector(tuple(up)))
+    if trunk_cu is not None:
+        a, b = M.trunk(t)
+        bp = trunk_cu.data.splines[0].bezier_points
+        bp[0].co, bp[1].co = a, b
+    if kom is not None:
+        P = np.array(M.komase(t), dtype=float)
+        Vk = P[:, None, :3] + KOM_IV[None, :, :] * P[:, None, 3:4]
+        kom.data.vertices.foreach_set("co", Vk.ravel())
+        kom.data.update()
 
 
 def place_lure(t):
@@ -708,6 +806,86 @@ def place_jig(t):
             bp.co = shape[j]
 
 
+# 2026-11-29 夜と常夜灯（場面に NIGHT＝0〜1、LAMPS＝[(x, y, z, 強さW, 広がり度)]。真下へ向けたスポットライトが水の散乱で光の筋になる）
+NIGHT = getattr(M, "NIGHT", 0.0)
+if NIGHT > 0:
+    sun.data.energy *= (1.0 - 0.93 * NIGHT)
+    bg.inputs["Strength"].default_value = 1.0 - 0.85 * NIGHT
+    for nd in water.data.materials[0].node_tree.nodes:
+        if nd.type == "VOLUME_ABSORPTION":
+            nd.inputs["Color"].default_value = (0.10, 0.30, 0.50, 1)
+for _lx, _ly, _lz, _le, _ldeg in getattr(M, "LAMPS", []):
+    bpy.ops.object.light_add(type="SPOT", location=(_lx, _ly, _lz))
+    _lp = bpy.context.object
+    _lp.data.energy = _le
+    _lp.data.color = (1.0, 0.88, 0.66)
+    _lp.data.spot_size = math.radians(_ldeg)
+    _lp.data.spot_blend = 0.45
+    _lp.data.shadow_soft_size = 0.2
+    _lp.rotation_euler = (0, 0, 0)   # スポットは -Z（真下）を向く
+
+# 2026-11-29 エサの小さなエビ（場面に prey(t) → (頭の位置, 向き) か None＝食べられた後）。オキアミほどの大きさ（約4cm）
+prey_parts = []
+if hasattr(M, "prey"):
+    def _b_prey(nt, n, l):
+        q = principled(nt)
+        q.inputs["Base Color"].default_value = (0.95, 0.45, 0.32, 1)
+        q.inputs["Roughness"].default_value = 0.35
+        try:
+            q.inputs["Subsurface Weight"].default_value = 0.5
+            q.inputs["Subsurface Radius"].default_value = (0.004, 0.002, 0.001)
+        except KeyError:
+            pass
+    _pm = mat("prey", _b_prey)
+    _pe = mat("prey_eye", lambda nt, n, l: principled(nt).inputs["Base Color"].__setattr__("default_value", (0.01, 0.01, 0.01, 1)))
+    prey_ob = bpy.data.objects.new("prey", None)
+    sc.collection.objects.link(prey_ob)
+    prey_ob.rotation_mode = "QUATERNION"
+    for i in range(7):   # 頭（+x）から尾へ、少しずつ細く・下へ丸まる体の節
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1.0)
+        o = bpy.context.object
+        r = 0.0034 * (1.0 - 0.09 * i)
+        o.scale = (0.0042, r, r * 1.1)
+        o.location = (-0.0055 * i, 0, -0.00035 * i * i)
+        bpy.ops.object.shade_smooth()
+        o.data.materials.append(_pm)
+        o.parent = prey_ob
+        prey_parts.append(o)
+    bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=0.004, depth=0.007)   # 尾の扇
+    o = bpy.context.object
+    o.rotation_euler = (0, math.radians(-90), 0)
+    o.scale = (1, 1.0, 0.35)
+    o.location = (-0.038, 0, -0.012)
+    o.data.materials.append(_pm)
+    o.parent = prey_ob
+    prey_parts.append(o)
+    for sy in (-1, 1):   # 目と触角
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.0012)
+        o = bpy.context.object
+        o.location = (0.004, sy * 0.0026, 0.0012)
+        o.data.materials.append(_pe)
+        o.parent = prey_ob
+        prey_parts.append(o)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=5, radius=0.00018, depth=0.03)
+        o = bpy.context.object
+        o.rotation_euler = (math.radians(90 + sy * 20), math.radians(70), 0)
+        o.location = (0.017, sy * 0.005, 0.003)
+        o.data.materials.append(_pm)
+        o.parent = prey_ob
+        prey_parts.append(o)
+
+
+def place_prey(t):
+    if not prey_parts:
+        return
+    r = M.prey(t)
+    for o in prey_parts:
+        o.hide_render = r is None
+    if r is not None:
+        prey_ob.location = r[0]
+        prey_ob.rotation_quaternion = r[1].normalized().to_track_quat("X", "Z")
+
+
 # カメラ（横から少し見上げる）。ピントは魚の口先
 cam_d = bpy.data.cameras.new("cam")
 cam_d.lens = M.LENS
@@ -739,12 +917,15 @@ def place_all(t):
     GOBO_W.default_value = 0.55 * t
     snow.location = (0.004 * t, 0.002 * t, -0.012 * t)
     place_fish(t)
+    place_extra(t)
+    place_prey(t)
     if kelp:
         kelp.update(t)
     if M.LURE == "tairaba":
         place_lure(t)
     elif M.LURE == "sabiki":
         sabiki.update(*M.rig(t), t, getattr(M, "LINE_DIR", None))
+        place_komase_rig(t)
     elif M.LURE == "none":   # 2026-11-20 仕掛けなし（魚の群れだけの場面。cg-iwashi）
         line.hide_render = True
     else:
@@ -758,13 +939,13 @@ def clearance():
     if ENV == "reef":
         # 根のある場面：魚の頂点（4つおき）ごとに、その真下の根の高さとのすきまを見る
         g = 99.0
-        for o in [fish] + mates:
+        for o in [fish] + mates + [e[0] for e in extras_f]:
             mw = o.matrix_world
             for v in list(o.data.vertices)[::4]:
                 w = mw @ v.co
                 g = min(g, w.z - M.reef_h(w.x, w.y))
         return g
-    zs = [min((o.matrix_world @ v.co).z for v in o.data.vertices) for o in [fish] + mates]
+    zs = [min((o.matrix_world @ v.co).z for v in o.data.vertices) for o in [fish] + mates + [e[0] for e in extras_f]]
     return min(zs)
 
 
