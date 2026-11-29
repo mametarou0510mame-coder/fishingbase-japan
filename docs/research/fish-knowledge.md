@@ -295,6 +295,15 @@
   出典：京都府農林水産技術センター海洋センター 竹野功璽「若狭湾西部海域におけるヒラメの漁業生物学的研究」Special Report No.8（2010） https://www.pref.kyoto.jp/kaiyo/documents/vol8.pdf
 - 使わないこと：「黒化があれば放流魚」（天然にもある。目印の出方は100%ではない）。和歌山県の放流尾数・回収率。「放流でヒラメが増えた」。京都の再捕率を今の放流全体の成績として出すこと。湾内の再捕率と市場の混入率を同じものとして扱うこと。
 
+## タイラバのアタリと合わせ（2026-11-29 調べ。cg-tairaba-awasenai 用）
+- アタリが出ても合わせず、等速で巻き続ける。乗るまで巻く（ハリが刺さると竿が大きく絞り込まれる）：シマノ「実釣編（鯛ラバ）」 https://fish.shimano.com/ja-JP/content/fishingstyle/article/salt_beginner/tairaba/fishing.html 、Honda釣り倶楽部「タイラバの基本を徹底解説！ アタリがあっても一定をキープ」2019年5月 https://www.honda.co.jp/fishing/enjoy/season/season-201905/step-2 、TSURI HACK「タイラバ（鯛カブラ）を徹底解説」（向こう合わせが基本、鋭い合わせは厳禁） https://tsurihack.com/259/3
+- 一定速のタイラバを追尾して「かじり始め」、やがて重みが乗る。途中で速めたり緩めたりすると興味を失う：Honda釣り倶楽部 2019年5月（上と同じ）
+- ネクタイの端から噛んでいく、前アタリのあとに重さが乗る：ヤマリア 釣り百科「マダイのタイラバ入門（船釣り）・後編」 https://tsurihyakka.yamaria.com/issues/マダイのタイラバ入門（船釣り）・後編 。小突くだけのアタリから食い込ませる：ジャッカル コラム 2019-01-29 https://www.jackall.co.jp/saltwater/offshore-casting/column/2019-01-29-17333/ 。ふだんのアタリを「コツコツ」とする言い方：ジャッカル コラム 2015-11 https://www.jackall.co.jp/saltwater/offshore-casting/column/p-4205/ （動画では「〜ことがある、と言われます」）
+- 遊動式はバラシを軽減（ジャッカル TGビンビンスイッチ https://www.jackall.co.jp/saltwater/offshore-casting/products/tg_binbin_switch/ ）。遊動式のメリットはファイト中のバレにくさ、バイトの瞬間までは一体型の方が有利（がまかつ 2025年カタログ https://www.gamakatsu.co.jp/column/2025catalog/ogentairubber.html ）。→「違和感が少ない・重さが伝わりにくい」は使わない
+- ハリ（アシストフック）はヘッドとは別のユニットで、スカートの端・ネクタイの半分ほどの位置が目安：ジャッカル TGビンビンスイッチ、ヤマリア 釣り百科、TSURI HACK「タイラバの仕掛けおすすめ20選」 https://tsurihack.com/7367 （ヘッドから3cm以内・ネクタイの半分程度・スカートの先）
+- ドラグは緩めに／締めすぎに注意：ヤマリア 釣り百科・後編、ジャッカル コラム 2015-11、シマノ「鯛ラバQ&A」 https://fish.shimano.com/ja-JP/content/fishingstyle/article/salt_beginner/tairaba/qa.html
+- 確かめられなかった（使わない・言い切らない）：「アタリが止まっても同じ速さで巻くと同じ魚がもう一度食う」というメーカー解説（シマノ Q&A は「アベレージのアタリが止まったタイミングで大鯛が出やすい」という別の話）、「合わせるとタイラバが口から抜ける」「急に糸が張ると違和感で離す」の明示的な解説
+
 ## まだ確かめられていないこと（使わない）
 - ルアーごとの水の振動（波動）の数値・違い。堤防の足音が水中へ伝わる量。
 - 真骨魚の視野の角度、クロダイの視力、透明度から魚の見える距離への換算。濁った沿岸で色ごとに何mで消えるか。

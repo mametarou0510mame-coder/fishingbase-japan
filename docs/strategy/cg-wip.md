@@ -7,6 +7,19 @@
 
 **魚の色は 3D モデルのまま（2026-11-22 オーナー）**：魚の色を水中の見え方に加工しない。色の見え方が主題の回だけ加工あり。くわしくは cg-video-plan.md の共通ルール。
 
+## 作りかけ：cg-tairaba-awasenai（特別制作）
+2026-11-29 オーナー指示の1回きりの特別制作（毎日の「3DCG動画の制作」とは別。ORDER にはオーナーの go が出てから入れる）。台本はプロジェクト「ツレドキ」の claude/cg-handoff/cg-tairaba-awasenai.md。
+- [x] 部品の差分3つ（parts-83bab43・parts1-ba9d185・parts2-16bce7e）を main に当てた（1コミット。cg-tachiuo-kari の後ろにつないだ）
+- [x] 事実確認 → fish-knowledge.md「タイラバのアタリと合わせ」。確かめられなかった2つ（アタリが止まっても同じ魚がまた食う・合わせると口から抜ける）は台本から外し、言い方を変えた
+- [x] content/cg/cg-tairaba-awasenai.json・short-cg-tairaba-awasenai.json（46秒）
+- [x] main.js の ta_*（FT_SEQ.ta_awase・ta_maki、ftControl に awase）とサムネ ta_thumb。ローカルで --stills・--thumb・ショートの --portrait --stills・--clear（最小 2.07m）を確認。ヒットは rlHit（口の角に針、拡大で確認）
+- [x] 固定コメント data/sns/yt-comments/cg-tairaba-awasenai.txt・affiliate.py（ASIN は検索結果で照合のみ。掲載前に目で確かめる）
+- [x] Blender のサムネ用の場面 scenes/tairaba_awase.py（LURE_REAL = True。bpy は未確認）
+- [ ] push（2026-11-29 の実行ではリポジトリへの書き込み権限がなく push できなかった。差分はプロジェクトの claude/cg-handoff/cg-tairaba-awasenai-work.patch）
+- [ ] cg-video.yml（slug=cg-tairaba-awasenai, chunks=8）→ cg-compress.yml → long-media を確かめる
+- [ ] cg-blender-open.yml mode=test samples=24 → サムネの口の角と針を確かめる → mode=full samples=64、check 画像と最小すきま 0.2m 以上
+- [ ] オーナーに報告して go を待つ（go が出たら ORDER へ）
+
 （作りかけはなし。2026-11-29 3D「タチウオはなぜ立って泳ぐ？」cg-tachiuo-kari を ORDER に入れて完了。書き出し 46204731599・圧縮 46206269802・Blender full 46208088800・最小すきま 0.637m。2つのセッションが同時に続きを進めたので、圧縮と Blender test がだぶった（だぶった分は取り消し）。A-1 に新しい企画 10〜12 を追記）
 
 （作りかけはなし。2026-11-28 アカデミー R16「イカナゴは夏、砂の中で眠る？」cg-ikanago を ORDER に入れて完了。書き出し 46109222828・圧縮 46112150760・Blender full 46112984740・最小すきま 0.231m。カタクチイワシの新しいモデルは _JAW（VEC2）で Blender の glTF 読み込みが止まるので opening.py で外すようにした）

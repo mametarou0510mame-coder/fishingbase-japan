@@ -6536,6 +6536,13 @@ function ftControl(seq) {
       if (s.wait != null) { segs.push({ t0: t, t1: t + s.wait, reel0: reel, reel1: reel, kind: "wait", fish: s.fish }); t += s.wait; }
       else if (s.free != null) { segs.push({ t0: t, t1: t + s.free, reel0: reel, reel1: reel, kind: "free", thumb: s.thumb ?? 0.15, fish: s.fish }); t += s.free; }
       else if (s.reel != null) { const r1 = reel + s.reel * FT_TURN; segs.push({ t0: t, t1: t + s.dur, reel0: reel, reel1: r1, kind: "reel", lin: s.lin, fish: s.fish }); reel = r1; t += s.dur; }
+      else if (s.awase != null) {
+        // 合わせ（2026-11-29 cg-tairaba-awasenai）：竿を up 秒で awase[m] 大きく立て、hold 秒そのまま、down 秒でゆっくり戻す（巻かない）
+        segs.push({ t0: t, t1: t + s.up, reel0: reel, reel1: reel, kind: "up", amp: s.awase, fish: s.fish });
+        segs.push({ t0: t + s.up, t1: t + s.up + s.hold, reel0: reel, reel1: reel, kind: "hold", amp: s.awase, fish: s.fish });
+        segs.push({ t0: t + s.up + s.hold, t1: t + s.up + s.hold + s.down, reel0: reel, reel1: reel, kind: "down", amp: s.awase, fish: s.fish });
+        t += s.up + s.hold + s.down;
+      }
       else if (s.jerk != null) {
         // 竿を up 秒で jerk[m] だけ上げ、down 秒で戻す。戻す間に turn 回転ぶん巻く
         const r1 = reel + (s.turn ?? 0) * FT_TURN;
@@ -6554,7 +6561,7 @@ function ftControl(seq) {
     const s = segs[j], u = (tt - s.t0) / (s.t1 - s.t0);
     const e = s.lin ? u : sm(u);
     return {
-      tip: s.kind === "up" ? s.amp * sm(u) : s.kind === "down" ? s.amp * (1 - sm(u)) : 0,
+      tip: s.kind === "up" ? s.amp * sm(u) : s.kind === "down" ? s.amp * (1 - sm(u)) : s.kind === "hold" ? s.amp : 0,
       reel: s.reel0 + (s.reel1 - s.reel0) * e, free: s.kind === "free", thumb: s.thumb, fish: s.fish || null, kind: s.kind,
       turning: s.reel1 > s.reel0, t0: s.t0, t1: s.t1,
     };
@@ -16855,6 +16862,358 @@ Object.assign(SHOTS, {
     if (s.view !== "mouth") label(tip, (chinu ? "チヌ" : "グレ") + "の口の角に針", "ずれ " + (m.distanceTo(tip) * 1000).toFixed(1) + "mm", 1, "gold", 240, -150);
     window.__hitGap = m.distanceTo(tip);
     ftNote("見本：フカセの針に" + (chinu ? "チヌ（クロダイ）" : "グレ（口太）") + "（fsHit）。付けエサは食われた後。魚の動きはイメージ");
+  },
+});
+
+// =====================================================================
+// 【見える化】タイラバのアタリ、合わせると何が起きる？（cg-tairaba-awasenai、ta_*）2026-11-29 特別制作
+// 前作 cg-fune-tairaba（tr_*）の続編。船の断面（ftBase）・ftSim・Fish Kit のマダイ・実物に近いタイラバ（rlBuildTairaba）を使う。
+// 事実は docs/research/fish-knowledge.md「タイラバのアタリと合わせ」：シマノ 実釣編（アタリが出てもアワせず等速で巻き続ける・乗るまで巻く）、
+//   Honda釣り倶楽部 2019年5月（追尾してかじり始める・速さを変えると興味を失う）、ヤマリア 釣り百科（ネクタイの端から噛む・ドラグは緩め）、
+//   ジャッカル TGビンビンスイッチ（遊動でバラシを軽減）。言い切れないもの（合わせると口から抜ける）は「イメージ」「と言われます」。
+// 合わせた1秒・巻き続けた5秒の動きは ftSim の計算（FT_SEQ.ta_awase・ta_maki）。マダイの動きはイメージ。タイラバは大きく表示（TA_VIS 倍）。
+// 左右比較は同じ海の中に2つを並べる（左＝合わせる：taRigA、右＝巻き続ける：trRig）。ヒットの絵は必ず rlHit（口の角に針）。
+// =====================================================================
+const TA_VIS = 2, TA_OX = 0.42; // タイラバを見やすくする倍率、左右に並べるときの間（半分）[m]
+Object.assign(FT_SEQ, {
+  // 等速で巻く → アタリ（くわえる）→ 同じ速さで5秒 → 掛かる（重さが乗る）→ 巻き上げ
+  ta_maki: { body: "tairaba", opt: { y0: -66, th0: 0 }, seq: [{ reel: 6, dur: 8, lin: 1 }, { mark: "atari" }, { reel: 3.75, dur: 5, lin: 1 }, { mark: "hook" }, { reel: 4, dur: 6, lin: 1, fish: [0, -3.5] }, { wait: 4, fish: [0, -3] }] },
+  // 等速で巻く → アタリの瞬間に竿を大きく立てる（約1秒）→ 竿を戻して巻き直す
+  ta_awase: { body: "tairaba", opt: { y0: -66, th0: 0 }, seq: [{ reel: 6, dur: 8, lin: 1 }, { mark: "atari" }, { awase: 1.6, up: 0.45, hold: 0.55, down: 1.4 }, { mark: "after" }, { reel: 6, dur: 8, lin: 1 }, { wait: 3 }] },
+});
+// 左のタイラバ（合わせる方）。右は trRig をそのまま使う
+const taRigA = new THREE.Group(), taTailA = new THREE.Group();
+taRigA.add(taTailA); rlBuildTairaba(taRigA, taTailA);
+world.add(taRigA); extras.push(taRigA);
+const taDummy = new THREE.Group();
+const _taDir = V(0, -1, 0), _taDown = V(0, -1, 0);
+function taPlace(rig, tail, sim, ts, vis, ox) {
+  const a = sim.at(ts), b = sim.at(Math.max(0, ts - 0.2));
+  rig.visible = true; rig.position.copy(FTp(a[0] + ox, a[1], FT_LZ)); rig.scale.setScalar(vis); rig.rotation.set(0, 0, 0);
+  const vx = (a[0] - b[0]) / 0.2, vy = (a[1] - b[1]) / 0.2, sp = Math.hypot(vx, vy);
+  _taDir.set(-vx / (sp || 1), -vy / (sp || 1), 0).lerp(_taDown, clamp01(1 - sp / 0.25)).normalize();
+  tail.position.set(0, 0, 0);
+  tail.quaternion.setFromUnitVectors(_taDown, _taDir);
+  rlTairabaPose(rig, tail, sp, U.time.value);
+  return { x: a[0] + ox, y: a[1], dir: _taDir.clone(), vis, sp };
+}
+// 竿・糸・タイラバ。side：\"A\"（左・合わせる）か \"B\"（右・巻き続ける）
+function taRig(T, sim, ts, o = {}) {
+  const A = o.side === "A", ox = o.ox ?? 0;
+  const st = ftRig(T, sim, ts, { obj: taDummy, rod: o.rod, rodI: A ? 1 : 0, trail: o.trail, lw: o.lw ?? 3, ox });
+  const tp = A ? taPlace(taRigA, taTailA, sim, ts, o.vis ?? TA_VIS, ox) : taPlace(trRig, trTail, sim, ts, o.vis ?? TA_VIS, ox);
+  if (o.trailCol) ftPend.push(() => ftTrail(sim, ts, o.trailSpan ?? 1.5, ox, o.trailCol));
+  return { ...st, tp };
+}
+// ネクタイの先（口を寄せる所）
+const taTie = (tp, f = 0.85) => [tp.x + tp.dir.x * 0.07 * tp.vis * f, tp.y + tp.dir.y * 0.07 * tp.vis * f];
+// マダイ：口をネクタイの先 + gap に寄せる（gap 0 でくわえる）。o.hooked で rlHit（口の角に針）。戻り値：{ f, mx, my, ang }
+function taMadai(i, rig, tp, gap, T, o = {}) {
+  const f = fkGet("madai", 60 + i, o.cm ?? 50);
+  if (!f) return null;
+  const L = f.length;
+  if (o.hooked) {
+    const ang = o.ang ?? Math.PI - 0.7 + 0.14 * Math.sin(T * 6.5);
+    rlHit(rig, o.hook ?? 1, f, ang, T + i, { freq: o.freq ?? 4, amp: 0.03, seed: i });
+    f.object.updateMatrixWorld(true);
+    const c = f.object.position, low = c.y - FT.y - Math.abs(Math.sin(ang)) * L * 0.5 - 0.2 * L * Math.abs(Math.cos(ang));
+    ftClear(Math.max(low, FT_BOT + 0.4)); ftShade(c.x - FT.x, c.z - FT.z, Math.max(low, FT_BOT + 0.4) - FT_BOT, L);
+    return { f, ang };
+  }
+  const [tx, ty] = taTie(tp), sd = (o.side ?? -1) * Math.min(1, gap / 0.25) * 0.15;
+  // 口：ネクタイの先から、ネクタイの伸びる向きへ gap だけ後ろ（少し横・下）
+  const mx = tx + tp.dir.x * gap - tp.dir.y * sd, my = ty + tp.dir.y * gap + tp.dir.x * sd - 0.02 * Math.min(1, gap / 0.1);
+  let ang = o.angFix ?? Math.atan2(ty - my, tx - mx);
+  if (gap < 0.01 && o.angFix == null) ang = Math.atan2(-tp.dir.y, -tp.dir.x) + (o.side ?? -1) * 0.6; // くわえているときは、ネクタイに沿って頭を上へ
+  let cx = mx - Math.cos(ang) * L * 0.47, cy = my - Math.sin(ang) * L * 0.47;
+  const low = cy - Math.abs(Math.sin(ang)) * L * 0.5 - 0.2 * L * Math.abs(Math.cos(ang));
+  if (low < FT_BOT + 0.4) cy += FT_BOT + 0.4 - low;
+  ftClear(Math.max(low, FT_BOT + 0.4)); ftShade(cx, FT_LZ + (o.dz ?? -0.05), Math.max(low, FT_BOT + 0.4) - FT_BOT, L);
+  const right = Math.cos(ang) >= 0;
+  fkPlace(f, FTp(cx, cy, FT_LZ + (o.dz ?? -0.05)), right ? 0 : Math.PI, right ? ang : Math.PI - ang, T + i, { freq: o.freq ?? 2.4, amp: o.amp ?? 0.08, seed: i });
+  if (f.mesh.mouth) f.mesh.mouth(o.mouth ?? 0);
+  return { f, mx, my, ang, cx, cy };
+}
+// 合わせた後のマダイ：アタリの瞬間の位置から動かず（口元からタイラバが離れる）、0.6秒後に向きを変えて離れていく（イメージ）
+function taMadaiLeave(i, simA, ts, T, o = {}) {
+  const ta = simA.marks.atari, u = ts - ta;
+  const a0 = simA.at(ta), b0 = simA.at(ta - 0.2);
+  const tp0 = { x: a0[0] + (o.ox ?? 0), y: a0[1], dir: V(-(a0[0] - b0[0]), -(a0[1] - b0[1]), 0).normalize(), vis: TA_VIS };
+  if (u <= 0) return null;
+  const f = fkGet("madai", 60 + i, 50);
+  if (!f) return null;
+  const L = f.length, [tx, ty] = taTie(tp0);
+  const ang0 = Math.atan2(-tp0.dir.y, -tp0.dir.x) + (o.side ?? -1) * 0.6;
+  const k = ease((u - 0.6) / 1.4), ang = ang0 + (o.side ?? -1) * 1.3 * k;
+  const go = Math.min(0.5, Math.max(0, u - 1.2) * 0.25);
+  let cx = tx - Math.cos(ang0) * L * 0.47 + Math.cos(ang) * go, cy = ty - Math.sin(ang0) * L * 0.47 + Math.sin(ang) * go * 0.3 - 0.05 * k;
+  const low = cy - Math.abs(Math.sin(ang)) * L * 0.5 - 0.2 * L * Math.abs(Math.cos(ang));
+  if (low < FT_BOT + 0.4) cy += FT_BOT + 0.4 - low;
+  ftClear(Math.max(low, FT_BOT + 0.4));
+  const right = Math.cos(ang) >= 0;
+  fkPlace(f, FTp(cx, cy, FT_LZ - 0.05), right ? 0 : Math.PI, right ? ang : Math.PI - ang, T + i, { freq: lerp(2.4, 4.5, k), amp: lerp(0.08, 0.14, k), seed: i });
+  if (f.mesh.mouth) f.mesh.mouth(0);
+  return { f, mouth: [tx, ty] };
+}
+// 1秒・5秒で動いた距離（計算）
+const taMove = (sim, t0, dt) => { const a = sim.at(t0), b = sim.at(t0 + dt); return Math.hypot(b[0] - a[0], b[1] - a[1]); };
+// 2つの動きを並べて追うカメラ（中心は右＝巻き続ける方の高さ）
+function taCam2(simB, ts, near = 1.9, dy = -0.05) {
+  const [, sy] = ftSmooth(simB, ts, 0.6);
+  look(FTp(0, sy + dy + 0.05, FT_LZ + near * (PORTRAIT ? 1.5 : 1)), FTp(0, sy + dy, FT_LZ), 50);
+  ftFlush();
+  return sy;
+}
+// 左右の札（合わせる／巻き続ける）と、まん中の点線
+function taSplitTags(a = 1, P = PORTRAIT) {
+  if (a <= 0.01) return;
+  html += `<div style="position:absolute;left:50%;top:${P ? 600 : 150}px;bottom:${P ? 520 : 170}px;border-left:4px dashed rgba(255,255,255,.55);opacity:${a}"></div>`;
+  [["合わせる", "#e3412b", P ? "left:60px" : "left:140px"], ["巻き続ける", "#2a9d5c", P ? "right:60px" : "right:140px"]].forEach(([tx, col, pos]) => {
+    html += `<div style="position:absolute;${pos};top:${P ? 620 : 160}px;opacity:${a};background:${col};color:#fff;font-weight:900;font-size:${P ? 52 : 50}px;padding:6px 28px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.35)">${tx}</div>`;
+  });
+}
+// 動いた距離の札（計算・目安）
+function taDist(x, y, head, m, col, a = 1) {
+  if (a <= 0.01) return;
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;opacity:${a};background:rgba(6,22,42,.88);border:4px solid ${col};border-radius:20px;padding:8px 22px;color:#fff;font-weight:900;font-size:${PORTRAIT ? 34 : 30}px;text-align:center">${head}<div style="font-size:${PORTRAIT ? 64 : 58}px;color:${col}">約 ${m.toFixed(1)} m</div><div style="font-size:${PORTRAIT ? 22 : 20}px;color:#cfe3f2">計算・目安</div></div>`;
+}
+// タイラバの高さのグラフ（2本：合わせる・巻き続ける）。アタリの時刻を 0 にして -2〜+5 秒
+function taGraph(simA, simB, ts, a = 1) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, W0 = 520, H0 = 230, n = 140, t0 = simB.marks.atari - 2, win = 7;
+  const yA = (tt) => simA.at(tt)[1], yB = (tt) => simB.at(tt)[1], base = yB(t0);
+  let lo = 1e9, hi = -1e9;
+  for (let i = 0; i <= n; i++) { const tt = t0 + (win * i) / n; [yA(tt), yB(tt)].forEach((v) => { lo = Math.min(lo, v - base); hi = Math.max(hi, v - base); }); }
+  const X = (i) => 40 + ((W0 - 56) * i) / n, Y = (v) => H0 - 28 - ((H0 - 50) * (v - lo)) / (hi - lo || 1), m = Math.floor(clamp01((ts - t0) / win) * n);
+  const line = (f, col) => `<polyline points="${Array.from({ length: m + 1 }, (_, i) => `${X(i).toFixed(1)},${Y(f(t0 + (win * i) / n) - base).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const xa = X((2 / win) * n);
+  html += `<div style="position:absolute;${P ? "left:220px;top:1520px;width:640px" : "left:50%;transform:translateX(-50%);bottom:190px;width:540px"};opacity:${a};background:rgba(255,255,255,.95);border-radius:22px;padding:10px 18px;box-shadow:0 6px 18px rgba(0,0,0,.3);color:#10345a">
+    <b style="font-size:24px">タイラバの高さ（計算）</b>
+    <svg viewBox="0 0 ${W0} ${H0}" width="100%"><line x1="${xa}" y1="8" x2="${xa}" y2="${H0 - 24}" stroke="#3a6ea5" stroke-width="3" stroke-dasharray="6 6"/><text x="${xa + 6}" y="24" font-size="18" font-weight="900" fill="#3a6ea5">アタリ</text>
+    ${line(yB, "#2a9d5c")}${line(yA, "#e3412b")}<text x="${W0 - 8}" y="${H0 - 6}" text-anchor="end" font-size="17" font-weight="800" fill="#3a5a78">時間 →</text></svg>
+    <div style="display:flex;gap:26px;font-size:20px;font-weight:900"><span><i style="display:inline-block;width:26px;height:7px;background:#e3412b;vertical-align:middle;margin-right:6px"></i>合わせる</span><span><i style="display:inline-block;width:26px;height:7px;background:#2a9d5c;vertical-align:middle;margin-right:6px"></i>巻き続ける</span></div></div>`;
+}
+const taMode = (st) => (st.c0.kind === "up" || st.c0.kind === "hold" ? ["合わせ", "#e3412b"] : st.c0.kind === "down" ? ["竿を戻す", "#7a5ad0"] : null);
+// あわ（サムネ用）：小さな白い玉
+const taBubbles = (() => {
+  const g = new THREE.Group(), r = rng(2911), m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+  for (let i = 0; i < 46; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), m); b.userData = { x: r() * 2 - 1, y: r(), z: r() * 2 - 1, s: 0.0015 + r() * r() * 0.006 }; g.add(b); }
+  world.add(g); extras.push(g);
+  return g;
+})();
+function taBubblePut(c, T, sx = 0.12, sy = 0.25) { taBubbles.visible = true; taBubbles.children.forEach((b, i) => { const q = b.userData; b.position.copy(c).add(V(q.x * sx + 0.01 * Math.sin(T * 3 + i), ((q.y + T * 0.15) % 1) * sy, q.z * sx * 0.6)); b.scale.setScalar(q.s); }); }
+
+Object.assign(SHOTS, {
+  // サムネイル：マダイがタイラバをネクタイごとくわえて反転する瞬間のアップ（針は口の角、スカートで隠さない）
+  ta_thumb(t, d, s) {
+    ftBase(); ftBoat.visible = false;
+    const T = s.T ?? 12, Y = -62;
+    trRig.visible = true; trRig.position.copy(FTp(0, Y, FT_LZ)); trRig.scale.setScalar(1); trRig.rotation.set(0, 0, 0);
+    trTail.position.set(0, 0, 0);
+    trTail.quaternion.setFromUnitVectors(V(0, -1, 0), V(...(s.tail ?? [-0.3, -0.6, -0.8])).normalize());
+    rlTairabaPose(trRig, trTail, 0.45, T);
+    const f = fkGet("madai", 69, 50), ang = s.ang ?? 0.55; // 頭は右上（糸の方）、体は左下へ反転していく
+    const tip = rlHit(trRig, s.hook ?? 0, f, ang, T, { freq: 4.5, amp: 0.16, seed: 3, roll: s.roll ?? 0.35 });
+    if (f?.mesh.mouth) f.mesh.mouth(1);
+    taBubblePut(tip.clone().add(V(-0.04, -0.08, 0.03)), T, 0.12, 0.22);
+    const c = tip.clone().add(V(s.cx ?? -0.1, s.cy ?? -0.02, 0));
+    look(c.clone().add(V(0.03, 0.03, s.cz ?? 0.34)), c, 40, 0.02);
+    ftFlush();
+    ftSeg(FTp(0, Y + 1.2, FT_LZ), FTp(0, Y + 0.012, FT_LZ), "#ffb45e", 3);
+    window.__hitGap = f ? fkMouthAt(f, { k: trRig.userData.hitK }).distanceTo(tip) : -1;
+    if (s.clean) return;
+    html += ftThumbText(s, 900);
+  },
+  // つかみ：左右とも、マダイがタイラバの後ろについている（同じ場面）。左＝合わせる、右＝巻き続ける
+  ta_hook(t, d, s) {
+    ftBase();
+    const P = PORTRAIT, T = t + 3, simA = ftRun("ta_awase"), simB = ftRun("ta_maki"), ts = simB.marks.atari - 3.2 + Math.min(t, 3) * 0.9;
+    const a = taRig(T, simA, ts, { side: "A", ox: -TA_OX }), b = taRig(T, simB, ts, { side: "B", ox: TA_OX });
+    const gap = 0.05 + 0.2 * (1 - ease((ts - simB.marks.atari + 3.2) / 3));
+    taMadai(0, taRigA, a.tp, gap, T, { side: -1 });
+    taMadai(1, trRig, b.tp, gap, T + 0.3, { side: 1 });
+    taCam2(simB, ts, 1.5, -0.3);
+    taSplitTags(fadeIn(t, 0.3));
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 420 : 150}px;background:linear-gradient(rgba(2,14,28,.75),rgba(2,14,28,0))"></div>`;
+    html += `<div class="big" style="top:${P ? 240 : 36}px;font-size:${P ? 66 : 60}px;opacity:${fadeIn(t, 0.1)}">アタリが来た。<span style="color:#ffd166">合わせる？ 巻く？</span></div>`;
+    ftNote("タイラバの動きは簡単な物理モデルの計算。マダイの動きはイメージ。タイラバは大きく表示");
+    drawBar(s);
+  },
+  // 前回のおさらい：着底したら同じ速さで巻く
+  ta_rule(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 20, sim = ftRun("tr_main"), ts = sim.marks.go + 2 + t * 0.8;
+    const st = trRig2(T, sim, ts, { trail: 2.5, vis: 2.5 });
+    trMadai(0, st.tp, 0.55 + 0.15 * Math.sin(t * 0.7), T, { cm: 50 });
+    ftCam(sim, ts, 1.7, { dy: -0.25 });
+    ftChip(k >= 1 ? "アタリが来ても、巻き続ける" : "着底したら、同じ速さで巻く", k >= 1 ? "#2a9d5c" : "#e08a2a");
+    ftMini(-st.y, 1, false);
+    ftCtl(st);
+    ftNote("前回の見える化（タイラバ、巻くだけでなぜ釣れる？）から。動きは簡単な物理モデルの計算");
+    drawBar(s);
+  },
+  // アタリの正体：マダイがネクタイに口を寄せて離れる（2回）。竿先が小さくおじぎする
+  ta_atari(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 40, sim = ftRun("tr_bite"), mk = sim.marks, span = mk.hook - 0.3, ts = 2.5 + ((t * 0.8) % (span - 2.5));
+    const st = trRig2(T, sim, ts, { vis: TA_VIS });
+    const near = (m) => Math.exp(-Math.pow((ts - m - 0.1) / 0.45, 2));
+    const gap = 0.16 * (1 - Math.max(near(mk.n1), near(mk.n2)));
+    taMadai(2, trRig, st.tp, gap, T, { side: -1, mouth: gap < 0.05 ? 0.6 : 0 });
+    ftCam(sim, ts, 1.05, { dy: -0.22 });
+    const nib = gap < 0.04;
+    ftChip(nib ? "コツコツ（アタリ）" : "ネクタイを追う", nib ? "#3a6ea5" : "#e08a2a");
+    if (k >= 1) label(FTp(st.tp.x, st.tp.y - 0.12, FT_LZ), "ネクタイ・スカートをかじる", "まだハリが口に掛かっていないことも（イメージ）", fadeIn(t - (s._k1 ?? 99), 0.3), "gold", P ? 0 : 380, P ? 300 : -60);
+    ftMini(-st.y, 1, false);
+    ftCtl(st, 1, nib ? ["アタリ", "#3a6ea5"] : null);
+    ftNote("竿先の動きは簡単な物理モデルの計算（魚が引く力は仮の値）。マダイの動きはイメージ。タイラバは大きく表示");
+    drawBar(s);
+  },
+  // ハリの位置：タイラバの拡大。k1 で遊動式（ユニットが引かれ、ヘッドは糸の上をすべる）
+  ta_rig(t, d, s, k) {
+    ftBase(); ftBoat.visible = false;
+    const P = PORTRAIT, T = t + 60, Y = -30;
+    trRig.visible = true; trRig.position.copy(FTp(0, Y, FT_LZ)); trRig.scale.setScalar(1);
+    trRig.rotation.set(0, 0.35 + 0.2 * Math.sin(t * 0.35), 0);
+    const tk = k >= 1 ? t - (s._k1 ?? 0) : -1, slide = tk > 0 ? 0.035 * (0.5 - 0.5 * Math.cos(Math.min(tk, 6) * 1.2)) : 0;
+    trTail.position.set(0, -slide, 0);
+    trTail.quaternion.setFromUnitVectors(V(0, -1, 0), V(-0.25, -1, 0).normalize());
+    rlTairabaPose(trRig, trTail, 0.2, T);
+    const c = FTp(-0.008, Y - 0.04 - slide * 0.5, FT_LZ);
+    look(c.clone().add(V(0, 0.01, P ? 0.34 : 0.25)), c, 32, 0.02);
+    ftFlush();
+    ftSeg(FTp(0, Y + 1, FT_LZ), FTp(0, Y - 0.0105 - slide, FT_LZ), "#ffb45e", 3);
+    const steps = [["ヘッド（オモリ）", "鉛80g・直径24mm", FTp(0.006, Y + 0.004, FT_LZ), "gold", P ? 220 : 380, -20],
+      ["スカート", "細いゴムの束", FTp(-0.014, Y - 0.03 - slide, FT_LZ), "", P ? -200 : -360, -90],
+      ["ネクタイ", "ゆらゆら揺れる", FTp(-0.02, Y - 0.062 - slide, FT_LZ), "", P ? -200 : -360, 90],
+      ["ハリ（2本）", "ヘッドとは別の部品。スカート・ネクタイの近く", trHookTip(0), "gold ans", P ? 160 : 360, 140]];
+    steps.forEach(([a1, b1, p, cls, dx, dy], i) => { if (k === 0) label(p, a1, b1, fadeIn(t, 0.5 + i * 1.1), cls, dx, dy); });
+    if (k >= 1) {
+      label(FTp(0.006, Y + 0.004, FT_LZ), "ヘッドは糸の上をすべる", "", fadeIn(tk, 0.3), "gold", P ? 220 : 380, -20);
+      label(trHookTip(0), "魚が引くのは、ハリとネクタイの方", "掛かったあとバラしにくいと言われる", fadeIn(tk, 1.2), "gold ans", P ? 120 : 360, 150);
+      ftChip("遊動式", "#7a5ad0");
+    }
+    ftNote("タイラバは実物大の形（遊動式・アシストフック2本）。動きは模式図");
+  },
+  // 合わせると（左だけ）：k0 アタリまで → k1 合わせた1秒をスローでくり返す → k2 マダイが離れる
+  ta_awase(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 80, sim = ftRun("ta_awase"), mk = sim.marks, at = mk.atari;
+    const t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    let ts, slow = false;
+    if (k === 0) ts = at - 3 + Math.min(t * 0.9, 3);
+    else if (k === 1) { const u = (t - t1) % 6; ts = at - 0.2 + Math.min(u, 5.2) / 4; slow = true; }
+    else ts = at + Math.min(1.1 + (t - t2) * 0.8, 6);
+    const st = taRig(T, sim, ts, { side: "A", vis: TA_VIS, trailCol: ts > at ? "#ff8a1e" : undefined, trailSpan: Math.min(1.6, Math.max(0.01, ts - at + 0.05)) });
+    if (ts <= at) taMadai(0, taRigA, st.tp, 0.3 * (1 - ease((ts - at + 3) / 3)), T, { side: -1, mouth: ts > at - 0.5 ? 0.6 : 0 });
+    else taMadaiLeave(0, sim, ts, T, { side: -1 });
+    // カメラ：アタリの位置を中心に、跳ね上がる分が入るように少し引く
+    const a0 = sim.at(at), cy = ts <= at ? ftSmooth(sim, ts)[1] - 0.25 : a0[1] + 0.15;
+    look(FTp(a0[0], cy + 0.05, FT_LZ + (ts <= at ? 1.3 : 2.6) * (P ? 1.5 : 1)), FTp(a0[0], cy, FT_LZ), 50);
+    ftFlush();
+    const m1 = taMove(sim, at, 1);
+    if (ts <= at) ftChip("アタリ！ ここで竿を大きく立てると…", "#3a6ea5");
+    else ftChip(slow ? "スロー（1/4）：合わせた1秒" : "マダイが離れてしまうことも（イメージ）", slow ? "#e3412b" : "#7a5ad0");
+    if (ts > at) taDist(P ? 560 : 1360, P ? 1500 : 560, "合わせた1秒で動いた距離", m1, "#ff8a1e", fadeIn(ts - at, 0.3));
+    ftMini(-st.y, 1, false);
+    ftCtl(st, 1, taMode(st));
+    if (slow) html += `<div style="position:absolute;${P ? "left:40px;top:700px" : "left:70px;top:620px"};background:#e3412b;color:#fff;font-weight:900;font-size:34px;padding:4px 18px;border-radius:12px">スロー 1/4</div>`;
+    ftNote("タイラバの動きは簡単な物理モデルの計算（竿を約1.6m立てた場合）。マダイの動きはイメージ。タイラバは大きく表示");
+    drawBar(s);
+  },
+  // 巻き続けると（右だけ）：k0 同じ速さで → k1 くわえたまま追う → k2 ハリが口の角に掛かる・竿がグーッと曲がる
+  ta_maki(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 120, sim = ftRun("ta_maki"), mk = sim.marks, at = mk.atari, hk = mk.hook;
+    const t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    const ts = k === 0 ? at - 3 + Math.min(t * 0.9, 3) : k === 1 ? at + Math.min((t - t1) * 0.55, 4.6) : Math.min(hk - 0.2 + (t - t2) * 0.7, hk + 6);
+    const st = taRig(T, sim, ts, { side: "B", vis: TA_VIS, trailCol: "#2ecc71", trailSpan: 2 });
+    const hooked = ts >= hk;
+    if (hooked) taMadai(3, trRig, st.tp, 0, T, { hooked: true, hook: 1, freq: 4 });
+    else taMadai(3, trRig, st.tp, ts < at ? 0.3 * (1 - ease((ts - at + 3) / 3)) : 0.004 * Math.sin(T * 5), T, { side: -1, mouth: ts > at - 0.5 ? 0.6 : 0 });
+    ftCam(sim, ts, hooked ? 1.25 : 1.1, { dy: -0.22 });
+    if (s.view === "mouth" && hooked) { const h = trHookTip(1); look(h.clone().add(V(0.03, 0.02, 0.22)), h, 20, 0.02); window.__hitGap = fkMouthAt(fkGet("madai", 63, 50), { k: trRig.userData.hitK }).distanceTo(h); return; }
+    if (hooked) ftChip("竿がグーッと曲がった → 掛かった", "#2a9d5c");
+    else if (ts > at) ftChip("同じ速さのまま。かじりながら追う（イメージ）", "#2a9d5c");
+    else ftChip("同じ速さで巻き続ける", "#e08a2a");
+    if (ts > at) taDist(P ? 560 : 1360, P ? 1500 : 560, "巻き続けた" + Math.min(5, Math.max(0, ts - at)).toFixed(0) + "秒で動いた距離", taMove(sim, at, Math.min(5, Math.max(0.01, ts - at))), "#2ecc71", fadeIn(ts - at, 0.3));
+    if (hooked) label(trHookTip(1), "ハリが口の角に", "", fadeIn(ts - hk, 0.2), "gold ans", P ? 0 : -380, P ? 300 : 40);
+    ftMini(-st.y, 1, false);
+    ftCtl(st, 1, hooked ? ["掛かった", "#2a9d5c"] : null);
+    ftNote("タイラバの動きは簡単な物理モデルの計算（魚が引く力は仮の値）。マダイの動きはイメージ。タイラバは大きく表示");
+    drawBar(s);
+  },
+  // くらべると：左右を同時に再生、下にタイラバの高さのグラフ
+  ta_hikaku(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 160, simA = ftRun("ta_awase"), simB = ftRun("ta_maki"), at = simB.marks.atari, ts = at - 2 + ((t * 0.9) % 7);
+    const a = taRig(T, simA, ts, { side: "A", ox: -1.15, trailCol: "#ff8a1e", trailSpan: 2.5 }), b = taRig(T, simB, ts, { side: "B", ox: 1.15, trailCol: "#2ecc71", trailSpan: 2.5 });
+    if (ts <= at) { const g = 0.3 * (1 - ease((ts - at + 2) / 2)); taMadai(0, taRigA, a.tp, g, T, { side: -1 }); taMadai(1, trRig, b.tp, g, T + 0.3, { side: 1 }); }
+    else { taMadaiLeave(0, simA, ts, T, { side: -1, ox: -1.15 }); taMadai(1, trRig, b.tp, 0.004 * Math.sin(T * 5), T + 0.3, { side: 1, mouth: 0.6 }); }
+    const sy = ftSmooth(simB, at, 0.6)[1];
+    look(FTp(0, sy - 0.25, FT_LZ + (P ? 5.2 : 3.4)), FTp(0, sy - 0.35, FT_LZ), 50);
+    ftFlush();
+    taSplitTags(1);
+    taGraph(simA, simB, ts, 1);
+    ftNote("動きは簡単な物理モデルの計算。マダイの動きはイメージ。タイラバは大きく表示");
+    drawBar(s);
+  },
+  // クイズ：アタリが止まった。k0 問い → k1 A・B・C → k2 正解 C
+  ta_quiz(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 200, sim = ftRun("ta_maki"), at = sim.marks.atari, t2 = s._k2 ?? 99;
+    const ts = k >= 2 ? at - 1 + Math.min((t - t2) * 0.8, 5.5) : at - 1.5 + Math.min(t * 0.3, 1.2);
+    const st = taRig(T, sim, ts, { side: "B", vis: TA_VIS });
+    const gap = k >= 2 ? 0.35 * (1 - ease((ts - at) / 2)) : 0.08 + 0.25 * ease(t / 3); // 問いの間は口が離れていく（アタリが止まる）
+    taMadai(4, trRig, st.tp, gap, T, { side: -1, mouth: gap < 0.05 ? 0.6 : 0 });
+    ftCam(sim, ts, 1.15, { dy: -0.25 });
+    if (k <= 1) {
+      html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.72),rgba(2,14,28,0))"></div>`;
+      html += `<div class="big" style="top:${P ? 260 : 120}px;font-size:${P ? 66 : 60}px">クイズ　アタリが止まった<br><span style="color:#ffd166">どうする？</span></div>`;
+      if (k === 1) {
+        const o = [["A", "竿を大きくあおって誘う"], ["B", "巻く速さを急に上げる"], ["C", "同じ速さのまま巻き続ける"]];
+        html += `<div style="position:absolute;left:${P ? 120 : 560}px;top:${P ? 1000 : 360}px;width:${P ? 840 : 800}px">${o.map(([n, x], i) => `<div class="opt" style="opacity:${fadeIn(t - (s._k1 ?? 0), 0.2 + i * 0.35)}"><i>${n}</i>${x}</div>`).join("")}</div>`;
+      }
+    } else {
+      ftChip("正解 C：同じ速さのまま巻き続ける", "#2a9d5c");
+      label(FTp(st.tp.x, st.tp.y, FT_LZ), "正解 C", "速さを変えると、興味をなくすことがあると言われる", fadeIn(t - t2, 0.3), "gold ans", P ? 0 : 460, P ? 330 : 360);
+    }
+    ftMini(-st.y, 1, false);
+    ftCtl(st);
+    ftNote("動きは簡単な物理モデルの計算。マダイの動きはイメージ。タイラバは大きく表示");
+    drawBar(s);
+  },
+  // 掛かったあと：一定の速さで巻く。走ったらドラグから糸が出る（表示）
+  ta_drag(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 240, sim = ftRun("ta_maki"), hk = sim.marks.hook, ts = hk + 0.5 + Math.min(t * 0.7, 8);
+    const st = taRig(T, sim, ts, { side: "B", vis: TA_VIS });
+    const tk1 = t - (s._k1 ?? 99), run = k >= 1 ? ease(tk1 / 1.2) * (1 - ease((tk1 - 5) / 1.5)) : 0;
+    taMadai(3, trRig, st.tp, 0, T, { hooked: true, hook: 1, freq: 4 + 2 * run, ang: Math.PI - 0.7 - 0.5 * run + 0.14 * Math.sin(T * 6.5) });
+    ftCam(sim, ts, 1.3, { dy: -0.15 });
+    if (s.view === "mouth") { const h = trHookTip(1); look(h.clone().add(V(0.03, 0.02, 0.22)), h, 20, 0.02); window.__hitGap = fkMouthAt(fkGet("madai", 63, 50), { k: trRig.userData.hitK }).distanceTo(h); return; }
+    ftChip(run > 0.2 ? "下へ走った → ドラグを出させる" : "あわてず、一定の速さで巻く", run > 0.2 ? "#7a5ad0" : "#2a9d5c");
+    ftMini(-st.y, 1, false);
+    ftCtl(st, 1, run > 0.2 ? ["ドラグ", "#7a5ad0"] : ["巻く", "#e08a2a"]);
+    // ドラグから糸が出る表示（模式図）：リールの横に、出ていく糸の点線
+    if (run > 0.05) html += `<div style="position:absolute;${P ? "right:60px;top:620px" : "right:80px;top:620px"};background:rgba(122,90,208,.95);color:#fff;font-weight:900;font-size:${P ? 32 : 28}px;padding:8px 20px;border-radius:14px">ジーッ　糸が少し出る<span style="display:inline-block;width:${(60 + 80 * run).toFixed(0)}px;border-top:5px dashed #fff;margin-left:12px;vertical-align:middle"></span></div>`;
+    ftNote("ドラグの表示は模式図。ドラグの強さは船長・船宿に聞く。マダイの動きはイメージ");
+    drawBar(s);
+  },
+  ta_safe(t, d, s, k) { SHOTS.tr_safe(t, d, { ...s, _k1: 0 }, 1); },
+  ta_sum(t, d, s, k) {
+    ftBase();
+    const P = PORTRAIT, T = t + 260, simA = ftRun("ta_awase"), simB = ftRun("ta_maki"), at = simB.marks.atari, ts = at + 0.8;
+    const a = taRig(T, simA, ts, { side: "A", ox: -TA_OX, trailCol: "#ff8a1e", trailSpan: 1 }), b = taRig(T, simB, ts, { side: "B", ox: TA_OX });
+    taMadaiLeave(0, simA, ts, T, { side: -1, ox: -TA_OX }); taMadai(1, trRig, b.tp, 0, T, { side: 1, mouth: 0.6 });
+    taCam2(simB, at, 2.3, 0.1);
+    html += acDim(0.55);
+    const rows = [["アタリ", "コツコツは、まだネクタイをかじっている段階のことも", "ハリが口に入っていないことがある"], ["合わせる", "タイラバが、口元から大きく離れてしまう", "合わせた1秒で 約" + taMove(simA, at, 1).toFixed(1) + "m（計算・目安）"], ["巻き続ける", "竿がグーッと曲がるまで、同じ速さで", "かじりながら追ううちに、ハリが口に掛かる"]];
+    html += `<div class="big" style="top:${P ? 520 : 100}px;font-size:${P ? 64 : 60}px;opacity:${fadeIn(t, 0.1)}">タイラバのアタリ まとめ</div>`;
+    rows.forEach(([a1, b1, c1], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.5);
+      html += `<div class="card" style="left:${P ? 60 : 300}px;top:${(P ? 740 : 230) + i * (P ? 250 : 200)}px;width:${P ? 900 : 1300}px;padding:18px 28px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:24px"><b style="background:#2a9d5c;color:#fff;font-size:${P ? 54 : 56}px;width:${P ? 80 : 86}px;height:${P ? 80 : 86}px;line-height:${P ? 80 : 86}px;text-align:center;border-radius:50%;flex:none">✓</b><div><div style="font-size:${P ? 28 : 30}px;font-weight:900;color:#c2410c">${a1}</div><div style="font-size:${P ? 34 : 40}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 27}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
   },
 });
 
