@@ -1,5 +1,5 @@
 # cg-tairaba-awasenai のサムネイル用（2026-11-29）：scenes/tairaba.py をもとに、実物に近いタイラバ（lures.RealTairaba）を使い、
-# マダイがタイラバをネクタイごとくわえて反転する瞬間（T_THUMB）を寄りで撮る。冒頭の映像は cg-fune-tairaba-open.mp4 を使い回す。
+# マダイがタイラバをネクタイごとくわえて反転する瞬間（T_THUMB）を寄りで撮る。冒頭の映像もこの場面で書き出す（前作の 10 秒の映像では章の長さに足りなかった）。
 # 掛かったあとは opening.py が 0 番の針を口先 snout(t) へ向ける。口の角と hook_bite(0) が合っているかは cg-blender-open の mode=test で必ず見る（bpy の部分は未確認）。
 # 動きは時刻 t（秒）だけで決まる。opening.py から読む。
 import math
@@ -9,7 +9,7 @@ FISH = "madai"
 FISH_LEN = None     # モデルのまま（45cm）
 LURE = "tairaba"
 LURE_REAL = True
-SEC = 10.0
+SEC = 14.0          # 冒頭の章が声入りで 13.24 秒（2026-11-29 full が「映像が短い」で失敗）→ 前作の映像の使い回しをやめ、この場面を書き出す
 T_THUMB = 8.75
 CAM_OFF = (0.22, -1.1, -0.12)
 LENS = 50
