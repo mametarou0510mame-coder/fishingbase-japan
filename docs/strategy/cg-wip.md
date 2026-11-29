@@ -13,9 +13,9 @@
 - [x] 1 事実の追加調べ（ひれ・泳ぎ方）→ fish-knowledge.md「タチウオの体とひれ・泳ぎ方」（徳島県・愛知県・Honda）
 - [x] 2 main.js のショット・サムネイル（tk_*：tkFish・tkStand・tkCruise・tkBait・tkFin・tkFang・tkDay。土台は hyWater）
 - [x] 3 台本 content/cg/cg-tachiuo-kari.json（182秒）。ショートはまだ
-- [ ] 3b ショート short-cg-tachiuo-kari.json
+- [x] 3b ショート short-cg-tachiuo-kari.json（40.6秒。縦の静止画を確認）
 - [x] 4 静止画・すきまの確認（横。最小すきま 0.84m）。縦とサムネイルはまだ
-- [ ] 5 Blender の場面（check_scene）
+- [x] 5 Blender の場面 scenes/tachiuo.py（立ち泳ぎ9匹。check_scene 最小すきま 0.578m）
 - [ ] 6 cg-video・cg-compress
 - [ ] 7 Blender test・full
 - [ ] 8 ORDER・固定コメント・企画表

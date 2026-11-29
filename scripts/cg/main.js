@@ -15328,7 +15328,7 @@ Object.assign(SHOTS, {
     else iwCam(c, P ? 2.4 : 1.8, 0.05, 0.12, 45, c.clone().add(V(P ? 0 : -0.35, P ? 0.35 : 0.05, 0)));
     if (k === 0) html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px"><span style="color:#e3412b">鋭い犬歯</span>と、強いあご</b><div style="margin-top:8px">${tkFang(P ? 520 : 460)}</div><div style="font-size:22px;color:#3a5a78">歯の形は模式図。前の2本は長く曲がった犬歯</div>`, fadeIn(tk, 0.3), [1180, 170, 560], [60, 420, 960]);
     if (k >= 1 && !P && !bite) label(vp, "カタクチイワシ", "", fadeIn(tt, 0.3), "", -60, -140);
-    if (k >= 1 && bite) html += `<div style="position:absolute;${P ? "left:0;right:0;top:620px" : "left:0;right:0;top:220px"};text-align:center;opacity:${fadeIn(tt - 2.0, 0, 0.3)}"><span style="background:#e3412b;color:#fff;font-size:${P ? 64 : 60}px;font-weight:900;padding:8px 40px;border-radius:20px">丸のみ</span></div>`;
+    if (k >= 1 && bite) html += `<div style="position:absolute;${P ? "left:0;right:0;top:1000px" : "left:0;right:0;top:220px"};text-align:center;opacity:${fadeIn(tt - 2.0, 0, 0.3)}"><span style="background:#e3412b;color:#fff;font-size:${P ? 64 : 60}px;font-weight:900;padding:8px 40px;border-radius:20px">丸のみ</span></div>`;
     if (k === 2) html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">かまずに<span style="color:#c2410c">丸のみ</span></b><div style="font-size:${P ? 31 : 30}px;font-weight:900;margin-top:8px">時間をかけて、<br>おなかの中で消化する</div>`, fadeIn(tk, 0.3), [1180, 170, 560], [60, 420, 960]);
     rcSrc(TK_SRC);
     tkNote("狩りの動きはイメージ（研究で写した場面ではない）");
