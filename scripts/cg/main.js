@@ -15088,6 +15088,332 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// 【3D】タチウオの狩り（cg-tachiuo-kari、tk_*）2026-11-29
+// 事実は docs/research/fish-knowledge.md「タチウオの体とひれ・泳ぎ方」「アジ・タチウオ・アオリイカの行動」「船のタチウオ釣り」だけ：
+//   徳島県「太刀魚」2019（帯状の体・鞭状の尾・後頭部から尾までの背びれ・腹びれなし・鱗なしの銀箔・返し付きの犬歯・
+//   昼は海底直上数mで立ち泳ぎ・夜は中表層で横泳ぎ・丸呑み・200g以下はアミ類など）、愛知県水産試験場（夜は背びれを波打たせて浮上して食べる）、
+//   宗清 1990（京都府、夕方と明け方によく食べる）、Honda（前歯は触れただけで切れる・フィッシュグリップ）。
+// 使わない：立ち泳ぎから下から襲う、夜の表層で立ち泳ぎして待ち伏せ、泳ぐ速さ・成功率の数値。
+// 土台は hyWater（rcBase の水の中＋砂の海底 y=-HY_D。水深は模式図）。魚は Fish Kit（tachiuo・katakuchi、色はモデルのまま）。魚の動きはイメージ
+// 使い回せる部品：tkFish（タチウオを体の中心・頭の上げ角で置き、Box3 で海底とのすきまを記録）、tkStand（昼の立ち泳ぎの群れ）、
+//   tkCruise（夜の横泳ぎ）、tkBait（カタクチイワシの小さな群れ）、tkFin（背びれの波を光る線で）、tkFang（返し付きの歯の模式図）、tkDay（1日の帯）
+// =====================================================================
+const tkBox = new THREE.Box3();
+const tkY = (h) => -HY_D + h;
+// タチウオを置く：x・h（底からの高さ）・z は体の中心。yaw 0＝右向き、pitch：頭の上げ角（π/2 で真上）
+function tkFish(i, x, h, z, yaw, pitch, T, o = {}) {
+  const f = fkGet("tachiuo", 1500 + i, o.cm ?? 100);
+  if (!f) return null;
+  f.object.scale.setScalar(o.sc ?? 1);
+  fkPlace(f, HYp(x, tkY(h), z), yaw, pitch, T, { freq: o.freq ?? 0.9, amp: o.amp ?? 0.05, seed: i * 1.7 });
+  if (f.mesh.mouth) f.mesh.mouth(o.mouth ?? 0);
+  rcTintObj(f.object, 0);
+  f.object.updateMatrixWorld(true);
+  tkBox.setFromObject(f.object);
+  rfClear(tkBox.min.y - (RC.y - HY_D));
+  const L = (o.cm ?? 100) / 100 * (o.sc ?? 1), dx = Math.cos(yaw) * Math.cos(pitch), dz = Math.sin(yaw) * Math.cos(pitch);
+  const c = HYp(x, tkY(h), z);
+  const head = c.clone().add(V(dx * L * 0.5, Math.sin(pitch) * L * 0.5, dz * L * 0.5));
+  return { f, c, head, L, yaw, pitch, x, h, z };
+}
+// 昼の立ち泳ぎ：頭を上にして、海底の少し上でゆらゆら（その場から動かない）
+const TK_OFF = (() => { const r = rng(7311); return Array.from({ length: 12 }, () => ({ x: r() * 2 - 1, h: r(), z: r() * 2 - 1, p: r() * 6.28, k: r() })); })();
+function tkStand(T, o = {}) {
+  const { n = 7, cx = 0, sx = 2.2, z0 = -1, sz = 1.2, h0 = 1.6, h1 = 2.8, from = 0, tilt = 1.0 } = o;
+  const out = [];
+  for (let i = 0; i < 12; i++) {
+    const f = fkGet("tachiuo", 1500 + from + i, 100);
+    if (!f) continue;
+    if (i >= n) { f.object.visible = false; continue; }
+    const q = TK_OFF[i];
+    const pit = lerp(0.12, Math.PI / 2 - 0.22 - 0.12 * q.k, tilt) + 0.05 * Math.sin(T * 0.4 + q.p);
+    out.push(tkFish(from + i, cx + q.x * sx + 0.05 * Math.sin(T * 0.3 + q.p), lerp(h0, h1, q.h) + 0.08 * Math.sin(T * 0.5 + q.p), z0 + q.z * sz, q.k > 0.5 ? 0 : Math.PI, pit, T + q.p, { freq: 0.7, amp: 0.035 }));
+  }
+  return out;
+}
+// 夜の横泳ぎ：中層をゆっくり横へ（画面の中で行ったり来たり）
+function tkCruise(T, o = {}) {
+  const { n = 6, cx = 0, sx = 3, z0 = -1, sz = 1.2, h0 = 6.0, h1 = 7.6, from = 20, sp = 0.18 } = o;
+  const out = [];
+  for (let i = 0; i < 12; i++) {
+    const f = fkGet("tachiuo", 1500 + from + i, 100);
+    if (!f) continue;
+    if (i >= n) { f.object.visible = false; continue; }
+    const q = TK_OFF[i], dir = q.k > 0.45 ? 1 : -1;
+    const ph = T * sp + q.p, xx = cx + q.x * sx + Math.sin(ph) * 0.9 * dir;
+    const yaw = Math.cos(ph) * dir >= 0 ? 0 : Math.PI;
+    out.push(tkFish(from + i, xx, lerp(h0, h1, q.h) + 0.15 * Math.sin(T * 0.3 + q.p), z0 + q.z * sz, yaw, 0.04 * Math.sin(T * 0.6 + i), T + q.p, { freq: 1.2, amp: 0.06 }));
+  }
+  return out;
+}
+// カタクチイワシの小さな群れ（右へ）。hide：消す番号の集合
+function tkBait(T, o = {}) {
+  const { n = 10, cx = 0, h = 6.8, z = 0, R = 0.45, hide = -1, from = 0, dir = 0 } = o;
+  const out = [];
+  for (let i = 0; i < 16; i++) {
+    const f = fkGet("katakuchi", 1500 + from + i, 12);
+    if (!f) continue;
+    if (i >= n || i === hide) { f.object.visible = false; continue; }
+    const q = TK_OFF[i % 12], a = i * 2.39 + 0.3 * Math.sin(T * 0.4 + i);
+    const p = HYp(cx + Math.cos(a) * R * (0.4 + 0.6 * ((i * 0.37) % 1)) + 0.05 * Math.sin(T + i), tkY(h) + Math.sin(a * 1.3) * R * 0.5, z + Math.sin(a) * R * 0.6);
+    fkPlace(f, p, dir, 0.05 * Math.sin(T * 0.8 + i), T + q.p, { freq: 4, amp: 0.1, seed: i });
+    rcTintObj(f.object, 0);
+    out.push(p);
+  }
+  return out;
+}
+// 背びれの波（光る線）：体の背中の線に沿って、うしろへ進む波。r：tkFish の戻り値。a：濃さ
+function tkFin(r, T, a = 1, col = "#ffd166") {
+  if (!r || a <= 0.01) return;
+  const L = r.L, ux = Math.cos(r.yaw) * Math.cos(r.pitch), uy = Math.sin(r.pitch), uz = Math.sin(r.yaw) * Math.cos(r.pitch);
+  const up = V(-Math.sin(r.pitch) * Math.cos(r.yaw), Math.cos(r.pitch), -Math.sin(r.pitch) * Math.sin(r.yaw)); // 背中の向き（体の上）
+  const sh = project(r.head), st = project(r.c.clone().add(V(-ux * L * 0.5, -uy * L * 0.5, -uz * L * 0.5)));
+  const wpx = Math.max(2.5, Math.min(7, Math.hypot(sh.x - st.x, sh.y - st.y) / 110));
+  const pts = [];
+  for (let j = 0; j <= 28; j++) {
+    const u = 0.36 - (j / 28) * 0.8; // 頭の後ろ（+0.36L）から尾の近く（-0.44L）
+    const w = 0.012 * L * (1 + 0.6 * Math.sin(u * 30 + T * 9)); // 波の高さ（模式図）
+    const back = 0.05 * L * (1 - Math.abs(u + 0.04) * 1.3) + 0.004;
+    const p = r.c.clone().add(V(ux * u * L, uy * u * L, uz * u * L)).add(up.clone().multiplyScalar(Math.max(0.004, back) + w));
+    const s = project(p);
+    if (s.behind) return;
+    pts.push(`${s.x.toFixed(1)},${s.y.toFixed(1)}`);
+  }
+  lines += `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="${wpx.toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`;
+}
+const tkNote = (txt = "魚の動きはイメージ。海の深さは模式図") => ftNote(txt);
+const TK_SRC = "徳島県「太刀魚」2019";
+// 返し付きの歯（模式図の SVG）
+const tkFang = (w = 420) => `<svg viewBox="0 0 420 200" width="${w}"><path d="M20 40 Q210 10 400 40 L400 70 Q210 52 20 70 Z" fill="#c9d3dc"/><path d="M60 66 L92 180 L118 72 Z" fill="#fff" stroke="#10345a" stroke-width="4"/><path d="M92 180 L104 150 L86 150" fill="none" stroke="#e3412b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M150 64 L168 120 L184 64 Z M210 62 L224 108 L238 62 Z M262 62 L274 102 L286 62 Z" fill="#fff" stroke="#10345a" stroke-width="3"/><text x="140" y="170" font-size="26" font-weight="900" fill="#e3412b">先に「返し」</text><text x="300" y="120" font-size="22" font-weight="900" fill="#10345a">あご</text></svg>`;
+// 1日の帯：夕方と明け方を光らせる。a：濃さ、hl：光らせる強さ
+function tkDay(P, a, hl) {
+  const W0 = P ? 860 : 1100, seg = (x0, x1, col) => `<rect x="${x0 * W0}" y="40" width="${(x1 - x0) * W0}" height="70" fill="${col}"/>`;
+  const glow = (x, txt) => `<rect x="${(x - 0.06) * W0}" y="28" width="${0.12 * W0}" height="94" rx="18" fill="none" stroke="#ffd166" stroke-width="${8 * hl}" opacity="${hl}"/><text x="${x * W0}" y="160" font-size="34" font-weight="900" fill="#c2410c" text-anchor="middle" opacity="${hl}">${txt}</text>`;
+  return `<svg viewBox="0 -10 ${W0} 190" width="${W0}" style="opacity:${a}">${seg(0, 0.25, "#1f3f78")}${seg(0.25, 0.75, "#8fd0ff")}${seg(0.75, 1, "#1f3f78")}<text x="${0.125 * W0}" y="86" font-size="30" font-weight="900" fill="#fff" text-anchor="middle">夜</text><text x="${0.5 * W0}" y="86" font-size="30" font-weight="900" fill="#10345a" text-anchor="middle">昼</text><text x="${0.875 * W0}" y="86" font-size="30" font-weight="900" fill="#fff" text-anchor="middle">夜</text>${glow(0.25, "明け方")}${glow(0.75, "夕方")}</svg>`;
+}
+const TK_LEG = [["#ffd166", "背びれの波（模式図）"], ["#2ecc71", "昼にいる層"], ["#4cc3ff", "夜にいる層"]];
+// 高さの目盛り：左に「海底」と帯
+function tkLayer(P, k, a) {
+  if (a <= 0.01) return;
+  const band = (h0, h1, col, txt) => {
+    const p0 = project(HYp(P ? -1.6 : -3.6, tkY(h0), 0)), p1 = project(HYp(P ? -1.6 : -3.6, tkY(h1), 0));
+    if (p0.behind || p1.behind) return;
+    const yTop = Math.min(p0.y, p1.y), hh = Math.abs(p0.y - p1.y), x = P ? 40 : 80;
+    lines += `<rect x="${x}" y="${yTop}" width="26" height="${hh}" rx="10" fill="${col}" opacity="${0.9 * a}"/>`;
+    html += `<div style="position:absolute;left:${x + 40}px;top:${yTop + hh / 2 - 26}px;color:#fff;font-size:${P ? 30 : 32}px;font-weight:900;text-shadow:0 2px 6px #000;opacity:${a}">${txt}</div>`;
+  };
+  if (k >= 0) band(0.3, 3.4, "#2ecc71", "昼：海底の少し上");
+  if (k >= 1) band(5.6, 8.4, "#4cc3ff", "夜：中層〜表層");
+}
+
+Object.assign(SHOTS, {
+  tk_thumb(t, d, s) {
+    hyWater(0.25);
+    const T = 3;
+    tkStand(T, { n: 7, cx: 0.9, sx: 1.6, z0: -0.6, sz: 1.0, h0: 1.5, h1: 2.4 });
+    const c = HYp(0.7, tkY(2.1), 0);
+    iwCam(c, 3.0, 0.18, -0.35, 50, c.clone().add(V(-0.55, 0.1, 0)));
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ：昼の海底の少し上に、立って泳ぐタチウオ（本番は Blender の冒頭に差しかわる）
+  tk_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 2;
+    hyWater(0.15);
+    const fs = tkStand(T, { n: 7, cx: P ? 0 : 0.8, sx: P ? 1.1 : 1.9, z0: -0.4, sz: 1.0, h0: 1.5, h1: 2.6 });
+    const c = HYp(P ? 0 : 0.8, tkY(2.1), 0);
+    iwCam(c, lerp(P ? 4.6 : 3.6, P ? 4.2 : 3.2, ease(t / d)), 0.15 - 0.1 * ease(t / d), -0.2, 50, c.clone().add(V(0, P ? 0.7 : 0.2, 0)));
+    if (fs[0]) tkFin(fs[0], T, fadeIn(t, 1.5, 0.8));
+    const a = P ? 1 : clamp01(t / 0.25);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.6),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 90, "タチウオは、<br>なぜ立って泳ぐ？", "昼と夜の狩りを見える化", a);
+    tkNote("魚の動きはイメージ");
+  },
+  // 体のつくり：k0 帯のように細長く平たい・尾は鞭 → k1 背びれは頭の後ろから尾まで・腹びれなし → k2 鱗がなく銀箔
+  tk_body(t, d, s, k) {
+    const P = PORTRAIT, T = t + 10, tk = t - (s[`_k${k}`] ?? 0);
+    hyWater(0.1);
+    const r = tkFish(40, P ? 0 : 0.6, 2.4, 0.2, Math.PI, 0.02 * Math.sin(T * 0.4), T, { freq: 0.8, amp: 0.04 });
+    const c = HYp(P ? 0 : 0.55, tkY(2.4), 0.2);
+    iwCam(c, P ? 2.3 : 1.55, 0.02 * Math.sin(t * 0.2), 0.12, 45, c.clone().add(V(0, P ? 0.55 : 0.25, 0)));
+    if (!r) return;
+    const L = r.L, at = (u, dy) => r.c.clone().add(V(-u * L, dy, 0)); // 左向き：頭は -x
+    if (k === 1) tkFin(r, T, fadeIn(tk, 0.2, 0.6));
+    if (k === 0) {
+      label(at(0.44, 0), "細長く平たい体", "帯のよう", fadeIn(tk, 0.3), "", P ? 60 : 120, -150);
+      label(at(-0.47, 0), "尾はむちのよう", "", fadeIn(tk, 1.0), "gold", P ? 0 : -80, 130);
+    }
+    if (k === 1) {
+      label(at(0.1, 0.04), "背びれ", "頭の後ろから尾まで", fadeIn(tk, 0.3), "gold", 0, -150);
+      label(at(0.25, -0.04), "腹びれはない", "", fadeIn(tk, 1.2), "", P ? 100 : 160, 150);
+    }
+    if (k === 2) label(at(0.05, 0), "うろこがない", "銀箔でおおわれる", fadeIn(tk, 0.3), "gold", 0, -150);
+    rcSrc(k === 1 ? "徳島県「太刀魚」2019・愛知県水産試験場" : TK_SRC);
+    tkNote("魚の動きはイメージ。光る線は背びれの模式図");
+  },
+  // 昼は立ち泳ぎ：k0 海底の少し上で立ち泳ぎ（ホバーリング）→ k1 背びれをいつも動かしている → k2「立魚」の別名
+  tk_day(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30, tk = t - (s[`_k${k}`] ?? 0);
+    hyWater(0.1);
+    const fs = tkStand(T, { n: 8, cx: P ? 0 : 0.9, sx: P ? 1.3 : 2.2, z0: -0.8, sz: 1.2, h0: 1.4, h1: 2.8 });
+    const zoom = k === 1 ? ease(clamp01(tk / 1.5)) : 0;
+    const c0 = HYp(P ? 0 : 0.2, tkY(2.6), 0), hr = fs[0];
+    const c1 = hr ? hr.c.clone() : c0;
+    const c = c0.clone().lerp(c1, zoom);
+    iwCam(c, lerp(P ? 7.0 : 5.0, P ? 2.6 : 1.9, zoom), 0.1 * Math.sin(t * 0.1), lerp(0.6, 0.1, zoom), 50, c.clone().add(V(lerp(P ? 0 : -1.2, P ? 0 : -0.4, zoom), lerp(P ? 0 : 0.3, P ? 0.3 : 0.05, zoom), 0)));
+    fs.forEach((r, i) => tkFin(r, T, (k === 1 ? 1 : 0.0) * fadeIn(tk, 0.2 + i * 0.05, 0.5)));
+    tkLayer(P, 0, k === 0 ? fadeIn(tk, 0.6) : 0);
+    if (k === 2) html += ftCard(P, `<b style="font-size:${P ? 38 : 38}px">別名は<span style="color:#c2410c">「立魚」</span></b><div style="font-size:${P ? 31 : 31}px;font-weight:900;margin-top:10px">昼に、ひれをなびかせて<br><span style="color:#c2410c">立ち泳ぎ</span>をするため</div><div style="font-size:${P ? 27 : 26}px;font-weight:800;margin-top:10px;color:#3a5a78">「太刀に似ているから」とも</div>`, fadeIn(tk, 0.3), [70, 170, 640], [60, 420, 960]);
+    rcSrc(k === 2 ? "徳島県「太刀魚」2019・愛知県水産試験場" : TK_SRC);
+    hySun(P, 0, "昼");
+    tkNote(k === 1 ? "魚の動きはイメージ。光る線は背びれの模式図" : undefined);
+  },
+  // クイズ：夜のタチウオは、どう泳ぐ？ k0 問い → k1 選択肢 → k2 正解 B
+  tk_quiz(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50;
+    const t2 = s._k2 ?? 99, ans = t > t2 + 1.0, m = ans ? ease(clamp01((t - t2 - 1.0) / 1.5)) : 0;
+    hyWater(lerp(0.1, 1, m));
+    // 問いの間は昼の立ち泳ぎ（底の近く）。正解で夜になり、浮いて横泳ぎ
+    if (!ans) { tkStand(T, { n: 6, cx: P ? 0.2 : 1.4, sx: P ? 1.0 : 1.8, z0: -0.6, sz: 0.8, h0: 1.4, h1: 2.6 }); tkCruise(T, { n: 0 }); }
+    else { tkCruise(T, { n: 5, cx: P ? 0 : 1.4, sx: 1.6, z0: -0.6, sz: 0.8, h0: 5.8, h1: 7.0 }); tkStand(T, { n: 0 }); }
+    const c = HYp(P ? 0 : 1.2, tkY(lerp(2.4, 6.3, m)), 0);
+    iwCam(c, P ? 5.0 : 4.6, 0.05 * Math.sin(t * 0.2), lerp(0.4, 0.1, m), 50, c.clone().add(V(P ? 0 : -1.0, P ? 0.6 : 0.1, 0)));
+    // 問いの間は魚の形だけ（シルエット）にしない：見えているのは正解前もふつうの絵（3匹がぼんやり）
+    const opts = [["A", "立ったまま表層で待つ"], ["B", "浮いて、横向きに泳ぐ"], ["C", "海底に横になって休む"]];
+    html += `<div class="card" style="${P ? "left:60px;right:60px;top:430px" : "left:70px;top:190px;width:760px"};padding:22px 30px"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">クイズ</b><div style="font-size:${P ? 46 : 44}px;font-weight:900;margin:14px 0 4px">夜のタチウオは、<br>どう泳ぐ？</div>${k < 1 ? "" : opts.map(([n, o], i) => `<div class="opt" style="opacity:${fadeIn(t - (s._k1 ?? 99), 0.2 + i * 0.35)};${ans && i === 1 ? "background:#2ecc71;color:#fff" : ans ? "opacity:.45" : ""}"><i>${n}</i>${o}</div>`).join("")}</div>`;
+    hySun(P, ans ? 1 : 0, ans ? "夜" : "昼");
+    rcSrc(k >= 2 ? `${TK_SRC}・愛知県水産試験場` : "");
+    tkNote("魚の動きはイメージ");
+  },
+  // 夜は浮いて横泳ぎ：k0 中層〜表層へ浮いて横泳ぎ → k1 背びれを波打たせながら浮上して食べる → k2 昼と夜の層
+  tk_night(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, tk = t - (s[`_k${k}`] ?? 0);
+    hyWater(1);
+    const fs = tkCruise(T, { n: 6, cx: P ? 0 : 0.8, sx: P ? 1.4 : 2.4, z0: -0.8, sz: 1.0, h0: 5.8, h1: 7.6 });
+    tkBait(T, { n: 12, cx: P ? 0.6 : 2.6, h: 7.9, z: -0.6, R: 0.55 });
+    const wide = k === 2 ? ease(clamp01(tk / 1.5)) : 0;
+    const c = HYp(P ? 0 : 0.6, tkY(lerp(6.8, 4.6, wide)), 0);
+    iwCam(c, lerp(P ? 5.2 : 4.4, P ? 13 : 10.5, wide), 0.06 * Math.sin(t * 0.15), lerp(0.1, 0.4, wide), 50, c.clone().add(V(P ? 0 : lerp(-0.9, -2.2, wide), P ? 0.5 : 0.1, 0)));
+    if (k >= 1) fs.forEach((r, i) => tkFin(r, T, fadeIn(tk, 0.2 + i * 0.06, 0.5) * (k === 2 ? 1 - wide : 1)));
+    if (k === 2) {
+      tkStand(T, { n: 5, cx: P ? 0 : 0.6, sx: P ? 1.2 : 2.2, z0: -0.8, sz: 1.0, h0: 1.4, h1: 2.6, from: 0 });
+      tkLayer(P, 1, fadeIn(tk, 0.6));
+    } else tkStand(T, { n: 0 });
+    rcSrc(k === 1 ? "愛知県水産試験場" : TK_SRC);
+    hySun(P, 1, "夜");
+    tkNote(k === 2 ? "昼の魚と夜の魚を1つの絵に重ねたイメージ。深さは模式図" : "魚の動きはイメージ。光る線は背びれの模式図");
+  },
+  // 牙と丸呑み：k0 鋭い犬歯・先に返し → k1 捕らえた餌を丸呑み（狩りのイメージ）→ k2 時間をかけて消化
+  tk_kiba(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, tk = t - (s[`_k${k}`] ?? 0);
+    hyWater(0.9);
+    // 狩り：k1 の始めから 4 秒で、横から近づいて口を開け、イワシを1匹のむ（イメージ）
+    const tt = k >= 1 ? t - (s._k1 ?? 0) : -1;
+    const ph = clamp01(tt / 2.0), bite = tt > 2.0;
+    const bx = P ? 0.35 : 0.9, bh = 6.6;
+    const tx = lerp(bx - 2.6, bx - 0.5, ease(ph)) + (bite ? Math.min(0.25, (tt - 2.0) * 0.4) : 0);
+    const mo = tt < 1.3 ? 0 : tt < 1.9 ? (tt - 1.3) / 0.6 * 0.5 : bite ? Math.max(0, 0.5 - (tt - 2.0) * 0.8) : 0.5;
+    const r = tkFish(60, k === 0 ? (P ? -0.1 : 0.1) : tx, bh, 0.1, 0, 0.03 * Math.sin(T * 0.5), T, { freq: k === 0 ? 0.8 : 1.4, amp: 0.05, mouth: k === 0 ? 0.35 : mo });
+    tkBait(T, { n: k === 0 ? 0 : 8, cx: bx + 0.7, h: bh + 0.05, z: 0.0, R: 0.3, from: 20 });
+    // のまれる1匹：口の先で、少しにげる（のんだら消える）
+    const vic = fkGet("katakuchi", 1590, 12), vp = HYp(bx + 0.04 + 0.03 * Math.sin(T * 3), tkY(bh) + 0.01, 0.1);
+    if (vic) { if (k === 0 || bite) vic.object.visible = false; else { fkPlace(vic, vp, 0, 0.05 * Math.sin(T * 2), T, { freq: 5, amp: 0.12, seed: 3 }); rcTintObj(vic.object, 0); } }
+    tkCruise(T, { n: 0 });
+    tkStand(T, { n: 0 });
+    let c;
+    if (k === 0 && r) c = r.head.clone().add(V(-0.06, 0, 0));
+    else c = HYp(bx - 0.4, tkY(bh), 0.1);
+    if (k === 0) iwCam(c, P ? 0.55 : 0.42, 0.25 + 0.05 * Math.sin(t * 0.3), 0.04, 45, c.clone().add(V(P ? 0 : -0.12, P ? 0.08 : 0, 0)));
+    else iwCam(c, P ? 2.4 : 1.8, 0.05, 0.12, 45, c.clone().add(V(P ? 0 : -0.35, P ? 0.35 : 0.05, 0)));
+    if (k === 0) html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px"><span style="color:#e3412b">鋭い犬歯</span>と、強いあご</b><div style="margin-top:8px">${tkFang(P ? 520 : 460)}</div><div style="font-size:22px;color:#3a5a78">歯の形は模式図。前の2本は長く曲がった犬歯</div>`, fadeIn(tk, 0.3), [1180, 170, 560], [60, 420, 960]);
+    if (k >= 1 && !P && !bite) label(vp, "カタクチイワシ", "", fadeIn(tt, 0.3), "", -60, -140);
+    if (k >= 1 && bite) html += `<div style="position:absolute;${P ? "left:0;right:0;top:620px" : "left:0;right:0;top:220px"};text-align:center;opacity:${fadeIn(tt - 2.0, 0, 0.3)}"><span style="background:#e3412b;color:#fff;font-size:${P ? 64 : 60}px;font-weight:900;padding:8px 40px;border-radius:20px">丸のみ</span></div>`;
+    if (k === 2) html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">かまずに<span style="color:#c2410c">丸のみ</span></b><div style="font-size:${P ? 31 : 30}px;font-weight:900;margin-top:8px">時間をかけて、<br>おなかの中で消化する</div>`, fadeIn(tk, 0.3), [1180, 170, 560], [60, 420, 960]);
+    rcSrc(TK_SRC);
+    tkNote("狩りの動きはイメージ（研究で写した場面ではない）");
+  },
+  // 大きさで変わる食べもの：k0 200g以下はアミ類など → k1 それ以上は魚・エビやカニの仲間・イカ → k2 共食いも
+  tk_food(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, tk = t - (s[`_k${k}`] ?? 0);
+    hyWater(0.5);
+    const SX = P ? -0.3 : 0.5, LX = P ? 0.3 : 1.9;
+    const sm = tkFish(70, SX, 4.0, 0.2, 0, 0.03 * Math.sin(T * 0.5), T, { cm: 45, freq: 1.2 });
+    const lg = k >= 1 ? tkFish(71, LX, 4.6, -0.3, Math.PI, 0.03 * Math.sin(T * 0.4), T, { cm: 105, freq: 0.9 }) : tkFish(71, 50, 4, 0, 0, 0, T);
+    if (k < 1 && lg) lg.f.object.visible = false;
+    tkBait(T, { n: k >= 1 ? 6 : 0, cx: LX - 0.95, h: 4.7, z: -0.3, R: 0.3, from: 40, dir: Math.PI });
+    tkCruise(T, { n: 0 });
+    tkStand(T, { n: 0 });
+    const c = HYp(P ? 0 : 0.6, tkY(4.3), 0);
+    iwCam(c, P ? 4.4 : 3.2, 0.05 * Math.sin(t * 0.2), 0.12, 45, c.clone().add(V(0, P ? 0.6 : -0.05, 0)));
+    // アミ類（小さな点）を小さいタチウオの前に
+    if (sm) for (let j = 0; j < 26; j++) { const q = project(HYp(SX + 0.35 + (j % 7) * 0.05 + 0.02 * Math.sin(T + j), tkY(4.0) + ((j * 0.37) % 1 - 0.5) * 0.25, 0.2)); if (!q.behind) lines += `<circle cx="${q.x}" cy="${q.y}" r="5" fill="#ffe7b0" opacity="${0.9 * fadeIn(t, 0.5)}"/>`; }
+    const box = (hd, body, col, a) => `<div style="opacity:${a};margin-top:12px;display:flex;gap:16px;align-items:center"><b style="background:${col};color:#fff;font-size:${P ? 28 : 28}px;padding:8px 0;width:${P ? 190 : 190}px;text-align:center;border-radius:14px;flex:none">${hd}</b><div style="font-size:${P ? 30 : 30}px;font-weight:900">${body}</div></div>`;
+    html += ftCard(P, `<b style="font-size:${P ? 36 : 34}px">大きさで、食べものが変わる</b>` + box("200g以下", "アミ類などの<br><span style=\"color:#c2410c\">動物プランクトン</span>", "#1f6fd1", fadeIn(t, 0.3)) + (k >= 1 ? box("それ以上", "<span style=\"color:#c2410c\">カタクチイワシ</span>などの魚<br>エビ・カニの仲間・イカ", "#c2410c", fadeIn(tk, 0.3)) : "") + (k >= 2 ? box("ときには", "<span style=\"color:#e3412b\">共食い</span>もする", "#5b6b78", fadeIn(tk, 0.3)) : ""), 1, [70, 170, 720], [60, 420, 960]);
+    if (!P) {
+      if (sm) label(sm.c, "小さいタチウオ", "", fadeIn(t, 0.8), "", 0, -120);
+      if (k >= 1 && lg) label(lg.c, "大きいタチウオ", "", fadeIn(tk, 0.6), "gold", 60, -150);
+    }
+    rcSrc(TK_SRC);
+    tkNote("魚の動きはイメージ。点はアミ類の模式図");
+  },
+  // よく食べる時間：k0 夕方と明け方 → k1 釣りでいう朝まずめ・夕まずめ
+  tk_time(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130, tk = t - (s[`_k${k}`] ?? 0);
+    const kk = 0.5 + 0.5 * Math.sin(t * 0.35);
+    hyWater(kk);
+    tkCruise(T, { n: 5, cx: 0, sx: 2.4, z0: -1.0, sz: 1.0, h0: 4.8, h1: 6.4 });
+    tkStand(T, { n: 0 });
+    tkBait(T, { n: 10, cx: P ? 0.5 : 1.8, h: 6.4, z: -1.0, R: 0.5, from: 60 });
+    const c = HYp(0, tkY(5.4), 0);
+    iwCam(c, P ? 7.5 : 6.0, 0.08 * Math.sin(t * 0.1), 0.2, 50, c.clone().add(V(0, P ? 0.6 : 0.6, 0)));
+    html += ftCard(P, `<b style="font-size:${P ? 36 : 36}px">よく食べるのは、<span style="color:#c2410c">夕方と明け方</span></b><div style="margin-top:10px">${tkDay(P, 1, fadeIn(t, 0.8, 0.8))}</div>${k >= 1 ? `<div style="font-size:${P ? 30 : 30}px;font-weight:900;margin-top:4px;opacity:${fadeIn(tk, 0.3)}">釣りでいう<span style="color:#c2410c">朝まずめ・夕まずめ</span>のころ</div>` : ""}<div style="font-size:22px;color:#3a5a78;margin-top:6px">京都府の研究（宗清 1990）</div>`, 1, [380, 170, 1160], [60, 420, 960]);
+    tkNote("魚の動きはイメージ。帯は1日の模式図");
+  },
+  // だから釣りでは：k0 昼は底の近く（船は船長の指示のタナ）→ k1 夜は浮く → k2 歯で糸が切れる
+  tk_tsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 150, tk = t - (s[`_k${k}`] ?? 0);
+    const night = k >= 1 ? ease(clamp01((t - (s._k1 ?? 0)) / 1.2)) : 0;
+    hyWater(lerp(0.1, 0.95, night));
+    if (k === 0) { tkStand(T, { n: 6, cx: P ? 0 : 1.4, sx: P ? 1.2 : 2.0, z0: -0.8, sz: 1.0, h0: 1.4, h1: 2.6 }); tkCruise(T, { n: 0 }); }
+    else { tkCruise(T, { n: 6, cx: P ? 0 : 1.4, sx: P ? 1.2 : 2.0, z0: -0.8, sz: 1.0, h0: 5.8, h1: 7.4 }); tkStand(T, { n: 0 }); }
+    const c = HYp(P ? 0 : 0.6, tkY(k === 0 ? 2.6 : 6.4), 0);
+    iwCam(c, P ? 7.5 : 6.0, 0.06 * Math.sin(t * 0.1), 0.3, 50, c.clone().add(V(P ? 0 : -1.6, P ? 0.8 : 0.2, 0)));
+    const row = (hd, body, col, i) => k < i ? "" : `<div style="opacity:${fadeIn(t - (s[`_k${i}`] ?? 0), 0.2)};margin-top:12px;display:flex;gap:16px;align-items:center"><b style="background:${col};color:#fff;font-size:28px;padding:8px 0;width:150px;text-align:center;border-radius:14px;flex:none">${hd}</b><div style="font-size:${P ? 29 : 30}px;font-weight:900">${body}</div></div>`;
+    html += ftCard(P, `<b style="font-size:${P ? 36 : 36}px">だから釣りでは</b>` + row("昼", "<span style=\"color:#1d8a3a\">底の近く</span>をさぐる<br><small style=\"font-size:24px\">船では船長が指示するタナに合わせる</small>", "#1d8a3a", 0) + row("夜", "<span style=\"color:#1f6fd1\">浅い所</span>まで浮いてくる<br><small style=\"font-size:24px\">岸からねらえるのも夜が多いと言われる</small>", "#1f6fd1", 1) + row("歯", "触れただけで<span style=\"color:#e3412b\">糸が切れる</span>ことも<br><small style=\"font-size:24px\">ワイヤーを使う仕掛けが多い</small>", "#e3412b", 2), 1, [70, 170, 760], [60, 420, 960]);
+    rcSrc(k === 2 ? "Honda釣り倶楽部" : TK_SRC);
+    hySun(P, k >= 1 ? 1 : 0, k >= 1 ? "夜" : "昼");
+    tkNote();
+  },
+  // 安全：歯に触れない・フィッシュグリップで頭のすぐ下 → 夜はライト・ライフジャケット・船長の指示
+  tk_safe(t, d, s, k) {
+    const P = PORTRAIT, T = t + 170;
+    hyWater(0.8);
+    tkCruise(T, { n: 5, cx: 0, sx: 2.4, z0: -1.0, sz: 1.0, h0: 5.6, h1: 7.0 });
+    tkStand(T, { n: 0 });
+    const c = HYp(0, tkY(6.2), 0);
+    iwCam(c, P ? 7.5 : 6.0, 0.1 * Math.sin(t * 0.1), 0.3, 50, c.clone().add(V(0, P ? 0 : 0.5, 0)));
+    const row = (ic, txt, i) => `<div style="display:flex;align-items:center;gap:18px;margin-top:14px;opacity:${fadeIn(t, 0.4 + i * 0.6)}"><b style="background:${["#e3412b", "#ffb02e", "#1f6fd1", "#1d8a3a"][i]};color:#fff;font-size:30px;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none">${ic}</b><div style="font-size:34px;font-weight:900">${txt}</div></div>`;
+    html += ftCard(P, `<b style="font-size:38px"><span style="color:#e3412b">歯に触れない</span></b>${row("1", "フィッシュグリップで<br>頭のすぐ下をつかむ", 0)}${row("2", "夜は ライトを持つ", 1)}${row("3", "ライフジャケットを着ける", 2)}${row("4", "船では船長の指示に従う", 3)}`, fadeIn(t, 0.2), [560, 170, 800], [60, 420, 960]);
+    rcSrc("Honda釣り倶楽部");
+    hySun(P, 1, "夜・朝夕");
+  },
+  tk_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 190;
+    hyWater(0.4);
+    tkStand(T, { n: 6, cx: 0, sx: 3.0, z0: -1.5, sz: 1.2, h0: 1.4, h1: 2.6 });
+    tkCruise(T, { n: 0 });
+    iwCam(HYp(0, tkY(2.4), 0), P ? 9 : 6.5, 0.1 * Math.sin(t * 0.1), 0.4);
+    html += acDim(0.45);
+    const rows = [["昼", "海底の少し上で立ち泳ぎ", "背びれをいつも動かしている", "#2a9d5c"], ["夜", "中層〜表層へ浮いて横泳ぎ", "背びれを波打たせて、浮いて食べる", "#1f4f9a"], ["狩り", "返し付きの歯で捕らえて丸のみ", "よく食べるのは夕方と明け方", "#e08a00"]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 62 : 60}px;opacity:${fadeIn(t, 0.1)}">タチウオの狩り まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1300}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 30 : 34}px;padding:10px 0;width:${P ? 160 : 200}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 32 : 40}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+  },
+});
+
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;

@@ -11,9 +11,10 @@
 - 企画：A-1 の 7「【3D】タチウオの狩り：昼は立ち泳ぎ、夜は浮いて狩る」。A-1 の 5（ルアーの波動）は、cg-oto・cg-lure と重なるうえ「別の角度」がまだ決まっていない（条件付き）ので今回は飛ばした。
 - 事実：fish-knowledge.md「アジ・タチウオ・アオリイカの行動」（徳島県 2019・宗清 1990）と「船のタチウオ釣り」（Honda）。cg-tachiuo（1日のタナ・資源）と重ねず、姿勢・歯・食べ物・食べる時間を主役に。「立ち泳ぎから下から襲う」は描かない。
 - [x] 1 事実の追加調べ（ひれ・泳ぎ方）→ fish-knowledge.md「タチウオの体とひれ・泳ぎ方」（徳島県・愛知県・Honda）
-- [ ] 2 main.js のショット・サムネイル
-- [ ] 3 台本とショート（narrate --silent）
-- [ ] 4 静止画・すきまの確認
+- [x] 2 main.js のショット・サムネイル（tk_*：tkFish・tkStand・tkCruise・tkBait・tkFin・tkFang・tkDay。土台は hyWater）
+- [x] 3 台本 content/cg/cg-tachiuo-kari.json（182秒）。ショートはまだ
+- [ ] 3b ショート short-cg-tachiuo-kari.json
+- [x] 4 静止画・すきまの確認（横。最小すきま 0.84m）。縦とサムネイルはまだ
 - [ ] 5 Blender の場面（check_scene）
 - [ ] 6 cg-video・cg-compress
 - [ ] 7 Blender test・full
