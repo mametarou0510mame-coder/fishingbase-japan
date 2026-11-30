@@ -10,7 +10,7 @@
 - [x] Blender 場面 shio.py（check_scene：最小 0.710m）
 - [x] 静止画の確認 → commit・push
 - [x] cg-video 46330622384・cg-compress・Blender test 46332635194（最小すきま 0.711m）
-- [ ] Blender full
+- [ ] Blender full 46334074723（11/30 1:18 UTC 起動。終わったら check と summary を見て ORDER へ）
 - [ ] 固定コメント・ORDER・cg-video-plan.md
 
 （2026-11-29 特別制作 4本（cg-tairaba-awasenai・cg-komase・cg-neuo-fuyu・cg-tiprun）と cg-tachiuo-kari を、オーナーの「今日作った動画を全部投稿」で YouTube に投稿して完了。ショートも long-upload から続けて投稿。tairaba は冒頭の章 13.24 秒に前作の clip が足りず、clip の使い回しをやめ SEC 14 で書き出し（full 46238806418）。neuo はオーナー指示で明るく（NIGHT 0.6・常夜灯 200000W、full 46238821958）。long-upload は concurrency で待ちが1本までなので、slug 指定で出すときは1本ずつ）
