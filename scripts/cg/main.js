@@ -16450,6 +16450,438 @@ Object.assign(SHOTS, {
 });
 
 // =====================================================================
+// 見える化「大潮・小潮はなぜ起きる？」（cg-shio-tsuki、sm_*）2026-11-30
+// 宇宙から見た地球・月・太陽の模式図（大きさ・距離・海のふくらみは誇張）。起潮力は「月（太陽）の引力 − 地球の中心での引力」で
+// 矢印を描き、海のふくらみは h = Am(cos²θ月 − 1/3) + As(cos²θ太陽 − 1/3) の形（潮汐の平衡潮の形）で描く。係数は見やすさ優先の目安。
+// 事実は気象庁「潮汐の仕組み」と潮位表（大阪 2026年11月）。地球の大陸は作った模様（実際の地図ではない）。
+// 決まり：地球の中心 SM、太陽は −x の方向。月は xz 面を左回り（上から見て）。月の角 th：π＝新月（太陽の側）、0＝満月、
+//   3π/2（+z）と π/2（−z）＝半月。地球の自転も左回り（spin）。
+// =====================================================================
+const SM = V(5000, 4000, 5000);
+const SMp = (x, y, z) => V(SM.x + x, SM.y + y, SM.z + z);
+const SM_RM = 3.4, SM_RMOON = 0.27, SM_SUN = V(-1, 0, 0);
+const smGrp = new THREE.Group();
+smGrp.position.copy(SM);
+world.add(smGrp);
+extras.push(smGrp);
+const smU = { sun: { value: SM_SUN.clone() }, mDir: { value: V(1, 0, 0) }, Am: { value: 0 }, As: { value: 0 }, hl: { value: 0 }, wa: { value: 1 } };
+const SM_NOISE = `float smH(vec3 p){ vec3 q = fract(p*0.3183099 + 0.1); q *= 17.0; return fract(q.x*q.y*q.z*(q.x+q.y+q.z)); }
+  float smN(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+    return mix(mix(mix(smH(i),smH(i+vec3(1,0,0)),f.x),mix(smH(i+vec3(0,1,0)),smH(i+vec3(1,1,0)),f.x),f.y),
+               mix(mix(smH(i+vec3(0,0,1)),smH(i+vec3(1,0,1)),f.x),mix(smH(i+vec3(0,1,1)),smH(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  float smF(vec3 p){ float a=0.5, s=0.0; for(int i=0;i<5;i++){ s+=a*smN(p); p*=2.03; a*=0.5; } return s; }`;
+// 地球（作った大陸の模様。昼の側を明るく、夜の側も暗くしすぎない）
+const smEarth = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 80), new THREE.ShaderMaterial({
+  uniforms: smU,
+  vertexShader: `varying vec3 vO; varying vec3 vN; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform vec3 sun; ${SM_NOISE} varying vec3 vO; varying vec3 vN;
+    void main(){ vec3 o = normalize(vO); float n = smF(o*1.7 + vec3(3.1,1.7,0.4));
+      float land = smoothstep(0.53, 0.56, n);
+      vec3 sea = mix(vec3(0.05,0.22,0.52), vec3(0.10,0.38,0.70), smF(o*6.0));
+      vec3 gr = mix(vec3(0.24,0.50,0.22), vec3(0.62,0.55,0.35), smoothstep(0.58,0.7,n));
+      vec3 c = mix(sea, gr, land);
+      float cl = smoothstep(0.62, 0.78, smF(o*3.2 + vec3(9.0)));
+      c = mix(c, vec3(1.0), cl*0.35);
+      float d = max(dot(normalize(vN), sun), 0.0);
+      c *= 0.30 + 0.85*d;
+      gl_FragColor = vec4(c, 1.0); }`,
+}));
+smGrp.add(smEarth);
+// 海のふくらみ（誇張）：月と太陽の方向に伸びる水の膜。高い所ほど明るい水色
+const smSea = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 96), new THREE.ShaderMaterial({
+  uniforms: smU, transparent: true, depthWrite: false,
+  vertexShader: `uniform vec3 mDir; uniform vec3 sun; uniform float Am; uniform float As; varying float vH; varying vec3 vN; varying vec3 vW;
+    void main(){ vec3 n = normalize(position); float cm = dot(n, mDir), cs = dot(n, sun);
+      vH = Am*(cm*cm - 1.0/3.0) + As*(cs*cs - 1.0/3.0);
+      vec3 p = n*(1.012 + vH); vN = normalize(mat3(modelMatrix)*n); vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform vec3 sun; uniform float Am; uniform float As; uniform float hl; uniform float wa; varying float vH; varying vec3 vN; varying vec3 vW;
+    void main(){ float top = max(0.0001, (Am+As)*0.6667); float k = clamp(vH/top*0.5+0.5, 0.0, 1.0);
+      vec3 c = mix(vec3(0.10,0.42,0.95), vec3(0.62,0.95,1.0), k);
+      c = mix(c, vec3(0.75,1.0,0.8), hl*smoothstep(0.75,1.0,k)*0.6);
+      float d = max(dot(normalize(vN), sun), 0.0);
+      float fr = pow(1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW))), 2.0);
+      c *= 0.55 + 0.6*d;
+      gl_FragColor = vec4(c, min(1.0, (0.5 + 0.35*k + 0.25*fr)*wa)); }`,
+}));
+smSea.renderOrder = 3;
+smGrp.add(smSea);
+// 月（灰色の海の模様。太陽の向きで満ち欠けして見える）
+const smMoonMat = new THREE.ShaderMaterial({
+  uniforms: smU,
+  vertexShader: `varying vec3 vO; varying vec3 vN; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform vec3 sun; ${SM_NOISE} varying vec3 vO; varying vec3 vN;
+    void main(){ vec3 o = normalize(vO); float n = smF(o*2.2+vec3(5.0)); float cr = smF(o*9.0);
+      vec3 c = mix(vec3(0.78), vec3(0.52), smoothstep(0.5,0.62,n)) * (0.9 + 0.2*cr);
+      float d = max(dot(normalize(vN), sun), 0.0); c *= 0.16 + 0.95*d; gl_FragColor = vec4(c, 1.0); }`,
+});
+const smMoon = new THREE.Mesh(new THREE.SphereGeometry(SM_RMOON, 64, 40), smMoonMat);
+const smMoon2 = new THREE.Mesh(new THREE.SphereGeometry(SM_RMOON, 64, 40), smMoonMat);
+smGrp.add(smMoon, smMoon2);
+// 太陽（光る玉とにじみ）
+const smSun = new THREE.Group();
+smSun.add(new THREE.Mesh(new THREE.SphereGeometry(1.3, 48, 32), new THREE.MeshBasicMaterial({ color: 0xffd36b })));
+const smGlowTex = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+  gr.addColorStop(0, "rgba(255,230,150,1)"); gr.addColorStop(0.35, "rgba(255,180,60,0.45)"); gr.addColorStop(1, "rgba(255,140,40,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const smGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: smGlowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+smGlow.scale.setScalar(7);
+smSun.add(smGlow);
+smSun.position.set(-8, 0, 0);
+smGrp.add(smSun);
+// 星
+const smStars = (() => {
+  const n = 1600, pos = new Float32Array(n * 3), r = rng(9301);
+  for (let i = 0; i < n; i++) { const u = r() * 2 - 1, a = r() * 6.283, s = Math.sqrt(1 - u * u); pos[i * 3] = 200 * s * Math.cos(a); pos[i * 3 + 1] = 200 * u; pos[i * 3 + 2] = 200 * s * Math.sin(a); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  return new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe8ff, size: 2.0, sizeAttenuation: false, transparent: true, opacity: 0.8, depthWrite: false }));
+})();
+smGrp.add(smStars);
+// 月の通り道（輪）
+const smOrbit = (() => {
+  const pts = []; for (let i = 0; i <= 128; i++) { const a = (i / 128) * 6.2832; pts.push(V(Math.cos(a) * SM_RM, 0, -Math.sin(a) * SM_RM)); }
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xbfd8ff, transparent: true, opacity: 0.35, depthWrite: false }));
+})();
+smGrp.add(smOrbit);
+// 釣り場の印（地球の上の赤い点。自転といっしょに回る）
+const smPin = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 14), new THREE.MeshBasicMaterial({ color: 0xff3b2f, depthTest: true }));
+smPin.renderOrder = 5;
+smGrp.add(smPin);
+const SM_LAT = 0.42;   // 釣り場の印の緯度（模式図。上から見て、ふくらみを通るのが分かる角度）
+
+const smMoonAt = (th) => V(Math.cos(th) * SM_RM, 0, -Math.sin(th) * SM_RM);
+const smRot = (v, a) => V(v.x * Math.cos(a) + v.z * Math.sin(a), v.y, -v.x * Math.sin(a) + v.z * Math.cos(a)); // y 軸まわり（左回り）
+// 地球の海のふくらみ：n の向きの高さ（模式図の単位）
+const smH = (n, th, Am, As) => { const m = smMoonAt(th).normalize(), cm = n.dot(m), cs = n.dot(SM_SUN); return Am * (cm * cm - 1 / 3) + As * (cs * cs - 1 / 3); };
+// 場面の土台。o：{ th（月の角）, Am, As, spin（自転の角）, moon2（2つめの月の角、なければ隠す）, sun（太陽を見せる）, orbit, pin, wa（水の濃さ）, hl }
+function smBase(o = {}) {
+  base(0);
+  U.under.value = 0;
+  hideSurface = true;
+  wall.visible = top.visible = false;
+  if (WALL_BAR) WALL_BAR.visible = false;
+  rcSky.visible = true;
+  rcSkyU.top.value.set(0.015, 0.03, 0.08);
+  rcSkyU.bot.value.set(0.0, 0.005, 0.03);
+  smGrp.visible = true;
+  const th = o.th ?? 0;
+  smU.mDir.value.copy(smMoonAt(th).normalize());
+  smU.Am.value = o.Am ?? 0;
+  smU.As.value = o.As ?? 0;
+  smU.hl.value = o.hl ?? 0;
+  smU.wa.value = o.wa ?? 1;
+  smEarth.rotation.y = o.spin ?? 0;
+  smMoon.position.copy(smMoonAt(th));
+  smMoon.visible = o.moon !== false;
+  smMoon2.visible = o.moon2 != null;
+  if (o.moon2 != null) smMoon2.position.copy(smMoonAt(o.moon2));
+  smSun.visible = o.sun !== false;
+  smOrbit.visible = !!o.orbit;
+  smPin.visible = !!o.pin;
+  if (o.pin) smPin.position.copy(smPinN(o.spin ?? 0).multiplyScalar(1.012 + smH(smPinN(o.spin ?? 0), th, o.Am ?? 0, o.As ?? 0) + 0.05));
+}
+const smPinN = (spin) => smRot(V(Math.cos(SM_LAT), Math.sin(SM_LAT), 0), spin);
+function smLook(pos, tgt, fov = 45) { look(pos, tgt, fov); rcSky.position.copy(camera.position); }
+// 画面の矢印（3D の2点を結ぶ）。w：太さ（px）
+function smArrow(a3, b3, col, w, a) {
+  if (a <= 0.01) return;
+  const p = project(a3), q = project(b3);
+  if (p.behind || q.behind) return;
+  const dx = q.x - p.x, dy = q.y - p.y, L = Math.hypot(dx, dy);
+  if (L < 4) return;
+  const ux = dx / L, uy = dy / L, hl = Math.min(L * 0.55, w * 3.2), hw = w * 2.1;
+  const bx = q.x - ux * hl, by = q.y - uy * hl;
+  lines += `<line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${a}"/><polygon points="${q.x.toFixed(1)},${q.y.toFixed(1)} ${(bx - uy * hw).toFixed(1)},${(by + ux * hw).toFixed(1)} ${(bx + uy * hw).toFixed(1)},${(by - ux * hw).toFixed(1)}" fill="${col}" opacity="${a}"/>`;
+}
+// 地球のまわりの矢印。kind："pull"（月の引力）・"spin"（共通の重心を回る力＝どこでも同じ向き）・"tide"（合わせた起潮力）
+// src："moon" | "sun"。th：月の角。L：長さの倍率
+function smForces(kind, src, th, a, o = {}) {
+  if (a <= 0.01) return;
+  const n = o.n ?? 12, L = o.L ?? 1, col = o.col ?? (src === "sun" ? "#ffb02e" : kind === "spin" ? "#ff8fb1" : kind === "pull" ? "#7fd6ff" : "#ffe14d");
+  const M = src === "sun" ? SM_SUN.clone().multiplyScalar(SM_RM) : smMoonAt(th);
+  const G = M.lengthSq() * M.length(); // 地球の中心での引力が 1 になるように
+  const f0 = M.clone().multiplyScalar(1 / M.length()); // 中心での引力（長さ 1）
+  const ps = [], fs = [];
+  let mp = 0, mt = 0;
+  for (let i = 0; i < n; i++) {
+    const b = (i / n) * 6.2832 + (o.off ?? 0), p = V(Math.cos(b), 0, -Math.sin(b));
+    const d = M.clone().sub(p), pull = d.multiplyScalar(G / Math.pow(d.length(), 3)), tide = pull.clone().sub(f0);
+    mp = Math.max(mp, pull.length()); mt = Math.max(mt, tide.length());
+    ps.push(p); fs.push(kind === "pull" ? pull : kind === "spin" ? f0.clone().negate() : tide);
+  }
+  const sc = (o.L ?? 1) * 0.62 / (kind === "tide" ? mt : mp); // いちばん長い矢印を 0.62（地球の半径＝1）に
+  ps.forEach((p, i) => {
+    const s0 = SM.clone().add(p.clone().multiplyScalar(1.08));
+    smArrow(s0, s0.clone().add(fs[i].clone().multiplyScalar(sc)), col, o.w ?? (PORTRAIT ? 7 : 8), a);
+  });
+}
+// 満ち引きの差のメーター（Am+As をもとにした模式図の棒）。v：0〜1
+function smMeter(P, v, txt, col, a, pos) {
+  if (a <= 0.01) return;
+  const [x, y] = pos ?? (P ? [60, 960] : [1560, 300]), Hm = P ? 110 : 180;
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;opacity:${a};background:rgba(255,255,255,.94);border-radius:22px;padding:16px 22px;width:${P ? 280 : 280}px;box-shadow:0 6px 18px rgba(0,0,0,.35);text-align:center"><div style="font-size:${P ? 28 : 28}px;font-weight:900;color:#10345a">満ち引きの差</div><div style="position:relative;height:${Hm}px;margin:10px auto 6px;width:110px;background:#dfeaf5;border-radius:14px;overflow:hidden"><div style="position:absolute;left:0;right:0;bottom:0;height:${(clamp01(v) * 100).toFixed(1)}%;background:${col};border-radius:14px"></div></div><div style="font-size:${P ? 38 : 40}px;font-weight:900;color:${col}">${txt}</div><div style="font-size:20px;color:#3a5a78">模式図</div></div>`;
+}
+const smNote = (txt = "模式図：大きさ・距離・海のふくらみは誇張。大陸は作った模様") => ftNote(txt);
+const SM_SRC = "気象庁「潮汐の仕組み」";
+const SM_LEG = [["#7fd6ff", "月"], ["#ffb02e", "太陽"], ["#ffe14d", "起潮力（合わせた力）"]];
+const SM_A = { Am: 0.26, As: 0.12 };   // ふくらみの大きさ（誇張した目安）
+// 大阪 2026年11月：その日のいちばん高い潮位と、いちばん低い潮位の差（cm、気象庁の潮位表 public/data/tides/OS-2026.json から計算）
+const SM_OS11 = [113, 103, 90, 78, 72, 92, 111, 113, 126, 135, 137, 131, 120, 106, 93, 86, 78, 70, 61, 72, 96, 123, 136, 157, 178, 186, 180, 162, 138, 111];
+// 大阪 2026-11-26 の毎正時の潮位（cm）
+const SM_OS26 = [4, -19, -22, -7, 18, 55, 101, 143, 162, 159, 148, 134, 117, 103, 102, 114, 127, 137, 147, 155, 147, 120, 88, 57];
+// 釣り場の潮位のグラフ（自転の場面）。hist：[時刻の割合 0〜1, 高さ] の列
+function smTideGraph(P, pts, a, nowX, marks) {
+  if (a <= 0.01) return;
+  const Wg = P ? 860 : 560, Hg = P ? 300 : 330;
+  const lo = -0.11, hi = 0.13, X = (u) => 30 + u * (Wg - 60), Y = (h) => Hg - 40 - ((h - lo) / (hi - lo)) * (Hg - 90);
+  const d = pts.map(([u, h], i) => `${i ? "L" : "M"}${X(u).toFixed(1)} ${Y(h).toFixed(1)}`).join(" ");
+  const mk = (marks || []).map(([u, h, txt, col]) => `<circle cx="${X(u)}" cy="${Y(h)}" r="9" fill="${col}"/><text x="${X(u) + (txt === "干潮" ? 56 : 0)}" y="${Y(h) + (txt === "干潮" ? 8 : -18)}" font-size="28" font-weight="900" fill="${col}" text-anchor="middle">${txt}</text>`).join("");
+  html += `<div style="position:absolute;${P ? "left:60px;top:1130px" : "left:1260px;top:300px"};opacity:${a};background:rgba(255,255,255,.95);border-radius:22px;padding:14px 18px;box-shadow:0 6px 18px rgba(0,0,0,.35)"><div style="font-size:${P ? 30 : 28}px;font-weight:900;color:#10345a">釣り場の潮位（模式図）</div><svg width="${Wg}" height="${Hg}" viewBox="0 0 ${Wg} ${Hg}"><line x1="30" y1="${Y(0)}" x2="${Wg - 30}" y2="${Y(0)}" stroke="#9fb6cc" stroke-width="2" stroke-dasharray="8 8"/><path d="${d}" fill="none" stroke="#1f6fd1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${nowX != null ? `<line x1="${X(nowX)}" y1="20" x2="${X(nowX)}" y2="${Hg - 30}" stroke="#ff3b2f" stroke-width="4"/>` : ""}${mk}<text x="30" y="${Hg - 6}" font-size="22" font-weight="800" fill="#3a5a78">0時</text><text x="${Wg / 2}" y="${Hg - 6}" font-size="22" font-weight="800" fill="#3a5a78" text-anchor="middle">12時</text><text x="${Wg - 30}" y="${Hg - 6}" font-size="22" font-weight="800" fill="#3a5a78" text-anchor="end">24時</text></svg></div>`;
+}
+// 上から少しななめに見る（地球と月の輪が入る）
+function smTopCam(P, cx, dist, t, o = {}) {
+  const a = (o.ang ?? 0) + 0.03 * Math.sin(t * 0.15);
+  const pos = SMp(cx + Math.sin(a) * dist * 0.5, dist * (o.up ?? 0.82), Math.cos(a) * dist * 0.55);
+  smLook(pos, SMp(cx, 0, o.tz ?? 0), P ? 50 : 42);
+}
+// 太陽・地球・月が入る広い絵。sh：画面の中で右へずらす量（ワールドの x）、D：距離
+function smWide(P, sh = 0, D = 11) {
+  const cx = -2.6 + sh;
+  if (P) smLook(SMp(-2.6, 16, 8), SMp(-2.6, 0, 4.2), 50);
+  else smLook(SMp(cx, D * 0.77, D * 0.64), SMp(cx, 0, 0.3), 45);
+}
+const smBadge = (P, txt, sub, col, a) => { if (a > 0.01) html += `<div style="position:absolute;left:0;right:0;top:${P ? 850 : 160}px;text-align:center;opacity:${a}"><span style="display:inline-block;background:${col};color:#fff;font-weight:900;font-size:${P ? 60 : 58}px;padding:6px 36px;border-radius:18px">${txt}<small style="font-size:0.5em;margin-left:16px">${sub}</small></span></div>`; };
+const SM_DAY = 9;   // 自転の場面：1日を 9 秒で
+const smThAt = (T, th0) => th0 + (T / SM_DAY) * (6.2832 / 29.5); // 月は1日に約12°進む
+
+Object.assign(SHOTS, {
+  sm_thumb(t, d, s) {
+    const th = 0.0;
+    smBase({ th, Am: SM_A.Am * 1.15, As: SM_A.As * 1.15, spin: 0.6, hl: 1 });
+    smLook(SMp(2.2, 1.1, 4.2), SMp(-0.6, -0.05, 0), 45);
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ：宇宙から見た地球と月。海が月の方へふくらむ（本番は Blender の冒頭に差しかわる）
+  sm_hook(t, d, s) {
+    const P = PORTRAIT, k = ease(t / d), th = 0.35 + 0.25 * k;
+    smBase({ th, Am: SM_A.Am * ease(clamp01(t / 3)), As: SM_A.As * ease(clamp01(t / 3)), spin: t * 0.25, orbit: true });
+    smLook(SMp(lerp(3.8, 2.6, k), lerp(2.6, 2.0, k), lerp(6.5, 5.2, k)), SMp(P ? 1.0 : 1.4, P ? 0.5 : 0.3, 0), P ? 50 : 45);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,8,20,.6),rgba(2,8,20,0))"></div>`;
+    bigText(P ? 0 : 90, "大潮・小潮は、<br>なぜ起きる？", "月と太陽の引っぱりを見える化", P ? 1 : clamp01(t / 0.25));
+    smNote();
+  },
+  // 月が海を引っぱる：k0 月の引力（近いほど強い）→ k1 共通の重心を回る力（どこでも同じ）＋合わせた起潮力 → k2 2か所のふくらみ
+  sm_force(t, d, s, k) {
+    const P = PORTRAIT, tk = t - (s[`_k${k}`] ?? 0), th = 0;
+    const grow = k >= 2 ? ease(clamp01(tk / 2.2)) : 0;
+    smBase({ th, Am: SM_A.Am * grow, As: 0, spin: t * 0.05, sun: false, wa: k >= 2 ? 1 : 0.7 });
+    if (P) smLook(SMp(1.7, 6.8, 6.0), SMp(1.7, 0, 0.2), 50);
+    else smLook(SMp(1.6, 4.8, 4.6), SMp(1.55, -0.2, 0), 45);
+    if (k === 0) smForces("pull", "moon", th, fadeIn(tk, 0.3, 0.6));
+    if (k === 1) {
+      const sw = ease(clamp01((tk - 3.2) / 1.2));
+      smForces("pull", "moon", th, 0.35 * (1 - sw));
+      smForces("spin", "moon", th, fadeIn(tk, 0.3, 0.6) * (1 - sw));
+      smForces("tide", "moon", th, sw);
+      const bc = SMp(0.74, 0, 0);
+      label(bc, "共通の重心", "地球と月が、ここを回る", fadeIn(tk, 0.6) * (1 - sw), "gold", P ? 0 : -200, P ? -260 : -230);
+      if (sw > 0.2) html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 150}px;text-align:center;opacity:${sw}"><span style="display:inline-block;background:#10345a;color:#ffe14d;font-weight:900;font-size:${P ? 48 : 46}px;padding:6px 30px;border-radius:16px">合わせた力 ＝ 起潮力</span></div>`;
+    }
+    if (k === 2) {
+      smForces("tide", "moon", th, 0.85 * (1 - 0.6 * grow));
+      label(SMp(1.18 + SM_A.Am * 0.67, 0, 0), "月の側", "ふくらむ", fadeIn(tk, 1.6), "gold ans", P ? 60 : 120, P ? -200 : -170);
+      label(SMp(-1.18 - SM_A.Am * 0.67, 0, 0), "反対側", "ここもふくらむ", fadeIn(tk, 2.2), "gold ans", P ? 40 : -60, P ? -200 : -170);
+    }
+    label(smMoon.position.clone().add(SM), "月", "", fadeIn(t, 0.2), "", P ? 0 : 60, -90);
+    legend(k === 0 ? [["#7fd6ff", "月の引力"]] : k === 1 ? [["#7fd6ff", "月の引力"], ["#ff8fb1", "重心を回る力"], ["#ffe14d", "起潮力"]] : [["#ffe14d", "起潮力"], ["#8fe6ff", "海のふくらみ（誇張）"]], fadeIn(t, 0.2));
+    rcSrc(SM_SRC);
+    smNote("模式図：大きさ・距離・矢印の長さ・海のふくらみは誇張");
+  },
+  // 1日に2回：k0 地球は1日に1回自転 → k1 ふくらみを通る＝満潮が1日に2回 → k2 月も進むので約50分ずつ遅れる
+  sm_spin(t, d, s, k) {
+    const P = PORTRAIT, tk = t - (s[`_k${k}`] ?? 0);
+    const t0 = s._k0 ?? 0, T = Math.max(0, t - t0);
+    const th = smThAt(T, 0.0), spin = (T / SM_DAY) * 6.2832 + 2.4;
+    smBase({ th, Am: SM_A.Am, As: 0, spin, pin: true, orbit: true, sun: false });
+    if (P) smLook(SMp(1.2, 9.4, 3.4), SMp(1.2, 0, 0.6), 50);
+    else smLook(SMp(2.4, 7.6, 3.4), SMp(2.4, 0, 0.2), 45);
+    label(smMoon.position.clone().add(SM), "月", "", 1, "", P ? 0 : 40, -80);
+    label(smPin.position.clone().add(SM), "釣り場", "", fadeIn(t, 0.4), "", P ? -80 : -120, -120);
+    // 地球の自転の向き（輪の矢印）
+    if (k === 0) {
+      const pts = []; for (let i = 0; i <= 24; i++) { const b = 0.6 + (i / 24) * 4.6; const q = project(SMp(Math.cos(b) * 1.32, 0.15, -Math.sin(b) * 1.32)); if (!q.behind) pts.push(`${q.x.toFixed(1)},${q.y.toFixed(1)}`); }
+      lines += `<polyline points="${pts.join(" ")}" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="${fadeIn(tk, 0.3)}"/>`;
+      const b1 = 0.6 + 4.6, b0 = b1 - 0.25;
+      smArrow(SMp(Math.cos(b0) * 1.32, 0.15, -Math.sin(b0) * 1.32), SMp(Math.cos(b1) * 1.32, 0.15, -Math.sin(b1) * 1.32), "#ffffff", 7, fadeIn(tk, 0.3));
+    }
+    // 釣り場の潮位のグラフ（今の1日）
+    if (k >= 1) {
+      const day = Math.floor((T) / SM_DAY), u0 = day * SM_DAY, pts = [], marks = [];
+      for (let j = 0; j <= 96; j++) {
+        const tt = u0 + (j / 96) * SM_DAY;
+        if (tt > T) break;
+        const sp = (tt / SM_DAY) * 6.2832 + 2.4;
+        pts.push([j / 96, smH(smPinN(sp), smThAt(tt, 0.0), SM_A.Am, 0)]);
+      }
+      for (let j = 2; j < pts.length - 1; j++) {
+        const [u, h] = pts[j], hp = pts[j - 1][1], hn = pts[j + 1][1];
+        if (h > hp && h >= hn && h > 0.02) marks.push([u, h, "満潮", "#1d8a3a"]);
+        if (h < hp && h <= hn) marks.push([u, h, "干潮", "#c2410c"]);
+      }
+      smTideGraph(P, pts, fadeIn(tk, 0.2), (T - u0) / SM_DAY, marks);
+    }
+    if (k === 2) html += ftCard(P, `<b style="font-size:${P ? 34 : 34}px">地球が1回まわるあいだに、<br><span style="color:#1f6fd1">月も同じ向きに少し進む</span></b><div style="font-size:${P ? 31 : 31}px;font-weight:900;margin-top:8px">→ 満潮・干潮は、毎日<span style="color:#c2410c">約50分</span>ずつ遅れる</div>`, fadeIn(tk, 0.3), [1180, 720, 680], [60, 380, 960]);
+    rcSrc(SM_SRC);
+    smNote("模式図：大きさ・距離・海のふくらみは誇張。1日を9秒で見せています");
+  },
+  // クイズ：大潮になるのはいつ？ k0 問い → k1 選択肢 → k2 正解 C（満月と新月の両方）
+  sm_quiz(t, d, s, k) {
+    const P = PORTRAIT;
+    const t2 = s._k2 ?? 99, ans = t > t2 + 0.6, m = ans ? ease(clamp01((t - t2 - 0.6) / 1.2)) : 0;
+    const th = ans ? Math.PI : 0.5 * t + 1.0;
+    smBase({ th, Am: 0, As: 0, spin: t * 0.1, orbit: true, moon2: ans ? 0 : null, wa: 0.6 });
+    smWide(P, 4.6, 15.5);
+    const opts = [["A", "満月のころ"], ["B", "新月のころ"], ["C", "満月と新月の、両方"]];
+    html += `<div class="card" style="${P ? "left:60px;right:60px;top:790px" : "left:1200px;top:170px;width:660px"};padding:22px 30px"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">クイズ</b><div style="font-size:${P ? 44 : 44}px;font-weight:900;margin:14px 0 4px">${P ? "「大潮」になるのは？" : "潮の差が大きい<br>「大潮」になるのは？"}</div>${k < 1 ? "" : opts.map(([n, o], i) => `<div class="opt" style="opacity:${fadeIn(t - (s._k1 ?? 99), 0.2 + i * 0.35)};${ans && i === 2 ? "background:#2ecc71;color:#fff" : ans ? "opacity:.45" : ""}"><i>${n}</i>${o}</div>`).join("")}</div>`;
+    label(smSun.position.clone().add(SM), "太陽", "", 1, "", P ? 140 : 150, -150);
+    if (!ans) label(smMoon.position.clone().add(SM), "月", "", 1, "", 0, -80);
+    else {
+      label(smMoon.position.clone().add(SM), "新月", "太陽の側", m, "gold ans", P ? 0 : 0, P ? 130 : 140);
+      label(smMoon2.position.clone().add(SM), "満月", "太陽の反対側", m, "gold ans", P ? 0 : -40, P ? -100 : 170);
+    }
+    rcSrc(ans ? SM_SRC : "");
+    if (!P) smNote("模式図：大きさ・距離は誇張");
+  },
+  // 大潮：k0 太陽も海を引っぱる（月より小さい）→ k1 新月・満月のころは一直線 → k2 重なって大潮
+  sm_ooshio(t, d, s, k) {
+    const P = PORTRAIT, tk = t - (s[`_k${k}`] ?? 0);
+    const t1 = s._k1 ?? 99;
+    const sw = t > t1 ? ease(clamp01((t - t1) / 3.0)) : 0;     // 月が新月 → 満月へ回る
+    const th = k === 0 ? Math.PI * 0.5 : lerp(Math.PI, Math.PI * 2, sw);
+    const mk = k >= 2 ? ease(clamp01(tk / 1.5)) : 0;
+    const As = SM_A.As * (k === 0 ? ease(clamp01(tk / 2)) : 1);
+    smBase({ th, Am: k >= 2 ? SM_A.Am * mk : 0, As, spin: t * 0.08, orbit: k >= 1, moon: k >= 1, hl: k >= 2 ? mk : 0 });
+    smWide(P, 1.3);
+    if (k === 0) smForces("tide", "sun", 0, fadeIn(tk, 0.3, 0.6), { L: 0.6 });
+    if (k >= 1) { smForces("tide", "sun", 0, 0.85 * (1 - mk), { L: 0.5, off: 0.26 }); smForces("tide", "moon", th, 0.9 * (1 - mk), { L: 1, col: "#7fd6ff" }); }
+    label(smSun.position.clone().add(SM), "太陽", k === 0 ? "月より小さい起潮力" : "", 1, "", P ? 160 : 200, -150);
+    if (k >= 1) {
+      const nm = th < Math.PI * 1.15 ? "新月のころ" : th > Math.PI * 1.85 ? "満月のころ" : "";
+      if (nm) label(smMoon.position.clone().add(SM), nm, "", 1, "gold", P ? 0 : -60, P ? -80 : 140);
+      if (k === 1 && sw < 0.05 || sw > 0.95) {
+        const a0 = project(smSun.position.clone().add(SM)), a1 = project(SMp(SM_RM + 0.4, 0, 0));
+        lines += `<line x1="${a0.x}" y1="${a0.y}" x2="${a1.x}" y2="${a1.y}" stroke="#2ecc71" stroke-width="5" stroke-dasharray="16 12" opacity="0.9"/>`;
+      }
+    }
+    if (k >= 2) {
+      smBadge(P, "大潮", "ふくらみが大きい", "#1d8a3a", mk);
+      smMeter(P, 0.95, "大きい", "#2ecc71", mk);
+    }
+    legend(k === 0 ? [["#ffb02e", "太陽による起潮力"]] : [["#7fd6ff", "月による起潮力"], ["#ffb02e", "太陽による起潮力"], ["#8fe6ff", "海のふくらみ（誇張）"]], fadeIn(t, 0.2));
+    rcSrc(SM_SRC);
+    smNote("模式図：大きさ・距離・矢印の長さ・海のふくらみは誇張");
+  },
+  // 小潮：k0 半月のころは直角にずれる → k1 打ち消し合って小潮 → k2 新月から次の新月まで、ほぼ2回ずつ
+  sm_koshio(t, d, s, k) {
+    const P = PORTRAIT, tk = t - (s[`_k${k}`] ?? 0);
+    let th = Math.PI * 1.5, Am = SM_A.Am, As = SM_A.As;
+    if (k === 0) th = lerp(Math.PI * 2, Math.PI * 2.5, ease(clamp01(tk / 2.5)));
+    if (k === 1) th = Math.PI * 2.5;
+    let cyc = 0;
+    if (k === 2) { cyc = clamp01(tk / Math.max(1, (d - (s._k2 ?? 0)) - 1.0)); th = Math.PI + cyc * 6.2832; }
+    smBase({ th, Am, As, spin: t * 0.08, orbit: true });
+    smWide(P, 1.3);
+    const range = (x) => { const m = smMoonAt(x).normalize(); return Math.abs(m.dot(SM_SUN)); }; // 1＝一直線、0＝直角
+    const v = 0.35 + 0.6 * range(th) ** 2;
+    if (k <= 1) {
+      const a = k === 0 ? fadeIn(tk, 1.6) : 1;
+      smForces("tide", "sun", 0, 0.85 * a, { L: 0.5, off: 0.26 }); smForces("tide", "moon", th, 0.9 * a, { L: 1, col: "#7fd6ff" });
+      const q0 = project(SM.clone()), qs = project(smSun.position.clone().add(SM)), qm = project(smMoon.position.clone().add(SM));
+      lines += `<polyline points="${qs.x},${qs.y} ${q0.x},${q0.y} ${qm.x},${qm.y}" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="14 10" opacity="${0.8 * a}"/>`;
+      label(smMoon.position.clone().add(SM), "半月のころ", "上弦・下弦", 1, "gold", P ? 0 : 140, P ? 140 : 120);
+      if (k === 1) smBadge(P, "小潮", "ふくらみが小さい", "#c2410c", fadeIn(tk, 0.4));
+    }
+    label(smSun.position.clone().add(SM), "太陽", "", 1, "", P ? 140 : 150, -150);
+    if (k >= 1) smMeter(P, v, v > 0.75 ? "大きい" : v < 0.5 ? "小さい" : "", v > 0.75 ? "#2ecc71" : v < 0.5 ? "#c2410c" : "#1f6fd1", k === 1 ? fadeIn(tk, 0.3) : 1);
+    if (k === 2) {
+      const ph = cyc * 4, nm = ["新月", "半月", "満月", "半月", "新月"][Math.round(ph)] ?? "";
+      const near = Math.abs(ph - Math.round(ph)) < 0.18;
+      if (near) label(smMoon.position.clone().add(SM), nm, Math.round(ph) % 2 ? "小潮" : "大潮", 1, Math.round(ph) % 2 ? "" : "gold ans", 0, -90);
+      const nO = [0, 2].filter((i) => i <= ph + 0.18).length, nK = [1, 3].filter((i) => i <= ph + 0.18).length;
+      html += ftCard(P, `<b style="font-size:${P ? 34 : 34}px">新月から、次の新月まで</b><div style="display:flex;gap:30px;margin-top:10px;font-size:${P ? 34 : 34}px;font-weight:900"><div>大潮 <span style="color:#1d8a3a">${nO}</span>回</div><div>小潮 <span style="color:#c2410c">${nK}</span>回</div></div><div style="font-size:${P ? 28 : 28}px;font-weight:900;margin-top:6px">→ ほぼ<span style="color:#c2410c">2回ずつ</span>めぐってくる</div>`, fadeIn(tk, 0.3), [1080, 680, 720], [370, 960, 650]);
+    }
+    legend([["#7fd6ff", "月による起潮力"], ["#ffb02e", "太陽による起潮力"], ["#8fe6ff", "海のふくらみ（誇張）"]], k <= 1 ? fadeIn(t, 0.2) : 0);
+    rcSrc(SM_SRC);
+    smNote(k === 2 ? "模式図：月の動きを速く見せています。大きさ・距離・海のふくらみは誇張" : "模式図：大きさ・距離・矢印の長さ・海のふくらみは誇張");
+  },
+  // 潮位表で見る：大阪 2026年11月の、1日の潮位差（その日のいちばん高い潮位 − いちばん低い潮位）
+  sm_osaka(t, d, s, k) {
+    const P = PORTRAIT, tk = t - (s[`_k${k}`] ?? 0);
+    smBase({ th: 0.3 + t * 0.02, Am: SM_A.Am * 0.8, As: SM_A.As, spin: t * 0.1, sun: false, wa: 0.8 });
+    smLook(SMp(-2.0, 1.2, 5.2), SMp(-0.3, 0, 0), 45);
+    html += acDim(0.35);
+    const Wc = P ? 900 : 1500, Hc = P ? 420 : 430, bw = (Wc - 80) / 30, mx = 200;
+    const grow = ease(clamp01(t / 2.5));
+    const bars = SM_OS11.map((v, i) => {
+      const hi = k >= 1 && (i === 25 || i === 18), col = i === 25 && k >= 1 ? "#1d8a3a" : i === 18 && k >= 1 ? "#c2410c" : "#4a8fe0";
+      const h = (v / mx) * (Hc - 90) * clamp01(grow * 1.6 - i / 30 * 0.6);
+      const x = 50 + i * bw;
+      return `<rect x="${(x + bw * 0.12).toFixed(1)}" y="${(Hc - 50 - h).toFixed(1)}" width="${(bw * 0.76).toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${col}" opacity="${hi || k < 1 ? 1 : 0.55}"/>` + ((i + 1) % 5 === 0 || i === 0 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${Hc - 18}" font-size="22" font-weight="800" fill="#3a5a78" text-anchor="middle">${i + 1}日</text>` : "");
+    }).join("");
+    const tag = (i, txt, col) => { const v = SM_OS11[i], x = 50 + i * bw + bw / 2, y = Hc - 50 - (v / mx) * (Hc - 90); return `<text x="${x}" y="${y - 14}" font-size="${P ? 30 : 30}" font-weight="900" fill="${col}" text-anchor="middle">${txt}</text>`; };
+    const svgc = `<svg width="${Wc}" height="${Hc}" viewBox="0 0 ${Wc} ${Hc}"><line x1="40" y1="${Hc - 50}" x2="${Wc - 20}" y2="${Hc - 50}" stroke="#10345a" stroke-width="3"/>${bars}${k >= 1 ? tag(25, "26日 約186cm", "#1d8a3a") + tag(18, "19日 約61cm", "#c2410c") : ""}</svg>`;
+    html += `<div class="card" style="${P ? "left:40px;top:430px;width:940px" : "left:180px;top:150px;width:1560px"};padding:20px 24px"><b style="font-size:${P ? 34 : 36}px">大阪 2026年11月：1日の潮位の差</b><div style="font-size:${P ? 22 : 24}px;color:#3a5a78;font-weight:800">その日のいちばん高い潮位 − いちばん低い潮位</div>${svgc}${k >= 1 ? `<div style="font-size:${P ? 30 : 32}px;font-weight:900;opacity:${fadeIn(tk, 0.3)}">差の大きい日と小さい日が、<span style="color:#c2410c">波のようにくり返す</span></div>` : ""}</div>`;
+    rcSrc("気象庁「潮位表」（大阪 2026年）");
+  },
+  // だから釣りでは：k0 大潮＝潮が大きく動く日 → k1 水位が速く変わるのは満潮と干潮のまん中（大阪 11/26）→ k2 必ず釣れるわけではない
+  sm_tsuri(t, d, s, k) {
+    const P = PORTRAIT, tk = t - (s[`_k${k}`] ?? 0);
+    smBase({ th: Math.PI * 2, Am: SM_A.Am, As: SM_A.As, spin: t * 0.12, sun: false, hl: 0.6 });
+    smLook(SMp(-1.6, 1.0, 5.0), SMp(-0.1, 0, 0), 45);
+    html += acDim(0.3);
+    if (k === 1) {
+      const Wg = P ? 900 : 1100, Hg = P ? 420 : 440, lo = -40, hi = 180, X = (h) => 50 + (h / 23) * (Wg - 90), Y = (v) => Hg - 50 - ((v - lo) / (hi - lo)) * (Hg - 100);
+      const n = Math.min(23, Math.floor(tk / 3.0 * 23));
+      const dd = SM_OS26.slice(0, n + 1).map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+      const hl = n >= 6 ? `<line x1="${X(5)}" y1="${Y(55)}" x2="${X(6)}" y2="${Y(101)}" stroke="#e3412b" stroke-width="14" stroke-linecap="round"/><text x="${X(6) + 18}" y="${Y(78)}" font-size="${P ? 32 : 34}" font-weight="900" fill="#e3412b">5時→6時 ＋46cm</text>` : "";
+      const tm = [0, 6, 12, 18, 23].map((h) => `<text x="${X(h)}" y="${Hg - 14}" font-size="22" font-weight="800" fill="#3a5a78" text-anchor="middle">${h}時</text>`).join("");
+      const ext = n >= 9 ? `<text x="${X(2)}" y="${Y(-22) + 40}" font-size="28" font-weight="900" fill="#c2410c" text-anchor="middle">干潮</text><text x="${X(8)}" y="${Y(162) - 16}" font-size="28" font-weight="900" fill="#1d8a3a" text-anchor="middle">満潮</text>` : "";
+      html += `<div class="card" style="${P ? "left:40px;top:430px;width:940px" : "left:400px;top:150px;width:1120px"};padding:20px 24px"><b style="font-size:${P ? 34 : 36}px">大阪 2026年11月26日（大潮のころ）の潮位</b><svg width="${Wg}" height="${Hg}" viewBox="0 0 ${Wg} ${Hg}"><line x1="40" y1="${Y(0)}" x2="${Wg - 20}" y2="${Y(0)}" stroke="#9fb6cc" stroke-width="2" stroke-dasharray="8 8"/><path d="${dd}" fill="none" stroke="#1f6fd1" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>${hl}${ext}${tm}</svg><div style="font-size:${P ? 30 : 32}px;font-weight:900">水位が速く変わるのは、<span style="color:#e3412b">満潮と干潮のまん中</span>のころ</div></div>`;
+      rcSrc("気象庁「潮位表」（大阪 2026年）");
+      return;
+    }
+    const row = (hd, body, col, i) => k < i ? "" : `<div style="opacity:${fadeIn(t - (s[`_k${i}`] ?? 0), 0.2)};margin-top:14px;display:flex;gap:18px;align-items:center"><b style="background:${col};color:#fff;font-size:28px;padding:8px 0;width:170px;text-align:center;border-radius:14px;flex:none">${hd}</b><div style="font-size:${P ? 30 : 32}px;font-weight:900">${body}</div></div>`;
+    html += ftCard(P, `<b style="font-size:${P ? 38 : 40}px">だから釣りでは</b>` + row("大潮", "満ち引きの差が大きい＝<span style=\"color:#1d8a3a\">潮が大きく動く日</span><br><small style=\"font-size:24px\">潮見表で、大潮か小潮かを見ておく</small>", "#1d8a3a", 0) + (k >= 2 ? row("魚", "潮が動くと、魚の動きも変わると<span style=\"color:#1f6fd1\">言われる</span><br><small style=\"font-size:24px\">ただし、大潮なら必ず釣れる、ではない</small>", "#1f6fd1", 2) : ""), 1, [70, 170, 1000], [60, 420, 960]);
+    rcSrc(k === 0 ? SM_SRC : "");
+  },
+  // 安全：大潮は大きく引いて、大きく満ちる → 歩けた所が戻れなくなることも。潮見表とライフジャケット
+  sm_safe(t, d, s, k) {
+    const P = PORTRAIT;
+    smBase({ th: Math.PI * 2, Am: SM_A.Am, As: SM_A.As, spin: t * 0.12, sun: false });
+    smLook(SMp(-1.6, 1.0, 5.0), SMp(-0.1, 0, 0), 45);
+    html += acDim(0.3);
+    const row = (ic, txt, i) => `<div style="display:flex;align-items:center;gap:18px;margin-top:14px;opacity:${fadeIn(t, 0.4 + i * 0.7)}"><b style="background:${["#e3412b", "#ffb02e", "#1f6fd1"][i]};color:#fff;font-size:30px;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none">${ic}</b><div style="font-size:${P ? 32 : 34}px;font-weight:900">${txt}</div></div>`;
+    html += ftCard(P, `<b style="font-size:38px">大潮の日は、<span style="color:#e3412b">大きく引いて、大きく満ちる</span></b>${row("1", "引いて歩けた所も、満ちると<br>戻れなくなることがある", 0)}${row("2", "潮見表で、満潮・干潮の時刻を確かめる", 1)}${row("3", "ライフジャケットを着ける", 2)}`, fadeIn(t, 0.2), [70, 170, 1000], [60, 420, 960]);
+  },
+  sm_sum(t, d, s, k) {
+    const P = PORTRAIT;
+    smBase({ th: Math.PI * 2 + t * 0.05, Am: SM_A.Am, As: SM_A.As, spin: t * 0.1, orbit: true });
+    smLook(SMp(-1.0, 6.0, 7.0), SMp(-1.5, 0, 0), 45);
+    html += acDim(0.45);
+    const rows = [["しくみ", "月と太陽の「起潮力」", "海は月の側と反対側の2か所でふくらむ", "#1f6fd1"], ["1日", "満潮・干潮が2回ずつ", "時刻は毎日 約50分ずつ遅れる", "#e08a00"], ["月の形", "新月・満月＝大潮　半月＝小潮", "力が重なる・打ち消し合う", "#2a9d5c"]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 62 : 60}px;opacity:${fadeIn(t, 0.1)}">大潮・小潮 まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1300}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 30 : 34}px;padding:10px 0;width:${P ? 160 : 200}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 32 : 40}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+  },
+});
+
+// =====================================================================
 // 準備した部品（2026-11-29）：エギ（eg*）・コマセと撒き餌の粒（mk*）・フカセ仕掛け（fs*）・魚探の画面と探る範囲（fd*）・常夜灯の光の円すい（yl*）
 // 見本の場面は kit_egi・kit_komase・kit_fukase・kit_finder・kit_lamp（scripts/cg/kit/kit-parts.json）。形・動きは模式図
 // =====================================================================

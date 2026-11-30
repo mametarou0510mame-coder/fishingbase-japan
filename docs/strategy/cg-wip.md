@@ -5,10 +5,10 @@
 
 ## 作りかけ：見える化「大潮・小潮はなぜ起きる？」cg-shio-tsuki（2026-11-30 3DCG の定期タスク）
 - 企画：A-1 の 10（A-1 の 5「波動」は cg-oto と重なる条件つきなので飛ばした）。接頭辞 sm_。Blender の場面 scenes/shio.py（堤防のすその捨て石・マアジの群れ）
-- [ ] main.js に sm_*（宇宙から見た地球・月・太陽、海のふくらみ・起潮力の矢印）
-- [ ] 台本 content/cg/cg-shio-tsuki.json・short-cg-shio-tsuki.json
-- [ ] Blender 場面 shio.py（check_scene）
-- [ ] 静止画の確認 → commit・push
+- [x] main.js に sm_*（宇宙から見た地球・月・太陽、海のふくらみ・起潮力の矢印）
+- [x] 台本 content/cg/cg-shio-tsuki.json・short-cg-shio-tsuki.json
+- [x] Blender 場面 shio.py（check_scene：最小 0.710m）
+- [x] 静止画の確認 → commit・push
 - [ ] cg-video → cg-compress → cg-blender-open test → full
 - [ ] 固定コメント・ORDER・cg-video-plan.md
 
