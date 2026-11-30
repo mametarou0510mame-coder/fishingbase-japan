@@ -9,7 +9,7 @@
 やり方は cg-tairaba-awasenai2 と同じ：新しい slug（<元>2）に台本をコピーし、セリフ・章・冒頭（Blender）・サムネはそのまま、水中の場面を全部 dp_* の絵（砂と岩の海底・霧・影・ぼかし・低いカメラ）にした新しいショット（接頭辞＋2）に差しかえる。カード・グラフ・名札は今までの部品を重ねる。船の上の安全・まとめ・ask・end は今のまま。
 できたら long-upload.yml を slug 指定で1本ずつ出す（同時に起動しない）→ ORDER に記録・制作済みに1行・この節のその行に [x]。
 
-- [ ] cg-komase2（kmk2_*。Blender は元の full 46231237049 のコマで差しかえ）
+- [x] cg-komase2：2026-12-01 02:32 投稿 https://youtu.be/DTFmY7L51C4（kmk2_*。共通の dpOver(floor, {fog}) と dpOverEnd(dist, K) を足した＝今までのショットを描いてから海だけ dp に差しかえる。書き出し 46455568338（chunks 16）・圧縮 46467428553・Blender 差しかえ 46469087944）
 - [ ] cg-tiprun2（tq2_*。元の回は Blender なし）
 - [ ] cg-neuo-fuyu2（nw2_*。夜の港・岸壁・常夜灯を dp の部品で。Blender は元の full 46238821958 のコマで差しかえ）
 
