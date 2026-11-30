@@ -9,11 +9,12 @@
 - [x] content/cg/cg-hirame-me.json・short-cg-hirame-me.json
 - [x] Blender の場面 scenes/hirame.py（形は hirame_mesh.py で作る。opening.py の PROC_FISH）。check_scene 最小すきま 0.295m
 - [x] ローカルの静止画の確認（長尺・ショート・サムネ。three.js の最小すきま 0.302m）
-- [ ] cg-video（chunks=8）→ 実行ID：
-- [ ] cg-compress → 実行ID：
-- [ ] Blender test → full → 実行ID：
+- [x] cg-video（chunks=8）→ 実行ID：46355549543（成功）
+- [ ] cg-compress → 起動ずみ
+- [ ] Blender test → full → test 1回目 46355565226（目が大きすぎ・模様が薄い→直した）、test 2回目 起動ずみ
 - [ ] ORDER・固定コメント・cg-video-plan.md の表
-次にやること：cg-video を起動
+次にやること：圧縮の確認、Blender test 2回目を見て full（samples=64）
+- 固定コメント data/sns/yt-comments/cg-hirame-me.txt は push ずみ
 
 （作りかけはなし。2026-11-30 見える化「大潮・小潮はなぜ起きる？」cg-shio-tsuki を ORDER に入れて完了。書き出し 46330622384・圧縮ずみ・Blender full 46334074723（1コマ平均 313 秒で約2時間半）・最小すきま 0.711m）
 
