@@ -51,9 +51,7 @@ for name, q in {
 # インプレッション数・インプレッションのクリック率（2026-11-30 オーナー「API で確認できないの？」）
 # ① Analytics API（reports.query）で取れるか試す ② YouTube Reporting API の「リーチ」レポート（channel_reach_basic_a1）を
 #   ジョブで毎日作らせて、できているレポート（CSV）を動画ごとに足し合わせる。権限・API が無効なら警告だけ出して飛ばす
-r = get(A + f"&startDate={d0}&endDate={d1}&metrics=videoThumbnailImpressions,videoThumbnailImpressionsClickRate,views&dimensions=video&sort=-videoThumbnailImpressions&maxResults=200")
-if r:
-    out["ctr_analytics"] = {"cols": [c["name"] for c in r.get("columnHeaders", [])], "rows": r.get("rows", [])}
+# （① は 2026-11-30 に試して「The query is not supported」だったので外した）
 R = "https://youtubereporting.googleapis.com/v1"
 try:
     types = [t["id"] for t in (http("GET", f"{R}/reportTypes", None, H).get("reportTypes") or [])]
@@ -94,4 +92,4 @@ except Exception as e:
     print(f"::warning::reporting api: {str(e)[:400]}")
 os.makedirs("data/sns", exist_ok=True)
 json.dump(out, open("data/sns/yt-stats.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-print(f"::notice::videos={len(vids)} analytics={[k for k in ('by_video', 'traffic', 'creator_type', 'daily', 'ctr_analytics', 'ctr_reach') if k in out]}")
+print(f"::notice::videos={len(vids)} analytics={[k for k in ('by_video', 'traffic', 'creator_type', 'daily', 'ctr_reach') if k in out]}")
