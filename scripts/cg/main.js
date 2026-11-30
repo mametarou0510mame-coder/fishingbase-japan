@@ -12964,6 +12964,448 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// アカデミー R17 ヒラメの目は、生まれたときは両側にある？（cg-hirame-me、hm_*）2026-11-30
+// 事実は docs/research/fish-knowledge.md「ヒラメの目の移動」だけ（2026-11-30 に4つの原典の本文をもう一度確かめた）：
+//   京都大学白浜水族館「ヒラメ・カレイ」：生まれた時には眼が体の両側にあり、普通の魚と同じ姿で海を漂う。だいたい1〜2か月ほどで眼は完全に移動し、海底で暮らす。
+//     一般に、ヒラメ科やダルマガレイ科などはほとんどの種で眼が左側、カレイ科などはほとんどの種で右側。少数だが右・左の両方の個体が知られている種もある。
+//   千葉県水産総合研究センター種苗生産研究所：卵は水温18℃で約2日でふ化。全長10mmを超すと体が側偏し右眼が移動を始める。全長14mmになる頃には右眼が頭部背縁に達して
+//     成魚に近い姿となり、底生生活をするようになる（飼育例：ふ化後25日目・全長13mmで右目が移動を開始）。
+//   山口県「栽培てびき（改訂版）」2012：卵は15℃で2〜2.5日でふ化。ふ化仔魚の全長2.1〜2.9mm。約1か月の浮遊期間ののち、13mm前後で変態を完了して浅海砂質域に着底。
+//   神奈川県水産技術センター「おさかな図鑑（ヒラメ）」：1か月ほどで右眼が片側に移り、ごく沿岸の砂泥底に着底。満2歳で全長45cmほど。
+//     「左ヒラメに右カレイ」：眼のある方を表、腹を手前に置いて眼が左に来るとヒラメ、右に来るとカレイ。
+//   京都府農林水産技術センター海洋センター（竹野 2010）：若狭湾西部の稚魚は水深30mより浅い砂底、由良川の河口域などが育つ場所。全長10cmごろから分布が広がり、14〜15cm以上で出ていく。
+//     京都府では1995年から全長25cm未満を海に戻す申し合わせ（「放流魚の見分け方」の節、同じ資料）。
+// 使わないこと：目が動くしくみ（骨・ホルモン）。天然の海での日齢。カレイ類の全長・日齢。全長・日齢を1つの数字に言い切ること。
+// Fish Kit にヒラメがないので、ここで作る模式図のヒラメ（hmMake）を使う：m＝体の形（0 仔魚 → 1 平たい）、e＝右目の移動（0 右側 → 1 左側）、
+//   tilt＝体の傾き（0 立って泳ぐ → 1 左側を上にして横になる）、pig＝体の色（0 すきとおった仔魚 → 1 茶色の表・白い裏）、mirror＝左右反転（カレイの模式図）。
+//   ローカル座標：+x が口、+y が背、-z が体の左側（目のある側）。長さ 1 で作り、scale で大きさを決める。泳ぎは体の横（z）の波。
+// 使い回せる部品：hmMake・hmGet(i)・hmPut(F, o)（平たい魚の模式図）、hmHead(e, m, a)（頭を前から見た目の位置の模式図 SVG）、hmBar（成長の棒）
+// =====================================================================
+const HM_NU = 64, HM_NV = 28;
+const hmSmooth = (a, b, x) => ease(clamp01((x - a) / (b - a)));
+// 体の輪郭：u（0 口 → 1 尾のつけ根）での半分の高さ h と半分の厚み w
+function hmProf(u, m) {
+  const k0 = Math.sqrt(Math.min(1, u / 0.05 + 0.04));
+  const s = (p, q) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(Math.min(u, 1), p))), q);
+  const ha = 0.035 + 0.215 * s(0.9, 0.75), hl = 0.024 + 0.08 * s(0.55, 0.9);
+  const wa = 0.010 + 0.028 * s(0.8, 0.8), wl = 0.014 + 0.042 * s(0.5, 0.9);
+  return [lerp(hl, ha, m) * k0, lerp(wl, wa, m) * k0];
+}
+const hmX = (u) => 0.5 - 0.8 * u; // 体は x = 0.5（口）〜 -0.3（尾のつけ根）、尾びれは -0.3 〜 -0.5
+const hmFinD = (u, m) => lerp(0.03 * hmSmooth(0.12, 0.3, u), 0.055 * hmSmooth(0.06, 0.15, u) * (1 - hmSmooth(0.92, 1.0, u)), m);
+const hmFinV = (u, m) => lerp(0.026 * hmSmooth(0.42, 0.6, u), 0.05 * hmSmooth(0.28, 0.37, u) * (1 - hmSmooth(0.92, 1.0, u)), m);
+const hmWave = (x, ph, amp) => { const s = clamp01(0.5 - x), A = 0.1 + 0.9 * s * s; return amp * A * Math.sin(2 * Math.PI * (s / 1.05 - ph)); };
+const HM_FRAG_N = `
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+    float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+    vec3 hmCol(vec3 r, float pig, float fin){
+      float left = smoothstep(0.003, -0.003, r.z);
+      float n = noise(r.xy*26.0)*0.55 + noise(r.xy*8.0)*0.45;
+      vec3 brown = mix(vec3(0.27,0.21,0.14), vec3(0.60,0.49,0.33), n);
+      vec2 q = r.xy*13.0; vec2 ci = floor(q); vec2 o = vec2(hash(ci), hash(ci+3.1)); float dd = length(fract(q) - o);
+      float spot = step(0.72, hash(ci+7.0));
+      brown = mix(brown, vec3(0.18,0.13,0.09), spot*(1.0 - smoothstep(0.16, 0.22, dd))*0.85);
+      brown = mix(brown, vec3(0.86,0.84,0.76), step(0.9, hash(ci+11.0))*(1.0 - smoothstep(0.05, 0.08, dd)));
+      vec3 white = vec3(0.95,0.94,0.90);
+      vec3 adult = mix(white, brown, max(left, fin*0.7));
+      vec2 qm = r.xy*34.0; vec2 cm = floor(qm); float dm = length(fract(qm) - vec2(hash(cm+1.0), hash(cm+2.0)));
+      vec3 larva = vec3(0.86,0.90,0.86);
+      larva = mix(larva, vec3(0.25,0.22,0.2), step(0.9, hash(cm+5.0))*(1.0 - smoothstep(0.12, 0.2, dm)));
+      return mix(larva, adult, pig);
+    }`;
+const hmMatBody = () => new THREE.ShaderMaterial({
+  uniforms: { pig: { value: 1 } }, side: THREE.DoubleSide,
+  vertexShader: `attribute vec3 rest; varying vec3 vN; varying vec3 vW; varying vec3 vR; void main(){ vR = rest; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform float pig; varying vec3 vN; varying vec3 vW; varying vec3 vR; ${HM_FRAG_N}
+    void main(){ vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); if (dot(N, Vd) < 0.0) N = -N;
+      vec3 Ld = normalize(vec3(0.3,1.0,0.6)); float diff = clamp(dot(N, Ld),0.,1.);
+      float sp = pow(max(dot(reflect(-Ld, N), Vd),0.), 30.0);
+      vec3 c = hmCol(vR, pig, 0.0);
+      gl_FragColor = vec4(c*(0.55+0.6*diff) + vec3(1.0)*sp*mix(0.35, 0.18, pig), 1.0); }`,
+});
+const hmMatFin = () => new THREE.ShaderMaterial({
+  uniforms: { pig: { value: 1 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec3 rest; attribute float edge; varying vec3 vR; varying float vE; void main(){ vR = rest; vE = edge; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float pig; varying vec3 vR; varying float vE; ${HM_FRAG_N}
+    void main(){ vec3 c = hmCol(vR, pig, 1.0); float ray = 0.5 + 0.5*sin(vR.x*260.0);
+      c *= 0.85 + 0.15*ray*pig; float a = mix(0.42, 0.92, pig)*(1.0 - 0.45*smoothstep(0.6, 1.0, vE));
+      gl_FragColor = vec4(c, a); }`,
+});
+function hmMake() {
+  const g = new THREE.Group(), roll = new THREE.Group(), inner = new THREE.Group();
+  g.rotation.order = "YZX";
+  g.add(roll);
+  roll.add(inner);
+  // 体（輪切りの楕円をつないだ筒）
+  const nb = (HM_NU + 1) * (HM_NV + 1);
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(nb * 3), 3));
+  bg.setAttribute("rest", new THREE.Float32BufferAttribute(new Float32Array(nb * 3), 3));
+  const idx = [];
+  for (let i = 0; i < HM_NU; i++) for (let j = 0; j < HM_NV; j++) { const a = i * (HM_NV + 1) + j, b = a + HM_NV + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  bg.setIndex(idx);
+  const body = new THREE.Mesh(bg, hmMatBody());
+  // ひれ：背びれ・しりびれ（体のふちから外へ）と尾びれ（扇）
+  const NF = HM_NU, nf = (NF + 1) * 2 * 2 + 9 * 7;
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(nf * 3), 3));
+  fg.setAttribute("rest", new THREE.Float32BufferAttribute(new Float32Array(nf * 3), 3));
+  const eg = new Float32Array(nf);
+  const fidx = [];
+  for (let side = 0; side < 2; side++) for (let i = 0; i < NF; i++) { const a = side * (NF + 1) * 2 + i * 2; fidx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); eg[a + 1] = eg[a + 3] = 1; }
+  const c0 = (NF + 1) * 4;
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) { const a = c0 + i * 7 + j, b = a + 7; fidx.push(a, b, a + 1, a + 1, b, b + 1); }
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 7; j++) eg[c0 + i * 7 + j] = i / 8;
+  fg.setAttribute("edge", new THREE.Float32BufferAttribute(eg, 1));
+  fg.setIndex(fidx);
+  const fins = new THREE.Mesh(fg, hmMatFin());
+  fins.renderOrder = 2;
+  inner.add(body, fins);
+  // 目：金色の球と黒いひとみ
+  const eyes = [0, 1].map(() => {
+    const e = new THREE.Group();
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), ftLit(0xc9a24a, { shine: 0.6 }));
+    const pup = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), ftLit(0x0b0b0e, { shine: 0.9 }));
+    pup.position.z = 0.5;
+    e.add(iris, pup);
+    inner.add(e);
+    return e;
+  });
+  g.visible = false;
+  world.add(g);
+  extras.push(g);
+  return { g, roll, inner, body, fins, eyes, key: "" };
+}
+const HM_POOL = [];
+const hmGet = (i) => (HM_POOL[i] ??= hmMake());
+// 目の位置：u＝0.14 の輪切りで、角度 φ（0＝背のふち、-π/2＝左側、+π/2＝右側）
+function hmEyePos(phi, m, out) {
+  const ue = lerp(0.16, 0.14, m), [h, w] = hmProf(ue, m), x = hmX(ue) - 0.01;
+  const y = h * Math.cos(phi) * 0.82 + lerp(0.012, 0.03, m), z = w * Math.sin(phi);
+  const n = V(0, Math.cos(phi) / Math.max(h, 1e-3), Math.sin(phi) / Math.max(w, 1e-3)).normalize();
+  out.position.set(x, y, z);
+  return n;
+}
+// 置く。o：p（体の中心、ワールド）、L（全長 m）、yaw（0＝+x）、pitch、m・e・tilt・pig・mirror、T・freq・amp（尾の振り）
+function hmPut(F, o) {
+  const { p, L = 0.4, yaw = 0, pitch = 0, m = 1, e = 1, tilt = 1, pig = 1, mirror = false, T = 0, freq = 1.2, amp = 0.03 } = o;
+  const ph = T * (o.freq ?? freq);
+  F.g.visible = true;
+  F.eyes.forEach((ey) => (ey.visible = true));
+  F.g.position.copy(p);
+  F.g.rotation.set(0, yaw, pitch);
+  F.g.scale.setScalar(L);
+  F.inner.scale.z = mirror ? -1 : 1;
+  F.roll.rotation.x = (mirror ? -1 : 1) * tilt * Math.PI / 2;
+  F.body.material.uniforms.pig.value = pig;
+  F.fins.material.uniforms.pig.value = pig;
+  // 体
+  const P = F.body.geometry.attributes.position.array, R = F.body.geometry.attributes.rest.array;
+  for (let i = 0; i <= HM_NU; i++) {
+    const u = i / HM_NU, x = hmX(u), [h, w] = hmProf(u, m), dz = hmWave(x, ph, amp);
+    for (let j = 0; j <= HM_NV; j++) {
+      const a = (j / HM_NV) * Math.PI * 2, k = (i * (HM_NV + 1) + j) * 3;
+      const y = h * Math.cos(a), z = w * Math.sin(a);
+      R[k] = x; R[k + 1] = y; R[k + 2] = z;
+      P[k] = x; P[k + 1] = y; P[k + 2] = z + dz;
+    }
+  }
+  F.body.geometry.attributes.position.needsUpdate = true;
+  F.body.geometry.attributes.rest.needsUpdate = true;
+  F.body.geometry.computeVertexNormals();
+  F.body.geometry.computeBoundingSphere();
+  // ひれ
+  const Q = F.fins.geometry.attributes.position.array, S = F.fins.geometry.attributes.rest.array;
+  const set = (k, x, y, z) => { S[k * 3] = x; S[k * 3 + 1] = y; S[k * 3 + 2] = z; Q[k * 3] = x; Q[k * 3 + 1] = y; Q[k * 3 + 2] = z + hmWave(x, ph, amp); };
+  for (let side = 0; side < 2; side++) for (let i = 0; i <= HM_NU; i++) {
+    const u = i / HM_NU, x = hmX(u), [h] = hmProf(u, m), f = side ? hmFinV(u, m) : hmFinD(u, m), sg = side ? -1 : 1;
+    const k = side * (HM_NU + 1) * 2 + i * 2;
+    set(k, x, sg * h * 0.96, 0);
+    set(k + 1, x - f * 0.25, sg * (h + f), 0);
+  }
+  const c0 = (HM_NU + 1) * 4, [h1] = hmProf(1, m), spread = lerp(0.075, 0.13, m);
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 6; j++) {
+    const a = i / 8, b = j / 6 * 2 - 1, x = -0.3 - 0.2 * a * (1 - 0.12 * b * b * (1 - m) - 0.04 * Math.abs(b) * m);
+    set(c0 + i * 7 + j, x, b * lerp(h1 * 0.9, spread, a), 0);
+  }
+  F.fins.geometry.attributes.position.needsUpdate = true;
+  F.fins.geometry.attributes.rest.needsUpdate = true;
+  F.fins.geometry.computeBoundingSphere();
+  // 目（左目は左側に固定、右目は右側から背のふちを越えて左側へ）
+  const er = lerp(0.04, 0.031, m);
+  const phiL = -(Math.PI / 2 - 0.42), phiR = lerp(Math.PI / 2 - 0.42, -(Math.PI / 2 - 0.95), e);
+  [phiL, phiR].forEach((phi, i) => {
+    const ey = F.eyes[i], n = hmEyePos(phi, m, ey);
+    ey.position.addScaledVector(n, er * 0.35);
+    ey.position.z += hmWave(ey.position.x, ph, amp);
+    ey.scale.setScalar(er);
+    ey.quaternion.setFromUnitVectors(V(0, 0, 1), n);
+    if (i === 1 && e > 0 && e < 1) ey.position.y += 0.012 * Math.sin(Math.PI * e); // 背のふちを越えるところ
+  });
+  return F;
+}
+// 体の下端（中心からの距離、m）：立っているとき＝背の高さ＋ひれ、横になったとき＝厚み＋泳ぎの振れ
+const hmLow = (L, m, tilt, amp = 0.03) => L * lerp(lerp(0.13, 0.31, m), lerp(0.06, 0.045, m) + amp * 0.6, tilt);
+// 画面に出す位置（目のワールド座標）。カメラを決めてから呼ぶ
+const hmEyeW = (F, i) => { F.g.updateMatrixWorld(true); return F.eyes[i].getWorldPosition(V()); };
+const hmFloorY = -HY_D; // 砂の面（RC 基準の y）
+const hmBase = () => { hyWater(0); };
+const HMp = (x, y, z = 0) => RCp(x, y, z);
+// 砂の上の平たい魚（大人の形）。h：砂の面から体の中心までの高さ
+function hmAdult(i, x, h, z, yaw, T, o = {}) {
+  const L = o.L ?? 0.45, F = hmPut(hmGet(i), { p: HMp(x, hmFloorY + h, z), L, yaw, pitch: o.pitch ?? 0, m: 1, e: 1, tilt: 1, pig: 1, mirror: o.mirror, T, freq: o.freq ?? 0.8, amp: o.amp ?? 0.02 });
+  rfClear(h - hmLow(L, 1, 1, o.amp ?? 0.02));
+  return F;
+}
+// 浮いて暮らす仔魚。s：育ち（0 ふ化 → 1 変態の終わり）に合わせて形・目・傾き・色を決める
+function hmStage(s) {
+  return { m: hmSmooth(0.2, 0.85, s), e: hmSmooth(0.35, 0.85, s), tilt: hmSmooth(0.55, 1.0, s), pig: hmSmooth(0.5, 1.0, s) };
+}
+function hmLarva(i, x, y, z, yaw, T, s, o = {}) {
+  const L = o.L ?? 0.3, st = hmStage(s);
+  const F = hmPut(hmGet(i), { p: HMp(x, y, z), L, yaw, pitch: o.pitch ?? 0.05 * Math.sin(T * 0.7 + i), ...st, mirror: o.mirror, T, freq: o.freq ?? 2.2, amp: o.amp ?? 0.05 });
+  if (y - hmFloorY < 6) rfClear(y - hmFloorY - hmLow(L, st.m, st.tilt, o.amp ?? 0.05));
+  return F;
+}
+const hmCam = (t, c, o = {}) => iwCam(c, o.dist ?? 1.2, (o.ang ?? 0) + Math.sin(t * 0.08) * 0.04, o.up ?? 0.4, o.fov ?? 45, c.clone().add(V(o.lx ?? 0, o.ly ?? 0, o.lz ?? 0)));
+const hmSrcK = "京都大学白浜水族館「ヒラメ・カレイ」";
+const hmSrcC = "千葉県水産総合研究センター 種苗生産研究所";
+const hmSrcY = "山口県「栽培てびき（改訂版）」2012";
+const hmSrcG = "神奈川県水産技術センター「おさかな図鑑（ヒラメ）」";
+const hmSrcF = "京都府農林水産技術センター 海洋センター（2010）";
+const hmNote = (txt = "ヒラメは模式図（3DCG で作った形）。動きはイメージ") => ftNote(txt);
+// 頭を前（口の側）から見た模式図：体の輪切りと2つの目。e：右目の移動、m：体の形
+function hmHead(e, m, a = 1, sz = 300) {
+  if (a <= 0.01) return "";
+  const [h, w] = hmProf(0.14, m), k = sz * 0.42 / Math.max(h, w * 1.6), cx = sz / 2, cy = sz / 2 + 10;
+  const ex = (phi) => [cx + w * Math.sin(phi) * k * 1.6, cy - (h * Math.cos(phi) * 0.82) * k]; // 画面の左＝魚の左側（前から見ると左右が入れかわるので、見る人の右が魚の左。ここでは魚の左を画面の左に描く）
+  const phiL = -(Math.PI / 2 - 0.42), phiR = lerp(Math.PI / 2 - 0.42, -(Math.PI / 2 - 0.95), e), er = sz * lerp(0.075, 0.06, m);
+  let s = `<svg width="${sz}" height="${sz + 40}" style="opacity:${a};overflow:visible"><ellipse cx="${cx}" cy="${cy}" rx="${w * k * 1.6}" ry="${h * k}" fill="${m > 0.6 ? "#a98a62" : "#dfe7df"}" stroke="#10345a" stroke-width="5"/>`;
+  s += `<line x1="${cx}" y1="${cy - h * k - 26}" x2="${cx}" y2="${cy + h * k + 26}" stroke="#9fb3c6" stroke-width="3" stroke-dasharray="8 6"/>`;
+  s += `<text x="${cx - w * k * 1.6 - 18}" y="${cy + 8}" text-anchor="end" font-size="26" font-weight="900" fill="#1d8a3a">左</text><text x="${cx + w * k * 1.6 + 18}" y="${cy + 8}" font-size="26" font-weight="900" fill="#c2410c">右</text>`;
+  s += `<text x="${cx}" y="${cy - h * k - 34}" text-anchor="middle" font-size="24" font-weight="900" fill="#3a5a78">背</text>`;
+  [[phiL, "#1d8a3a"], [phiR, "#c2410c"]].forEach(([phi, col]) => { const [x, y] = ex(phi); s += `<circle cx="${x}" cy="${y}" r="${er}" fill="#c9a24a" stroke="${col}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="${er * 0.55}" fill="#111"/>`; });
+  return s + `</svg>`;
+}
+// 全長の棒（mm）。rows：[[文字, 全長 mm, 色, 小さい文字]]、max：いちばん長い棒の mm
+function hmBar(rows, max, w = 640) {
+  return rows.map(([lb, mm, col, sub, al]) => `<div style="opacity:${al ?? 1};display:flex;align-items:center;gap:16px;margin-top:12px"><b style="width:170px;font-size:28px;flex:none">${lb}</b><div style="height:34px;width:${Math.max(8, (w * mm) / max)}px;background:${col};border-radius:10px;flex:none"></div><b style="font-size:30px;color:${col};white-space:nowrap">${sub}</b></div>`).join("");
+}
+
+Object.assign(SHOTS, {
+  hm_thumb(t, d, s) {
+    hmBase();
+    const T = 2;
+    hmAdult(0, 0.12, 0.34, 0, Math.PI - 0.35, T, { L: 0.6, pitch: 0.04 });
+    hmLarva(1, 0.55, hmFloorY + 0.78, -0.35, -0.2, T, 0.0, { L: 0.3 });
+    hmCam(t, HMp(0.02, hmFloorY + 0.45, 0), { dist: 1.25, up: 0.75, ang: -0.1, lx: -0.48, ly: 0.05 });
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ：浮いている仔魚（目は両側）と、砂の上の大人（目は片側）。本番は Blender の冒頭
+  hm_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 2;
+    hmBase();
+    hmAdult(0, P ? 0.05 : 0.3, 0.34, 0.1, Math.PI - 0.25, T, { L: 0.6 });
+    hmLarva(1, P ? -0.1 : -0.35, hmFloorY + (P ? 0.85 : 0.7), 0.15, 0.25 + 0.1 * Math.sin(T * 0.3), T, 0.0, { L: 0.34 });
+    hmCam(t, HMp(P ? 0 : 0, hmFloorY + (P ? 0.6 : 0.5), 0), { dist: lerp(P ? 1.75 : 1.35, P ? 1.6 : 1.2, ease(t / d)), up: 0.3, ly: P ? 0.38 : 0.2 });
+    const a = P ? 1 : clamp01(t / 0.25);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.55),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 100, "ヒラメの目は、生まれたときは<br>両側にある？", "水産の研究機関の資料から", a);
+    if (!P) {
+      const pl = project(hmEyeW(hmGet(1), 0));
+      label(hmEyeW(hmGet(1), 0), "生まれてすぐ", "目は両側", fadeIn(t, 2.0), "", -60, 170);
+      label(hmEyeW(hmGet(0), 1), "大人", "目は片側に2つ", fadeIn(t, 3.0), "", 150, -90);
+      void pl;
+    }
+    academyBadge();
+    hmNote("ヒラメは模式図（3DCG で作った形）。生まれてすぐの魚は大きく表示。動きはイメージ");
+  },
+  // 目はどこ？ k0 目は体の片側に2つ → k1 目のある側が上 → k2 左ヒラメに右カレイ
+  hm_eyes(t, d, s, k) {
+    const P = PORTRAIT, T = t + 10;
+    hmBase();
+    const F = hmAdult(0, P ? 0 : 0.35, 0.34, 0, Math.PI, T, { L: 0.6, amp: 0.012 });
+    hmCam(t, HMp(P ? 0 : 0.35, hmFloorY + 0.34, 0), { dist: P ? 1.25 : 0.95, up: 0.85, ang: 0.0, lx: P ? 0 : -0.38, ly: P ? 0.1 : 0.02 });
+    if (k <= 1) {
+      label(hmEyeW(F, 0), "目", "", fadeIn(t, 0.6), "ans", P ? 140 : 160, -80);
+      label(hmEyeW(F, 1), "目", "", fadeIn(t, 0.9), "ans", P ? -40 : 30, -120);
+    }
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px">大人のヒラメの目は<br>体の<span style="color:#1d8a3a">片側に2つ</span>ならぶ</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">目のある側を<span style="color:#1d8a3a">上</span>にして<br>海底で暮らす</b><div style="font-size:28px;font-weight:900;margin-top:8px">裏（下の側）は白い</div>`,
+      `<b style="font-size:${P ? 36 : 38}px">「<span style="color:#1d8a3a">左ヒラメ</span>に<span style="color:#c2410c">右カレイ</span>」</b><div style="font-size:${P ? 29 : 30}px;font-weight:900;margin-top:10px;line-height:1.5">目のある方を上、<span style="color:#1f6fd1">お腹を手前</span>に置いて<br>目が<span style="color:#1d8a3a">左</span>に来るとヒラメ<br>目が<span style="color:#c2410c">右</span>に来るとカレイ</div>`,
+    ];
+    html += ftCard(P, msg[Math.min(k, 2)], fadeIn(t - (s[`_k${Math.min(k, 2)}`] ?? 0), 0.3), [70, 190, 720], [40, 330, 1000]);
+    if (k >= 2 && !P) {
+      const ph = project(HMp(0.35 - 0.3, hmFloorY + 0.34, 0)), pb = project(HMp(0.35, hmFloorY + 0.34, 0.16));
+      if (!ph.behind) html += `<div style="position:absolute;left:${ph.x}px;top:${ph.y - 150}px;transform:translateX(-50%);background:#1d8a3a;color:#fff;font-weight:900;font-size:34px;padding:8px 24px;border-radius:999px;opacity:${fadeIn(t - (s._k2 ?? 99), 0.8)}">頭が左</div>`;
+      if (!pb.behind) html += `<div style="position:absolute;left:${pb.x}px;top:${pb.y + 60}px;transform:translateX(-50%);background:#1f6fd1;color:#fff;font-weight:900;font-size:34px;padding:8px 24px;border-radius:999px;opacity:${fadeIn(t - (s._k2 ?? 99), 1.3)}">お腹が手前</div>`;
+    }
+    iwSrc(k >= 2 ? hmSrcG : hmSrcK);
+    academyBadge();
+    hmNote();
+  },
+  // クイズ：生まれたばかりの目はどこ？ k0 問い → k1 選択肢 → k2 正解 B・ふつうの魚の姿で漂う
+  hm_quiz(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30, t2 = s._k2 ?? 99, ans = t > t2 + 0.4;
+    hmBase();
+    const F = hmLarva(1, P ? 0 : 0.5, hmFloorY + 1.6, 0, 0.15 * Math.sin(T * 0.3), T, 0, { L: 0.3 });
+    F.eyes.forEach((e) => (e.visible = ans));
+    hmCam(t, HMp(P ? 0 : 0.5, hmFloorY + 1.6, 0), { dist: P ? 1.1 : 1.05, up: 0.12, ang: 0.0, lx: P ? 0 : -0.42, ly: P ? 0.1 : -0.05 });
+    if (!ans && !P) label(HMp(0.5 + 0.12, hmFloorY + 1.62, 0), "目はどこ？", "", fadeIn(t, 0.5), "ans", 0, -120);
+    const opts = [["A", "片側に2つ"], ["B", "両側に1つずつ"], ["C", "まだ目がない"]];
+    const pSwap = P && t > t2 + 1.8;
+    if (!pSwap) html += `<div class="card" style="${P ? "left:60px;right:60px;top:430px" : "left:70px;top:190px;width:820px"};padding:22px 30px"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">クイズ</b><div style="font-size:${P ? 44 : 42}px;font-weight:900;margin:14px 0 4px">生まれたばかりのヒラメ、<br><span style="color:#c2410c">目はどこ</span>にある？</div>${k < 1 ? "" : opts.map(([n, o], i) => `<div class="opt" style="opacity:${fadeIn(t - (s._k1 ?? 99), 0.2 + i * 0.35)};${ans && i === 1 ? "background:#2ecc71;color:#fff" : ans ? "opacity:.45" : ""}"><i>${n}</i>${o}</div>`).join("")}</div>`;
+    if (ans && (!P || pSwap)) {
+      html += ftCard(P, `<b style="font-size:36px">正解 <span style="color:#1d8a3a">B</span>：両側に1つずつ</b><div style="font-size:30px;font-weight:900;margin-top:8px">生まれたときは<span style="color:#1f6fd1">ふつうの魚と同じ姿</span>で<br>海をただよって暮らす</div>`, fadeIn(t - t2 - (P ? 1.8 : 0.4), 0.2), [1000, 640, 820], [60, 330, 960]);
+      if (!P) label(hmEyeW(F, 0), "目（左）", "", fadeIn(t - t2, 0.9), "ans", -40, -120);
+    }
+    iwSrc(k >= 2 ? hmSrcK : "");
+    academyBadge();
+    hmNote("生まれたばかりの魚は模式図（とても大きく表示）。動きはイメージ");
+  },
+  // ふ化してから：k0 卵は18℃で約2日（千葉県）→ k1 ふ化したては全長2.1〜2.9mm（山口県）→ k2 約1か月ただよう
+  hm_larva(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50;
+    hmBase();
+    const n = P ? 4 : 5;
+    for (let i = 0; i < n; i++) {
+      const x = (P ? 0 : 0.7) + (i - (n - 1) / 2) * (P ? 0.32 : 0.36) + 0.05 * Math.sin(T * 0.25 + i * 2), y = hmFloorY + 1.7 + 0.18 * Math.sin(i * 1.9) + 0.04 * Math.sin(T * 0.4 + i);
+      hmLarva(2 + i, x, y, -0.3 * (i % 2), 0.2 * Math.sin(i * 3.1) + 0.1 * Math.sin(T * 0.2 + i), T + i, 0.03, { L: 0.22 });
+    }
+    hmCam(t, HMp(P ? 0 : 0.7, hmFloorY + 1.7, 0), { dist: P ? 1.6 : 1.2, up: 0.1, lx: P ? 0 : -0.55, ly: P ? 0.35 : 0 });
+    const rows = [
+      [`<b style="font-size:${P ? 36 : 38}px">卵は、水温<span style="color:#c2410c">18℃</span>で<br><span style="color:#c2410c">約2日</span>でふ化</b><div style="font-size:26px;font-weight:900;margin-top:8px;color:#3a5a78">山口県の資料では 15℃で2〜2.5日</div>`, hmSrcC],
+      [`<b style="font-size:${P ? 36 : 38}px">ふ化したては 全長<span style="color:#c2410c">2.1〜2.9mm</span></b>${hmBar([["ふ化したて", 2.9, "#e08a00", "2.1〜2.9mm"], ["1円玉", 20, "#9fb3c6", "直径20mm"]], 20, P ? 520 : 440)}<div style="font-size:22px;color:#3a5a78;margin-top:6px">棒は長さの比べ（1円玉の直径は20mm）</div>`, hmSrcY],
+      [`<b style="font-size:${P ? 36 : 38}px">およそ<span style="color:#1f6fd1">1か月</span>、<br>海の中を<span style="color:#1f6fd1">浮いて</span>暮らす</b>`, hmSrcY],
+    ][Math.min(k, 2)];
+    html += ftCard(P, rows[0], fadeIn(t - (s[`_k${Math.min(k, 2)}`] ?? 0), 0.3), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(rows[1]);
+    academyBadge();
+    hmNote("生まれたばかりの魚は模式図（とても大きく表示）。動きはイメージ");
+  },
+  // 目の引っ越し：k0 全長10mmを超すと平たくなり右目が動き始める → k1 頭の上を越えて左へ → k2 全長14mmで背のふちへ・底の暮らし → k3 だいたい1〜2か月
+  hm_move(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70;
+    hmBase();
+    // 育ち s を、話の進みに合わせて 0.25 → 1 へ
+    const t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    const sg = k === 0 ? lerp(0.05, 0.4, ease(t / Math.max(1, t1))) : k === 1 ? lerp(0.4, 0.75, ease((t - t1) / Math.max(1, t2 - t1))) : lerp(0.75, 1, ease((t - t2) / 3));
+    const st = hmStage(sg);
+    const cx = P ? 0 : 0.55, cy = hmFloorY + lerp(1.3, 0.75, st.tilt);
+    const F = hmLarva(1, cx, cy, 0, Math.PI * 0.5 * 0 + 0.0, T, sg, { L: 0.42, amp: lerp(0.05, 0.025, st.tilt) });
+    // 前（口）の側から少し上
+    hmCam(t, HMp(cx, cy, 0), { dist: P ? 1.3 : 1.15, up: lerp(0.25, 0.75, st.tilt), ang: 0.55 + 0.1 * Math.sin(t * 0.1), lx: P ? 0 : -0.3, ly: P ? 0.12 : 0.0, lz: P ? 0 : 0.1 });
+    if (!P) label(hmEyeW(F, 1), "右目", "", fadeIn(t, 0.6), "ans", 130, -90);
+    else label(hmEyeW(F, 1), "右目", "", fadeIn(t, 0.6), "ans", 100, -90);
+    const mm = lerp(10, 14, clamp01((sg - 0.4) / 0.6));
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">全長<span style="color:#c2410c">10mm</span>を超すと、体が平たくなり<br><span style="color:#c2410c">右目</span>が動き始める</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">右目は<span style="color:#1f6fd1">頭の上</span>を越えて<br><span style="color:#1d8a3a">左側</span>へ</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">全長<span style="color:#c2410c">14mm</span>になるころ、右目は<br>頭の背のふちへ。<span style="color:#1d8a3a">底で暮らす</span>ように</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">目の移動は、だいたい<br><span style="color:#c2410c">1〜2か月</span>ほどで終わる</b>`,
+    ];
+    const head = `<div style="display:flex;align-items:center;gap:20px;margin-top:34px"><div>${hmHead(st.e, st.m, 1, P ? 240 : 230)}</div><div style="font-size:26px;font-weight:900;color:#3a5a78;line-height:1.5">頭の輪切りを<br>後ろから見た<br>模式図<br><span style="color:#10345a;font-size:34px">全長 約${Math.round(mm)}mm</span></div></div>`;
+    html += ftCard(P, msg[Math.min(k, 3)] + head + `<div style="font-size:21px;color:#3a5a78;margin-top:4px">${k === 0 ? "千葉県の飼育例：ふ化後25日目・全長13mmで右目が動き出した" : "全長・日数は飼育の例（資料で少しずつちがう）"}</div>`, fadeIn(t, 0.3), [70, 170, 760], [40, 330, 1000]);
+    iwSrc(k >= 3 ? hmSrcK : hmSrcC);
+    academyBadge();
+    hmNote("ヒラメは模式図（大きく表示）。目の動きの道すじは模式図、泳ぎはイメージ");
+  },
+  // 海の底へ：k0 13mm前後で変態を終えて着底（山口県）→ k1 ごく沿岸の砂泥底（神奈川県）→ k2 若狭湾西部は水深30mより浅い砂底・由良川の河口域など（京都府）
+  hm_settle(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90;
+    hmBase();
+    const dn = ease(clamp01(t / 5));
+    for (let i = 0; i < 3; i++) {
+      const x = (P ? 0 : 0.6) + (i - 1) * 0.42, z = -0.25 * i;
+      hmLarva(1 + i, x, hmFloorY + lerp(0.9 + 0.2 * i, 0.32, dn), z, 0.3 * Math.sin(i * 2.3), T + i * 1.7, 1, { L: 0.3, amp: 0.025 });
+    }
+    hmCam(t, HMp(P ? 0 : 0.6, hmFloorY + 0.3, -0.2), { dist: P ? 1.6 : 1.2, up: 0.55, lx: P ? 0 : -0.5, ly: P ? 0.3 : -0.12 });
+    const msg = [
+      [`<b style="font-size:${P ? 36 : 38}px">全長<span style="color:#c2410c">13mm</span>前後で変わり終えて<br>浅い海の<span style="color:#1d8a3a">砂の底</span>へおりる</b>`, hmSrcY],
+      [`<b style="font-size:${P ? 36 : 38}px">おりるのは、<br>ごく岸に近い<span style="color:#1d8a3a">砂泥の底</span></b>`, hmSrcG],
+      [`<b style="font-size:${P ? 34 : 36}px">若狭湾西部では、稚魚は<br>水深<span style="color:#c2410c">30m</span>より浅い砂の底</b><div style="font-size:${P ? 29 : 30}px;font-weight:900;margin-top:8px"><span style="color:#1f6fd1">由良川の河口域</span>などが育つ場所</div>`, hmSrcF],
+    ][Math.min(k, 2)];
+    html += ftCard(P, msg[0], fadeIn(t - (s[`_k${Math.min(k, 2)}`] ?? 0), 0.3), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(msg[1]);
+    academyBadge();
+    hmNote("ヒラメは模式図（大きく表示）。動きはイメージ");
+  },
+  // 大きくなると：k0 全長10cmごろから広がり、14〜15cm以上で出ていく（京都府）→ k1 満2歳で全長45cmほど（神奈川県）
+  hm_grow(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110;
+    hmBase();
+    const g = k >= 1 ? ease(clamp01((t - (s._k1 ?? 99)) / 2.5)) : 0;
+    hmAdult(0, P ? 0 : 0.55, 0.36, 0, Math.PI - 0.2, T, { L: lerp(0.15, 0.45, g) });
+    const gd = lerp(0.6, 1.1, g);
+    hmCam(t, HMp(P ? 0 : 0.55, hmFloorY + 0.36, 0), { dist: (P ? 1.25 : 1) * gd, up: 0.7 * gd, lx: P ? 0 : -0.45 * gd, ly: P ? 0.35 * gd : 0.05 });
+    const a1 = k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2) : 0;
+    const bars = hmBar([["着底", 13, "#e08a00", "13mm前後"], ["広がる", 100, "#2a9d5c", "10cmごろ"], ["出ていく", 150, "#1f6fd1", "14〜15cm以上"], ["満2歳", 450, "#c2410c", "45cmほど", a1]], 450, P ? 460 : 400);
+    html += ftCard(P, `<b style="font-size:${P ? 34 : 36}px">${k >= 1 ? "<span style=\"color:#c2410c\">満2歳</span>で 全長<span style=\"color:#c2410c\">45cm</span>ほど" : "全長<span style=\"color:#2a9d5c\">10cm</span>ごろから広がり、<br><span style=\"color:#1f6fd1\">14〜15cm</span>以上で浅い場所を出ていく"}</b>${bars}<div style="font-size:21px;color:#3a5a78;margin-top:8px">${k >= 1 ? "棒の長さは全長の比べ（満2歳は神奈川県の資料）" : "若狭湾西部の調べ。棒の長さは全長の比べ"}</div>`, fadeIn(t, 0.3), [70, 170, 820], [40, 330, 1000]);
+    iwSrc(k >= 1 ? hmSrcG : hmSrcF);
+    academyBadge();
+    hmNote();
+  },
+  // カレイは右：k0 ヒラメ科などはほとんど左、カレイ科などはほとんど右 → k1 両方の個体がいる種も
+  hm_karei(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130;
+    hmBase();
+    const xl = P ? -0.36 : 0.05, xr = P ? 0.36 : 0.85;
+    const A = hmAdult(0, xl, 0.34, 0, Math.PI, T, { L: P ? 0.5 : 0.55 });
+    const B = hmAdult(5, xr, 0.34, 0, 0, T + 2, { L: P ? 0.5 : 0.55, mirror: true });
+    hmCam(t, HMp((xl + xr) / 2, hmFloorY + 0.34, 0), { dist: P ? 1.75 : 1.3, up: 1.0, lx: P ? 0 : -0.3, ly: P ? 0.42 : 0.06 });
+    const tag = (F, txt, col) => { const p = project(hmEyeW(F, 0)); if (!p.behind) html += `<div style="position:absolute;left:${p.x}px;top:${p.y + (P ? 130 : 110)}px;transform:translateX(-50%);background:${col};color:#fff;font-weight:900;font-size:${P ? 30 : 32}px;padding:8px 22px;border-radius:999px;white-space:nowrap">${txt}</div>`; };
+    tag(A, "ヒラメ科など：左", "#1d8a3a");
+    tag(B, "カレイ科など：右", "#c2410c");
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">目が寄る側は、仲間で決まる</b><div style="font-size:${P ? 29 : 30}px;font-weight:900;margin-top:8px;line-height:1.5">ヒラメ科・ダルマガレイ科など：<br>ほとんどの種で<span style="color:#1d8a3a">左</span><br>カレイ科など：ほとんどの種で<span style="color:#c2410c">右</span></div>`,
+      `<b style="font-size:${P ? 34 : 36}px">少ないけれど、<br><span style="color:#1f6fd1">右の個体と左の個体</span>の両方が<br>知られている種もある</b>`,
+    ];
+    html += ftCard(P, msg[Math.min(k, 1)], fadeIn(t - (s[`_k${Math.min(k, 1)}`] ?? 0), 0.3), [70, 170, 900], [40, 330, 1000]);
+    iwSrc(hmSrcK);
+    academyBadge();
+    hmNote("ヒラメ・カレイは模式図（カレイは同じ形を左右反転して表示）。お腹が手前、目のある側が上");
+  },
+  // だから釣りでは：k0 釣れた平たい魚は目の側で見分け → k1 浅い砂の底は小さなヒラメが育つ場所 → k2 京都府は25cm未満を海に戻す申し合わせ
+  hm_tsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 150;
+    hmBase();
+    if (k === 0) {
+      hmAdult(0, P ? 0 : 0.5, 0.34, 0, Math.PI, T, { L: 0.6 });
+      hmCam(t, HMp(P ? 0 : 0.5, hmFloorY + 0.34, 0), { dist: P ? 1.25 : 1.0, up: 0.9, lx: P ? 0 : -0.4, ly: P ? 0.3 : 0.02 });
+    } else {
+      for (let i = 0; i < 4; i++) hmAdult(i, (P ? 0 : 0.7) + (i - 1.5) * 0.32, 0.32 + 0.02 * i, -0.3 * (i % 2), Math.PI - 0.6 + i * 0.5, T + i, { L: 0.2 + 0.02 * i });
+      hmCam(t, HMp(P ? 0 : 0.7, hmFloorY + 0.3, -0.15), { dist: P ? 1.3 : 0.95, up: 0.65, lx: P ? 0 : -0.45, ly: P ? 0.35 : 0.05 });
+    }
+    const msg = [
+      [`<b style="font-size:${P ? 34 : 36}px">だから釣りでは：<br>釣れた平たい魚は<span style="color:#1f6fd1">お腹を手前</span>に置いて<br>目が<span style="color:#1d8a3a">左</span>ならヒラメ、と見分けられる</b>`, hmSrcG],
+      [`<b style="font-size:${P ? 34 : 36}px">岸に近い<span style="color:#1d8a3a">浅い砂の底</span>は、<br>小さなヒラメが<span style="color:#1d8a3a">育つ場所</span>と言われる</b>`, hmSrcF],
+      [`<b style="font-size:${P ? 34 : 36}px">京都府では1995年から、<br>全長<span style="color:#c2410c">25cm未満</span>のヒラメは<br><span style="color:#1d8a3a">海に戻す</span>申し合わせ</b>`, hmSrcF],
+    ][Math.min(k, 2)];
+    html += ftCard(P, msg[0], fadeIn(t - (s[`_k${Math.min(k, 2)}`] ?? 0), 0.3), [70, 190, 820], [40, 330, 1000]);
+    iwSrc(msg[1]);
+    academyBadge();
+    hmNote();
+  },
+  hm_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 170;
+    hmBase();
+    hmAdult(0, 0, 0.34, 0, Math.PI - 0.3, T, { L: 0.55 });
+    hmLarva(1, 0.55, hmFloorY + 0.75, -0.4, 0.2, T, 0, { L: 0.25 });
+    hmCam(t, HMp(0.1, hmFloorY + 0.5, 0), { dist: P ? 1.9 : 1.5, up: 0.5, ly: 0.05 });
+    html += acDim(0.45);
+    const rows = [["生まれたとき", "目は体の両側。ふつうの魚の姿で、海をただよう", "京都大学白浜水族館", "#1f6fd1"], ["全長10〜14mm", "体が平たくなり、右目が頭の上を越えて左へ", "千葉県（飼育の例）", "#e08a00"], ["左ヒラメ", "お腹を手前に置いて、目が左に来るとヒラメ", "神奈川県水産技術センター", "#2a9d5c"]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 58 : 60}px;opacity:${fadeIn(t, 0.1)}">ヒラメの目の引っ越し まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1300}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 26 : 30}px;padding:10px 0;width:${P ? 220 : 260}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 30 : 38}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+    academyBadge();
+  },
+});
+
 let lastShot = null;
 window.ready = Promise.all(pending);
 // =====================================================================

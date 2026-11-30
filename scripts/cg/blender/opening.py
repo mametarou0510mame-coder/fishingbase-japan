@@ -337,8 +337,12 @@ def _strip_vec2(src):
     return dst
 
 
-bpy.ops.import_scene.gltf(filepath=_strip_vec2(FISH))
-fish = [o for o in bpy.context.selected_objects if o.type == "MESH"][0]
+if getattr(M, "PROC_FISH", None) == "hirame":   # 2026-11-30 Fish Kit にない魚は、ここで形を作る（hirame_mesh.py。cg-hirame-me）
+    import hirame_mesh
+    fish = hirame_mesh.build(M.FISH_LEN or 0.45)
+else:
+    bpy.ops.import_scene.gltf(filepath=_strip_vec2(FISH))
+    fish = [o for o in bpy.context.selected_objects if o.type == "MESH"][0]
 fish.parent = None
 fish.rotation_mode = "QUATERNION"
 V0 = np.zeros(len(fish.data.vertices) * 3)

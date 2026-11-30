@@ -4,16 +4,16 @@
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
 ## 作りかけ（アカデミー）R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me（hm_*）2026-11-30 開始
-企画：cg-video-plan.md A-2 の1番。事実は fish-knowledge.md「ヒラメの目の移動」だけ。ヒラメは Fish Kit にないので、three.js で作る模式図のヒラメ（hmFish：仔魚→変態→稚魚）と、Blender 用に同じ形を書き出した glb（scripts/cg/vendor/hirame/）を使う。
-- [ ] main.js に hm_* と hm_thumb
-- [ ] content/cg/cg-hirame-me.json・short-cg-hirame-me.json
-- [ ] Blender の場面 scenes/hirame.py（＋ opening.py が glb の場所を受け取れるように）
-- [ ] ローカルの静止画の確認
+企画：cg-video-plan.md A-2 の1番。事実は fish-knowledge.md「ヒラメの目の移動」だけ。ヒラメは Fish Kit にないので、three.js で作る模式図のヒラメ（hmFish：仔魚→変態→稚魚）と、Blender では同じ式で形を作る scripts/cg/blender/hirame_mesh.py を使う。
+- [x] main.js に hm_* と hm_thumb（模式図のヒラメ hmMake・hmPut・hmLarva・hmAdult・hmHead）
+- [x] content/cg/cg-hirame-me.json・short-cg-hirame-me.json
+- [x] Blender の場面 scenes/hirame.py（形は hirame_mesh.py で作る。opening.py の PROC_FISH）。check_scene 最小すきま 0.295m
+- [x] ローカルの静止画の確認（長尺・ショート・サムネ。three.js の最小すきま 0.302m）
 - [ ] cg-video（chunks=8）→ 実行ID：
 - [ ] cg-compress → 実行ID：
 - [ ] Blender test → full → 実行ID：
 - [ ] ORDER・固定コメント・cg-video-plan.md の表
-次にやること：main.js に hm_* を書く
+次にやること：cg-video を起動
 
 （作りかけはなし。2026-11-30 見える化「大潮・小潮はなぜ起きる？」cg-shio-tsuki を ORDER に入れて完了。書き出し 46330622384・圧縮ずみ・Blender full 46334074723（1コマ平均 313 秒で約2時間半）・最小すきま 0.711m）
 
