@@ -19425,6 +19425,628 @@ function ftWide0(st, dy = 0) {
   else look(FTp(cx + 4, -13 + dy, 44), FTp(cx + 4, -14 + dy, 0), 50);
 }
 
+// =====================================================================
+// 【どこに投げる？】まっすぐな堤防（cg-doko-massugu、dm_*）2026-11-30 「どこに投げる？」シリーズ（docs/strategy/dokoni-nageru.md の型）
+// 上空（js_* の突堤 pier・FIELDS.pier の光る流れ）→ 上から見えるヒント3つ → 水面を通り抜けて断面2つ（先端から沖・足元の継ぎ目）→ 答え合わせ・通し方（ftSim・口に針）→ 潮が逆のクイズ
+// 事実は docs/research/fish-knowledge.md「まっすぐな堤防の見どころ（cg-doko-massugu）」の節だけ（シマノ・TSURI HACK・Honda）。
+//   先端・角は流れが当たって変化が起きやすい／潮目・ヨレにプランクトンや小魚がたまる／泡やゴミの動きで潮が見える／水の色が濃い所は深い（シマノ）／
+//   かけあがりは魚の通り道／継ぎ目のすき間に魚がすみつく／敷石の隙間や際／岸壁のイガイ・カラスガイにチヌ／カサゴは昼はヘチや隙間に隠れる。
+// 使わないこと：「いちばん釣れる」の断定、水深・距離の数値（絵は模式図）、ワームの沈む速さなど計算の数値、実在の釣り場の名前。
+// 色はシリーズで固定：水色＝流れ、黄＝ヒント、緑＝魚のいる所・正解、赤＝間違い・危険。
+// 使い回せる部品：dmTop（水の色の重ね・継ぎ目・泡の筋）、dmFoamSet、dmTag（線のない名札）、dmHintRing、dmDive（上空→水面→断面の切りかえ）、
+//   断面 dmtSec（先端から沖：捨て石・棚・かけあがり）・dmsSec（足元：壁・継ぎ目のすき間・捨て石・イガイ）
+// =====================================================================
+const DM_PINS = { A: V(0, 0.4, 50), B: V(7, 0.4, 30.6), C: V(3.3, 0.4, 14) };
+const DM_SEAMS = [6, 14, 22];
+const DM_LEG = [["#4cc3ff", "流れ"], ["#ffd166", "ヒント"], ["#2ecc71", "魚のいる所"], ["#e3412b", "まちがい"]];
+// 水の深さの模式（上の水の色に使う）：岸から沖へゆっくり深く、先端の沖（半径 約11m）でかけあがり
+const dmTopU = { op: { value: 0.75 }, hi: { value: 0 }, rock: { value: 0 }, time: U.time };
+const dmTop = new THREE.Group();
+{
+  const ov = new THREE.Mesh(new THREE.PlaneGeometry(140, 100, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: dmTopU, transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float op; uniform float hi; uniform float rock; uniform float time; varying vec3 vW;
+      void main(){ vec2 p = vW.xz; if (p.y < 0.4 || (abs(p.x) < 2.25 && p.y < 30.25)) discard;
+        float dx = max(0., abs(p.x) - 2.0), dzt = max(0., p.y - 30.0), rr = length(vec2(dx, dzt));
+        float w = smoothstep(14.0, 28.0, p.y);
+        float d = 2.0 + 0.1*max(p.y, 0.0) + w*6.0*smoothstep(8.0, 15.0, rr);
+        float k = smoothstep(4.0, 11.0, d);
+        vec3 c = mix(vec3(0.30,0.82,0.80), vec3(0.01,0.07,0.19), k);
+        float n = 0.5 + 0.5*sin(p.x*2.3 + sin(p.y*1.7)*2.0)*sin(p.y*2.9 + p.x*0.7);
+        float rk = (1.0 - smoothstep(1.0, 2.6, rr)) * (0.55 + 0.45*n);
+        c = mix(c, vec3(0.04,0.07,0.06), rk*0.75);
+        float a = op*(0.62 + 0.25*rk);
+        float b = w*exp(-pow((rr - 11.5)/0.8, 2.0)) * (0.75 + 0.25*sin(time*4.0));
+        c = mix(c, vec3(1.0,0.84,0.25), hi*b); a = max(a, hi*b*0.95);
+        c = mix(c, vec3(1.0,0.84,0.25), rock*rk*0.6); a = max(a, rock*rk*0.8);
+        gl_FragColor = vec4(c, a); }`,
+  }));
+  ov.position.set(0, 0.5, 40);
+  ov.renderOrder = 6;
+  dmTop.add(ov);
+  const seamM = new THREE.MeshBasicMaterial({ color: 0x2b3135 });
+  DM_SEAMS.forEach((z) => {
+    const deck = new THREE.Mesh(new THREE.PlaneGeometry(4.42, 0.18).rotateX(-Math.PI / 2), seamM);
+    deck.position.set(0, 3.115, z);
+    dmTop.add(deck);
+    [-1, 1].forEach((sd) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 3.4).rotateY(sd * Math.PI / 2), seamM); f.position.set(sd * 2.21, 1.3, z); dmTop.add(f); });
+  });
+}
+world.add(dmTop);
+extras.push(dmTop);
+// 泡の筋（先端の横から下流へ）。rev：潮が逆（左へ流れる）なら左右を入れかえる
+const DM_FOAM_N = 260;
+const dmFoam = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), DM_FOAM_N);
+dmFoam.renderOrder = 7;
+dmFoam.frustumCulled = false;
+world.add(dmFoam);
+extras.push(dmFoam);
+const dmFoamPt = (s, rev = false) => { const a = [2.4, 30.5], b = [9.5, 30.3], c = [20, 26.0], u = 1 - s; const x = u * u * a[0] + 2 * u * s * b[0] + s * s * c[0], z = u * u * a[1] + 2 * u * s * b[1] + s * s * c[1]; return [rev ? -x : x, z]; };
+function dmFoamSet(T, a = 1, rev = false) {
+  dmFoam.visible = a > 0.01;
+  dmFoam.material.opacity = 0.9 * a;
+  for (let i = 0; i < DM_FOAM_N; i++) {
+    const h1 = _fh(i * 1.7 + 0.3), h2 = _fh(i * 2.9 + 1.1), h3 = _fh(i * 5.3 + 2.2);
+    const s = (h1 + T * 0.03) % 1, [x, z] = dmFoamPt(s, rev), wid = 0.25 + 1.1 * s;
+    const r = (0.1 + 0.2 * h3) * Math.min(1, s / 0.08, (1 - s) / 0.15) * (0.8 + 0.2 * Math.sin(T * 3 + i));
+    _p.set(x + (h2 - 0.5) * 0.4, 0.62, z + (h2 - 0.5) * wid + 0.2 * Math.sin(T * 0.8 + i));
+    _s.setScalar(Math.max(0.001, r));
+    _m.compose(_p, _q.identity(), _s);
+    dmFoam.setMatrixAt(i, _m);
+  }
+  dmFoam.instanceMatrix.needsUpdate = true;
+}
+function dmTopBase(o = {}) {
+  base(0);
+  sky.visible = true;
+  U.under.value = 0;
+  show(pier, dmTop);
+  tetras.visible = rocks.visible = weeds.visible = false;
+  dmTopU.op.value = o.op ?? 0.75; dmTopU.hi.value = o.hi ?? 0; dmTopU.rock.value = o.rock ?? 0;
+}
+const dmFlow = (T, o = {}) => { FIELD = o.rev ? FIELDS.pierRev() : FIELDS.pier(1); updateFlow(T, { x0: -40, x1: 40, z0: 2, z1: 72, pier: true, ...o }); };
+// 上から見る（真上に近い）。cx・cz：見る中心、dist：高さ
+const dmWhole = (t = 0, d = 1) => (PORTRAIT ? dmView(3, 34, 66, t, d) : dmView(-7, 34, 58, t, d));
+function dmView(cx, cz, dist, t = 0, d = 1) {
+  const k = ease(t / Math.max(d, 0.01)), D = PORTRAIT ? dist * 1.12 : dist;
+  look(V(cx - 3 + k * 2, D, cz + D * 0.45), V(cx, 0, cz), 48);
+}
+// 線のない名札
+function dmTag(w3, text, sub, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const p = project(w3);
+  if (p.behind) return;
+  const x = Math.max(PORTRAIT ? 170 : 140, Math.min(W - (PORTRAIT ? 170 : 140), p.x + (o.dx ?? 0))), y = p.y + (o.dy ?? -40);
+  const fs = o.fs ?? (PORTRAIT ? 34 : 34);
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-100%);opacity:${a};background:${o.bg ?? "rgba(6,28,48,.86)"};color:${o.color ?? "#fff"};font-weight:900;font-size:${fs}px;padding:8px 22px;border-radius:16px;white-space:nowrap;text-align:center;border:3px solid ${o.border ?? "rgba(255,255,255,.4)"}">${text}${sub ? `<div style="font-size:${Math.round(fs * 0.66)}px;font-weight:800;color:${o.subColor ?? "#cfe6ff"}">${sub}</div>` : ""}</div>`;
+}
+// ヒントの黄色い輪（上空）。r：半径（m）
+function dmHintRing(p3, r, a = 1, T = 0, col = "#ffd166") {
+  if (a <= 0.01) return;
+  const c = project(p3), e = project(p3.clone().add(V(r, 0, 0))), f = project(p3.clone().add(V(0, 0, r)));
+  const rx = Math.hypot(e.x - c.x, e.y - c.y) * (1 + 0.05 * Math.sin(T * 5)), ry = Math.hypot(f.x - c.x, f.y - c.y) * (1 + 0.05 * Math.sin(T * 5));
+  lines += `<ellipse cx="${c.x}" cy="${c.y}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" fill="${col}" fill-opacity="${(0.12 * a).toFixed(2)}" stroke="${col}" stroke-width="8" stroke-dasharray="22 12" opacity="${a.toFixed(2)}"/>`;
+}
+// ヒントの番号の札（左上）
+function dmHintBadge(n, txt, a = 1) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  html += `<div style="position:absolute;${P ? "left:40px;right:40px;top:250px;text-align:center" : "left:70px;top:130px"};opacity:${a};z-index:4"><span style="display:inline-block;background:#ffd166;color:#06213a;font-weight:900;font-size:${P ? 52 : 50}px;padding:8px 30px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.35)">ヒント${"①②③"[n - 1]}　${txt}</span></div>`;
+}
+const dmNote = (txt = "地形・断面は模式図。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+const dmChip = (txt, col, a = 1) => ftChip(txt, col, a, PORTRAIT ? 560 : 128);
+// ×の印（ここではない）
+const dmNo = (p, txt, a) => noMark(p, txt, a);
+
+// ---- 断面1：先端から沖へ切った断面（u＝先端からの距離。u<0 は堤防）----
+const DMT = V(-3000, 0, -10400), DM_LZ = 1.5;
+const dmtBed = (u) => (u < 0 ? 3.1 : u < 9 ? -5.2 - 0.03 * u : u < 16 ? lerp(-5.47, -11.5, smooth01((u - 9) / 7)) : -11.5 - 0.01 * (u - 16));
+const dmtSec = makeSection({ origin: DMT, bed: dmtBed, kind: (u) => (u < 0.2 ? 3 : 0), u0: -30, u1: 90, depth: 13 });
+const DMTp = dmtSec.P;
+// 捨て石（壁のすそ）：[u, y, z, 半径]。魚の面（DM_LZ）の手前の列は低く
+function dmRockList(seed, top, bot, u1, rows) {
+  const r = rng(seed), out = [], mound = (u) => bot + (top - bot) * Math.pow(clamp01(1 - u / u1), 0.9);
+  rows.forEach((z, zi) => {
+    for (let L = 0; L < 4; L++) for (let u = 0.25 + ((zi + L) % 2) * 0.36; u < u1; u += 0.78) {
+      const rr = 0.32 + r() * 0.18, y = bot + rr * 0.7 + L * 0.66, front = z > DM_LZ;
+      if (y + rr * 0.5 > mound(u) + 0.25) continue;
+      if (front && L > 0) continue;
+      out.push([u + (r() - 0.5) * 0.2, y + (r() - 0.5) * 0.1, z + (front ? 1 : -1) * r() * 0.2, rr]);
+    }
+  });
+  return out;
+}
+function dmRockMesh(sec, list, seed) {
+  const g = new THREE.IcosahedronGeometry(1, 3), pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = 0.9 + 0.1 * Math.sin(x * 2.3 + 1) * Math.sin(y * 2.9 + z * 1.7) + 0.05 * Math.sin(x * 7 + y * 5 + z * 6); pos.setXYZ(i, x * k, y * k * 0.86, z * k); }
+  g.computeVertexNormals();
+  const im = new THREE.InstancedMesh(g, secMat(sec, 0xb9b2a4, 0.15), list.length), rr = rng(seed);
+  list.forEach(([u, y, z, s], i) => { _p.set(u, y, z); _q.setFromEuler(_e2.set(rr() * 6, rr() * 6, rr() * 6)); _s.setScalar(s); _m.compose(_p, _q, _s); im.setMatrixAt(i, _m); });
+  im.frustumCulled = false;
+  sec.grp.add(im);
+  return im;
+}
+const rockTopOf = (list) => (u, z) => { let h = -99; list.forEach(([ru, ry, rz, rr]) => { const R = rr * 1.12, q = R * R - (u - ru) ** 2 - (z - rz) ** 2; if (q > 0) h = Math.max(h, ry + Math.sqrt(q)); }); return h; };
+const DMT_ROCKS = dmRockList(9101, -3.0, -5.2, 3.8, [DM_LZ - 0.8, DM_LZ - 1.7, DM_LZ - 2.6, DM_LZ - 3.5, DM_LZ - 4.4, DM_LZ + 0.8]);
+dmRockMesh(dmtSec, DMT_ROCKS, 31);
+const dmtRockTop = rockTopOf(DMT_ROCKS);
+const dmtFloor = (u, z = DM_LZ) => Math.max(dmtBed(u), dmtRockTop(u, z));
+const dmtMan = secAngler(dmtSec, -1.6, 3.1, DM_LZ - 0.3);
+function dmtBase() { secBase(dmtSec, 0); dmtMan.man.visible = true; dmtMan.rod.visible = false; }
+// 断面のカメラ（遠くから望遠で）。cu・cy：見る中心、w：横に見える幅の目安（m）
+function dmSecLook(at, cu, cy, w, t = 0, camY = null) {
+  const P = PORTRAIT, dist = (w / 0.63) * (P ? 1.75 : 1);
+  if (P) cy += w * 0.12; // 縦は下の地面が広く映るので、少し上を見る
+  look(at(cu + 0.15 * Math.sin(t * 0.1), camY ?? cy, DM_LZ + dist), at(cu, cy, DM_LZ), 20);
+}
+// 上から見た水の色の帯（断面の上）：かけあがりの上で色が濃くなる。ヒント①②の真下の線
+function dmtSkyStrip(a = 1) {
+  if (a <= 0.01) return;
+  let prev = null;
+  for (let u = 0; u <= 40; u += 0.5) {
+    const k = smooth01((u - 8) / 7), q = project(DMTp(u, 0.15, DM_LZ)), r = project(DMTp(u + 0.5, 0.15, DM_LZ)), top = project(DMTp(u, 0.75, DM_LZ));
+    const h = Math.abs(q.y - top.y);
+    const col = `rgb(${Math.round(lerp(56, 6, k))},${Math.round(lerp(170, 26, k))},${Math.round(lerp(178, 56, k))})`;
+    html += `<div style="position:absolute;left:${q.x}px;top:${top.y}px;width:${Math.max(1, r.x - q.x + 1)}px;height:${h}px;background:${col};opacity:${a}"></div>`;
+    prev = q;
+  }
+}
+function dmDownLine(at, u, y0, y1, txt, a = 1, col = "#ffd166", o = {}) {
+  if (a <= 0.01) return;
+  const p = project(at(u, y0, DM_LZ)), q = project(at(u, y1, DM_LZ));
+  lines += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="${col}" stroke-width="6" stroke-dasharray="14 10" opacity="${a.toFixed(2)}"/>`;
+  if (txt) dmTag(at(u, y0, DM_LZ), txt, o.sub, a, { bg: col, color: "#06213a", subColor: "#10345a", border: "#fff", dy: -6, fs: o.fs ?? (PORTRAIT ? 30 : 30), dx: o.dx ?? 0 });
+}
+// 底に沿った光る帯（緑＝魚のいる所）
+function dmBand(at, floor, u0, u1, lo, hi, a = 1, col = "#2ecc71") {
+  if (a <= 0.01) return;
+  const top = [], bot = [];
+  for (let i = 0; i <= 30; i++) { const u = lerp(u0, u1, i / 30), f = floor(u); top.push(project(at(u, f + hi, DM_LZ))); bot.push(project(at(u, f + lo, DM_LZ))); }
+  const pts = top.concat(bot.reverse()).map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  lines += `<polygon points="${pts}" fill="${col}" opacity="${(0.25 * a).toFixed(2)}" stroke="${col}" stroke-width="5" stroke-opacity="${(0.9 * a).toFixed(2)}"/>`;
+}
+function dmGlow(at, u, y, rx, ry, a = 1, col = "46,204,113") {
+  if (a <= 0.01) return;
+  const c = project(at(u, y, DM_LZ)), e = project(at(u + rx, y, DM_LZ)), f = project(at(u, y + ry, DM_LZ));
+  const RX = Math.abs(e.x - c.x), RY = Math.abs(f.y - c.y);
+  lines += `<ellipse cx="${c.x}" cy="${c.y}" rx="${RX.toFixed(1)}" ry="${RY.toFixed(1)}" fill="rgb(${col})" fill-opacity="${(0.2 * a).toFixed(2)}" stroke="rgb(${col})" stroke-width="5" opacity="${a.toFixed(2)}"/>`;
+}
+// 魚：泡の筋の下の小魚（カタクチイワシ）、かけあがりの肩のアジ、小魚をねらうスズキ
+function dmtFish(T, o = {}) {
+  const fl = (x, z) => dmtFloor(x, z);
+  if (o.bait !== false) fkSchool("katakuchi", T, { at: DMTp, floor: fl, gap: 0.34, cx: 3.6, sx: 1.7, h0: 2.9, h1: 4.0, n: 16, cm: 9, sc: o.sc ?? 2.6, zc: DM_LZ - 0.6, sz: 0.6, face: 1, i0: 2100, freq: 3, amp: 0.06 });
+  if (o.aji !== false) fkSchool("aji", T, { at: DMTp, floor: fl, gap: 0.34, cx: 10.6, sx: 1.9, h0: 0.9, h1: 2.3, n: 11, cm: 20, sc: o.sc ?? 2.6, zc: DM_LZ - 0.5, sz: 0.6, face: 0, i0: 2130, freq: 1.6 });
+  if (o.suzuki !== false) { const x = 6.2 + 1.2 * Math.sin(T * 0.22); fkPut("seabass", 2150, x, -3.7 + 0.2 * Math.sin(T * 0.4), Math.cos(T * 0.22) > 0 ? 0.06 : Math.PI - 0.06, T, { at: DMTp, floor: fl, gap: 0.34, z: DM_LZ - 0.9, cm: 60, sc: 1.6, freq: 1.2, amp: 0.06 }); }
+}
+
+// ---- 断面2：足元の継ぎ目の所で、堤防を横に切った断面（u＝壁からの距離。u<0 は堤防）----
+const DMS = V(-3000, 0, -11600);
+const dmsBed = (u) => (u < 0 ? 3.1 : -4.6 - 0.02 * u);
+const dmsSec = makeSection({ origin: DMS, bed: dmsBed, kind: (u) => (u < 0.2 ? 3 : 0), u0: -30, u1: 90, depth: 9 });
+const DMSp = dmsSec.P;
+const DMS_ROCKS = dmRockList(9203, -2.7, -4.6, 3.6, [DM_LZ - 0.8, DM_LZ - 1.7, DM_LZ - 2.6, DM_LZ - 3.5, DM_LZ - 4.4, DM_LZ + 0.8]);
+dmRockMesh(dmsSec, DMS_ROCKS, 47);
+const dmsRockTop = rockTopOf(DMS_ROCKS);
+const dmsFloor = (u, z = DM_LZ) => (u < 0 ? -4.6 : Math.max(dmsBed(u), dmsRockTop(u, z)));
+const DMS_SLOT = { u0: -0.55, u1: -0.02, y0: -3.3, y1: -1.6 }; // 継ぎ目のすき間（壁の切り口に見える暗い所）
+{
+  const sl = new THREE.Mesh(new THREE.PlaneGeometry(DMS_SLOT.u1 - DMS_SLOT.u0, DMS_SLOT.y1 - DMS_SLOT.y0), new THREE.ShaderMaterial({
+    uniforms: dmsSec.uni,
+    vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vU; void main(){ float e = min(min(vU.x, 1.0 - vU.x), min(vU.y, 1.0 - vU.y)); vec3 c = mix(vec3(0.20,0.24,0.26), vec3(0.02,0.04,0.06), smoothstep(0.0, 0.18, e)); gl_FragColor = vec4(c, 1.0); }`,
+  }));
+  sl.position.set((DMS_SLOT.u0 + DMS_SLOT.u1) / 2, (DMS_SLOT.y0 + DMS_SLOT.y1) / 2, 5.02);
+  dmsSec.grp.add(sl);
+  // 壁のイガイ（黒い貝）：海面の少し下に多い
+  // 壁の沖側の面（u＝0）に、縦の帯でつく。断面から見ると壁のふちに沿った黒い粒の列
+  const r = rng(5577), n = 110, im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), secMat(dmsSec, 0x1d2228, 0.4), n);
+  for (let i = 0; i < n; i++) {
+    const y = -0.1 - Math.pow(r(), 0.9) * 1.5, z = -5 + r() * 10;
+    _s.set(0.015, 0.032, 0.022);
+    _p.set(0.015, y, z); _q.setFromEuler(_e2.set(r() * 0.6, 0, (r() - 0.5) * 0.8)); _m.compose(_p, _q, _s); im.setMatrixAt(i, _m);
+  }
+  im.frustumCulled = false;
+  dmsSec.grp.add(im);
+}
+const dmsMan = secAngler(dmsSec, -1.5, 3.1, DM_LZ - 0.3);
+function dmsBase() { secBase(dmsSec, 0); dmsMan.man.visible = true; dmsMan.rod.visible = false; if (typeof dmWorm !== "undefined") dmWorm.children[1].visible = true; }
+// 継ぎ目のすき間のガシラ（顔を出す）。lunge：0〜1 で to（口の位置）へ飛び出す
+const DMS_KASA = [0.12, -2.45];
+function dmsKasago(T, lunge = 0, to = null) {
+  let mx = DMS_KASA[0] + 0.05 * Math.sin(T * 0.4), my = DMS_KASA[1], ang = 0.05;
+  if (to && lunge > 0) { mx = lerp(mx, to[0], lunge); my = lerp(my, to[1], lunge); ang = lerp(0.05, Math.atan2(to[1] - DMS_KASA[1], to[0] - DMS_KASA[0]), Math.min(1, lunge * 1.4)); }
+  return fkPut("kasago", 2170, mx, my, ang, T, { at: DMSp, floor: dmsFloor, gap: 0.34, z: 5.35, cm: 24, sc: 2.4, freq: lunge > 0 ? 2.4 : 0.6, amp: lunge > 0 ? 0.08 : 0.02 });
+}
+function dmsChinu(T, a = 1) {
+  if (a <= 0.01) return;
+  const x = 1.4 + 0.7 * Math.sin(T * 0.2), dir = Math.cos(T * 0.2) > 0 ? 1 : -1;
+  fkPut("kurodai", 2172, x, -1.3 + 0.12 * Math.sin(T * 0.5), dir > 0 ? 0.05 : Math.PI - 0.1, T, { at: DMSp, floor: dmsFloor, gap: 0.34, z: DM_LZ - 0.4, cm: 40, sc: 1.7, freq: 1.2, amp: 0.05 });
+}
+function dmsMebaru(T) { fkSchool("mebaru", T, { at: DMSp, floor: dmsFloor, gap: 0.34, cx: 2.6, sx: 0.8, h0: 1.2, h1: 1.9, n: 4, cm: 20, sc: 2.0, zc: DM_LZ - 1.2, sz: 0.4, face: 0, i0: 2180, freq: 1.1, amp: 0.04 }); }
+
+// ---- 足元に落とすワーム（ジグヘッド＋ワーム。tpWorm と同じ計算 FT_BODY.tpWorm）----
+const dmWorm = (() => {
+  const g = new THREE.Group();
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 16, 12), ftLit(0x7a838a, { shine: 0.7 }));
+  head.position.x = 0.026;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.0068, 0.0016, 0.075, 12, 6).rotateZ(-Math.PI / 2), ftLit(0xe0782a, { shine: 0.15 }));
+  body.position.x = -0.014;
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0011, 6, 16, Math.PI * 1.2), ftLit(0xc8ccd0, { shine: 0.9 }));
+  hook.position.set(0.012, 0.009, 0);
+  g.add(head, body, hook);
+  g.visible = false;
+  world.add(g);
+  extras.push(g);
+  return g;
+})();
+const DM_HOOK_LOCAL = V(0.016, 0.002, 0); // 針の掛かる所（ジグヘッドのすぐ後ろ。食ったあとは、ワームの体と針は口の中）
+const DM_TIP = [0.55, 4.9]; // 竿先（u, 高さ）
+const DM_SINK = 4.4; // 落とし始めてから食うまで（秒・計算の時間）
+Object.assign(FT_SEQ, {
+  // 足元にまっすぐ落とす → 継ぎ目の前でガシラが食う → すぐ巻いて、すき間から引き離す（魚が引く力は仮の値。すき間の方＝左下へ）
+  dm_drop: { body: "tpWorm", opt: { cur: -0.4, x0: -0.1, y0: -0.05, th0: -1.5, tip0: DM_TIP[1], top: -0.1, fric: 0.996, botf: (x) => dmsFloor(x + DM_TIP[0]) }, seq: [{ free: DM_SINK, thumb: 0.0 }, { mark: "bite" }, { wait: 0.45, fish: [-0.25, -0.35] }, { mark: "hook" }, { jerk: 1.0, up: 0.35, down: 0.6, fish: [-0.15, -0.3] }, { mark: "reel" }, { reel: 4 * tpK, dur: 2.0, lin: 1, fish: [0, -0.25] }, { mark: "free" }, { wait: 1.5, fish: [0, -0.25] }] },
+});
+function dmsTip(lift = 0) { const tip = DMSp(DM_TIP[0], DM_TIP[1] + lift, DM_LZ); ftRodSet(dmsMan.rod, DMSp(-1.05, 4.05, DM_LZ - 0.3), tip); return tip; }
+function dmsRig(T, sim, ts, o = {}) {
+  const a = sim.at(ts), u = a[0] + DM_TIP[0], y = a[1], th = a[2], vis = o.vis ?? 7, c0 = sim.ctl(ts);
+  const tip = dmsTip(a[4]);
+  dmWorm.visible = true;
+  dmWorm.position.copy(DMSp(u, y, DM_LZ));
+  dmWorm.rotation.set(0, 0, th);
+  dmWorm.scale.setScalar(vis);
+  dmWorm.updateMatrixWorld(true);
+  const eye = DMSp(u + Math.cos(th) * 0.035 * vis, y + Math.sin(th) * 0.035 * vis, DM_LZ);
+  ftPend.push(() => ftSeg(tip, eye, "#ffb45e", o.lw ?? 4, a[3] < 0.02 && !c0.free ? "10 12" : ""));
+  if (typeof window !== "undefined") window.__dmW = [u, y, ts];
+  return { u, y, th, T: a[3], c0, tip, hookW: dmWorm.localToWorld(DM_HOOK_LOCAL.clone()) };
+}
+
+// 上空 → 水面 → 断面。t < tc の間は上空から水面へ降りる（true を返す）。そのあと白い光で切りかえ
+function dmDive(t, from, to, tc = 1.5) {
+  const k = ease(clamp01(t / tc));
+  if (t < tc) {
+    const pos = from[0].clone().lerp(to[0], k), tg = from[1].clone().lerp(to[1], k);
+    look(pos, tg, 48);
+    const fl = clamp01((t - tc + 0.35) / 0.35);
+    if (fl > 0) html += `<div style="position:absolute;inset:0;background:radial-gradient(circle,rgba(230,250,255,${fl}) 0%,rgba(120,200,235,${fl}) 100%);z-index:3"></div>`;
+    return true;
+  }
+  const fl = 1 - clamp01((t - tc) / 0.45);
+  if (fl > 0) html += `<div style="position:absolute;inset:0;background:radial-gradient(circle,rgba(230,250,255,${fl}) 0%,rgba(120,200,235,${fl}) 100%);z-index:3"></div>`;
+  return false;
+}
+// 全体図（左上）：上から見た堤防と、いま切っている線
+function dmMini(cut, a = 1, hi) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, S = P ? 250 : 260;
+  const X = (x) => 50 + x * 1.6, Y = (z) => 14 + z * 1.0;
+  const line = cut === "tip" ? `<line x1="${X(0)}" y1="${Y(30)}" x2="${X(0)}" y2="${Y(64)}" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="5 3"/>` : cut === "side" ? `<line x1="${X(2)}" y1="${Y(14)}" x2="${X(24)}" y2="${Y(14)}" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="5 3"/>` : "";
+  const ring = (p, col) => `<circle cx="${X(p.x)}" cy="${Y(p.z)}" r="7" fill="none" stroke="${col}" stroke-width="3"/>`;
+  html += `<div style="position:absolute;left:${P ? 40 : 70}px;top:${P ? 250 : 190}px;width:${S}px;opacity:${a};background:rgba(255,255,255,.93);border-radius:22px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:4">
+    <div style="font-size:${P ? 24 : 22}px;font-weight:900;color:#10345a;margin:0 0 4px 6px">上から見ると</div>
+    <svg viewBox="0 0 100 82" width="100%"><rect x="0" y="0" width="100" height="82" fill="#2b6f9e"/><circle cx="${X(0)}" cy="${Y(30)}" r="18" fill="#123a5c" opacity=".0"/>
+    <path d="M${X(-11.5) - 3} ${Y(24)} A 18.4 11.5 0 0 0 ${X(11.5) + 3} ${Y(24)}" fill="none" stroke="#06213a" stroke-width="9" opacity=".5"/>
+    <rect x="0" y="0" width="100" height="14" fill="#9aa59a"/><rect x="${X(-2)}" y="14" width="${1.6 * 4}" height="30" fill="#c9ced2"/>
+    ${DM_SEAMS.map((z) => `<line x1="${X(-2)}" y1="${Y(z)}" x2="${X(2)}" y2="${Y(z)}" stroke="#2b3135" stroke-width="1"/>`).join("")}
+    <path d="M${X(2.4)} ${Y(30.5)} Q ${X(9.5)} ${Y(30.3)} ${X(20)} ${Y(26)}" stroke="#fff" stroke-width="2.4" fill="none" stroke-dasharray="2 2"/>
+    ${line}${hi ? hi.map(([p, c]) => ring(p, c)).join("") : ""}</svg></div>`;
+}
+
+Object.assign(SHOTS, {
+  // サムネ：上空から見たまっすぐな堤防の全体＋光る流れ＋泡の筋＋魚のいる所（緑の光）。文字は2行
+  dm_thumb(t, d, s) {
+    const T = 40;
+    dmTopBase({ op: 0.85 });
+    dmFlow(T, { alpha: 0.85 });
+    dmFoamSet(T, 1);
+    look(V(-17, 50, 58), V(-9, 0, 23), 50);
+    target(DM_PINS.B.x, DM_PINS.B.z, 3.6, 1, 0.3);
+    target2(DM_PINS.C.x, DM_PINS.C.z, 2.6, 1, 0.3);
+    if (s.clean) return;
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:980px;background:linear-gradient(90deg,rgba(2,14,28,.82),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:60px;top:46px;background:#ffd166;color:#06213a;font-weight:900;font-size:66px;padding:6px 30px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)">どこに投げる？</div>`;
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:160px;line-height:1.12;-webkit-text-stroke:3px #06213a">${s.l1}<br><span style="color:#2ecc71">${s.l2}</span></div></div>`;
+  },
+  // つかみ：0秒から上空のまっすぐな堤防・光る流れ・A・B・C と問い
+  dm_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    dmTopBase();
+    dmFlow(T, { alpha: 0.8 });
+    dmFoamSet(T, 1);
+    dmWhole(t, d);
+    if (P) bigText(1420, s.q1 ?? "この堤防、<br>魚はどこ？", s.q2 ?? "", 1);
+    else html += `<div style="position:absolute;left:60px;top:560px;width:900px;color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:90px;line-height:1.15;white-space:nowrap">この堤防、<br>投げるならどこ？</div><div style="font-size:50px;color:#ffd166;margin-top:16px">上から見えるヒントで答え合わせ</div></div>`;
+    ["A", "B", "C"].forEach((n) => mapPin(DM_PINS[n], n, 1));
+    if (!P) legend(DM_LEG.slice(0, 1), 1);
+  },
+  // よくある間違い：k0 先端から正面の遠く（A）へ遠投 → k1 その下は平らな砂地（断面）→ k2 ヒントを3つ探す
+  dm_miss(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    if (k === 1) {
+      // 正面の遠く（A）の下の断面
+      dmtBase();
+      dmtFish(T, { suzuki: false });
+      dmSecLook(DMTp, lerp(14, 19, ease(t1 / 3)), -5.4, 34, t, -6.4);
+      ftFlush();
+      dmBand(DMTp, (u) => dmtFloor(u), 18, 32, 0, 1.4, fadeIn(t1, 0.6), "#e3412b");
+      dmTag(DMTp(24, -9.5, DM_LZ), "Aの下：平らな砂地", "変化がない", fadeIn(t1, 0.8), { bg: "#e3412b", border: "#fff", subColor: "#ffe2dc", dy: -10 });
+      dmNo(DMTp(24, -10.4, DM_LZ), "", fadeIn(t1, 1.2));
+      dmMini("tip", 1, [[DM_PINS.A, "#e3412b"]]);
+      dmNote();
+      return;
+    }
+    dmTopBase();
+    dmFlow(T, { alpha: 0.6 });
+    dmFoamSet(T, 1);
+    placeMan(man, 0.6, 28.2, 0);
+    if (k === 0) {
+      dmView(2, 38, P ? 60 : 50, t, d);
+      const ck = clamp01((t - 1.0) / 1.6), P0 = V(0.6, 5, 28.2), A = DM_PINS.A;
+      const air = Array.from({ length: 25 }, (_, i) => { const u = (i / 24) * ck; return V(lerp(P0.x, A.x, u), lerp(P0.y, 0.5, u) + Math.sin(u * Math.PI) * 9, lerp(P0.z, A.z, u)); });
+      if (ck > 0) pathLine(air, "rgba(255,255,255,.9)", 1, 5, "12 9");
+      mapPin(A, "A", 1, "#e3412b");
+      dmTag(A, "正面の、いちばん遠く", "多くの人が投げる所", fadeIn(t, 2.4), { dy: -50, bg: "rgba(120,20,10,.88)" });
+    } else {
+      dmWhole(t2, d - t2);
+      ["A", "B", "C"].forEach((n) => mapPin(DM_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#e3412b"));
+      if (P) bigText(1180, "上から見える", "3つのヒントを探そう", fadeIn(t2, 0.3));
+      else html += `<div style="position:absolute;left:60px;top:600px;width:760px;opacity:${fadeIn(t2, 0.3)};color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:92px;line-height:1.15">上から見える</div><div style="font-size:60px;color:#ffd166;margin-top:10px">3つのヒントを探そう</div></div>`;
+    }
+  },
+  // ヒント①：先端の横の泡の筋（潮目）。k0 泡・ゴミの筋 → k1 速い流れとゆるい流れのさかい目 → k2 小さなエサもたまりやすい
+  dm_h1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, t1 = t - (s._k1 ?? 99);
+    dmTopBase();
+    dmFlow(T, { alpha: k >= 1 ? 1 : 0.45, focus: k >= 1 ? { x: 9, z: 29, r: 7, dim: 0.3 } : null });
+    dmFoamSet(T, 1);
+    dmView(P ? 9 : 10, 29, P ? 34 : 32, t, d);
+    const c = V(9.5, 0.6, 29.6);
+    dmHintRing(c, P ? 7 : 8.5, fadeIn(t, 0.4), T);
+    dmHintBadge(1, "先端の横の、泡の筋", fadeIn(t, 0.1));
+    if (k === 0) dmTag(V(14, 0.6, 28.2), "泡やゴミが、筋になって流れる", "", fadeIn(t, 1.2), { dy: P ? 260 : 190, fs: P ? 32 : 34 });
+    if (k >= 1) {
+      dmTag(V(3, 0.6, 36), "速い流れ", "", fadeIn(t1, 0.3), { bg: "#1f6fd1", border: "#fff", dx: P ? 40 : 0 });
+      dmTag(V(13, 0.6, 21), "ゆるい流れ（うず）", "", fadeIn(t1, 1.0), { bg: "#c26a10", border: "#fff" });
+      if (k >= 2) dmTag(V(14, 0.6, 28.2), "小さなエサも、たまりやすい", "と言われます", fadeIn(t - (s._k2 ?? 99), 0.3), { dy: P ? 260 : 190, bg: "rgba(6,28,48,.9)", border: "#ffd166" });
+    }
+    if (!P) legend(DM_LEG.slice(0, 2));
+  },
+  // ヒント②：水の色の境目。k0 先端の沖で色が急に濃くなる → k1 濃い所は深い
+  dm_h2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, t1 = t - (s._k1 ?? 99);
+    dmTopBase({ op: 0.95, hi: fadeIn(t, 1.0, 0.8) });
+    dmFlow(T, { alpha: 0.3 });
+    dmFoamSet(T, 0.6);
+    dmView(P ? 2 : 3, 35, P ? 56 : 50, t, d);
+    dmHintBadge(2, "水の色が、急に濃くなる線", fadeIn(t, 0.1));
+    dmTag(V(0, 0.6, 37), "浅い（明るい色）", "", fadeIn(t, 1.6), { dy: P ? 60 : 50, bg: "rgba(20,110,120,.9)" });
+    dmTag(V(16, 0.6, 44), "深い（濃い色）", "", fadeIn(t, 2.2), { dy: -20, bg: "rgba(4,20,44,.92)" });
+    if (k >= 1) bigText(P ? 1180 : 760, "色が濃い所＝深い所", "", fadeIn(t1, 0.3));
+    if (!P) legend(DM_LEG.slice(0, 2));
+  },
+  // ヒント③：堤防の継ぎ目と、足元の黒い影（捨て石）。k0 継ぎ目 → k1 下にすき間・すみつく → k2 足元の黒い影＝沈んだ石
+  dm_h3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dmTopBase({ rock: k >= 2 ? fadeIn(t2, 0.3, 0.6) : 0 });
+    dmFlow(T, { alpha: 0.3 });
+    dmFoamSet(T, 0.6);
+    dmView(P ? 2 : 4, P ? 16 : 17, P ? 30 : 30, t, d);
+    dmHintBadge(3, "堤防の継ぎ目", fadeIn(t, 0.1));
+    DM_SEAMS.forEach((z, i) => dmHintRing(V(0, 3.2, z), 2.6, fadeIn(t, 0.6 + i * 0.3), T));
+    dmTag(V(0, 3.2, 14), "継ぎ目", "", fadeIn(t, 1.6), { dy: -60, bg: "#ffd166", color: "#06213a", border: "#fff" });
+    if (k >= 1) dmTag(V(-6, 0.6, 9), "下に、すき間ができやすい", "", fadeIn(t1, 0.3), { dy: P ? 300 : 220, border: "#ffd166" });
+    if (k >= 2) dmTag(V(5.5, 0.6, 20), "足元の黒い影＝沈んだ石", "", fadeIn(t2, 0.4), { dx: P ? -60 : 160, dy: -40, border: "#ffd166" });
+    if (!P) legend(DM_LEG.slice(0, 2));
+  },
+  // 断面①：上空から先端の沖へ潜る → 先端から沖へ切った断面。k0 切る → k1 色の境目の下＝かけあがり → k2 泡の筋の下＝小魚と、ねらう魚 → k3 A の下は平らな砂地
+  dm_tip(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99), t3 = t - (s._k3 ?? 99);
+    const tc = s.dive ?? 1.6;
+    if (t < tc) {
+      dmTopBase();
+      dmFlow(T, { alpha: 0.7 });
+      dmFoamSet(T, 1);
+      dmDive(t, [V(-3, 46, 52), V(2, 0, 32)], [V(1, 2.2, 40), V(1, -6, 33)], tc);
+      return;
+    }
+    dmtBase();
+    dmtFish(T);
+    const views = [[11, -4.4, 40], [11, -5.0, 26], [5, -2.6, 20], [17, -5.2, 36]];
+    const kk = Math.min(k, 3), pk = Math.max(0, kk - 1), e = ease(clamp01((t - (s["_k" + kk] ?? 0)) / 1.4));
+    const [cu, cy, w] = views[kk].map((v, i) => lerp(views[pk][i], v, kk === 0 ? 1 : e));
+    dmSecLook(DMTp, cu, cy, w, t, -6.4);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    dmtSkyStrip(1);
+    dmTag(DMTp(-1.6, 6.4, DM_LZ), "先端", "", fadeIn(t, tc + 0.3), { dy: -10, fs: P ? 28 : 30 });
+    if (k === 0) bigText(P ? 1180 : 90, "先端から沖へ、切ってみると", "", fadeIn(t, tc + 0.2));
+    // ヒント②の真下：かけあがり
+    const a2 = k >= 1 ? fadeIn(t1, 0.2) : 0;
+    dmDownLine(DMTp, 11.5, 0.9, dmtBed(11.5), "ヒント②の真下", a2, "#ffd166", { dx: P ? -60 : 0 });
+    if (k === 1) {
+      const pts = []; for (let u = 8.5; u <= 16.5; u += 0.25) pts.push(DMTp(u, dmtBed(u) + 0.15, DM_LZ));
+      pathLine(pts, "#2ecc71", fadeIn(t1, 0.8, 1.2), 14);
+      dmTag(DMTp(15.5, -7.2, DM_LZ), "かけあがり", "浅い所から深い所への斜面", fadeIn(t1, 1.4), { dy: 0, dx: P ? 40 : 120, bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" });
+    }
+    // ヒント①の真下：小魚の群れ
+    if (k >= 2) {
+      dmDownLine(DMTp, 3.6, 0.9, -0.95, "ヒント①の真下", fadeIn(t2, 0.2), "#ffd166", { dx: P ? 40 : 0 });
+      dmGlow(DMTp, 3.6, -1.9, 2.6, 1.0, fadeIn(t2, 0.6));
+      dmTag(DMTp(8.6, -1.6, DM_LZ), "小魚が集まる", "それをねらう魚も", fadeIn(t2, 1.0), { dy: 0, dx: P ? 40 : 60, bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" });
+    }
+    if (k >= 3) {
+      dmBand(DMTp, (u) => dmtFloor(u), 18, 32, 0, 1.4, fadeIn(t3, 0.4), "#e3412b");
+      dmTag(DMTp(24, -9.4, DM_LZ), "Aの下：平らな砂地", "", fadeIn(t3, 0.6), { bg: "#e3412b", border: "#fff", dy: -10 });
+    }
+    dmMini("tip", 1);
+    dmNote();
+  },
+  // 断面②：足元の継ぎ目で横に切った断面。k0 切る → k1 捨て石とすき間 → k2 すき間のガシラ・壁の貝とチヌ
+  dm_side(t, d, s, k) {
+    const P = PORTRAIT, T = t + 150, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    const tc = s.dive ?? 1.5;
+    if (t < tc) {
+      dmTopBase();
+      dmFlow(T, { alpha: 0.5 });
+      dmFoamSet(T, 0.6);
+      dmDive(t, [V(-4, 30, 32), V(2, 0, 15)], [V(5, 2.0, 16.5), V(4, -5, 14)], tc);
+      return;
+    }
+    dmsBase();
+    dmsKasago(T);
+    dmsChinu(T, k >= 2 ? 1 : 0.0);
+    dmsMebaru(T);
+    const views = [[2.2, -1.6, 16], [1.4, -2.2, 11], [1.4, -1.9, 11]];
+    const kk = Math.min(k, 2), pk = Math.max(0, kk - 1), e = ease(clamp01((t - (s["_k" + kk] ?? 0)) / 1.4));
+    const [cu, cy, w] = views[kk].map((v, i) => lerp(views[pk][i], v, kk === 0 ? 1 : e));
+    dmSecLook(DMSp, cu, cy, w, t);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    if (k === 0) bigText(P ? 1180 : 90, "足元の継ぎ目で、横に切ると", "", fadeIn(t, tc + 0.2));
+    if (k >= 1) {
+      dmTag(DMSp(2.6, -3.0, DM_LZ), "捨て石", "壁のすその石", fadeIn(t1, 0.3), { dy: -10, dx: P ? 80 : 200 });
+      dmTag(DMSp(-0.55, -1.3, 5.3), "継ぎ目のすき間", "", fadeIn(t1, 1.2), { dy: -10, dx: P ? 80 : -40, bg: "#ffd166", color: "#06213a", border: "#fff" });
+    }
+    if (k >= 2) {
+      dmTag(DMSp(0.5, -2.4, 5.3), "ガシラ", "すき間にひそむ", fadeIn(t2, 0.3), { dy: P ? 230 : 190, dx: P ? -60 : -150, bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" });
+      dmTag(DMSp(0.05, -0.5, DM_LZ), "イガイ（貝）", "", fadeIn(t2, 1.0), { dy: -30, dx: P ? 120 : 140 });
+      dmTag(DMSp(1.6, -1.1, DM_LZ), "チヌ", "壁の貝のまわりに", fadeIn(t2, 1.6), { dy: -60, dx: P ? 60 : 200, bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" });
+    }
+    dmMini("side", 1);
+    dmNote();
+  },
+  // 答え合わせ：k0 正解は B と C → k1 B＝泡の筋とかけあがり、C＝継ぎ目と捨て石 → k2 A は変化がない
+  dm_ans(t, d, s, k) {
+    const P = PORTRAIT, T = t + 170, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dmTopBase({ op: 0.85 });
+    dmFlow(T, { alpha: 0.6 });
+    dmFoamSet(T, 1);
+    dmWhole(t, d);
+    target(DM_PINS.B.x, DM_PINS.B.z, 3.6, fadeIn(t, 0.3), T);
+    target2(DM_PINS.C.x, DM_PINS.C.z, 2.8, fadeIn(t, 0.6), T);
+    mapPin(DM_PINS.B, "B", 1, "#2ecc71"); mapPin(DM_PINS.C, "C", 1, "#2ecc71");
+    if (k === 0) bigText(P ? 1180 : 40, "正解は B と C", "", fadeIn(t, 0.2));
+    if (k >= 1) {
+      dmTag(DM_PINS.B, "B：泡の筋＋かけあがり", "", fadeIn(t1, 0.2), { dy: -60, dx: P ? -40 : 120, bg: "#1d8a4c", border: "#fff" });
+      dmTag(DM_PINS.C, "C：継ぎ目＋捨て石", "", fadeIn(t1, 1.2), { dy: -40, dx: P ? 60 : 230, bg: "#1d8a4c", border: "#fff" });
+    }
+    if (k >= 2) { dmNo(DM_PINS.A, "A：遠いけれど、変化がない", fadeIn(t2, 0.2)); } else mapPin(DM_PINS.A, "A", 1, "#8a96a3");
+    if (!P) legend(DM_LEG.slice(0, 3));
+  },
+  // 通し方 B（上空）：k0 色の境目の少し沖へ投げる → k1 流れにのせて泡の筋の下を通す
+  dm_toshi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 190, t1 = t - (s._k1 ?? 99);
+    dmTopBase({ op: 0.85 });
+    dmFlow(T, { alpha: 0.8, focus: { x: 8, z: 32, r: 8, dim: 0.35 } });
+    dmFoamSet(T, 1);
+    dmView(P ? 5 : 6, 35, P ? 40 : 38, t, d);
+    placeMan(man, 1.0, 28.6, 0.4);
+    target(DM_PINS.B.x, DM_PINS.B.z, 3.6, 0.45, T);
+    const P0 = V(1.0, 4.6, 28.6), L0 = V(4, 0.5, 44.5), C = V(13, 0.5, 28.2), E = V(2.5, 0.5, 30.8);
+    const path3 = bez(L0, C, E, 40);
+    const ck = clamp01((t - 0.5) / 1.3);
+    const air = Array.from({ length: 25 }, (_, i) => { const u = (i / 24) * ck; return V(lerp(P0.x, L0.x, u), lerp(P0.y, 0.5, u) + Math.sin(u * Math.PI) * 7, lerp(P0.z, L0.z, u)); });
+    if (k === 0 && ck > 0) pathLine(air, "rgba(255,255,255,.9)", 1, 5, "12 9");
+    if (k >= 1 || t > 2.2) pathLine(path3, "#ffd166", k >= 1 ? 1 : fadeIn(t, 2.2), 8, "16 10");
+    const u = k === 0 ? 0 : ((t1 * 0.13) % 1.15 > 1 ? 1 : (t1 * 0.13) % 1.15);
+    const lp = k === 0 ? (ck < 1 ? air[24] : L0) : path3[Math.round(u * 40)];
+    if (ck > 0) { const q = project(lp); html += `<div style="position:absolute;left:${q.x}px;top:${q.y}px;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:#ffd166;border:5px solid #fff;box-shadow:0 0 18px #ffd166"></div>`; }
+    dmTag(L0, "ここに投げる", "色の境目の少し沖", k === 0 ? fadeIn(t, 1.9) : 0.0, { dy: -40, bg: "rgba(6,28,48,.9)", border: "#ffd166" });
+    if (k >= 1) dmTag(V(11, 0.6, 30.6), "流れにのせて、泡の筋の下へ", "", fadeIn(t1, 0.4), { dy: P ? 250 : 190, border: "#ffd166" });
+    if (!P) legend(DM_LEG.slice(0, 3));
+  },
+  // 通し方 C（断面）：k0 足元にまっすぐ落とす → k1 継ぎ目の前でガシラが食う → k2 すぐ巻いて、すき間から引き離す
+  dm_drop(t, d, s, k) {
+    const P = PORTRAIT, T = t + 210, sim = ftRun("dm_drop"), mk = sim.marks;
+    const t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    // セリフに合わせて計算の時間を進める（落とす → 食う → 巻く）
+    let ts = k === 0 ? Math.min(t * (mk.bite - 1.0) / Math.max(1, t1 - 0.4), mk.bite - 1.0) : k === 1 ? Math.min(mk.bite - 1.0 + (t - t1) * 0.6, mk.reel) : Math.min(mk.reel + (t - t2) * 0.6, mk.free + 1);
+    if (s.ts0 != null) ts = Math.max(ts, s.ts0);
+    // 魚を水面の近くまで上げない（ワームが -1.3m より上に来たら、そこで止める）
+    let tsMax = mk.reel;
+    for (let x = mk.reel; x < mk.free + 1; x += 0.05) { if (sim.at(x)[1] < -1.3) tsMax = x; else break; }
+    ts = Math.min(ts, tsMax);
+    dmsBase();
+    const st = dmsRig(T, sim, ts, { vis: 4.5 });
+    const on = ts >= mk.bite;
+    dmWorm.children[1].visible = !on; // 食ったあとは、ワームの体は魚の口の中（ジグヘッドと針だけ見える）
+    let fishInfo = null;
+    if (on) {
+      const ang = Math.PI + 0.55 + 0.2 * Math.sin(T * 7);
+      const f = fkGet("kasago", 2170, 24);
+      if (f) { f.object.scale.setScalar(2.4); fkHookAt(f, st.hookW, ang, T, { freq: 3, amp: 0.12 }); fishInfo = f; }
+    } else dmsKasago(T, ease((ts - (mk.bite - 0.8)) / 0.8), [st.u + 0.05, st.y + 0.03]);
+    dmsChinu(T, 1);
+    dmsMebaru(T);
+    const cy = k === 0 ? -1.7 : Math.max(-2.6, Math.min(-1.4, st.y + 0.5));
+    if (s.zoom) look(st.hookW.clone().add(V(0, 0.05, 1.2)), st.hookW, 30, 0.01);
+    else dmSecLook(DMSp, P ? 1.0 : 1.4, cy, P ? 7 : 10, t);
+    ftFlush();
+    if (k === 0) dmChip("足元に、まっすぐ落とす", "#1f6fd1");
+    else if (!on) dmChip("継ぎ目の前を、ゆっくり落ちる", "#10345a");
+    else if (ts < mk.reel) dmChip("すき間から、ガシラ！", "#c2410c");
+    else dmChip("すぐ巻いて、すき間から離す", "#e08a2a");
+    if (on && ts < mk.reel + 0.8) {
+      const q = project(st.hookW), r = project(DMSp(-0.4, -3.2, 5.3));
+      lines += `<line x1="${q.x}" y1="${q.y}" x2="${r.x}" y2="${r.y}" stroke="#e3412b" stroke-width="10" stroke-dasharray="18 12" opacity="${fadeIn(ts, mk.bite, 0.3)}"/>`;
+      dmTag(DMSp(-0.4, -3.2, 5.3), "すき間に戻ろうとする", "", fadeIn(ts, mk.bite + 0.2, 0.4), { dy: P ? -300 : -20, dx: P ? 120 : -160, bg: "#e3412b", border: "#fff" });
+    }
+    if (typeof window !== "undefined" && fishInfo) window.__dmMouth = fkMouthAt(fishInfo).distanceTo(st.hookW);
+    dmMini("side", 1, [[DM_PINS.C, "#2ecc71"]]);
+    dmNote("ワームの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。ワームと魚は大きく表示。魚の動きはイメージ");
+  },
+  // 条件が変わると：潮の向きが逆。k0 問い → k1 A・B・C → k2 答え B（下流側＝反対の左）→ k3 泡の流れる向きを見る
+  dm_quiz(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230, t2 = t - (s._k2 ?? 99), t3 = t - (s._k3 ?? 99);
+    const rev = k >= 2;
+    dmTopBase();
+    dmFlow(T, { alpha: 0.85, rev: true, focus: rev ? { x: -9, z: 29, r: 7, dim: 0.35 } : null });
+    dmFoamSet(T, rev ? fadeIn(t2, 0.2, 0.8) : 0, true);
+    dmView(0, 33, P ? 56 : 50, t, d);
+    arrow(0, P ? 14 : 26, 40, P ? 2 : 6, 40, "#4cc3ff", fadeIn(t, 0.2), 2.0);
+    const pins = [V(8, 0.4, 30.6), V(-8, 0.4, 30.6), V(0, 0.4, 44)];
+    if (k <= 1) {
+      bigText(P ? 1180 : 40, "潮の向きが逆！", "泡の筋はどこにできる？", fadeIn(t, 0.2));
+      if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[i], n, fadeIn(t - (s._k1 ?? 0), 0.2 + i * 0.3, 0.3)); });
+      if (k >= 1) { const t1 = t - (s._k1 ?? 0); dmTag(pins[0], "A：さっきと同じ右", "", fadeIn(t1, 0.3), { dy: -50 }); dmTag(pins[1], "B：反対の左", "", fadeIn(t1, 0.6), { dy: -50 }); dmTag(pins[2], "C：筋はできない", "", fadeIn(t1, 0.9), { dy: -50 }); }
+    } else {
+      target(pins[1].x, pins[1].z, 3.6, fadeIn(t2, 0.3), T);
+      dmTag(pins[1], "答え B", "筋は、流れの下流側にできる", fadeIn(t2, 0.3), { dy: 160, dx: P ? 0 : -120, bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" });
+      if (k >= 3) bigText(P ? 1180 : 60, "泡の流れる向きを見よう", "", fadeIn(t3, 0.2));
+    }
+    if (!P) legend(DM_LEG.slice(0, 2));
+  },
+  // まとめ：上空に3つの印と、ヒントのカード
+  dm_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250;
+    dmTopBase({ op: 0.85 });
+    dmFlow(T, { alpha: 0.5 });
+    dmFoamSet(T, 1);
+    dmWhole(0, 1);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.45 * clamp01(t / 0.4)})"></div>`;
+    const rows = [["①", "泡の筋", "流れのさかい目。小魚がたまる"], ["②", "水の色の境目", "かけあがり（深くなる斜面）"], ["③", "継ぎ目", "すき間と捨て石に、根魚・チヌ"]];
+    html += `<div class="big" style="top:${P ? 330 : 60}px;font-size:${P ? 70 : 60}px">上から見える <span style="color:#ffd166">3つのヒント</span></div>`;
+    rows.forEach(([n, a1, b1], i) => {
+      const a = clamp01((t - 0.4 - i * 0.4) / 0.3);
+      html += `<div class="card" style="left:${P ? 60 : 330}px;right:${P ? 60 : 330}px;top:${(P ? 640 : 210) + i * (P ? 190 : 150)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:14px 26px"><b style="background:#ffd166;color:#06213a;font-size:40px;padding:4px 18px;border-radius:14px">${n}</b><div><div style="font-size:${P ? 40 : 42}px;font-weight:900">${a1}</div><div style="font-size:${P ? 28 : 30}px;color:#3a5a78;font-weight:800">${b1}</div></div></div>`;
+    });
+    if (k >= 1) html += `<div class="card" style="left:${P ? 60 : 330}px;right:${P ? 60 : 330}px;top:${P ? 1240 : 680}px;border-left:16px solid #e3412b;padding:14px 26px;opacity:${fadeIn(t - (s._k1 ?? 0), 0.3)}"><b style="font-size:${P ? 34 : 34}px;color:#c62828">⚠ ライフジャケット・立入禁止の場所には入らない</b></div>`;
+  },
+  // ショートの最後：答えの上空（ループの入り口と同じ絵）
+  dm_back(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    dmTopBase();
+    dmFlow(T, { alpha: 0.8 });
+    dmFoamSet(T, 1);
+    dmWhole(0, 1);
+    target(DM_PINS.B.x, DM_PINS.B.z, 3.6, 1, T);
+    target2(DM_PINS.C.x, DM_PINS.C.z, 2.8, 1, T);
+    ["A", "B", "C"].forEach((n) => mapPin(DM_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#2ecc71"));
+    bigText(P ? 1420 : 60, "答えは B と C", "", 1);
+  },
+});
+
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
