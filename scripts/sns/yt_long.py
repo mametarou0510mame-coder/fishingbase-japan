@@ -66,11 +66,12 @@ ORDER = ["long-shore-jigging", "long-sawara", "long-tachiuo", "long-sabiki", "lo
          # 2026-11-27 オーナー「long は毎日2本ずつ出していい。順番は任せる。事実の再確認が前提」→ 9本を事実確認して直し、書き出し直した。
          # 季節もの（冬の堤防）を先に。12月の関西は 12/1 から（NOT_BEFORE）。
          "long-fuyu-teibou", "long-hajimete-ichinichi", "long-shime", "long-tsureta-jikan",
-         "long-nakama-quiz", "long-shun-quiz", "long-shurui", "long-month-12", "long-yougo30"]  # 船釣り見える化 第3・2回（2026-11-12 オーナー：タイラバを今日 11/12 18:17 に、ショートも同時。青物ジギングはそのあと） ／ 2026-11-10 アカデミー R7 ／ 2026-11-11 船釣り見える化 第1回（オーナー指示で当日 force 投稿）
+         "long-nakama-quiz", "long-shun-quiz", "long-shurui", "long-month-12", "long-yougo30",
+         "long-karei-ainame"]  # 2026-11-30 カレイ・アイナメの投げ釣り入門（12月〜。書き出し 46335486442・9分01秒。オーナー確認待ち＝APPROVED にはまだ入れない）  # 船釣り見える化 第3・2回（2026-11-12 オーナー：タイラバを今日 11/12 18:17 に、ショートも同時。青物ジギングはそのあと） ／ 2026-11-10 アカデミー R7 ／ 2026-11-11 船釣り見える化 第1回（オーナー指示で当日 force 投稿）
 REC = "data/sns/long-posts.json"
 PER_DAY = 1  # 3DCG・アカデミー（cg-*）を1日に出す本数（18:17、出せなかった日は 21:17）
 LONG_PER_DAY = 2  # 通常の長尺（long-*）を1日に出す本数（2026-11-27 オーナー：毎日2本。12:17 と 20:17、出せなかったら 23:17）
-NOT_BEFORE = {"long-month-12": "2026-12-01"}  # この日より前は出さない（季節もの）
+NOT_BEFORE = {"long-month-12": "2026-12-01", "long-karei-ainame": "2026-12-01"}  # この日より前は出さない（季節もの）
 
 
 def yt_title(t):
