@@ -3,6 +3,16 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
+## 作りかけ（どこに投げる）cg-doko-massugu（dm_*）2026-11-30 開始
+題材：dokoni-nageru.md の題材1「まっすぐな堤防」。上から見えるヒント3つ＝①先端の泡の筋（潮目）②水の色の境目（濃い＝深い）③堤防の継ぎ目 → 断面：先端の沖のかけあがりと筋の下の小魚／足元の継ぎ目のすき間と捨て石。A＝先端から正面の遠く（よくある間違い）、B＝先端の泡の筋、C＝足元の継ぎ目。Blender の冒頭はなし（0秒から上空）。
+- [ ] main.js に dm_* と dm_thumb
+- [ ] content/cg/cg-doko-massugu.json・short-cg-doko-massugu.json
+- [ ] fish-knowledge.md に出典を追記
+- [ ] ローカルの静止画の確認（長尺・ショート・サムネ・すきま）
+- [ ] cg-video（chunks=8）→ cg-compress
+- [ ] DOKO・NOT_BEFORE・固定コメント・dokoni-nageru.md
+次にやること：main.js の dm_* を書く
+
 ## 作りかけ（アカデミー）R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me（hm_*）2026-11-30 開始
 企画：cg-video-plan.md A-2 の1番。事実は fish-knowledge.md「ヒラメの目の移動」だけ。ヒラメは Fish Kit にないので、three.js で作る模式図のヒラメ（hmFish：仔魚→変態→稚魚）と、Blender では同じ式で形を作る scripts/cg/blender/hirame_mesh.py を使う。
 - [x] main.js に hm_* と hm_thumb（模式図のヒラメ hmMake・hmPut・hmLarva・hmAdult・hmHead）
