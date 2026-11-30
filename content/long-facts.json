@@ -791,5 +791,25 @@
    "カレイ",
    "スズキ"
   ]
+ },
+ "long-karei-ainame": {
+  "sprites": [
+   "カレイ",
+   "アイナメ"
+  ],
+  "tags": [
+   "カレイ",
+   "アイナメ",
+   "投げ釣り",
+   "カレイ 投げ釣り",
+   "冬の釣り",
+   "釣果データ"
+  ],
+  "links": [
+   "/guide/choinage/",
+   "/shio/hiraiso-umizuri-koen/",
+   "/kansai/month/12/",
+   "/kansai/month/3/"
+  ]
  }
 }
