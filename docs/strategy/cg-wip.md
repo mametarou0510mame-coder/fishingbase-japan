@@ -3,20 +3,7 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## 作りかけ（アカデミー）R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me（hm_*）2026-11-30 開始
-企画：cg-video-plan.md A-2 の1番。事実は fish-knowledge.md「ヒラメの目の移動」だけ。ヒラメは Fish Kit にないので、three.js で作る模式図のヒラメ（hmFish：仔魚→変態→稚魚）と、Blender では同じ式で形を作る scripts/cg/blender/hirame_mesh.py を使う。
-- [x] main.js に hm_* と hm_thumb（模式図のヒラメ hmMake・hmPut・hmLarva・hmAdult・hmHead）
-- [x] content/cg/cg-hirame-me.json・short-cg-hirame-me.json
-- [x] Blender の場面 scenes/hirame.py（形は hirame_mesh.py で作る。opening.py の PROC_FISH）。check_scene 最小すきま 0.295m
-- [x] ローカルの静止画の確認（長尺・ショート・サムネ。three.js の最小すきま 0.302m）
-- [x] cg-video（chunks=8）→ 実行ID：46355549543（成功）
-- [x] cg-compress → 46357277720（成功。long-media に cg-hirame-me.mp4.part-*・.jpg・-chapters.txt。長さ 3分38秒、冒頭の章 0:12）
-- [ ] Blender test → full → test 4回（46355565226・46357268635・46359071451・46361244252。目の大きさ・色・ひれの色・向きを直した。最後は右向き）。full（samples=64）46363248724 を起動（2026-11-30 15:00ごろ。2時間ほど）
-- [ ] ORDER・固定コメント・cg-video-plan.md の表
-次にやること：full 46363248724 の完了を待ち、cg/open/cg-hirame-me-check-*.jpg と summary（すきま 0.2m 以上）を見てから ORDER に入れる（cg-ikanago のあとの未投稿の cg-* の最後）。cg-video-plan.md の A-2 から消して制作済みへ
-- 固定コメント data/sns/yt-comments/cg-hirame-me.txt は push ずみ
-
-（どこに投げる：2026-11-30 cg-doko-massugu を DOKO に入れて完了（12/02 水 12:17）。書き出し 46368963602・圧縮 46373914546・Blender なし・最小すきま 0.34m）
+（作りかけはなし。2026-11-30 アカデミー R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me を ORDER に入れて完了。書き出し 46355549543・圧縮 46357277720・Blender test 4回・full 46363248724（1コマ平均 410 秒）・最小すきま 0.352m。ヒラメは Fish Kit にないので three.js（hmMake）と Blender（hirame_mesh.py）で模式図を作った。A-2 に新しい企画（耳石・スズキと川・マハゼ）を追記）
 
 （作りかけはなし。2026-11-30 見える化「大潮・小潮はなぜ起きる？」cg-shio-tsuki を ORDER に入れて完了。書き出し 46330622384・圧縮ずみ・Blender full 46334074723（1コマ平均 313 秒で約2時間半）・最小すきま 0.711m）
 

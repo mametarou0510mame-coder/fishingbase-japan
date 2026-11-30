@@ -64,6 +64,7 @@ ORDER = ["long-shore-jigging", "long-sawara", "long-tachiuo", "long-sabiki", "lo
          "cg-tairaba-awasenai",  # 2026-11-29 特別制作 タイラバのアタリと合わせ（オーナー OK。書き出し 46227519762・Blender full 46238806418・最小すきま 0.241m）
          "cg-neuo-fuyu",  # 2026-11-29 特別制作 冬の堤防のメバル・ガシラ（オーナー OK・もう少し明るく。書き出し 46227523012・Blender full 46238821958）
          "cg-shio-tsuki",  # 2026-11-30 見える化 大潮・小潮はなぜ起きる？（3DCG 定期タスク。Blender の冒頭・サムネイル差しかえずみ。書き出し 46330622384・圧縮・full 46334074723・最小すきま 0.711m）
+         "cg-hirame-me",  # 2026-11-30 ツレドキアカデミー R17 ヒラメの目は、生まれたときは両側にある？（定期タスク。Blender の冒頭・サムネイル差しかえずみ。書き出し 46355549543・圧縮 46357277720・full 46363248724・最小すきま 0.352m）
          # 2026-11-27 オーナー「long は毎日2本ずつ出していい。順番は任せる。事実の再確認が前提」→ 9本を事実確認して直し、書き出し直した。
          # 季節もの（冬の堤防）を先に。12月の関西は 12/1 から（NOT_BEFORE）。
          "long-fuyu-teibou", "long-hajimete-ichinichi", "long-shime", "long-tsureta-jikan",
