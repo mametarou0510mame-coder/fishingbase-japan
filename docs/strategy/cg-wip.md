@@ -3,6 +3,15 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
+## 作りかけ：見える化「大潮・小潮はなぜ起きる？」cg-shio-tsuki（2026-11-30 3DCG の定期タスク）
+- 企画：A-1 の 10（A-1 の 5「波動」は cg-oto と重なる条件つきなので飛ばした）。接頭辞 sm_。Blender の場面 scenes/shio.py（堤防のすその捨て石・マアジの群れ）
+- [ ] main.js に sm_*（宇宙から見た地球・月・太陽、海のふくらみ・起潮力の矢印）
+- [ ] 台本 content/cg/cg-shio-tsuki.json・short-cg-shio-tsuki.json
+- [ ] Blender 場面 shio.py（check_scene）
+- [ ] 静止画の確認 → commit・push
+- [ ] cg-video → cg-compress → cg-blender-open test → full
+- [ ] 固定コメント・ORDER・cg-video-plan.md
+
 （2026-11-29 特別制作 4本（cg-tairaba-awasenai・cg-komase・cg-neuo-fuyu・cg-tiprun）と cg-tachiuo-kari を、オーナーの「今日作った動画を全部投稿」で YouTube に投稿して完了。ショートも long-upload から続けて投稿。tairaba は冒頭の章 13.24 秒に前作の clip が足りず、clip の使い回しをやめ SEC 14 で書き出し（full 46238806418）。neuo はオーナー指示で明るく（NIGHT 0.6・常夜灯 200000W、full 46238821958）。long-upload は concurrency で待ちが1本までなので、slug 指定で出すときは1本ずつ）
 
 （2026-11-29 特別制作 cg-komase・cg-tiprun をオーナー OK で ORDER に入れて完了。komase：書き出し 46227521324・Blender full 46231237049・最小すきま 2.568m。tiprun：書き出し 46227524591・Blender なし。ショートは cg-short 46229213110 で書き出し済み・未投稿）
