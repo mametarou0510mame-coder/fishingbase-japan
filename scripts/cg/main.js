@@ -6924,6 +6924,8 @@ function makeJigReal(back, o = {}) {
 // ---- 材質 ----
 // o.col：色、o.col2：腹の色（模様つき）、o.metal 0〜1、o.rough 0〜1、o.coat：クリア塗装、o.holo：ホロ、o.flake：ラメ、o.trans：半透明（シリコン）
 // o.pattern：'minnow'（背・腹・ウロコ・側線・エラ）／'jig'（背・腹・ホロのウロコ）、o.sway：根元から先へ揺れる（属性 aU・aPh・aOut）
+// lin＝1：HDR の描画先（dp_* の被写界深度）へ描くとき。この材質は画面の色をそのまま出すので、あとで掛かるトーンマップ（ACES）と sRGB を逆算して渡す
+const RL_LIN = { value: 0 };
 function rlMat(o = {}) {
   const defs = {};
   if (o.sway) defs.SWAY = 1;
@@ -6935,7 +6937,7 @@ function rlMat(o = {}) {
   return new THREE.ShaderMaterial({
     defines: defs,
     uniforms: {
-      time: U.time, col: { value: new THREE.Color(o.col ?? 0xffffff) }, col2: { value: new THREE.Color(o.col2 ?? o.col ?? 0xffffff) },
+      lin: RL_LIN, time: U.time, col: { value: new THREE.Color(o.col ?? 0xffffff) }, col2: { value: new THREE.Color(o.col2 ?? o.col ?? 0xffffff) },
       metal: { value: o.metal ?? 0 }, rough: { value: o.rough ?? 0.4 }, coat: { value: o.coat ?? 0 }, holoK: { value: o.holoK ?? 1 }, flakeK: { value: o.flakeK ?? 1 },
       spread: { value: 1 }, flow: { value: 1 }, opa: { value: o.opacity ?? 1 }, swayA: { value: o.swayA ?? 0.003 }, swayF: { value: o.swayF ?? 8 }, swayK: { value: o.swayK ?? 6 },
       patS: { value: o.patS ?? 1 },
@@ -6965,13 +6967,19 @@ function rlMat(o = {}) {
     fragmentShader: `uniform vec3 col; uniform vec3 col2; uniform float metal; uniform float rough; uniform float coat; uniform float holoK; uniform float flakeK; uniform float opa; uniform float time; uniform float patS;
       varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vC;
       float rh(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
+      uniform float lin;
+      vec3 rlUnmap(vec3 d){ d = clamp(d, 0.0, 0.985); vec3 y = mix(d/12.92, pow((d + 0.055)/1.055, vec3(2.4)), step(0.04045, d));
+        y = clamp(inverse(mat3(1.60475,-0.10208,-0.00327, -0.53108,1.10813,-0.07276, -0.07367,-0.00605,1.07602))*y, 0.0, 0.985);
+        vec3 a = 1.0 - 0.983729*y, b = 0.0245786 - 0.4329510*y, c = -(0.238081*y + 0.000090537);
+        vec3 v = (-b + sqrt(max(b*b - 4.0*a*c, 0.0)))/(2.0*a);
+        return max(inverse(mat3(0.59719,0.07600,0.02840, 0.35458,0.90834,0.13383, 0.04823,0.01566,0.83777))*v, 0.0)*(0.6/1.05); }
       vec3 envC(vec3 R){ float y = R.y;
         vec3 c = mix(vec3(0.05,0.19,0.32), vec3(0.30,0.62,0.80), smoothstep(-0.6, 0.15, y));
         c = mix(c, vec3(0.92,0.98,1.0), smoothstep(0.3, 0.9, y));
         c += vec3(0.22) * smoothstep(0.8, 0.98, y) * (0.6 + 0.4*sin(R.x*20.0 + time*1.3)*sin(R.z*17.0 - time));
         return c; }
       void main(){
-        vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); if (dot(N,Vd) < 0.0) N = -N;
+        vec3 Vd = normalize(cameraPosition - vW); vec3 N = normalize(vN); if (isnan(N.x) || isnan(N.y) || isnan(N.z)) N = Vd; if (dot(N,Vd) < 0.0) N = -N; // 法線が 0 の所は視線の向きに（NaN は HDR の描画先で黒い点になる）
         vec3 base = col * vC; float holo = 0.0; float dark = 0.0;
         #ifdef PAT_MINNOW
           // 長さ 1（頭 +x）。背（y 上）は col、腹は col2。体の横はホロのウロコ、側線、エラぶた
@@ -7024,6 +7032,8 @@ function rlMat(o = {}) {
           c += mix(vec3(1.0), base*1.6+0.2, 0.5) * sp * 1.4 * flakeK;
         #endif
         c += vec3(1.0)*pow(max(dot(H,N),0.0), 900.0)*coat*3.0 + env*fres*coat*0.55;
+        if (isnan(c.r) || isnan(c.g) || isnan(c.b)) c = col;
+        if (lin > 0.5) c = rlUnmap(c);
         gl_FragColor = vec4(c, opa); }`,
   });
 }
@@ -20047,12 +20057,387 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// 立体感の検証（dp_*）2026-11-30 オーナー：「動画により立体感を持たせたい」
+// これまでの解説の絵（横からの断面＋平らな青い背景）に、奥行きの手がかりを足す：
+//   ①うねと小石のある砂の海底（影が落ちる） ②岩（Objects Kit の玄武岩 r0〜r3）を手前・中・奥に置く
+//   ③距離でとける水（scene.fog）と、上が明るく下が暗い水の背景 ④太陽の影（魚・タイラバ → 砂・岩）
+//   ⑤被写界深度（ピントの外をぼかす。dpPost） ⑥手前と奥で大きさの違う浮遊物・光の筋 ⑦低い位置から回りこむカメラ
+// 魚（Fish Kit）・タイラバ（rlBuildTairaba）・針掛かり（rlHit）・字幕・チップ・名札は今までの部品のまま。
+// 使い方：ショットの最初に dpBase()、最後に dpEnd(ピントを合わせる点, ぼけの強さ)。場所は DPp(x, y, z)（y=0 が砂の面の目安、+z が手前）。
+// 競合と被らないように：「水中を3Dで再現」バッジ・黄色い丸と引き出し線は使わない（cg-rival-plan.md）。
+// =====================================================================
+const DP = V(800, -800, 800);
+const DPp = (x, y, z = 0) => V(DP.x + x, DP.y + y, DP.z + z);
+const dpH0 = (x, z) => 0.11 * Math.sin(x * 0.33 + 1.3 * Math.sin(z * 0.21)) + 0.07 * Math.sin(z * 0.47 + x * 0.12) + 0.025 * Math.sin(x * 1.7 + z * 1.1);
+const dpH = (x, z) => dpH0(x, z) + 0.011 * Math.sin(x * 15 + 2.4 * Math.sin(z * 1.3) + 1.6 * Math.sin(x * 0.6 + z * 0.9)); // 砂のうね（波長 約40cm・高さ 約2cm）
+const DP_FOGC = new THREE.Color(0x1b5d80);
+const DP_FOG = new THREE.FogExp2(DP_FOGC.getHex(), 0.062);
+let dpOn = false;
+const dpGrp = new THREE.Group();
+dpGrp.position.copy(DP);
+world.add(dpGrp);
+extras.push(dpGrp);
+renderer.shadowMap.enabled = true; // 影を落とす光（dpSun）が見えているときだけ働く。ほかのショットの絵は変わらない
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const dpHemi = new THREE.HemisphereLight(0xa9def2, 0x2c4854, 1.25);
+const dpSun = new THREE.DirectionalLight(0xe6f7ff, 2.6);
+dpSun.castShadow = true;
+dpSun.shadow.mapSize.set(2048, 2048);
+Object.assign(dpSun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 });
+dpSun.shadow.bias = -0.0006;
+dpSun.shadow.normalBias = 0.012;
+dpHemi.visible = dpSun.visible = false;
+scene.add(dpHemi, dpSun, dpSun.target);
+
+// ---- 砂の海底：近く（20m 四方・5cm 刻み・うね入り）と遠く（140m 四方） ----
+const dpSandU = { dpTime: U.time, dpMap: { value: null } };
+function dpSandMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, dpSandU);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vDp;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvDp = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vDp; uniform float dpTime; uniform sampler2D dpMap;
+      float dpHash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      float dpNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(dpHash(i), dpHash(i+vec2(1,0)), f.x), mix(dpHash(i+vec2(0,1)), dpHash(i+vec2(1,1)), f.x), f.y); }
+      float dpCaust(vec2 p, float t){ float c = 0.0; for (int i = 0; i < 2; i++) { float fi = float(i); vec2 q = p*(1.5+0.9*fi) + vec2(t*(0.22+0.07*fi), -t*0.17);
+        c += pow(abs(sin(q.x+sin(q.y*1.3+t*0.6))*sin(q.y*1.1+sin(q.x*0.8-t*0.45))), 5.0); } return c; }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+      { vec2 q = vDp.xz;
+        float ph = dot(texture2D(dpMap, q*1.9).rgb, vec3(0.333))*0.55 + dot(texture2D(dpMap, q*0.47 + 0.37).rgb, vec3(0.333))*0.45;
+        float big = dpNoise(q*0.33 + 4.0), mid = dpNoise(q*2.1);
+        vec3 sand = mix(vec3(0.30,0.28,0.225), vec3(0.215,0.21,0.185), smoothstep(0.35, 0.75, big));
+        sand *= 0.62 + 0.75*ph; sand *= 0.92 + 0.16*mid;
+        sand *= 1.0 - 0.35*smoothstep(0.80, 0.97, dpNoise(q*23.0)); // 細かい粒・貝がらのかけら
+        diffuseColor.rgb = sand * (1.0 + 1.1*dpCaust(q, dpTime)); }`);
+  };
+  return m;
+}
+const dpFloor = (() => {
+  const g = new THREE.Group(), mat = dpSandMat();
+  const mk = (size, seg, hf, y) => {
+    const pg = new THREE.PlaneGeometry(size, size, seg, seg).rotateX(-Math.PI / 2), p = pg.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, hf(p.getX(i), p.getZ(i)) + y);
+    pg.computeVertexNormals();
+    const m = new THREE.Mesh(pg, mat);
+    m.receiveShadow = true;
+    g.add(m);
+    return m;
+  };
+  mk(20, 400, dpH, 0);
+  mk(140, 200, dpH0, -0.035);
+  dpGrp.add(g);
+  return g;
+})();
+// 小石・貝がら（大きさの手がかり）
+const dpPebbles = (() => {
+  const N = 1100, r = rng(4711), ig = new THREE.IcosahedronGeometry(1, 1), ip = ig.attributes.position;
+  for (let i = 0; i < ip.count; i++) { const k = 0.8 + 0.4 * Math.abs(Math.sin(ip.getX(i) * 7.1 + ip.getY(i) * 3.3 + ip.getZ(i) * 5.7)); ip.setXYZ(i, ip.getX(i) * k, ip.getY(i) * k * 0.55, ip.getZ(i) * k); }
+  ig.computeVertexNormals();
+  const im = new THREE.InstancedMesh(ig, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), N), o = new THREE.Object3D(), c = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const a = r() * 6.283, d = 0.3 + Math.pow(r(), 0.7) * 9, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 0.006 + r() * r() * 0.035;
+    o.position.set(x, dpH(x, z) + s * 0.15, z); o.rotation.set(r() * 0.5, r() * 6.283, r() * 0.5); o.scale.setScalar(s); o.updateMatrix();
+    im.setMatrixAt(i, o.matrix);
+    const t = r(); im.setColorAt(i, c.setRGB(lerp(0.30, 0.78, t), lerp(0.29, 0.74, t), lerp(0.27, 0.66, t)));
+  }
+  im.receiveShadow = true; im.castShadow = true;
+  dpGrp.add(im);
+  return im;
+})();
+// 岩：[種類, x, z, 倍率, 回す角]。奥に大きな根、まん中に2つ、手前の画面の端に1つずつ（ピントの外でぼける）
+const DP_ROCKS = [
+  ["r0", -6.2, -8.0, 5.5, 0.4], ["r0", 5.6, -10.5, 6.5, 2.6], ["r1", 0.8, -13.0, 9, 1.1], ["r2", -2.6, -6.2, 6.5, 2.0], ["r3", 3.4, -5.6, 8, 0.7],
+  ["r1", -9.5, -3.5, 7, 0.2], ["r2", 8.5, -4.0, 7, 1.4], ["r0", -13, -14, 8, 1.9], ["r0", 12, -16, 9, 0.3],
+  ["r2", -2.5, -2.1, 3.4, 0.9], ["r1", 2.9, -2.7, 3.6, 2.2], ["r3", 1.3, -3.9, 4.2, 1.7], ["r3", -1.2, -3.2, 2.2, 0.3],
+  ["r3", -2.6, 1.9, 3.0, 2.9], ["r2", 2.9, 2.1, 2.4, 0.6], ["r3", -0.9, -0.9, 0.9, 1.2], ["r3", 0.75, -0.55, 0.7, 2.2], ["r3", 1.45, 0.95, 1.5, 0.5], ["r2", -0.75, 1.35, 0.7, 1.9],
+];
+const dpLoad = (async () => {
+  const tl = new THREE.TextureLoader();
+  const t = await tl.loadAsync("vendor/objectskit/sand/sand_top.webp");
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
+  dpSandU.dpMap.value = t;
+  const { createObjectKit } = await import("./vendor/objectskit/objects-kit.js");
+  const kit = createObjectKit("vendor/objectskit/", renderer), src = {};
+  for (const id of ["r0", "r1", "r2", "r3"]) src[id] = await kit.load(id, { caustics: false, gain: 1.15 });
+  DP_ROCKS.forEach(([id, x, z, s, ry]) => {
+    const o = src[id].clone();
+    o.position.set(x, dpH0(x, z) - 0.04 * s, z); o.scale.setScalar(s); o.rotation.y = ry;
+    o.traverse((m) => { if (m.isMesh) { m.castShadow = Math.hypot(x, z) < 9; m.receiveShadow = true; } });
+    dpGrp.add(o);
+  });
+})().catch((e) => console.warn("dp", e));
+window.ready = Promise.all([window.ready, dpLoad]);
+
+// ---- 水の背景（上が明るく、水平は霧の色、下は暗い）・光の筋・浮遊物 ----
+const dpSky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 24), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { fogc: { value: DP_FOGC } },
+  vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `varying vec3 vD; uniform vec3 fogc; void main(){ float h = normalize(vD).y;
+    vec3 c = mix(fogc, vec3(0.20,0.62,0.86), smoothstep(0.0, 0.75, h)); c = mix(c, vec3(0.55,0.86,0.98), smoothstep(0.55, 1.0, h)*0.7);
+    c = mix(c, fogc*0.5, smoothstep(0.0, -0.5, h)); gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`,
+}));
+dpSky.renderOrder = -10; dpSky.frustumCulled = false;
+dpGrp.add(dpSky);
+const dpRays = (() => {
+  const g = new THREE.Group(), r = rng(977);
+  for (let i = 0; i < 11; i++) {
+    const w = 0.9 + r() * 2.2, m = new THREE.Mesh(new THREE.PlaneGeometry(w, 16), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { time: U.time, ph: { value: r() * 6.28 } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec2 vUv; uniform float time; uniform float ph; void main(){ float a = pow(sin(3.14159*vUv.x), 2.0)*smoothstep(0.0, 0.45, vUv.y)*(0.55+0.45*sin(time*0.35+ph+vUv.y*2.0));
+        gl_FragColor = vec4(vec3(0.55,0.85,1.0)*a*0.085, 1.0); }`,
+    }));
+    m.position.set(-9 + r() * 18, 6.5, -3.5 - r() * 10); m.rotation.set(0, (r() - 0.5) * 0.5, -0.22 + (r() - 0.5) * 0.08);
+    g.add(m);
+  }
+  dpGrp.add(g);
+  return g;
+})();
+const dpSnowU = { time: U.time, c0: { value: new THREE.Vector3() }, hpx: { value: H }, fogc: { value: DP_FOGC } };
+const dpSnow = (() => {
+  const N = 2600, r = rng(631), pos = new Float32Array(N * 3), sd = new Float32Array(N);
+  for (let i = 0; i < N; i++) { pos[i * 3] = r(); pos[i * 3 + 1] = r(); pos[i * 3 + 2] = r(); sd[i] = r(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("sd", new THREE.BufferAttribute(sd, 1));
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, uniforms: dpSnowU,
+    vertexShader: `attribute float sd; uniform float time; uniform vec3 c0; uniform float hpx; varying float vA;
+      void main(){ vec3 q = fract(position + vec3(0.006, -0.004, 0.002)*time*(0.5+sd)); vec3 w = (q - 0.5)*vec3(16.0, 7.0, 16.0) + c0;
+        w.x += 0.05*sin(time*0.7 + sd*40.0); w.y += 0.03*sin(time*0.9 + sd*17.0);
+        vec4 mv = viewMatrix*vec4(w, 1.0); float d = -mv.z; float ps = (0.004 + 0.010*sd*sd)*hpx/max(d, 0.05);
+        float bok = max(1.0, abs(d - 1.6)/max(d, 0.1)*9.0); // ピントの外は大きく・うすく
+        gl_PointSize = clamp(ps*bok + 1.0, 1.0, 46.0); vA = 0.55*exp(-d*0.16)/sqrt(bok)*smoothstep(0.08, 0.35, d);
+        gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(0.82,0.93,1.0), vA*smoothstep(0.5, 0.28, r)); }`,
+  }));
+  p.frustumCulled = false;
+  dpGrp.add(p);
+  return p;
+})();
+// 砂けむり（着底）：o＝起きた場所（dp の中）、u＝起きてからの秒
+const dpPuffU = { u: { value: 0 }, o: { value: new THREE.Vector3() }, hpx: { value: H } };
+const dpPuff = (() => {
+  const N = 240, r = rng(88), dir = new Float32Array(N * 3), sd = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const a = r() * 6.283, e = r() * 0.5; dir[i * 3] = Math.cos(a) * Math.cos(e); dir[i * 3 + 1] = Math.sin(e) * 0.8; dir[i * 3 + 2] = Math.sin(a) * Math.cos(e); sd[i] = r(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(dir, 3)); g.setAttribute("sd", new THREE.BufferAttribute(sd, 1));
+  const p = new THREE.Points(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, uniforms: dpPuffU,
+    vertexShader: `attribute float sd; uniform float u; uniform vec3 o; uniform float hpx; varying float vA;
+      void main(){ float k = 1.0 - exp(-u*(1.2+sd)); vec3 w = o + position*k*(0.10+0.22*sd) + vec3(0.03*u, 0.035*u*sd + 0.08*k*sd*sd*sd, 0.0);
+        vec4 mv = modelViewMatrix*vec4(w, 1.0); gl_PointSize = clamp((0.035+0.09*k)*(0.5+sd)*hpx/max(-mv.z, 0.05), 1.0, 120.0);
+        vA = 0.24*smoothstep(0.0, 0.12, u)*pow(clamp(1.0 - u/(2.2+1.6*sd), 0.0, 1.0), 1.5); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(0.80,0.76,0.64), vA*smoothstep(0.5, 0.05, r)); }`,
+  }));
+  p.frustumCulled = false; p.renderOrder = 4;
+  dpGrp.add(p);
+  return p;
+})();
+// 道糸（3D の細い棒。SVG の線とちがって、霧とぼかしがかかる）
+const dpLine = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshBasicMaterial({ color: 0xffc98a }));
+dpGrp.add(dpLine);
+function dpLineSet(a, b, r = 0.0012) { // a・b：dp の中
+  dpLine.visible = true;
+  const d = b.clone().sub(a);
+  dpLine.position.copy(a).add(b).multiplyScalar(0.5); dpLine.scale.set(r, d.length(), r); dpLine.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+}
+
+// ---- 被写界深度（ピントの外をぼかす）＋仕上げ ----
+const dpPost = (() => {
+  const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+  rt.depthTexture = new THREE.DepthTexture(W, H);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qs = new THREE.Scene();
+  const mat = new THREE.ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, near: { value: 0.1 }, far: { value: 600 }, focus: { value: 2 }, K: { value: 10 }, maxb: { value: 16 }, px: { value: new THREE.Vector2(1 / W, 1 / H) } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `uniform sampler2D tC; uniform sampler2D tD; uniform float near; uniform float far; uniform float focus; uniform float K; uniform float maxb; uniform vec2 px; varying vec2 vUv;
+      float zAt(vec2 uv){ float d = texture2D(tD, uv).x; return (2.0*near*far)/(far + near - (2.0*d - 1.0)*(far - near)); }
+      float coc(float z){ return min(maxb, K*abs(z - focus)/max(z, 0.001)); }
+      void main(){
+        float z0 = zAt(vUv), c0 = coc(z0);
+        vec3 acc = texture2D(tC, vUv).rgb; float ws = 1.0;
+        for (int i = 0; i < 56; i++) {
+          float fi = float(i) + 0.5, rr = sqrt(fi/56.0)*maxb, a = fi*2.39996;
+          vec2 uv = vUv + vec2(cos(a), sin(a))*rr*px;
+          float zs = zAt(uv), cs = coc(zs);
+          if (zs > z0) cs = min(cs, c0*1.6); // 奥のぼけは、手前のくっきりした物にかぶせない
+          float w = smoothstep(rr - 1.0, rr + 1.0, cs);
+          acc += texture2D(tC, uv).rgb*w; ws += w;
+        }
+        vec3 c = acc/ws;
+        vec2 d = vUv - 0.5; c *= mix(1.0, 0.80, smoothstep(0.10, 0.60, dot(d, d)*2.0)); // 周辺を少し暗く
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  qs.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  return {
+    u: mat.uniforms,
+    render() {
+      if (window.__dpRaw) { renderer.render(scene, camera); return; }
+      renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      mat.uniforms.near.value = camera.near; mat.uniforms.far.value = camera.far;
+      renderer.render(qs, cam);
+    },
+  };
+})();
+// ショットの最初に呼ぶ
+function dpBase() {
+  base(0); U.under.value = 0; hideSurface = true;
+  wall.visible = top.visible = false;
+  if (WALL_BAR) WALL_BAR.visible = false;
+  dpGrp.visible = true; dpOn = true; scene.fog = DP_FOG; RL_LIN.value = 1;
+  dpHemi.visible = dpSun.visible = true;
+  if (FK.lights) { FK.lights[0].intensity = 0; FK.lights[1].intensity = 0; }
+  dpPuff.visible = false; dpLine.visible = false;
+}
+// ショットの最後に呼ぶ：c（ワールド）にピントと影の中心を合わせる。K：ぼけの強さ（0 でぼかさない）
+function dpEnd(c, K = 9) {
+  dpSun.target.position.copy(c); dpSun.position.copy(c).add(V(-3.6, 9, 2.4)); // 左手前の上から（影が右へ落ちる。魚のカメラ側の面が暗くならない）
+  dpSun.target.updateMatrixWorld(true);
+  dpSky.position.copy(camera.position).sub(DP);
+  dpSnowU.c0.value.copy(c).sub(DP).setY(3.2);
+  const fwd = camera.getWorldDirection(V(0, 0, 0));
+  dpPost.u.focus.value = Math.max(0.05, c.clone().sub(camera.position).dot(fwd));
+  dpPost.u.K.value = K;
+}
+function dpShadowOn(obj) { obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; } }); }
+window.__dpOff = () => { dpOn = false; RL_LIN.value = 0; scene.fog = null; dpHemi.visible = dpSun.visible = false; };
+
+// ---- 見本：タイラバ（cg-rittai-sample）----
+const DP_VIS = 2.5; // タイラバの表示倍率（引きの絵）
+// タイラバの位置と、ネクタイのなびく向き（dp の中）。tt：0〜2 落ちる → 2.5 まで着底 → 巻き上げ（船が流れるので斜め上へ）
+function dpTai(tt) {
+  const yb = dpH(0, 0) + 0.012 * DP_VIS + 0.004, u = Math.max(0, tt - 2.5), s = 0.24 * (u - 0.5 * (1 - Math.exp(-u / 0.5)));
+  const fall = Math.max(0, 2 - tt);
+  const p = V(-0.05 * fall + 0.6 * s, yb + 0.8 * fall + s, 0);
+  const kF = 1 - ease((tt - 1.9) / 0.25), kR = ease((tt - 2.55) / 0.5), kB = Math.max(0, 1 - kF - kR);
+  const dir = V(-0.06, 1, 0).multiplyScalar(kF).add(V(0.9, 0.3, 0.3).multiplyScalar(kB)).add(V(-0.62, -1, 0.04).multiplyScalar(kR)).normalize();
+  return { p, dir, sp: tt < 2 ? 0.8 : tt < 2.5 ? 0 : 0.45 * (1 - Math.exp(-u / 0.5)) };
+}
+function dpTaiPut(tt, T, vis = DP_VIS) {
+  const a = dpTai(tt);
+  trRig.visible = true; trRig.position.copy(DPp(a.p.x, a.p.y, a.p.z)); trRig.scale.setScalar(vis); trRig.rotation.set(0, 0, 0);
+  trTail.position.set(0, 0, 0);
+  trTail.quaternion.setFromUnitVectors(V(0, -1, 0), a.dir);
+  rlTairabaPose(trRig, trTail, a.sp, T);
+  dpShadowOn(trRig);
+  dpLineSet(a.p.clone().add(V(0, 0.011 * vis, 0)), a.p.clone().add(V(-0.9, 14, 0)), 0.0011 * vis);
+  a.tie = a.p.clone().add(a.dir.clone().multiplyScalar(0.075 * vis));
+  return a;
+}
+// マダイ：奥の岩かげ（左奥）から出て、ネクタイの後ろにつく。gap：ネクタイの先から口までの距離。戻り値：口の位置（dp の中）
+function dpMouth(tt, gapf) {
+  const a = dpTai(tt), tie = a.p.clone().add(a.dir.clone().multiplyScalar(0.075 * DP_VIS));
+  const k = ease((tt - 0.8) / 5.2), gap = gapf(tt);
+  const near = tie.clone().add(a.dir.clone().multiplyScalar(gap)).add(V(-0.06, -0.05, -0.05).multiplyScalar(Math.min(1, gap / 0.2)));
+  const start = V(-3.6, 1.15, -7);
+  const m = start.clone().lerp(near, k);
+  m.x += 0.5 * Math.sin(Math.PI * k) * (1 - k); m.y += 0.2 * Math.sin(Math.PI * k);
+  return { m, tie };
+}
+function dpMadai(tt, T, gapf, o = {}) {
+  const f = fkGet("madai", 330, o.cm ?? 50);
+  if (!f) return null;
+  const L = f.length, A = dpMouth(tt, gapf), B = dpMouth(tt + 0.12, gapf), k = ease((tt - 0.8) / 5.2);
+  const vel = B.m.clone().sub(A.m), to = A.tie.clone().sub(A.m);
+  if (vel.length() < 1e-4) vel.copy(to);
+  const h = vel.normalize().lerp(to.normalize(), 0.25 + 0.6 * k).normalize();
+  h.y = Math.max(-0.4, Math.min(0.5, h.y)); h.normalize(); // 立ちすぎない（斜め下から追う）
+  const c = A.m.clone().sub(h.clone().multiplyScalar(L * 0.47));
+  const low = dpH(c.x, c.z) + 0.24 * L + 0.1;
+  if (c.y < low) c.y = low;
+  fkPlace(f, DPp(c.x, c.y, c.z), Math.atan2(h.z, h.x), Math.asin(h.y), T, { freq: lerp(1.9, 2.6, k), amp: 0.085, seed: 3 });
+  if (f.mesh.mouth) f.mesh.mouth(o.mouth ?? 0);
+  dpShadowOn(f.object);
+  window.__ftClear = Math.min(window.__ftClear ?? 99, c.y - 0.2 * L - dpH(c.x, c.z));
+  return { f, m: A.m, c };
+}
+const dpGap = (tt) => { // 追う → 8.3秒・10.4秒で口を寄せる（コツコツ）
+  const nib = Math.max(Math.exp(-Math.pow((tt - 8.3) / 0.28, 2)), Math.exp(-Math.pow((tt - 10.4) / 0.28, 2)));
+  return (0.34 - 0.24 * ease((tt - 5) / 3)) * (1 - nib) + 0.005 * nib;
+};
+// 奥を横切る小さな群れ（アジ）と、もう1匹のマダイ（遠近の手がかり）
+function dpLife(T) {
+  for (let i = 0; i < 9; i++) {
+    const q = FK_OFF[i], f = fkGet("aji", 340 + i, 22 + (i % 3) * 2);
+    if (!f) continue;
+    const x = ((((-4 + q.x * 2.2 + T * 0.32 + i * 0.5) + 7) % 14) + 14) % 14 - 7;
+    fkPlace(f, DPp(x, 1.9 + q.h * 1.1 + 0.08 * Math.sin(T * 0.8 + q.p), -5.2 + q.z * 0.9), 0, 0.03 * Math.sin(T + q.p), T, { freq: 2.6, amp: 0.09, seed: i });
+  }
+  const g = fkGet("madai", 331, 42);
+  if (g) fkPlace(g, DPp(4.6 - ((T * 0.16) % 11), 0.95 + 0.06 * Math.sin(T * 0.5), -3.4), Math.PI, 0.02, T, { freq: 1.5, amp: 0.07, seed: 9 });
+}
+const dpNote = (txt) => ftNote(txt);
+
+Object.assign(SHOTS, {
+  // ① 着底 → すぐ巻く。低い位置のカメラがゆっくり寄る。奥の岩かげからマダイ
+  dp_touch(t, d, s, k) {
+    dpBase();
+    const T = t + 5, tt = t * (s.rate ?? 1), a = dpTaiPut(tt, T);
+    const md = dpMadai(tt, T, dpGap); dpLife(T);
+    if (tt > 2) { dpPuff.visible = true; dpPuffU.u.value = tt - 2; dpPuffU.o.value.set(0, dpH(0, 0) + 0.02, 0); }
+    const kk = ease(t / d), cy = Math.max(0.3, Math.min(a.p.y, 0.9) * 0.8 + 0.1);
+    const kf = ease((tt - 4) / 3), c = DPp(a.p.x * 0.75 - 0.18 - 0.2 * kf, cy - 0.08 * kf, -0.1 * kf); // 後半はマダイも入れる
+    look(DPp(1.2 - 0.5 * kk + a.p.x * 0.5 + 0.3 * kf, 0.2 + 0.12 * kk, 1.85 - 0.3 * kk + 0.45 * kf), c, 42, 0.05);
+    dpEnd(trRig.position.clone(), 5);
+    ftChip(tt < 2 ? "フォール" : tt < 2.6 ? "着底" : "着底したら、すぐ巻く", tt < 2 ? "#3a6ea5" : tt < 2.6 ? "#e08a2a" : "#2a9d5c");
+    dpNote("立体感の見本。マダイの動きはイメージ。タイラバは約2.5倍の大きさで表示");
+  },
+  // ② ネクタイを追う・かじる。カメラは横から回りこみながら一緒に上がる（奥の岩が流れて見える）
+  dp_follow(t, d, s, k) {
+    dpBase();
+    const T = t + 5 + 7.2, tt = 7.2 + t * (s.rate ?? 0.62), a = dpTaiPut(tt, T);
+    const gap = dpGap(tt), nib = gap < 0.05;
+    const md = dpMadai(tt, T, dpGap, { mouth: nib ? 0.6 : 0 }); dpLife(T);
+    const mid = a.tie.clone().lerp(md ? md.c : a.tie, 0.42), ang = 1.05 + 0.75 * ease(t / d), R = 1.75;
+    look(DPp(mid.x + Math.cos(ang) * R, mid.y - 0.22 + 0.25 * ease(t / d), mid.z + Math.sin(ang) * R), DPp(mid.x, mid.y - 0.02, mid.z), 38, 0.05);
+    dpEnd(DPp(mid.x, mid.y, mid.z), 6);
+    ftChip(nib ? "コツコツ（アタリ）" : "ネクタイを追う", nib ? "#3a6ea5" : "#e08a2a");
+    if (k >= 1) label(DPp(a.tie.x, a.tie.y, a.tie.z), "ネクタイ・スカートをかじる", "まだハリは掛かっていないことも（イメージ）", fadeIn(t - (s._k1 ?? 99), 0.3), "gold", PORTRAIT ? 0 : 420, PORTRAIT ? 300 : 60);
+    dpNote("立体感の見本。マダイの動きはイメージ。タイラバは約2.5倍の大きさで表示");
+  },
+  // ③ 掛かった：口の角に針（rlHit）。実物大のタイラバに寄って、奥は大きくぼかす
+  dp_hit(t, d, s, k) {
+    dpBase();
+    const T = t + 30, P0 = V(0.2 + 0.05 * Math.sin(t * 0.9), 1.05 + 0.04 * Math.sin(t * 1.3), -0.3);
+    trRig.visible = true; trRig.position.copy(DPp(P0.x, P0.y, P0.z)); trRig.scale.setScalar(1); trRig.rotation.set(0, 0, 0);
+    trTail.position.set(0, 0, 0);
+    trTail.quaternion.setFromUnitVectors(V(0, -1, 0), V(-0.3, -0.6, -0.8).normalize());
+    rlTairabaPose(trRig, trTail, 0.45, T);
+    const f = fkGet("madai", 332, 50), ang = 0.5 + 0.16 * Math.sin(t * 2.3);
+    const tip = rlHit(trRig, 0, f, ang, T, { freq: 4.2, amp: 0.15, seed: 3, roll: 0.3 });
+    if (f?.mesh.mouth) f.mesh.mouth(1);
+    if (f) dpShadowOn(f.object);
+    dpShadowOn(trRig);
+    dpLineSet(P0.clone().add(V(0, 0.011, 0)), P0.clone().add(V(-0.5, 14, 0)), 0.0009);
+    dpLife(T);
+    window.__hitGap = f ? fkMouthAt(f, { k: trRig.userData.hitK }).distanceTo(tip) : -1;
+    const kk = ease(t / d), ca = 1.15 + 0.5 * kk, R = lerp(1.25, 0.62, ease(t / (d * 0.7)));
+    const c = tip.clone().add(V(-0.12 * (1 - kk * 0.5), -0.05, 0));
+    look(c.clone().add(V(Math.cos(ca) * R, 0.1 - 0.16 * kk, Math.sin(ca) * R)), c, 36, 0.03);
+    dpEnd(tip.clone(), 12);
+    ftChip("竿がグーッと曲がった → 掛かった", "#2a9d5c");
+    if (k >= 1) label(tip, "ハリが口の角に", "", fadeIn(t - (s._k1 ?? 99), 0.3), "gold ans", PORTRAIT ? 0 : 260, PORTRAIT ? 320 : 230);
+    dpNote("立体感の見本。マダイの動きはイメージ。この場面のタイラバは実物大");
+  },
+});
+
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
   html = "";
   lines = "";
   if (FK.lights) { FK.lights[0].intensity = 1.3; FK.lights[1].intensity = 1.6; }
+  window.__dpOff();
   const fn = SHOTS[o.shot] || SHOTS.title;
   fn(o.t, o.d, o.s || {}, o.k ?? 0);
   rays.children.forEach((r, i) => (r.position.x = r.userData.x0 + Math.sin(o.T * 0.1 * r.userData.sp + i) * 4));
@@ -20066,7 +20451,8 @@ window.frame = function (o) {
   const fc = new THREE.Color(0x0d4a6e).lerp(new THREE.Color(0x020a16), U.night.value);
   scene.background = U.under.value > 0.5 ? fc : null;
   U.fogColor.value.copy(new THREE.Color(0x0d4a6e));
-  if (POST) POST.render();
+  if (dpOn) dpPost.render(); // 立体感のショット（dp_*）：被写界深度つき
+  else if (POST) POST.render();
   else renderer.render(scene, camera);
   drawBar(o.s);
   if (o.s && o.s.pr) prBadge();
