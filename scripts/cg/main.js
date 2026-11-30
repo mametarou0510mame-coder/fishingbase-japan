@@ -19062,8 +19062,8 @@ function tqJump(u) {
 }
 // イカ（hover）と、目の位置のカメラ。戻り値：{ a, eye, fwd, egi（エギの位置）}
 function tqPov(T, u, o = {}) {
-  const home = TQ_POV_HOME();
-  const a = sqkAt(o.key ?? "tq_pov", T, { motion: "hover", home, floorY: FTp(0, RF_BOT, 0).y, seed: o.seed ?? 21 });
+  const home = o.home ?? TQ_POV_HOME(); // o.home・o.floorY：立体感の絵（tq2_*）で dp の世界に置くとき
+  const a = sqkAt(o.key ?? "tq_pov", T, { motion: "hover", home, floorY: o.floorY ?? FTp(0, RF_BOT, 0).y, seed: o.seed ?? 21 });
   if (!a) return null;
   a.squid.root.updateMatrixWorld(true);
   const e0 = a.squid.eyes[0].getWorldPosition(V(0, 0, 0)), e1 = a.squid.eyes[1].getWorldPosition(V(0, 0, 0));
@@ -19087,9 +19087,9 @@ const tqNoseW = (obj) => obj.localToWorld(V(0.52, 0.02, 0));
 // 種 7 で strike 5.70秒・grab 5.75・pull 5.80・hold 6.25（render の前に確かめた値）
 const TQ_ATT = { strike: 5.7, grab: 5.75, pull: 5.8, hold: 6.25 };
 const TQ_ATT_HOME = () => FTp(38.5, RF_BOT + 1.0, FT_LZ - 1.2);
-function tqAttack(T, key = "tq_att") {
-  const home = TQ_ATT_HOME();
-  const a = sqkAt(key, T, { motion: "attack", home, floorY: FTp(0, RF_BOT, 0).y, seed: 7 });
+function tqAttack(T, key = "tq_att", o = {}) {
+  const home = o.home ?? TQ_ATT_HOME();
+  const a = sqkAt(key, T, { motion: "attack", home, floorY: o.floorY ?? FTp(0, RF_BOT, 0).y, seed: 7 });
   if (!a) return null;
   const hold = T >= TQ_ATT.hold - 0.02;
   egHug(egTip, a, hold ? 0.016 : 0);
@@ -21806,6 +21806,209 @@ Object.assign(SHOTS, {
     const opts = [["A", "灯りの真ん中"], ["B", "明暗の境目"], ["C", "真っ暗な沖"]];
     html += `<div class="card" style="left:1180px;top:150px;width:660px;padding:20px 30px"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">クイズ</b><div style="font-size:40px;font-weight:900;margin:14px 0 4px">夜の常夜灯でメバル、<br>ルアーを<span style="color:#1f6fd1">どこに通す</span>？</div>${k < 1 ? "" : opts.map(([n, o], i) => `<div class="opt" style="opacity:${fadeIn(tk + (k > 1 ? 9 : 0), 0.2 + i * 0.6)};${ans && i === 1 ? "background:#2ecc71;color:#fff" : ans ? "opacity:.45" : ""}"><i>${n}</i>${o}</div>`).join("")}</div>`;
     nhNote(ans ? "ねらい目と言われる（釣りの解説から）。光の形は模式図。魚の動きはイメージ" : "光の形は模式図。魚の動きはイメージ（魚は大きく表示）");
+  },
+});
+
+// ---- ティップランの作り直し（cg-tiprun2、tq2_*）2026-12-01 オーナー：「非公開の動画を作り直して」「全体を立体感持たせる。台本内容は作り直さない」----
+// セリフ・章・サムネは cg-tiprun のまま。水中の場面を立体感の絵（dp_*：砂と岩の海底・霧・影・ぼかし・低いカメラ）に。
+// エギの動き（ftSim の tq_v03 など）・イカ（Squid Kit の hover／attack、同じ種）は元の回と同じ計算。場所だけ dp の世界に移す（砂の面＝計算の底 RF_BOT）。
+// 糸の角度を2隻で比べる引きの絵（ドテラ流しの k1・クイズ）は断面のまま、ぼかしと周辺の暗さだけ足す（tq2Wide）。
+const TQ2_SQ = [-4.6, 4.2]; // イカの場面の居場所（砂の上。岩から少し離す）
+const tq2Home = (h) => DPp(TQ2_SQ[0], dpH(TQ2_SQ[0], TQ2_SQ[1]) + h, TQ2_SQ[1]);
+const tq2Floor = () => DP.y + dpH(TQ2_SQ[0], TQ2_SQ[1]);
+// 計算のエギを dp の砂の上に置く。x0：この x（計算）を dp の x=ox に合わせる。戻り値：{ a, c0, p（dp の中）, th, nose（world）, dir（糸の向き）, h }
+function tq2Egi(sim, ts, T, o = {}) {
+  const a = sim.at(ts), c0 = sim.ctl(ts), th = tqTh(a[2]), vis = o.vis ?? 1;
+  const x = a[0] - (o.x0 ?? 0) + (o.ox ?? 0), z = o.z ?? 0;
+  const p = V(x, a[1] - RF_BOT + dpH(x, z) + 0.012 * vis, z);
+  egTip.visible = true; egTip.position.copy(DPp(p.x, p.y, p.z)); egTip.rotation.set(0, 0, th); egTip.scale.setScalar(EG_UNIT * vis);
+  egUp(egTip, { th }); egAnim(egTip, T, 0.5);
+  dpShadowOn(egTip);
+  const tx = a[8] - (o.x0 ?? 0) + (o.ox ?? 0), dir = V(tx - x, FT_TIP - a[1], 0).normalize();
+  egTip.updateMatrixWorld(true);
+  const nose = tqNoseW(egTip), nd = nose.clone().sub(DP);
+  dpLineSet(nd, nd.clone().add(dir.clone().multiplyScalar(30)), 0.0011 * Math.max(1, vis * 0.6));
+  return { a, c0, p, th, nose, dir, h: a[1] - RF_BOT };
+}
+// 断面のまま（糸の角度の比べ）：ぼかしと周辺の暗さだけ（dpPost）。ピントはカメラの前 dist
+function tq2Wide(dist, K = 1.6) {
+  dpOn = true;
+  dpPost.u.focus.value = dist;
+  dpPost.u.K.value = K;
+}
+// 物の下端と砂のすきま（render_cg.py --clear で読む）
+function tq2Clr(obj) { if (!obj) return; const bx = new THREE.Box3().setFromObject(obj), c = bx.getCenter(V(0, 0, 0)); window.__ftClear = Math.min(window.__ftClear ?? 99, bx.min.y - DP.y - dpH(c.x - DP.x, c.z - DP.z)); }
+// 砂けむり（着底）
+function tq2Puff(p, u) { if (u > 0 && u < 3) { dpPuff.visible = true; dpPuffU.u.value = u; dpPuffU.o.value.set(p.x, dpH(p.x, p.z) + 0.02, p.z); } }
+// 目の前の糸（world の点 w0 から、向き dir へ）
+function tq2Line(w0, dir, r = 0.0009) { const d0 = w0.clone().sub(DP); dpLineSet(d0, d0.clone().add(dir.clone().normalize().multiplyScalar(20)), r); }
+
+Object.assign(SHOTS, {
+  // つかみ：k0 アオリイカの目の高さ（砂と岩の海底の上）→ k1 カメラが引いて、底の近くを進むエギと題
+  tq2_hook(t, d, s, k) {
+    const P = PORTRAIT, T = t + 3, cut = s._k1 != null ? s._k1 - 0.2 : 99;
+    dpBase();
+    if (t < cut) {
+      const pv = tqPov(T, t * 1.05 - 0.4, { key: "tq2_hook", home: tq2Home(1.25), floorY: tq2Floor(), cy: s.cy, cf: s.cf });
+      if (!pv) return;
+      dpShadowOn(pv.a.object); dpShadowOn(egTip); tq2Clr(pv.a.object);
+      const back = ease((t - cut + 1.4) / 1.4);
+      const cam = pv.cam.clone().add(V(back * 0.7, back * 0.35, -back * 0.15));
+      look(cam, pv.egi.clone().add(V(0, (s.ty ?? -0.035) - 0.5 * pv.j.dy, 0)), 50, 0.005);
+      egTip.updateMatrixWorld(true);
+      tq2Line(tqNoseW(egTip), V(-0.6, 4, 1.2));
+      dpEnd(pv.egi, 7);
+      tqImage("イカの目の高さ（イメージ）");
+      const w = (tt, txt, keep = 0.6) => { const a = fadeIn(t, tt, 0.15) * (1 - fadeIn(t, tt + keep, 0.2)); if (a > 0.01) html += `<div style="position:absolute;left:${P ? 0 : 120}px;right:${P ? 0 : "auto"};top:${P ? 1150 : 470}px;text-align:${P ? "center" : "left"};opacity:${a};font-size:${P ? 110 : 100}px;font-weight:900;color:#fff;-webkit-text-stroke:3px #06213a;text-shadow:0 6px 20px rgba(0,0,0,.6)">${txt}</div>`; };
+      w(1.2, "跳ねて、"); w(2.75, "跳ねて、"); w(3.65, "<span style='color:#ffd166'>ピタッ</span>", 2.5);
+      return;
+    }
+    const sim = ftRun("tq_v03"), ts = 28.5 + (t - cut) * 0.6, kk = ease((t - cut) / 3.2);
+    const st = tq2Egi(sim, ts, T, { x0: sim.at(28.5)[0], ox: 0.6, vis: lerp(1, 2.5, kk) });
+    dpLife(T);
+    const c = st.p.clone().add(V(-0.2 * kk, 0.35 * kk, 0));
+    look(DPp(c.x + lerp(0.25, 1.6, kk), c.y + lerp(0.06, 0.55, kk), c.z + lerp(0.6, P ? 5.6 : 4.2, kk)), DPp(c.x, c.y + (P ? 0.5 * kk : 0), c.z), 45, 0.02);
+    dpEnd(DPp(st.p.x, st.p.y, st.p.z), 6);
+    const a = fadeIn(t - cut, 0.8);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.66),rgba(2,14,28,0));opacity:${a}"></div>`;
+    bigText(P ? 160 : 70, "ティップランのエギ、<br>海の中では？", "船の下を計算で見える化", a);
+    label(st.nose, "エギ", "底の近く", fadeIn(t - cut, 1.6), "gold", P ? 160 : 260, P ? 170 : 120);
+    tqNote(true);
+  },
+  // ティップランとは：k0 重めのエギの寄り（砂の上）→ k1 底の近くを進むエギと、竿先のカード
+  tq2_what(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30, t1 = t - (s._k1 ?? 99);
+    dpBase();
+    if (k === 0) {
+      const p = V(-1.2, dpH(-1.2, 2.4) + 0.42 + 0.004 * Math.sin(T), 2.4);
+      egTip.visible = true; egTip.position.copy(DPp(p.x, p.y, p.z)); egTip.rotation.set(0, 0, -0.1); egTip.scale.setScalar(EG_UNIT);
+      egUp(egTip, { th: -0.1 }); egAnim(egTip, T, 0.6); egTip.rotation.y = 0.35 * Math.sin(t * 0.35);
+      dpShadowOn(egTip);
+      look(DPp(p.x + 0.01, p.y + 0.02, p.z + (P ? 0.4 : 0.3)), DPp(p.x, p.y - 0.004, p.z), 34, 0.01);
+      egTip.updateMatrixWorld(true);
+      tq2Line(tqNoseW(egTip), V(0.5, 1.5, 0), 0.0006);
+      dpEnd(DPp(p.x, p.y, p.z), 5);
+      label(egTip.localToWorld(V(0.05, 0.12, 0)), "重めのエギ", "船のティップラン用", fadeIn(t, 0.6), "gold ans", P ? -80 : -320, P ? -320 : -170);
+      label(egTip.localToWorld(V(0.32, -0.16, 0)), "あごの下に、追加のシンカー（おもり）", "", fadeIn(t, 1.6), "gold", P ? 40 : 260, P ? 330 : 230);
+      ftNote("エギは実物の比率の模式図（Squid Kit の写真から作った形）");
+      return;
+    }
+    const sim = ftRun("tq_v03"), ts = 28.5 + t * 0.5, st = tq2Egi(sim, ts, T, { x0: sim.at(28.5)[0], ox: 0.9, vis: 2.5 });
+    dpLife(T);
+    const c = st.p;
+    look(DPp(c.x + 0.9, c.y + 0.45, c.z + (P ? 4.4 : 3.2)), DPp(c.x - (P ? 0 : 0.7), c.y + (P ? 0.6 : 0.25), c.z), 45, 0.02);
+    dpEnd(DPp(c.x, c.y, c.z), 6);
+    const u = (t1 / 2.6) % 1, md = u < 0.45 ? "まがる" : "ピョン！";
+    html += tqCard(P, `<div style="display:flex;align-items:center;gap:24px"><div>${tqTipSvg("modoru", u, P ? 360 : 330)}</div><div><b style="font-size:${P ? 40 : 38}px">竿先（ティップ）</b><div style="font-size:${P ? 34 : 32}px;font-weight:900;margin-top:8px">エギの重さで<span style="color:#1f6fd1">しなる</span></div><div style="font-size:${P ? 34 : 32}px;font-weight:900">抱かれると<span style="color:#c2410c">ピョンと戻る</span></div><div style="font-size:${P ? 28 : 26}px;color:#3a5a78;font-weight:800;margin-top:6px">＝ラン（走る）が名前の由来と言われる</div><div style="font-size:${P ? 48 : 44}px;font-weight:900;color:${u < 0.45 ? "#1f6fd1" : "#c2410c"};margin-top:6px">${md}</div></div></div>`, fadeIn(t1, 0.2), [70, 150, 900], [60, 330, 960]);
+    label(st.nose, "底の近くのエギ", "", fadeIn(t1, 0.8), "gold", P ? 120 : 220, P ? 260 : 150);
+    tqNote();
+  },
+  // なぜ船で：背景は砂の上に浮かぶアオリイカ（立体感）。カードは元のまま
+  tq2_season(t, d, s, k) {
+    const T = t + 60;
+    SHOTS.tq_season(t, d, s, k); // カードの文字だけ使う（元の3D と線は下で消して dp の絵にする）
+    lines = "";
+    dpBase();
+    const h = tq2Home(1.25);
+    const pv = tqPov(T, 9, { key: "tq2_season", home: h, floorY: tq2Floor(), seed: 41 });
+    if (pv) { dpShadowOn(pv.a.object); egTip.visible = false; tq2Clr(pv.a.object); }
+    dpLife(T);
+    look(h.clone().add(V(1.9 + 0.1 * t, 0.35, 1.5)), h.clone().add(V(-0.6, 0.15, 0)), 45, 0.02);
+    dpEnd(h, 6);
+  },
+  // ドテラ流し：k0 上から見た模式図（元のまま）→ k1 断面で 0.3／0.8ノットの糸の角度（元のまま）＋ぼかし
+  tq2_dotera(t, d, s, k) {
+    SHOTS.tq_dotera(t, d, s, k);
+    if (k >= 1) tq2Wide(PORTRAIT ? 44 : 98);
+  },
+  // しゃくりと止め：着底 → しゃくる → 止める（砂の上で、エギを追う低いカメラ）
+  tq2_sasoi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 100, sim = ftRun("tq_v03"), ts = 21.6 + t * 0.95;
+    dpBase();
+    const x0 = sim.at(sim.landed)[0], OX = -0.6;
+    const st = tq2Egi(sim, ts, T, { x0, ox: OX, vis: 3 });
+    dpLife(T);
+    // カメラ：エギの横・少し上（ふらつかないように 0.6 秒の平均）
+    let mx = 0, my = 0; for (let i = 0; i < 7; i++) { const b = sim.at(Math.max(0, ts - i * 0.1)); mx += b[0]; my += b[1]; } mx /= 7; my /= 7;
+    const cx = mx - x0 + OX, cy = Math.max(my - RF_BOT + 0.1, 0.32);
+    look(DPp(cx + 0.35, cy + 0.32, P ? 3.3 : 2.5), DPp(cx, cy + (P ? 0.35 : 0.05), 0), 45, 0.02);
+    // 通った道（点）
+    const q = [];
+    for (let i = 0; i <= 40; i++) { const tt = ts - 3 * (1 - i / 40); if (tt < 0) continue; const b = sim.at(tt), bx = b[0] - x0 + OX, pp = project(DPp(bx, b[1] - RF_BOT + dpH(bx, 0) + 0.036, 0)); if (!pp.behind) q.push(pp); }
+    if (q.length > 2) lines += `<polyline points="${q.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="none" stroke="#8ff0ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="0.1 20" opacity="0.95"/>`;
+    const L = sim.landed, pf = ts - L, c0 = st.c0;
+    tq2Puff(V(OX, 0, 0), pf);
+    dpEnd(DPp(st.p.x, st.p.y, st.p.z), 6);
+    const mode = c0.free ? ["落とす", "#1f6fd1"] : c0.kind === "up" || c0.kind === "down" ? ["しゃくる", "#e3412b"] : c0.turning ? ["糸ふけを取る", "#e08a2a"] : ["止める", "#2a9d5c"];
+    if (pf > -0.2 && pf < 2.2) label(st.nose, "着底", "", fadeIn(pf, -0.1), "gold ans", P ? 0 : 280, P ? -300 : -170);
+    else if (pf >= 2.2) label(st.nose, mode[0], mode[0] === "止める" ? "船に引かれて、ゆっくり進む" : "", 1, mode[0] === "止める" ? "gold ans" : "gold", P ? 0 : -330, P ? -300 : -170);
+    ftCtl({ a: st.a, c0, T: st.a[3] * 30 }, 1, pf < 0 ? ["落とす", "#1f6fd1"] : mode);
+    tqGraph(sim, 20, 21.6 + d * 0.95, ts);
+    if (!P) legend(TQ_LEG);
+    tqNote();
+  },
+  // イカの目の高さから：元の tq_pov と同じ動き（種も同じ）を、砂と岩の海底の上で
+  tq2_pov(t, d, s, k) {
+    const P = PORTRAIT, t2 = t - (s._k2 ?? 99);
+    dpBase();
+    if (t2 < 0) {
+      const t1 = t - (s._k1 ?? 99), u = t1 > -0.5 ? t1 + 0.4 : 0, T = t + 140;
+      const pv = tqPov(T, u, { key: "tq2_pov", seed: 33, home: tq2Home(1.25), floorY: tq2Floor() });
+      if (!pv) return;
+      dpShadowOn(pv.a.object); dpShadowOn(egTip); tq2Clr(pv.a.object);
+      const zin = 1 - ease(t / 2.2);
+      look(pv.cam.clone().add(V(0.3 * zin, 0.25 * zin, -0.9 * zin)), pv.egi.clone().add(V(0, -0.035 - 0.5 * pv.j.dy, 0)), 50, 0.005);
+      egTip.updateMatrixWorld(true);
+      const nose = tqNoseW(egTip);
+      tq2Line(nose, V(-0.6, 4, 1.2));
+      dpEnd(pv.egi, 7);
+      tqImage("イカの目の高さ（イメージ）");
+      if (k >= 1 && pv.j.stop > 0.2) label(nose, "目の前で、ふわり", "止まったエギ", pv.j.stop, "gold ans", P ? 0 : 260, P ? -280 : -190);
+      return;
+    }
+    const Ta = tqSlowT(3.8 + t2), at = tqAttack(Ta, "tq2_att", { home: tq2Home(1.0), floorY: tq2Floor() });
+    if (!at) return;
+    dpShadowOn(at.a.object); dpShadowOn(egTip); tq2Clr(at.a.object);
+    const { c, eg, fwd, side, a } = at, sd = side.x > 0 ? side : side.clone().negate();
+    const m = c.clone().lerp(eg, 0.5);
+    look(m.clone().addScaledVector(sd, 0.95).addScaledVector(fwd, 0.25).add(V(0, 0.18, 0)), m, 42, 0.01);
+    if (at.hold) tq2Line(tqNoseW(egTip), V(0, 6, -1.5));
+    dpEnd(m, 6);
+    const slow = Ta > 5.45 && Ta < 6.45;
+    if (slow) html += `<div style="position:absolute;${P ? "left:40px;top:300px" : "left:70px;top:130px"};font-size:34px;font-weight:900;color:#fff;background:#e3412b;padding:6px 20px;border-radius:12px">スロー再生</div>`;
+    tqImage("抱く場面はイメージ");
+    if (at.hold) {
+      const hp = egHugPoints(egTip, a), near = hp.filter((q) => q.gap < 0.004);
+      window.__hugGap = hp[0]?.gap; window.__hugNear = near.length;
+      label(eg, "エギを抱きかかえる", "", fadeIn(Ta, TQ_ATT.hold + 0.3, 0.5), "gold ans", P ? 0 : 280, P ? -300 : -200);
+    }
+    ftNote("イカの動きはイメージ（3Dモデル：Squid Kit のアオリイカ）。獲物を抱きかかえて食べることは、長崎県総合水産試験場の観察");
+  },
+  // アタリの出方：抱いたイカ（砂の上）＋竿先のカード（元のまま）
+  tq2_atari(t, d, s, k) {
+    const P = PORTRAIT, t1 = t - (s._k1 ?? 99);
+    dpBase();
+    const at = tqAttack(TQ_ATT.hold + 1.5 + t * 0.6, "tq2_att3", { home: tq2Home(1.0), floorY: tq2Floor() });
+    if (!at) return;
+    dpShadowOn(at.a.object); dpShadowOn(egTip); tq2Clr(at.a.object);
+    const { c, eg, fwd, side } = at, sd = side.x > 0 ? side : side.clone().negate(), m = c.clone().lerp(eg, 0.5);
+    look(m.clone().addScaledVector(sd, 1.0).add(V(0, 0.22, 0)).addScaledVector(fwd, -0.2), m.clone().add(V(0, 0.12, 0)), 44, 0.01);
+    tq2Line(tqNoseW(egTip), V(0, 6, -1.5), 0.0011);
+    dpEnd(m, 6);
+    html += tqDim(0.2);
+    if (k === 0) {
+      const u = (t / 2.4) % 1, box = (md, ttl, col, i) => `<div style="flex:1;text-align:center;opacity:${fadeIn(t, 0.3 + i * 0.7)}">${tqTipSvg(md, u, P ? 300 : 340)}<div style="font-size:${P ? 34 : 34}px;font-weight:900;color:${col}">${ttl}</div></div>`;
+      html += tqCard(P, `<b style="font-size:${P ? 36 : 36}px">止めている間の、竿先の変化（言われる例）</b><div style="display:flex;flex-direction:${P ? "column" : "row"};gap:18px;margin-top:12px">${box("modoru", "フワッと戻る", "#c2410c", 0)}${box("hiki", "引き込まれる", "#1f6fd1", 1)}${box("furue", "小さく震える", "#2a9d5c", 2)}</div><div style="font-size:${P ? 22 : 20}px;color:#3a5a78;font-weight:800;margin-top:8px">緑の点線＝止めていた時の竿先。シマノの解説から（模式図）</div>`, fadeIn(t, 0.1), [70, 140, 1180], [60, 280, 960]);
+    } else {
+      const u = clamp01(t1 / 2.2) * 0.99;
+      html += tqCard(P, `<div style="display:flex;align-items:center;gap:24px">${tqTipSvg("awase", u, P ? 360 : 360)}<div><b style="font-size:${P ? 44 : 44}px;color:#c2410c">すぐ、しっかり合わせる</b><div style="font-size:${P ? 30 : 30}px;font-weight:900;margin-top:8px">変化が出たら、竿を立てる</div></div></div>`, fadeIn(t1, 0.2), [70, 150, 900], [60, 330, 960]);
+    }
+    tqImage("イカの動きはイメージ");
+  },
+  // クイズ：断面のまま（糸の角度と高さの比べ）＋ぼかし
+  tq2_quiz(t, d, s, k) {
+    SHOTS.tq_quiz(t, d, s, k);
+    tq2Wide(k < 2 ? (PORTRAIT ? 56 : 52) : (PORTRAIT ? 44 : 98));
   },
 });
 
