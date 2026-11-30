@@ -21039,10 +21039,10 @@ window.ready = Promise.all([window.ready, dpLoad]);
 
 // ---- 水の背景（上が明るく、水平は霧の色、下は暗い）・光の筋・浮遊物 ----
 const dpSky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 24), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { fogc: { value: DP_FOGC } },
+  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { fogc: { value: DP_FOGC }, nt: { value: 0 } },
   vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-  fragmentShader: `varying vec3 vD; uniform vec3 fogc; void main(){ float h = normalize(vD).y;
-    vec3 c = mix(fogc, vec3(0.20,0.62,0.86), smoothstep(0.0, 0.75, h)); c = mix(c, vec3(0.55,0.86,0.98), smoothstep(0.55, 1.0, h)*0.7);
+  fragmentShader: `varying vec3 vD; uniform vec3 fogc; uniform float nt; void main(){ float h = normalize(vD).y;
+    vec3 c = mix(fogc, vec3(0.20,0.62,0.86)*(1.0-0.78*nt), smoothstep(0.0, 0.75, h)); c = mix(c, vec3(0.55,0.86,0.98)*(1.0-0.8*nt), smoothstep(0.55, 1.0, h)*0.7);
     c = mix(c, fogc*0.5, smoothstep(0.0, -0.5, h)); gl_FragColor = vec4(c, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -21157,8 +21157,12 @@ const dpPost = (() => {
   };
 })();
 // ショットの最初に呼ぶ
-function dpBase() {
-  DP.copy(DP0); dpGrp.position.copy(DP); DP_FOG.density = 0.062; // dpOver で動かした海を元の場所へ
+// o（省くと今までと同じ）：fog＝水の色、dens＝霧の濃さ、hemi・sun＝光の強さ、nt＝夜（0〜1。上の明るさを落とす）、rayX＝光の筋の位置
+function dpBase(o = {}) {
+  DP.copy(DP0); dpGrp.position.copy(DP); // dpOver で動かした海を元の場所へ
+  DP_FOGC.set(o.fog ?? 0x1b5d80); DP_FOG.color.copy(DP_FOGC); DP_FOG.density = o.dens ?? 0.062;
+  dpHemi.intensity = o.hemi ?? 1.25; dpSun.intensity = o.sun ?? 2.6; dpSky.material.uniforms.nt.value = o.nt ?? 0;
+  dpRays.position.x = o.rayX ?? 0; dpRays.visible = (o.nt ?? 0) < 0.5;
   base(0); U.under.value = 0; hideSurface = true;
   wall.visible = top.visible = false;
   if (WALL_BAR) WALL_BAR.visible = false;
@@ -21430,6 +21434,381 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// 冬の堤防・メバルとガシラの作り直し（cg-neuo-fuyu2、nw2_*）2026-12-01 オーナー：「非公開の動画を作り直して」「全体を立体感持たせる。台本内容は作り直さない」
+// 立体感の絵（dp_*）の世界に、堤防の足元（コンクリートの岸壁・捨て石の山・砂・海藻）と常夜灯（光の円すい＋スポットライト）を置く。
+// 場所は dp の中の x=+60（見本の岩から離す）。y=0 が砂の面の目安、海面は y=5（水深 約5m の例）、岸壁の面は u=0（u＞0 が沖）、z は岸壁に沿う向き。
+// 魚（Fish Kit）・カード・名札・チップは nw_* と同じ部品。魚は見やすいように大きく表示（ftNote に書く）。
+// =====================================================================
+const NH_X = 60, NH_SURF = 5, NH_LU = 1.7, NH_R0 = 1.25, NH_R1 = 2.7, NH_SC = 1.8;
+const NHp = (u, y, z = 0) => DPp(NH_X + u, y, z);
+const nhBed = (u, z = 0) => dpH(NH_X + u, z);
+const NH_HOLES = [[1.25, 0.0], [2.85, -0.9]]; // ガシラのいるすき間（u, z）
+const nhMound = (u) => 2.7 * Math.pow(clamp01(1 - u / 4.8), 0.85);
+// 捨て石：[u, y（石の中心）, z, 半径]
+const NH_ROCKS = (() => {
+  const r = rng(6202), out = [];
+  for (let zi = 0, z = -17; z < 9; z += 0.68, zi++) {
+    for (let L = 0; L < 5; L++) for (let u = 0.32 + ((zi + L) % 2) * 0.34; u < 4.9; u += 0.7) {
+      const rr = 0.28 + r() * 0.17, uu = u + (r() - 0.5) * 0.18, zz = z + (r() - 0.5) * 0.2, y = nhBed(uu, zz) + rr * 0.62 + L * 0.56;
+      if (y + rr * 0.45 > nhMound(uu) + 0.22) continue;
+      if (NH_HOLES.some(([hu, hz]) => zz > hz + 0.12 && zz < hz + 1.6 && Math.abs(uu - hu) < 0.62 && L >= 1)) continue; // すき間の前はあける
+      out.push([uu, y, zz, rr]);
+    }
+  }
+  return out;
+})();
+const nhRockTop = (u, z) => { let h = -99; for (const [ru, ry, rz, rr] of NH_ROCKS) { const R = rr * 1.16, q = R * R - (u - ru) ** 2 - (z - rz) ** 2; if (q > 0) h = Math.max(h, ry + Math.sqrt(q) * 0.92); } return h; };
+const nhFloor = (u, z = 0) => (u < 0.05 ? 99 : Math.max(nhBed(u, z), nhRockTop(u, z)));
+const nhGrp = new THREE.Group();
+dpGrp.add(nhGrp);
+nhGrp.position.set(NH_X, 0, 0);
+nhGrp.visible = false;
+// コンクリートの岸壁（目地・水の中の藻・貝の帯）
+const nhWall = (() => {
+  const cv = document.createElement("canvas"); cv.width = 2048; cv.height = 512;
+  const g = cv.getContext("2d"), r = rng(911);
+  const Y = (y) => 512 - ((y + 1) / 9) * 512; // 縦は y=-1〜8（9m）
+  g.fillStyle = "#8d8f8c"; g.fillRect(0, 0, 2048, 512);
+  for (let i = 0; i < 9000; i++) { const v = 110 + r() * 60; g.fillStyle = `rgba(${v},${v},${v - 4},${0.08 + r() * 0.1})`; g.fillRect(r() * 2048, r() * 512, 2 + r() * 6, 2 + r() * 6); }
+  g.fillStyle = "rgba(40,48,44,.5)"; g.fillRect(0, Y(NH_SURF + 0.25), 2048, Y(-1) - Y(NH_SURF + 0.25));
+  for (let i = 0; i < 2600; i++) { const y = r() * (NH_SURF + 0.1); g.fillStyle = `rgba(${60 + r() * 40},${90 + r() * 50},${40 + r() * 30},${0.12 + r() * 0.2})`; g.beginPath(); g.ellipse(r() * 2048, Y(y), 3 + r() * 12, 2 + r() * 8, r() * 3, 0, 6.3); g.fill(); }
+  for (let i = 0; i < 2200; i++) { const y = NH_SURF - 0.9 + r() * 1.3; g.fillStyle = `rgba(${30 + r() * 30},${30 + r() * 25},${28 + r() * 20},${0.5 + r() * 0.4})`; g.beginPath(); g.arc(r() * 2048, Y(y), 1.5 + r() * 3.5, 0, 6.3); g.fill(); } // 貝の帯
+  g.strokeStyle = "rgba(30,34,32,.6)"; g.lineWidth = 3;
+  for (let x = 0; x < 2048; x += 2048 / 20) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); } // ケーソンの目地（2.5m ごと）
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(3, 9, 50), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 }));
+  m.position.set(-1.5, 3.5, 0);
+  m.castShadow = true; m.receiveShadow = true;
+  nhGrp.add(m);
+  return m;
+})();
+const nhRocks = (() => {
+  const g = new THREE.IcosahedronGeometry(1, 3), pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = 0.9 + 0.09 * Math.sin(x * 2.3 + 1) * Math.sin(y * 2.9 + z * 1.7) + 0.05 * Math.sin(x * 7 + y * 5 + z * 6); pos.setXYZ(i, x * k, y * k * 0.86, z * k); }
+  g.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRp; varying vec3 vRn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRp = position; vRn = normal;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vRp; varying vec3 vRn;
+      float rH(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
+      float rN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(mix(rH(i), rH(i+vec3(1,0,0)), f.x), mix(rH(i+vec3(0,1,0)), rH(i+vec3(1,1,0)), f.x), f.y), mix(mix(rH(i+vec3(0,0,1)), rH(i+vec3(1,0,1)), f.x), mix(rH(i+vec3(0,1,1)), rH(i+vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+      { float n = rN(vRp*3.0)*0.6 + rN(vRp*9.0)*0.4; diffuseColor.rgb *= 0.72 + 0.5*n;
+        float up = smoothstep(0.35, 0.9, normalize(vRn).y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30,0.36,0.22), up*0.45*smoothstep(0.4, 0.7, rN(vRp*4.0 + 3.0))); }`);
+  };
+  const im = new THREE.InstancedMesh(g, m, NH_ROCKS.length), o = new THREE.Object3D(), c = new THREE.Color(), rr = rng(97);
+  NH_ROCKS.forEach(([u, y, z, s], i) => {
+    o.position.set(u, y, z); o.rotation.set(rr() * 6, rr() * 6, rr() * 6); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+    const t = rr(); im.setColorAt(i, c.setRGB(lerp(0.36, 0.62, t), lerp(0.35, 0.58, t), lerp(0.33, 0.52, t)));
+  });
+  im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
+  nhGrp.add(im);
+  return im;
+})();
+// 近くの砂（細かいうね。dp の砂の材質）
+const nhSand = (() => {
+  const pg = new THREE.PlaneGeometry(30, 34, 300, 340).rotateX(-Math.PI / 2), p = pg.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 14, z = p.getZ(i) - 4; p.setX(i, x); p.setZ(i, z); p.setY(i, nhBed(x, z)); }
+  pg.computeVertexNormals();
+  const m = new THREE.Mesh(pg, dpSandMat());
+  m.receiveShadow = true;
+  nhGrp.add(m);
+  return m;
+})();
+// 海藻（石の上と壁。毎コマ少しゆらす）
+const nhWeeds = (() => {
+  const grp = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x6f9a3e, roughness: 0.8, side: THREE.DoubleSide }), r = rng(6612), list = [];
+  for (let i = 0; i < 160; i++) {
+    const wall = i < 40, z = -14 + r() * 20, u = wall ? 0.03 : 0.3 + r() * 4.2;
+    const y = wall ? 0.4 + r() * (NH_SURF - 0.9) : nhRockTop(u, z) - 0.05, hgt = 0.16 + r() * 0.26;
+    if (y < -50) continue;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.05 + r() * 0.05, hgt, 1, 3).translate(0, hgt / 2, 0), m);
+    pl.position.set(u, y, z); pl.rotation.set(0, r() * 3, wall ? -0.5 : (r() - 0.5) * 0.5);
+    pl.userData = { ph: r() * 6.28, z0: pl.rotation.z };
+    grp.add(pl); list.push(pl);
+  }
+  nhGrp.add(grp);
+  return list;
+})();
+// 海面（下から見た明るい面）
+const nhSurf = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(Math.PI / 2).translate(20, NH_SURF, 0), new THREE.MeshBasicMaterial({ color: 0x9fd8ee, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+nhGrp.add(nhSurf);
+// 常夜灯：光の円すい（加算）とスポットライト
+const nhConeU = { a: { value: 0 }, time: U.time };
+const nhCone = (() => {
+  const g = new THREE.CylinderGeometry(NH_R0, NH_R1, NH_SURF, 48, 12, true).translate(0, NH_SURF / 2, 0);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, uniforms: nhConeU,
+    vertexShader: `varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY = position.y; vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform float a; uniform float time; varying float vY; varying vec3 vN; varying vec3 vV;
+      void main(){ float f = smoothstep(0.0, ${NH_SURF.toFixed(1)}, vY); float edge = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.5);
+        float s = 0.85 + 0.15*sin(vY*3.0 + time*1.3);
+        gl_FragColor = vec4(vec3(1.0,0.86,0.55)*a*0.16*pow(1.0 - edge, 2.0)*(0.25 + 0.75*f)*s, 1.0); }`,
+  }));
+  m.position.set(NH_LU, 0, 0);
+  nhGrp.add(m);
+  return m;
+})();
+const nhSpot = new THREE.SpotLight(0xffe2ad, 0, 0, 0.26, 0.55, 0);
+nhSpot.castShadow = true; nhSpot.shadow.mapSize.set(1024, 1024); nhSpot.shadow.bias = -0.0008;
+nhSpot.position.set(NH_LU, 13, 0); nhSpot.target.position.set(NH_LU, 0, 0);
+nhGrp.add(nhSpot, nhSpot.target);
+// 光の中のプランクトン（3D の粒）
+const nhPlank = (() => {
+  const N = 420, r = rng(7312), pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const y = 0.3 + r() * (NH_SURF - 0.5), R = lerp(NH_R1, NH_R0, y / NH_SURF) * Math.sqrt(r()) * 0.95, a = r() * 6.283; pos[i * 3] = NH_LU + Math.cos(a) * R; pos[i * 3 + 1] = y; pos[i * 3 + 2] = Math.sin(a) * R; }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xfff1c4, size: 0.035, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  p.frustumCulled = false;
+  nhGrp.add(p);
+  return p;
+})();
+// 土台：nk＝夜（0 昼〜1 夜）、la＝常夜灯（0〜1）
+function nhBase(nk, la, T) {
+  const day = new THREE.Color(0x236f8f), night = new THREE.Color(0x10304a);
+  dpBase({ fog: day.lerp(night, nk).getHex(), dens: lerp(0.05, 0.045, nk), hemi: lerp(1.7, 0.85, nk), sun: lerp(2.3, 0.35, nk), nt: 0.85 * nk, rayX: NH_X });
+  nhGrp.visible = true;
+  nhSurf.material.color.set(0x9fd8ee).lerp(new THREE.Color(0x1c3550), nk); nhSurf.material.opacity = lerp(0.55, 0.7, nk);
+  nhConeU.a.value = la; nhCone.visible = la > 0.01;
+  nhSpot.intensity = 5.5 * la; nhSpot.visible = la > 0.01;
+  nhPlank.material.opacity = 0.85 * la; nhPlank.visible = la > 0.01;
+  nhPlank.position.y = 0.05 * Math.sin(T * 0.3);
+  nhWeeds.forEach((pl) => (pl.rotation.z = pl.userData.z0 + 0.18 * Math.sin(T * 0.9 + pl.userData.ph)));
+}
+window.__nhOff = () => { nhGrp.visible = false; nhSpot.visible = false; };
+// 明暗の境目（沖側）の横の位置（z=0 の面）。y：砂からの高さ
+const nhEdge = (y) => NH_LU + lerp(NH_R1, NH_R0, y / NH_SURF);
+// 魚
+const nhPut = (id, i, u, y, ang, T, o = {}) => fkPut(id, i, u, y, ang, T, { ...o, at: NHp, floor: (x, z) => nhFloor(x, z), gap: o.gap ?? 0.3, z: o.z ?? 0, cm: o.cm ?? 20, sc: o.sc ?? NH_SC, freq: o.freq ?? 1.1, amp: o.amp ?? 0.05 });
+function nhKasago(i, T, o = {}) {
+  const [hu, hz] = NH_HOLES[i], u = hu + (o.du ?? 0), ang = o.ang ?? (i ? Math.PI - 0.1 : 0.1);
+  const y = nhFloor(u, hz + 0.25) + 0.14 + (o.dy ?? 0);
+  return nhPut("kasago", 1660 + i, u + Math.cos(ang) * 0.3, y, ang, T, { z: hz + 0.25, cm: 22, sc: o.sc ?? 2.0, freq: o.freq ?? 0.5, amp: o.amp ?? 0.02, gap: 0.06 });
+}
+// メバルの群れ（cx・sx：横、h0〜h1：底からの高さ、face）
+function nhMebarus(T, o = {}) {
+  const n = o.n ?? 10;
+  for (let i = 0; i < n; i++) {
+    const q = FK_OFF[i], z = (o.zc ?? -0.6) + q.z * (o.sz ?? 1.4), x = (o.cx ?? 5.6) + q.x * (o.sx ?? 1.2) + Math.sin(T * 0.21 * q.w + q.p) * 0.25;
+    const y = nhFloor(x, z) + lerp(o.h0 ?? 2.0, o.h1 ?? 3.2, q.h) + Math.sin(T * 0.5 * q.w + q.p) * 0.08;
+    const face = o.face ?? (Math.sin(T * 0.12 + q.p) > 0 ? 1 : -1);
+    nhPut("mebaru", 1600 + i, x, Math.min(NH_SURF - 0.4, y), face > 0 ? 0.06 : Math.PI - 0.06, T, { z, cm: Math.round(20 * (0.85 + 0.3 * q.k)), freq: 1.1, amp: 0.05 });
+  }
+}
+// 境目にならぶメバル（暗い側。頭は光の方へ）
+function nhEdgeMebaru(T, o = {}) {
+  const n = o.n ?? 6;
+  for (let i = 0; i < n; i++) {
+    const y = 3.9 - i * 0.55 + 0.08 * Math.sin(T * 0.4 + i), z = -0.9 + (i % 3) * 0.7, u = nhEdge(y) + 0.45 + 0.25 * (i % 2) + 0.06 * Math.sin(T * 0.5 + i * 2);
+    nhPut("mebaru", 1620 + i, u, y, Math.PI - 0.1 + 0.08 * Math.sin(T * 0.3 + i), T, { z, freq: 1.0, amp: 0.04 });
+  }
+}
+// 常夜灯の中の小魚（カタクチイワシ）。光の中をゆっくり回る
+function nhBait(T) {
+  for (let i = 0; i < 14; i++) {
+    const q = FK_OFF[i], a = T * 0.35 + i * 0.45, R = 0.5 + 0.45 * q.k, f = fkGet("katakuchi", 1640 + i, 9);
+    if (!f) continue;
+    f.object.scale.setScalar(1.8);
+    fkPlace(f, NHp(NH_LU + Math.cos(a) * R, 3.9 + q.h * 0.7, Math.sin(a) * R * 0.8), -a - Math.PI / 2, 0.05 * Math.sin(T + i), T, { freq: 3, amp: 0.1, seed: i });
+  }
+}
+function nhShrimp(i, u, y, z, head, T, sc = 2.6) {
+  const g = nwShrimp[i]; g.visible = true; g.position.copy(NHp(u, y, z)); g.scale.setScalar(sc);
+  g.rotation.set(0, 0, (head < 0 ? -1 : 1) * Math.PI / 2 + 0.15 * Math.sin(T * 6 + i));
+  return g;
+}
+// 深さの目盛り（岸壁の面）
+function nhTicks(a = 1, z = 1.2) {
+  if (a <= 0.01) return;
+  for (let dm = 0; dm <= 5; dm++) {
+    const y = NH_SURF - dm, p = project(NHp(0.02, y, z)), q = project(NHp(0.4, y, z));
+    lines += `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="#fff" stroke-width="3" opacity="${0.85 * a}"/><text x="${q.x + 8}" y="${q.y + 8}" font-size="24" font-weight="900" fill="#fff" opacity="${a}" style="paint-order:stroke" stroke="#06213a" stroke-width="5">${dm === 0 ? "海面" : dm + "m"}</text>`;
+  }
+}
+// 明暗の境目の線（z=0 の面）
+function nhEdgeLine(a, w = 6) {
+  if (a <= 0.01) return;
+  const q = [];
+  for (let i = 0; i <= 12; i++) { const y = NH_SURF - 0.1 - (NH_SURF - 0.6) * (i / 12); q.push(project(NHp(nhEdge(y), y, 0))); }
+  lines += `<polyline points="${q.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="none" stroke="#b6f03c" stroke-width="${w}" opacity="${a.toFixed(2)}" stroke-linecap="round"/>`;
+}
+const nhNote = (txt = "岸壁・光の形は模式図（水深は例：約5m）。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+// カメラ：p・c は NHp の中の [u, y, z]
+function nhLook(p, c, fov = 42, K = 6) {
+  look(NHp(p[0], p[1], p[2]), NHp(c[0], c[1], c[2]), fov, 0.05); dpEnd(NHp(c[0], c[1], c[2]), K);
+  const cp = V(p[0], p[1], p[2]); nhWeeds.forEach((pl) => (pl.visible = pl.position.distanceTo(cp) > 1.6)); // カメラのすぐ前の海藻は消す（画面をふさがない）
+}
+
+Object.assign(SHOTS, {
+  // つかみ：夜の堤防の足元。常夜灯の光の中の小魚、境目のメバル、石のすき間のガシラ。2か所に「？」（本番は Blender の冒頭に差しかわる）
+  nw2_hook(t, d, s) {
+    const T = t + 2, k = ease(t / d);
+    nhBase(1, 1, T);
+    nhBait(T); nhEdgeMebaru(T); nhKasago(0, T); nhKasago(1, T);
+    nhLook([6.4 - 0.8 * k, 1.6 + 0.4 * k, 7.2 - 0.8 * k], [2.4, 2.3, -0.3], 44, 5);
+    ftFlush();
+    const q = (w3, a) => { if (a <= 0.01) return; const p = project(w3); html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-50%) scale(${0.7 + 0.3 * a});opacity:${a};width:96px;height:96px;border-radius:24px;background:rgba(6,28,48,.85);border:3px solid #fff;color:#fff;font-size:70px;font-weight:900;display:flex;align-items:center;justify-content:center">？</div>`; };
+    q(NHp(nhEdge(2.4) + 0.8, 2.4, -0.4), fadeIn(t, 2.0));
+    q(NHp(NH_HOLES[0][0] + 0.3, nhFloor(NH_HOLES[0][0], 0.25) + 0.75, 0.25), fadeIn(t, 2.6));
+    html += acDim(0.85 * (1 - fadeIn(t, 0, 2.2)));
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:420px;background:linear-gradient(rgba(2,14,28,.6),rgba(2,14,28,0))"></div>`;
+    bigText(90, "冬の堤防の足元、<br>どこにいる？", "メバルとガシラを断面で見える化", clamp01(t / 0.25));
+    nhNote();
+  },
+  // 冬が盛り：昼の捨て石の上に、メバルとガシラ（寄り）。k0 1年の帯 → k1 卵胎生
+  nw2_season(t, d, s, k) {
+    const T = t + 15, tk = t - (s[`_k${k}`] ?? 0), kk = ease(t / d);
+    nhBase(0.15, 0, T);
+    const mu = 5.0, mz = 0.76, my = Math.max(0.85, nhFloor(5.15, mz) + 0.45);
+    nhPut("mebaru", 1680, mu + 0.15, my + 0.05 * Math.sin(T * 0.5), 0.05, T, { z: mz, cm: 22, sc: 1.7, freq: 1.2 });
+    const gk = nhPut("kasago", 1681, 5.55, nhFloor(5.4, 0.3) + 0.08, Math.PI - 0.05, T, { z: 0.3, cm: 22, sc: 1.7, freq: 0.6, amp: 0.03, gap: 0.05 });
+    nhLook([7.3 - 0.2 * kk, 0.85, 2.3 - 0.2 * kk], [5.35, 0.45, 0.4], 38, 8);
+    ftFlush();
+    nwTag(NHp(mu, my + 0.12, mz), "メバル", "", fadeIn(t, 0.5), { dy: 200 });
+    if (gk) nwTag(NHp(gk.cx, gk.cy, 0.3), "ガシラ（カサゴ）", "", fadeIn(t, 0.9), { dx: 230, dy: 30 });
+    if (k === 0) {
+      const mon = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], on = (m) => m <= 4 || m === 12;
+      const cells = mon.map((m, i) => `<div style="flex:1;text-align:center;padding:12px 0;font-size:24px;font-weight:900;background:${on(m) ? "#2ecc71" : "#e3eaf0"};color:${on(m) ? "#fff" : "#7a8a98"};opacity:${fadeIn(t, 0.4 + i * 0.06)}">${m}</div>`).join("");
+      html += ftCard(false, `<b style="font-size:34px">メバル釣りの<span style="color:#1d8a3a">よく釣れる時期</span>（目安）</b><div style="display:flex;gap:3px;margin-top:14px;border-radius:12px;overflow:hidden">${cells}</div><div style="font-size:28px;font-weight:900;margin-top:10px;color:#1d8a3a">冬から春が盛りと言われる</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">月（例）。地域・年で変わります</div>`, fadeIn(t, 0.2), [1060, 170, 790], [60, 1540, 960]);
+      rcSrc("Honda 釣り倶楽部（堤防のメバリング）の解説から");
+    } else {
+      const row = (nm, txt, src, i) => `<div style="margin-top:12px;opacity:${fadeIn(tk, 0.3 + i * 0.5)}"><b style="font-size:32px">${nm}</b>　<span style="font-size:30px;font-weight:900;color:#c2410c">${txt}</span><div style="font-size:22px;color:#3a5a78">${src}</div></div>`;
+      html += ftCard(false, `<b style="font-size:34px">どちらも<span style="color:#1d8a3a">子どもを産む魚</span>（卵胎生）</b>${row("メバル", "1月から子どもを産む", "愛媛県の資料", 0)}${row("ガシラ", "子を持つ魚が11〜5月に見られる", "三重県の資料（地域で時期はちがう）", 1)}`, fadeIn(tk, 0.2), [1060, 170, 790], [60, 1540, 960]);
+    }
+    nhNote("魚の動きはイメージ（色は3Dモデルのまま。少し大きく表示）");
+  },
+  // 足元の断面：k0 岸壁・捨て石・砂、深さの目盛り → k1 海藻・貝に小さな生き物
+  nw2_section(t, d, s, k) {
+    const T = t + 30, tk = t - (s[`_k${k}`] ?? 0), kk = ease(t / d);
+    nhBase(0.25, 0, T);
+    nhKasago(0, T);
+    nhLook([8.2 - 0.7 * kk, 2.4, 8.6 - 0.6 * kk], [1.9, 2.2, -0.6], 46, 4);
+    ftFlush();
+    nhTicks(fadeIn(t, 0.4), 2.2);
+    if (k === 0) {
+      nwTag(NHp(0.02, 4.0, -1.5), "岸壁（堤防）", "", fadeIn(t, 0.6));
+      nwTag(NHp(2.6, 1.4, 0.6), "壁のすそに積まれた石", "すき間がたくさん", fadeIn(t, 1.2), { dy: -60 });
+      nwTag(NHp(6.4, 0.1, 2.4), "砂の底", "", fadeIn(t, 1.8), { dy: -150 });
+    } else {
+      for (let i = 0; i < 5; i++) { const u = 0.8 + i * 0.75 + 0.15 * Math.sin(T * 0.3 + i), z = 0.8; nhShrimp(i + 1, u, nhFloor(u, z) + 0.12, z, i % 2 ? 1 : -1, T, 4.5); }
+      nwTag(NHp(0.05, 3.2, -0.8), "壁にも海藻・貝", "", fadeIn(tk, 0.3), { dx: 230, dy: 10 });
+      nwTag(NHp(3.0, 1.6, 0.8), "小さなエビ・カニが集まる", "（イメージ）", fadeIn(tk, 0.8), { dx: 120, dy: -70 });
+    }
+    nhNote("岸壁と石は模式図（水深は例：約5m）。生き物は大きく表示、動きはイメージ");
+  },
+  // ガシラは底：石のすき間で頭を出して待つ → 小エビが通ると、短く飛び出して戻る（イメージ）
+  nw2_gashira(t, d, s, k) {
+    const T = t + 50, tk = t - (s[`_k${k}`] ?? 0), kk = ease(t / d);
+    nhBase(0.35, 0, T);
+    const tp = k >= 1 ? tk : -1, ev = tp - 1.6;
+    const dart = ev < -0.25 ? 0 : ev < 0 ? ease((ev + 0.25) / 0.25) : ev < 0.35 ? 1 : ev < 1.4 ? 1 - ease((ev - 0.35) / 1.05) : 0;
+    nhKasago(0, T, { du: 0.4 * dart, dy: 0.1 * dart, ang: 0.1 + 0.2 * dart, freq: 0.5 + 2 * dart, amp: 0.02 + 0.06 * dart });
+    nhKasago(1, T, {});
+    const [hu, hz] = NH_HOLES[0];
+    if (k >= 1 && ev < 0) { const u = lerp(3.4, hu + 0.75, clamp01(tp / 1.6)); nhShrimp(1, u, nhFloor(hu + 0.4, hz + 0.25) + 0.3 + 0.03 * Math.sin(T * 3), hz + 0.25, -1, T, 3); }
+    const c = [hu + 0.45, nhFloor(hu, hz + 0.25) + 0.2, hz + 0.1];
+    nhLook([c[0] + 0.9 - 0.25 * kk, c[1] + 0.25, c[2] + 2.1 - 0.3 * kk], c, 40, 9);
+    ftFlush();
+    nwTag(NHp(hu + 1.3, c[1] - 0.15, hz + 0.3), "底から 0〜50cm", "ねらう高さ（模式図）", fadeIn(t, 1.2), { dx: 60, dy: 150, border: "#2ecc71" });
+    if (k === 0) {
+      html += ftCard(false, `<b style="font-size:34px">ガシラ（カサゴ）</b><div style="font-size:30px;font-weight:900;margin-top:8px">浅い<span style="color:#c2410c">岩場</span>にすみ、<br>季節で<span style="color:#c2410c">遠くへ移動しない</span></div><div style="font-size:22px;color:#3a5a78;margin-top:6px">三重県の資料（カサゴの資源評価）</div>`, fadeIn(t, 0.3), [1160, 150, 700], [60, 1540, 960]);
+      rcSrc("三重県「カサゴの資源評価」");
+    } else {
+      html += ftCard(false, `<b style="font-size:34px">すき間に隠れて、エサを食べる</b><div style="font-size:29px;font-weight:900;margin-top:8px">昼は石のすき間などにひそみ、<br>夜は活発に動くと言われる</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">Honda・シマノの解説から</div>`, fadeIn(tk, 0.3), [1160, 150, 700], [60, 1540, 960]);
+    }
+    nhNote("岸壁と石は模式図。ガシラ・エビの動きはイメージ（大きく表示）");
+  },
+  // メバルは浮く：群れが底から数m上を漂う（下から見上げる） → k1 目が大きく夜に活発（寄り）
+  nw2_mebaru(t, d, s, k) {
+    const T = t + 70, tk = t - (s[`_k${k}`] ?? 0), kk = ease(t / d);
+    nhBase(0.5, 0, T);
+    nhMebarus(T, { cx: 5.4, sx: 1.3, h0: 1.8, h1: 3.0, n: 10 });
+    nhKasago(0, T); nhKasago(1, T);
+    if (k >= 1) { const e = ease(tk / 1.2); nhLook([lerp(7.6, 6.6, e), lerp(0.7, 1.9, e), lerp(5.2, 3.0, e)], [5.3, lerp(2.6, 2.9, e), -0.6], 40, 8); }
+    else nhLook([7.8 - 0.3 * kk, 0.6, 5.8 - 0.4 * kk], [4.2, 2.3, -0.6], 46, 5);
+    ftFlush();
+    if (k === 0) {
+      nwTag(NHp(6.6, 4.3, -0.6), "メバルの群れ", "底から数m上まで（模式図）", fadeIn(t, 1.2), { dx: 60, dy: -10, border: "#2ecc71" });
+      nwTag(NHp(NH_HOLES[0][0] + 0.3, nhFloor(NH_HOLES[0][0], 0.25) - 0.15, 0.25), "ガシラは底", "", fadeIn(t, 1.8), { dy: 80, bg: "rgba(120,50,10,.8)" });
+      rcSrc("ダイワ（メバル・カサゴの釣り方）の解説から");
+    } else {
+      html += ftCard(false, `<b style="font-size:34px">メバル</b><div style="font-size:30px;font-weight:900;margin-top:8px"><span style="color:#c2410c">目が大きく</span>、<br><span style="color:#1f4f9a">夜に活発</span>になるとされる</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">シマノ・Honda の解説から</div>`, fadeIn(tk, 0.3), [1160, 150, 700], [60, 1540, 960]);
+    }
+    nhNote("高さは模式図。魚の動きはイメージ（魚は大きく表示）");
+  },
+  // 常夜灯の明暗：k0 光の円すい・プランクトン・小魚・メバル → k1 明暗の境目（黄緑の線）と、ルアーをゆっくり通す道（水色の点）
+  nw2_light(t, d, s, k) {
+    const T = t + 90, tk = t - (s[`_k${k}`] ?? 0), kk = ease(t / d);
+    nhBase(1, fadeIn(t, 0, 1.2), T);
+    nhBait(T); nhEdgeMebaru(T); nhKasago(0, T); nhKasago(1, T);
+    nhLook([7.4 - 0.6 * kk, 1.9 + 0.3 * kk, 8.0 - 0.8 * kk], [2.9, 2.6, -0.3], 46, 5);
+    ftFlush();
+    if (k === 0) {
+      nwTag(NHp(NH_LU, NH_SURF - 0.3, 0), "常夜灯の光", "", fadeIn(t, 0.8), { dy: -20 });
+      nwTag(NHp(NH_LU - 0.9, 1.6, 0.6), "プランクトン", "", fadeIn(t, 1.6), { fs: 28 });
+      nwTag(NHp(NH_LU + 0.2, 3.7, 0), "小魚", "", fadeIn(t, 2.3), { dy: 80, fs: 28 });
+      nwTag(NHp(nhEdge(2.4) + 0.9, 2.9, -0.4), "メバル", "", fadeIn(t, 3.0), { dx: 90, dy: -10 });
+      rcSrc("BE-PAL（ルアー釣りのポイント）の解説から");
+    } else {
+      nhEdgeLine(0.8 + 0.2 * Math.sin(t * 4), 7);
+      nwTag(NHp(nhEdge(4.4), 4.4, 0), "明暗の境目", "暗い側から見ている、と考えられる", fadeIn(tk, 0.3), { dx: 230, dy: -10, border: "#b6f03c" });
+      const pts = [];
+      for (let i = 0; i <= 40; i++) { const f = i / 40, y = 3.6 - 0.25 * Math.sin(f * 3), u = lerp(8.5, nhEdge(y) - 0.1, ease(f)); pts.push(project(NHp(u, y, 0.3))); }
+      const prog = fadeIn(tk, 1.6, 4.5), nshow = Math.floor(prog * 40);
+      pts.slice(0, nshow + 1).forEach((p, i) => { if (i % 2 === 0) lines += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="#7fd8ff" opacity="0.95"/>`; });
+      if (nshow > 2) legend([["#7fd8ff", "ルアーを通す道（例）"], ["#b6f03c", "明暗の境目"]], fadeIn(tk, 1.6));
+      rcSrc("TSURI HACK・BE-PAL の解説から");
+    }
+    nhNote("光の形・境目の線は模式図。魚の動きはイメージ（魚は大きく表示）");
+  },
+  // 夕方・夜・朝：時計を進め、水の明るさ・常夜灯・魚の高さが時刻の式で変わる。右に高さのグラフ（模式図）
+  nw2_time(t, d, s, k) {
+    const hr = 14 + 18.5 * clamp01((t - 0.5) / Math.max(1, d - 1.5)), st = nwAtHour(hr), T = t + 110;
+    const lampA = clamp01((st.nk - 0.6) / 0.3);
+    nhBase(st.nk, lampA, T);
+    nhMebarus(T, { cx: 4.6, sx: 1.1, h0: Math.max(0.5, st.m - 0.6), h1: st.m + 0.5, n: 9 });
+    nhKasago(0, T, { dy: st.k * 0.35 }); nhKasago(1, T, { dy: st.k * 0.3 });
+    nhLook([7.6, 1.2, 6.6], [3.0, 1.9, -0.5], 46, 5);
+    ftFlush();
+    const nm = st.nk > 0.85 ? "夜" : hr < 20 && hr > 15.5 ? "夕方（まずめ）" : hr > 27 && hr < 31.5 ? "朝（まずめ）" : "昼";
+    html += `<div style="position:absolute;left:70px;top:170px;background:rgba(6,28,48,.85);color:#fff;border-radius:18px;padding:12px 26px;font-weight:900;font-size:42px;border:2px solid rgba(255,255,255,.4)">🕒 ${nwClock(hr)}　<span style="color:#ffd166">${nm}</span></div>`;
+    const gx = (h) => 60 + ((h - 14) / 18.5) * 560, gy = (v) => 230 - v * 55;
+    let g = "";
+    [["メバル", 2, "#4cc3ff"], ["ガシラ", 3, "#ff8a3d"]].forEach(([nm2, j, col]) => {
+      const pts = []; for (let h = 14; h <= hr + 0.001; h += 0.25) pts.push(`${gx(h).toFixed(1)},${gy(nwAtHour(h)[j === 2 ? "m" : "k"]).toFixed(1)}`);
+      g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>`;
+      g += `<circle cx="${gx(hr)}" cy="${gy(j === 2 ? st.m : st.k)}" r="10" fill="${col}"/>`;
+    });
+    [[14, "14時"], [18, "18時"], [24, "0時"], [30, "6時"]].forEach(([h, tx]) => (g += `<line x1="${gx(h)}" y1="20" x2="${gx(h)}" y2="236" stroke="#c9d6e2" stroke-width="2"/><text x="${gx(h)}" y="262" font-size="22" text-anchor="middle" font-weight="800" fill="#3a5a78">${tx}</text>`));
+    g += `<line x1="60" y1="236" x2="620" y2="236" stroke="#8aa0b4" stroke-width="3"/><text x="0" y="242" font-size="20" font-weight="800" fill="#3a5a78">底</text>`;
+    html += ftCard(false, `<b style="font-size:30px">底からの高さ（模式図）</b> <span style="font-size:24px;font-weight:900;color:#1f6fd1">━ メバル</span> <span style="font-size:24px;font-weight:900;color:#e06a1a">━ ガシラ</span><svg viewBox="0 0 640 270" width="100%">${g}</svg>`, 1, [1180, 150, 680], [60, 1540, 960]);
+    nhNote("時間と高さの変わり方は模式図（数値ではない）。魚の動きはイメージ（魚は大きく表示）");
+    rcSrc(k === 0 ? "BE-PAL（根魚釣りのコツ）の解説から" : "");
+  },
+  // クイズ：A 灯りの真ん中・B 明暗の境目・C 真っ暗な沖 → 正解 B
+  nw2_quiz(t, d, s, k) {
+    const T = t + 140, tk = t - (s[`_k${k}`] ?? 0);
+    nhBase(1, 1, T);
+    nhBait(T); nhEdgeMebaru(T); nhKasago(0, T); nhKasago(1, T);
+    nhLook([7.2, 2.1, 9.0], [4.9, 2.6, -0.3], 50, 4);
+    ftFlush();
+    const ans = k >= 2 && tk > 0.3;
+    if (ans) nhEdgeLine(fadeIn(tk, 0.3), 7);
+    const spots = [["A", NHp(NH_LU, 3.2, 0)], ["B", NHp(nhEdge(3.2), 3.2, 0)], ["C", NHp(nhEdge(3.2) + 1.6, 3.2, 0)]];
+    if (k >= 1) spots.forEach(([n, w3], i) => {
+      const p = project(w3), a = fadeIn(tk + (k > 1 ? 9 : 0), 0.2 + i * 0.6), ok = ans && i === 1, R = 50;
+      if (ok) { const ph = (t * 0.9) % 1; lines += `<circle cx="${p.x}" cy="${p.y}" r="${R + 40 * ph}" fill="none" stroke="#2ecc71" stroke-width="6" opacity="${1 - ph}"/>`; }
+      html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-50%);opacity:${ans && !ok ? 0.45 * a : a};width:${R * 2}px;height:${R * 2}px;border-radius:50%;background:${ok ? "#2ecc71" : "#e3412b"};border:4px solid #fff;color:#fff;font-size:58px;font-weight:900;display:flex;align-items:center;justify-content:center">${n}</div>`;
+    });
+    const opts = [["A", "灯りの真ん中"], ["B", "明暗の境目"], ["C", "真っ暗な沖"]];
+    html += `<div class="card" style="left:1180px;top:150px;width:660px;padding:20px 30px"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">クイズ</b><div style="font-size:40px;font-weight:900;margin:14px 0 4px">夜の常夜灯でメバル、<br>ルアーを<span style="color:#1f6fd1">どこに通す</span>？</div>${k < 1 ? "" : opts.map(([n, o], i) => `<div class="opt" style="opacity:${fadeIn(tk + (k > 1 ? 9 : 0), 0.2 + i * 0.6)};${ans && i === 1 ? "background:#2ecc71;color:#fff" : ans ? "opacity:.45" : ""}"><i>${n}</i>${o}</div>`).join("")}</div>`;
+    nhNote(ans ? "ねらい目と言われる（釣りの解説から）。光の形は模式図。魚の動きはイメージ" : "光の形は模式図。魚の動きはイメージ（魚は大きく表示）");
+  },
+});
+
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
@@ -21437,6 +21816,7 @@ window.frame = function (o) {
   lines = "";
   if (FK.lights) { FK.lights[0].intensity = 1.3; FK.lights[1].intensity = 1.6; }
   window.__dpOff();
+  window.__nhOff();
   const fn = SHOTS[o.shot] || SHOTS.title;
   fn(o.t, o.d, o.s || {}, o.k ?? 0);
   rays.children.forEach((r, i) => (r.position.x = r.userData.x0 + Math.sin(o.T * 0.1 * r.userData.sp + i) * 4));
