@@ -7,6 +7,7 @@
 
 | 部品 | 呼び方 | 中身・使いどころ |
 |---|---|---|
+| **立体感の絵（奥行きのある水中）** | `dpBase()`（ショットの最初）、`dpEnd(ピントの点, ぼけの強さ)`（最後）、`DPp(x, y, z)`（y=0 が砂の面、+z が手前）、`dpH(x, z)`（砂の高さ）、`DP_ROCKS`（岩の並び）、`DP_FOG`・`DP_FOGC`（水のかすみ・色）、`dpLineSet`（3D の道糸）、`dpPuff`（砂けむり）、`dpShadowOn(obj)`（影を落とす）、`dpLife(T)`（奥の群れ）、`window.__dpRaw = 1`（ぼかしなしで確かめる） | 低い位置のカメラで見る、岩と砂の海底。距離でかすむ水・太陽の影・ピント外のぼかし（被写界深度）・光の筋・浮遊物。岩は Objects Kit（r0〜r3）。魚は Fish Kit、ルアーは rl*、針掛かりは rlHit のまま使える。見本：dp_touch・dp_follow・dp_hit（content/cg/cg-rittai-sample.json）。**書き出しは今の絵の約3倍重い**ので、見せ場だけに使う（cg-video-plan.md） |
 | 海の断面と船 | `ftBase()`、`ftBoat`、`ftRodSet`、`ftOthers`、`ftWide`、`ftCam` | 海面・空・砂の底（水深70m）・遊漁船・釣り人・竿。船釣りの回の土台 |
 | 仕掛けの動きの計算 | `ftControl`・`ftSim`・`ftRun(name)`、`FT_BODY`・`FT_SEQ` | 重さ・浮力・水の抵抗・糸の張りの2次元モデル。操作の列（free・reel・jerk・wait・mark・fish）を書くと動きが出る。`opt.botf(x, t)` で場所・時刻で変わる海底も入る |
 | **根（岩礁）と海藻** | `rfBase()`、`rfH(x)`・`rfY(x)`・`rfY3(x, z)`、`RF_HILLS`、`rfKelp`、`rfClear(gap)` | 砂の底を水深30m（`RF_BOT`）にして、岩の山と海藻を出す。`RF_HILLS`（[中心, 幅, 高さ]）を変えると地形が変わる。`opt.botf: (x) => rfY(x)` で ftSim の底になる。船のカサゴ・アジ・根魚、堤防の根まわりの回に |
