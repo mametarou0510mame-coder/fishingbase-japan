@@ -48,6 +48,50 @@ for name, q in {
     r = get(A + q)
     if r:
         out[name] = {"cols": [c["name"] for c in r.get("columnHeaders", [])], "rows": r.get("rows", [])}
+# インプレッション数・インプレッションのクリック率（2026-11-30 オーナー「API で確認できないの？」）
+# ① Analytics API（reports.query）で取れるか試す ② YouTube Reporting API の「リーチ」レポート（channel_reach_basic_a1）を
+#   ジョブで毎日作らせて、できているレポート（CSV）を動画ごとに足し合わせる。権限・API が無効なら警告だけ出して飛ばす
+r = get(A + f"&startDate={d0}&endDate={d1}&metrics=videoThumbnailImpressions,videoThumbnailImpressionsClickRate,views&dimensions=video&sort=-videoThumbnailImpressions&maxResults=200")
+if r:
+    out["ctr_analytics"] = {"cols": [c["name"] for c in r.get("columnHeaders", [])], "rows": r.get("rows", [])}
+R = "https://youtubereporting.googleapis.com/v1"
+try:
+    types = [t["id"] for t in (http("GET", f"{R}/reportTypes", None, H).get("reportTypes") or [])]
+    print(f"::notice::reporting types={','.join(t for t in types if 'reach' in t) or '(reach なし)'} / {len(types)} types")
+    want = [t for t in ("channel_reach_basic_a1",) if t in types]
+    jobs = http("GET", f"{R}/jobs", None, H).get("jobs") or []
+    for t in want:
+        if not any(j["reportTypeId"] == t for j in jobs):
+            j = http("POST", f"{R}/jobs", json.dumps({"reportTypeId": t, "name": f"tsuredoki-{t}"}).encode(), H | {"Content-Type": "application/json"})
+            print(f"::notice::reporting job created {t} {j.get('id')}")
+            jobs.append(j)
+    agg, days = {}, set()
+    for j in jobs:
+        if j.get("reportTypeId") not in want:
+            continue
+        reps = http("GET", f"{R}/jobs/{j['id']}/reports", None, H).get("reports") or []
+        print(f"::notice::reporting {j['reportTypeId']} reports={len(reps)}")
+        for rp in reps:
+            day = rp.get("startTime", "")[:10]
+            if day in days:
+                continue  # 同じ日の作り直し（新しい方が先に来る）は1つだけ
+            days.add(day)
+            txt = http("GET", rp["downloadUrl"], None, H, raw=True).read().decode("utf-8")
+            rows = [l.split(",") for l in txt.strip().splitlines()]
+            hd = rows[0]
+            iv, ii, ic = (hd.index(k) if k in hd else -1 for k in ("video_id", "video_thumbnail_impressions", "video_thumbnail_impressions_ctr"))
+            if min(iv, ii, ic) < 0:
+                print(f"::warning::reach columns={hd}")
+                break
+            for row in rows[1:]:
+                a = agg.setdefault(row[iv], {"imp": 0.0, "clk": 0.0, "days": set()})
+                im = float(row[ii] or 0)
+                a["imp"] += im; a["clk"] += im * float(row[ic] or 0); a["days"].add(day)
+    if agg:
+        out["ctr_reach"] = {"days": sorted(days), "cols": ["video", "impressions", "ctr", "days"],
+                            "rows": sorted(([v, round(a["imp"]), round(a["clk"] / a["imp"], 4) if a["imp"] else 0, len(a["days"])] for v, a in agg.items()), key=lambda x: -x[1])}
+except Exception as e:
+    print(f"::warning::reporting api: {str(e)[:400]}")
 os.makedirs("data/sns", exist_ok=True)
 json.dump(out, open("data/sns/yt-stats.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-print(f"::notice::videos={len(vids)} analytics={[k for k in ('by_video', 'traffic', 'creator_type', 'daily') if k in out]}")
+print(f"::notice::videos={len(vids)} analytics={[k for k in ('by_video', 'traffic', 'creator_type', 'daily', 'ctr_analytics', 'ctr_reach') if k in out]}")
