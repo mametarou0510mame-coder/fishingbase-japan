@@ -15,8 +15,8 @@ CAM_OFF = (-0.34, -0.62, 0.30)   # 前（-x）・手前（-y）・上から：�
 LENS = 32
 CAM_KMAX = 1.0
 T_BITE = 99.0
-THUMB_SHIFT = -0.24
-THUMB_K = 0.95
+THUMB_SHIFT = -0.15
+THUMB_K = 1.15
 SCHOOL = []
 
 X0, V = 0.55, 0.085   # はじめの位置と泳ぐ速さ（m/s、ゆっくり）

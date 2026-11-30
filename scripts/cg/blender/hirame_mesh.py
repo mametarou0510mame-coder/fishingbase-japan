@@ -36,8 +36,8 @@ def P(x, yd, z):
     return (x, -yd, -z)
 
 
-def material():
-    mt = bpy.data.materials.new("hirame")
+def material(fin=False):
+    mt = bpy.data.materials.new("hirame_fin" if fin else "hirame")
     mt.use_nodes = True
     n, l = mt.node_tree.nodes, mt.node_tree.links
     p = n.get("Principled BSDF")
@@ -46,7 +46,7 @@ def material():
     sep = n.new("ShaderNodeSeparateXYZ")
     l.new(tc.outputs["Object"], sep.inputs[0])
     top = n.new("ShaderNodeMapRange")   # 上（目のある側）＝1、裏＝0
-    top.inputs[1].default_value, top.inputs[2].default_value = -0.007, -0.001   # ひれ（Z=0）も表の色
+    top.inputs[1].default_value, top.inputs[2].default_value = (-1.0, -0.9) if fin else (-0.003, 0.001)   # ひれはいつも表の色（曲げで Z が動いても白くしない）
     l.new(sep.outputs["Z"], top.inputs[0])
     nz = n.new("ShaderNodeTexNoise")
     nz.inputs["Scale"].default_value = 30.0
@@ -72,8 +72,8 @@ def material():
     ramp = n.new("ShaderNodeValToRGB")
     cr = ramp.color_ramp
     cr.elements[0].position, cr.elements[0].color = 0.0, (0.88, 0.87, 0.83, 1)
-    cr.elements[1].position, cr.elements[1].color = 1.0, (0.06, 0.045, 0.03, 1)
-    for pos, col in ((0.16, (0.88, 0.87, 0.83, 1)), (0.3, (0.30, 0.20, 0.10, 1)), (0.55, (0.16, 0.10, 0.05, 1)), (0.8, (0.07, 0.045, 0.025, 1))):
+    cr.elements[1].position, cr.elements[1].color = 1.0, (0.05, 0.035, 0.02, 1)
+    for pos, col in ((0.16, (0.88, 0.87, 0.83, 1)), (0.3, (0.52, 0.38, 0.21, 1)), (0.6, (0.34, 0.23, 0.11, 1)), (0.82, (0.12, 0.08, 0.04, 1))):
         e = cr.elements.new(pos)
         e.color = col
     l.new(vt.outputs[0], ramp.inputs[0])
@@ -103,6 +103,7 @@ def build(L=0.45):
         for j in range(NV):
             a, b = i * NV + j, i * NV + (j + 1) % NV
             faces.append((a, b, b + NV, a + NV))
+    NFB = len(faces)   # ここから先の面はひれ
     # 背びれ・しりびれ（体のふちから外へ、厚み0の面）
     for sg, fn in ((1, fin_d), (-1, fin_v)):
         base = len(verts)
@@ -137,6 +138,10 @@ def build(L=0.45):
     ob = bpy.data.objects.new("hirame", me)
     bpy.context.scene.collection.objects.link(ob)
     me.materials.append(material())
+    me.materials.append(material(True))
+    for poly in me.polygons:
+        if poly.index >= NFB:
+            poly.material_index = 1
     # 目（金色の球と黒いひとみ）。左目は左側に、右目は背のふち近くの左側に（移動のあと）
     mg = eye_mat("eye_gold", (0.30, 0.21, 0.07, 1), 0.25)
     mb = eye_mat("eye_black", (0.01, 0.01, 0.012, 1), 0.08)
