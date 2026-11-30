@@ -11,7 +11,7 @@
 
 - [x] cg-komase2：2026-12-01 02:32 投稿 https://youtu.be/DTFmY7L51C4（kmk2_*。共通の dpOver(floor, {fog}) と dpOverEnd(dist, K) を足した＝今までのショットを描いてから海だけ dp に差しかえる。書き出し 46455568338（chunks 16）・圧縮 46467428553・Blender 差しかえ 46469087944）
 - [x] cg-tiprun2（tq2_*。元の回は Blender なし）→ 2026-12-01 02:38 投稿 https://youtu.be/u_2gPDVW53U（書き出し 46460956761・圧縮 46472016408。イカのすきま最小 1.1m・抱いたカンナと腕のすきま 2mm 以下）
-- [ ] cg-neuo-fuyu2（nw2_*。夜の港・岸壁・常夜灯を dp の部品で。Blender は元の full 46238821958 のコマで差しかえ）
+- [x] cg-neuo-fuyu2（nw2_*。dp の世界の x=+60 に岸壁・捨て石・常夜灯。書き出し 46460708965（chunks 16）・圧縮 46468896286・Blender 差しかえ 46470275230・最小すきま 0.234m。投稿 https://youtu.be/Cg3Kr9Br7k0）
 
 ## 作りかけ（特別制作）：立体感の絵（dp_*）の取り込み cg-rittai-sample（2026-11-30 オーナー go）
 
