@@ -9,9 +9,9 @@
 - [x] content/cg/cg-doko-massugu.json（2分59秒）・short-cg-doko-massugu.json（27.9秒）
 - [x] fish-knowledge.md に出典を追記（「まっすぐな堤防の見どころ」）・固定コメント data/sns/yt-comments/cg-doko-massugu.txt
 - [x] ローカルの静止画の確認（長尺・ショート・サムネ。最小すきま 0.34m。ヒットは口に針を拡大で確認）
-- [ ] cg-video（chunks=8）→ cg-compress
+- [ ] cg-video（chunks=8）→ 実行ID：46368963602（2026-11-30 15:48 起動）→ cg-compress
 - [ ] DOKO・NOT_BEFORE（2026-12-02 水）・dokoni-nageru.md
-次にやること：cg-video を slug=cg-doko-massugu・chunks=8 で起動し、終わったら cg-compress（run_id・slug）。long-media に mp4.part-*・jpg・chapters を確かめてから DOKO に入れる
+次にやること：cg-video 46368963602 の完了を待ち、 cg-compress（run_id・slug）。long-media に mp4.part-*・jpg・chapters を確かめてから DOKO に入れる
 
 ## 作りかけ（アカデミー）R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me（hm_*）2026-11-30 開始
 企画：cg-video-plan.md A-2 の1番。事実は fish-knowledge.md「ヒラメの目の移動」だけ。ヒラメは Fish Kit にないので、three.js で作る模式図のヒラメ（hmFish：仔魚→変態→稚魚）と、Blender では同じ式で形を作る scripts/cg/blender/hirame_mesh.py を使う。
