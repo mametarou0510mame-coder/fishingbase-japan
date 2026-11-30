@@ -20058,6 +20058,455 @@ Object.assign(SHOTS, {
 });
 
 // =====================================================================
+// 【どこに投げる？】堤防の足元（cg-doko-ashimoto、da_*）2026-11-30 「どこに投げる？」シリーズ 2本目（docs/strategy/dokoni-nageru.md の型）
+// 上空（突堤 pier と岸の壁 wall）→ 上から見えるヒント3つ（壁の黒い帯＝貝の層・水の中の黒い影＝捨て石・岸壁の角）
+// → 水面を通り抜けて断面2つ（貝の帯の所で堤防を横に切る・角で岸の壁にそって切る）→ 答え合わせ・通し方（ftSim・口に針）→ 晴れた昼のチヌの高さのクイズ
+// 事実は docs/research/fish-knowledge.md「堤防の足元（貝の層・捨て石・角）と漁港の中」の節だけ（Honda・シマノ・TSURI HACK・BE-PAL）。
+// cg-doko-massugu（dm_*）の部品（dmTag・dmHintRing・dmHintBadge・dmDive・dmSecLook・dmDownLine・dmBand・dmGlow・dmRockList・dmRockMesh・dmWorm）を使い回す。
+// 継ぎ目のすき間・ガシラの顔出し（dms_*）の絵は使わない（題材の注意）。貝は黒い粒ではなく、つやのある「層（帯）」の模様で見せる。
+// =====================================================================
+const DA_PINS = { A: V(10, 0.4, 17), B: V(2.7, 0.4, 18), C: V(3.0, 0.4, 2.0) };
+const DA_LEG = [["#ffd166", "ヒント"], ["#2ecc71", "魚のいる所"], ["#e3412b", "まちがい"]];
+// 貝の層の模様（細長い貝が向きをそろえて並ぶ。つやのある黒〜紺）。hi で黄色く光る
+const daShellU = { hi: { value: 0 }, time: U.time };
+const daShellFrag = `uniform float hi; uniform float time; varying vec2 vP;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5); }
+  void main(){ vec2 q = vP*vec2(9.0, 5.0); vec2 id = floor(q); vec2 f = fract(q) - 0.5; f.x += (h(id)-0.5)*0.3; float ang = (h(id+3.1)-0.5)*0.9;
+    vec2 r = vec2(cos(ang)*f.x - sin(ang)*f.y, sin(ang)*f.x + cos(ang)*f.y); float e = length(r*vec2(2.6, 1.15));
+    float shell = smoothstep(0.52, 0.40, e); float rim = smoothstep(0.40, 0.30, e) - smoothstep(0.30, 0.18, e);
+    vec3 c = mix(vec3(0.05,0.06,0.08), vec3(0.10,0.12,0.18) + 0.10*h(id+7.0), shell) + vec3(0.25,0.32,0.45)*rim*0.6;
+    c = mix(c, vec3(1.0,0.84,0.25), hi*(0.45 + 0.15*sin(time*4.0)));
+    gl_FragColor = vec4(c, 1.0); }`;
+function daShellPlane(w, h, uni = daShellU, sc = 1) {
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: `varying vec2 vP; void main(){ vP = position.xy*${sc.toFixed(2)}; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: daShellFrag, side: THREE.DoubleSide }));
+}
+// 上空の重ね：水の色・壁のすその捨て石（黒い影）・角の石。r1：捨て石を黄色く、r2：角を黄色く
+const daTopU = { op: { value: 0.7 }, r1: { value: 0 }, r2: { value: 0 }, sand: { value: 0 }, time: U.time };
+const daTop = new THREE.Group();
+{
+  const ov = new THREE.Mesh(new THREE.PlaneGeometry(140, 100, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: daTopU, transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float op; uniform float r1; uniform float r2; uniform float sand; uniform float time; varying vec3 vW;
+      void main(){ vec2 p = vW.xz; if (p.y < 0.15 || (abs(p.x) < 2.2 && p.y < 30.2)) discard;
+        float dw = min(abs(abs(p.x) - 2.0) + max(0., p.y - 30.0)*3.0, 99.0); float ds = p.y; float d = min(dw, ds);
+        vec3 c = mix(vec3(0.24,0.64,0.68), vec3(0.06,0.24,0.38), smoothstep(2.0, 30.0, d));
+        float n = 0.5 + 0.5*sin(p.x*2.3 + sin(p.y*1.7)*2.0)*sin(p.y*2.9 + p.x*0.7);
+        float wv = 0.5*sin(p.y*1.3 + p.x*0.9) + 0.4*sin(p.x*2.1 - p.y*0.7);
+        float band = 1.0 - smoothstep(2.2 + wv*0.4, 3.0 + wv*0.4, min(abs(abs(p.x) - 2.0) + max(0., p.y - 30.0)*3.0, p.y));
+        float corner = 1.0 - smoothstep(3.4, 4.8, length(vec2(abs(p.x) - 2.0, p.y)));
+        float rk = max(band, corner) * (0.62 + 0.38*n);
+        c = mix(c, vec3(0.02,0.05,0.06), rk*0.88);
+        float a = op*(0.6 + 0.3*rk);
+        float pulse = 0.75 + 0.25*sin(time*4.0);
+        float b1 = band*step(0.0, p.x)*(1.0 - corner*0.0); c = mix(c, vec3(1.0,0.84,0.25), r1*b1*0.65*pulse); a = max(a, r1*b1*0.8);
+        float b2 = corner*step(0.0, p.x); c = mix(c, vec3(1.0,0.84,0.25), r2*b2*0.7*pulse); a = max(a, r2*b2*0.85);
+        float sd = (1.0 - smoothstep(3.5, 5.5, length(vec2(p.x - 10.0, p.y - 17.0)))); c = mix(c, vec3(0.89,0.25,0.17), sand*sd*0.5); a = max(a, sand*sd*0.6);
+        gl_FragColor = vec4(c, a); }`,
+  }));
+  ov.position.set(0, 0.5, 40);
+  ov.renderOrder = 6;
+  daTop.add(ov);
+  // 壁の貝の帯（突堤の左右の面と、岸の壁の面）。水面のあたり
+  const y0 = -0.7, y1 = 1.7, hy = (y0 + y1) / 2, hh = y1 - y0;
+  [-1, 1].forEach((sd) => { const m = daShellPlane(30, hh); m.rotation.y = sd * Math.PI / 2; m.position.set(sd * 2.03, hy, 15); daTop.add(m); });
+  const sh = daShellPlane(76, hh); sh.position.set(40, hy, 0.12); daTop.add(sh);
+  const sh2 = daShellPlane(76, hh); sh2.position.set(-40, hy, 0.12); daTop.add(sh2);
+}
+world.add(daTop);
+extras.push(daTop);
+function daTopBase(o = {}) {
+  base(0);
+  sky.visible = true;
+  U.under.value = 0;
+  show(pier, daTop);
+  tetras.visible = rocks.visible = weeds.visible = false;
+  daTopU.op.value = o.op ?? 0.7; daTopU.r1.value = o.r1 ?? 0; daTopU.r2.value = o.r2 ?? 0; daTopU.sand.value = o.sand ?? 0;
+  daShellU.hi.value = o.shell ?? 0;
+}
+const daFlow = (T, a = 0.35) => { FIELD = FIELDS.pier(1); updateFlow(T, { x0: -40, x1: 40, z0: 2, z1: 72, pier: true, alpha: a, speed: 1.6 }); };
+const daWhole = (t = 0, d = 1) => { const k = ease(t / Math.max(d, 0.01)); if (PORTRAIT) look(V(9 - k * 2, 46, 40), V(5, 0, 12), 48); else look(V(16 - k * 3, 30, 36), V(6, 0, 11), 48); };
+function daMini(cut, a = 1, hi) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, S = P ? 250 : 260;
+  const X = (x) => 30 + x * 2.2, Y = (z) => 14 + z * 1.9;
+  const line = cut === "b" ? `<line x1="${X(2)}" y1="${Y(18)}" x2="${X(30)}" y2="${Y(18)}" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="5 3"/>` : cut === "c" ? `<line x1="${X(2)}" y1="${Y(1.3)}" x2="${X(30)}" y2="${Y(1.3)}" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="5 3"/>` : "";
+  const ring = (p, col) => `<circle cx="${X(p.x)}" cy="${Y(p.z)}" r="6" fill="none" stroke="${col}" stroke-width="3"/>`;
+  html += `<div style="position:absolute;left:${P ? 40 : 70}px;top:${P ? 250 : 190}px;width:${S}px;opacity:${a};background:rgba(255,255,255,.93);border-radius:22px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:4">
+    <div style="font-size:${P ? 24 : 22}px;font-weight:900;color:#10345a;margin:0 0 4px 6px">上から見ると</div>
+    <svg viewBox="0 0 100 82" width="100%"><rect x="0" y="0" width="100" height="82" fill="#2b6f9e"/>
+    <rect x="0" y="0" width="100" height="14" fill="#9aa59a"/><rect x="${X(-2)}" y="14" width="${2.2 * 4}" height="70" fill="#c9ced2"/>
+    <rect x="${X(2)}" y="14" width="2.2" height="70" fill="#141a20"/><rect x="${X(2)}" y="14" width="70" height="2" fill="#141a20"/>
+    ${line}${hi ? hi.map(([p, c]) => ring(p, c)).join("") : ""}</svg></div>`;
+}
+
+// ---- 断面1：貝の帯の所（突堤の z≈18）で、堤防を横に切った断面（u＝壁からの距離。u<0 は堤防）----
+const DA1 = V(-3000, 0, -12800);
+const daBed = (u) => (u < 0 ? 3.1 : -4.8 - 0.015 * u);
+const da1Sec = makeSection({ origin: DA1, bed: daBed, kind: (u) => (u < 0.2 ? 3 : 0), u0: -30, u1: 90, depth: 9 });
+const DA1p = da1Sec.P;
+// 断面1のカメラ。縦（ショート）は字幕の下も絵なので、底が画面の下から 15% くらいに来るように中心を下げる
+const daLook = (cu, cy, w, t, camY = null) => dmSecLook(DA1p, cu, PORTRAIT ? 0.49 * w - 4.8 : cy, w, t, camY);
+const DA1_ROCKS = dmRockList(9311, -2.5, -4.8, 3.4, [DM_LZ - 0.8, DM_LZ - 1.7, DM_LZ - 2.6, DM_LZ - 3.5, DM_LZ - 4.4, DM_LZ + 0.8]);
+dmRockMesh(da1Sec, DA1_ROCKS, 53);
+const da1RockTop = rockTopOf(DA1_ROCKS);
+const da1Floor = (u, z = DM_LZ) => (u < 0 ? 3.1 : Math.max(daBed(u), da1RockTop(u, z)));
+// 壁の面の貝の層（厚み 0.12m の板。断面の切り口にも見える）
+const DA_SHELL = { y0: -1.5, y1: 0.45 };
+function daShellSlab(sec, uni) {
+  const g = new THREE.Group(), hh = DA_SHELL.y1 - DA_SHELL.y0, hy = (DA_SHELL.y0 + DA_SHELL.y1) / 2;
+  const cut = daShellPlane(0.24, hh, uni, 2.6); cut.position.set(0.12, hy, 5.01); g.add(cut);
+  const face = daShellPlane(15, hh, uni, 1.6); face.rotation.y = Math.PI / 2; face.position.set(0.01, hy, -2.5); g.add(face);
+  sec.grp.add(g);
+  return g;
+}
+const da1ShellU = { hi: { value: 0 }, time: U.time };
+daShellSlab(da1Sec, da1ShellU);
+const da1Man = secAngler(da1Sec, -1.4, 3.1, DM_LZ - 0.3);
+function da1Base(hi = 0) { secBase(da1Sec, 0); da1Man.man.visible = true; da1Man.rod.visible = false; da1ShellU.hi.value = hi; }
+// 貝のまわりのチヌ（壁に頭を向けて、貝をつつくように行き来する）
+function da1Chinu(T, a = 1, low = 0) {
+  if (a <= 0.01) return null;
+  const y = lerp(-0.85 + 0.15 * Math.sin(T * 0.5), -4.25, low), x = lerp(0.42 + 0.1 * Math.sin(T * 0.7), 4.7, low);
+  return fkPut("kurodai", 3100, x, y, low > 0.5 ? Math.PI - 0.25 : Math.PI + 0.12 * Math.sin(T * 0.6), T, { at: DA1p, floor: da1Floor, gap: 0.34, z: DM_LZ - 0.3, cm: 40, sc: 1.7, freq: 1.1, amp: 0.05 });
+}
+function da1Kasago(T) { fkPut("kasago", 3102, 3.95, -4.35, Math.PI - 0.15, T, { at: DA1p, floor: da1Floor, gap: 0.34, z: DM_LZ + 0.2, cm: 24, sc: 2.2, freq: 0.6, amp: 0.02 }); }
+
+// ---- 断面2：角（岸の壁にそって z≈1.3 で切った断面。u＝突堤の壁からの距離。奥に岸の壁）----
+const DA2 = V(-3000, 0, -14000);
+const da2Sec = makeSection({ origin: DA2, bed: daBed, kind: (u) => (u < 0.2 ? 3 : 0), u0: -30, u1: 90, depth: 9 });
+const DA2p = da2Sec.P;
+const DA2_BACK = -1.6; // 岸の壁の面（断面の奥行き z）
+{
+  const bw = new THREE.Mesh(new THREE.PlaneGeometry(60, 8.2), secMat(da2Sec, 0x8e979c, 0.05));
+  bw.position.set(30, -0.95, DA2_BACK);
+  da2Sec.grp.add(bw);
+}
+// 角のすその石：岸の壁ぞいに低く、角（u=0〜4）に高く
+const DA2_ROCKS = (() => {
+  const r = rng(9411), out = [];
+  for (let L = 0; L < 5; L++) for (let u = 0.3 + (L % 2) * 0.35; u < 9; u += 0.72) {
+    const hgt = lerp(-2.3, -4.3, clamp01(u / 4.2)) + 0.3 * Math.max(0, 1 - u / 9);
+    for (const z of [DA2_BACK + 0.45, DA2_BACK + 1.25, DA2_BACK + 2.05]) {
+      const rr = 0.32 + r() * 0.18, y = -4.8 + rr * 0.7 + L * 0.62;
+      if (y + rr * 0.5 > hgt + 0.25) continue;
+      out.push([u + (r() - 0.5) * 0.2, y + (r() - 0.5) * 0.1, z + (r() - 0.5) * 0.3, rr]);
+    }
+  }
+  return out;
+})();
+dmRockMesh(da2Sec, DA2_ROCKS, 71);
+const da2RockTop = rockTopOf(DA2_ROCKS);
+const da2Floor = (u, z = DM_LZ) => (u < 0 ? 3.1 : Math.max(daBed(u), da2RockTop(u, z)));
+const da2ShellU = { hi: { value: 0 }, time: U.time };
+daShellSlab(da2Sec, da2ShellU);
+{
+  const bs = daShellPlane(60, DA_SHELL.y1 - DA_SHELL.y0, da2ShellU);
+  bs.position.set(30, (DA_SHELL.y0 + DA_SHELL.y1) / 2, DA2_BACK + 0.02);
+  da2Sec.grp.add(bs);
+}
+function da2Base() { secBase(da2Sec, 0); da2ShellU.hi.value = 0; }
+function da2Kasago(T) { return fkPut("kasago", 3110, 1.55 + 0.05 * Math.sin(T * 0.3), -4.3, Math.PI - 0.1, T, { at: DA2p, floor: da2Floor, gap: 0.34, z: DA2_BACK + 2.75, cm: 30, sc: 2.6, freq: 0.5, amp: 0.02 }); }
+
+// ---- 壁にそって落とすエサ（dmWorm を使い回す。計算は tpWorm と同じ）----
+const DA_TIP = [0.32, 4.6]; // 竿先（u, 高さ）：一歩下がって、竿先を壁にそって出す
+const DA_SINK = 2.5;
+// 落とし込みのエサ（小さなガン玉＋エサ）：糸の真下にまっすぐ落ちる（滑空しない）。重さは tpWorm と同じくらい
+FT_BODY.daBait = { ...FT_BODY.tpWorm, eye: [0, 0.012], cp: 0, kl: 0, ka: 0.05 };
+Object.assign(FT_SEQ, {
+  // 壁にそってゆっくり落とす → 貝の帯の前でチヌが食う → 竿を立てて巻き、壁から引き離す（魚が引く力は仮の値。下へ引く）
+  da_drop: { body: "daBait", opt: { cur: 0, x0: 0.0, y0: -0.05, th0: -1.5, tip0: DA_TIP[1], top: -0.1, fric: 0.996, botf: (x) => da1Floor(x + DA_TIP[0]) }, seq: [{ free: DA_SINK, thumb: 0.0 }, { mark: "bite" }, { wait: 0.45, fish: [0.2, -0.6] }, { mark: "hook" }, { jerk: 1.0, up: 0.2, down: 0.6, fish: [0.2, -0.6] }, { mark: "reel" }, { reel: 1.5, dur: 2.0, lin: 1, fish: [0.3, -0.48] }, { mark: "free" }, { wait: 1.5, fish: [0.3, -0.48] }] },
+});
+if (typeof window !== "undefined") window.__da = { FT_SEQ, FT_SIMS, ftRun }; // 確認用
+function daTip(lift = 0) { const tip = DA1p(DA_TIP[0], DA_TIP[1] + lift, DM_LZ); ftRodSet(da1Man.rod, DA1p(-1.0, 4.05, DM_LZ - 0.3), tip); return tip; }
+function daRig(T, sim, ts, o = {}) {
+  const a = sim.at(ts), u = a[0] + DA_TIP[0], y = a[1], th = a[2], vis = o.vis ?? 4.5, c0 = sim.ctl(ts);
+  const tip = daTip(a[4]);
+  dmWorm.visible = true;
+  dmWorm.children[1].visible = true;
+  dmWorm.position.copy(DA1p(u, y, DM_LZ));
+  dmWorm.rotation.set(0, 0, th);
+  dmWorm.scale.setScalar(vis);
+  dmWorm.updateMatrixWorld(true);
+  const eye = DA1p(u + Math.cos(th) * 0.035 * vis, y + Math.sin(th) * 0.035 * vis, DM_LZ);
+  ftPend.push(() => ftSeg(tip, eye, "#ffb45e", o.lw ?? 4, a[3] < 0.02 && !c0.free ? "10 12" : ""));
+  if (typeof window !== "undefined") window.__daW = [u, y, ts];
+  return { u, y, th, c0, tip, hookW: dmWorm.localToWorld(DM_HOOK_LOCAL.clone()) };
+}
+const daNote = (txt = "地形・断面は模式図。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+const daGreen = { bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" };
+const daRed = { bg: "#e3412b", border: "#fff", subColor: "#ffe2dc" };
+
+Object.assign(SHOTS, {
+  // サムネ：上空から見た堤防の足元＋A（9割が投げる所）の赤い輪と投げる線＋B・C の緑の光。文字は2行
+  da_thumb(t, d, s) {
+    const T = 40;
+    daTopBase({ op: 0.8, sand: 1, shell: 0.0 });
+    daFlow(T, 0.45);
+    look(V(9, 22, 33), V(-1.5, 0, 12.5), 50);
+    placeMan(man, 1.1, 17, -Math.PI / 2);
+    target(DA_PINS.B.x + 0.6, DA_PINS.B.z, 2.4, 1, 0.3);
+    target2(DA_PINS.C.x + 0.6, DA_PINS.C.z + 0.6, 2.4, 1, 0.3);
+    const P0 = V(1.6, 5, 17), A = DA_PINS.A;
+    pathLine(Array.from({ length: 25 }, (_, i) => { const u = i / 24; return V(lerp(P0.x, A.x, u), lerp(P0.y, 0.5, u) + Math.sin(u * Math.PI) * 5, lerp(P0.z, A.z, u)); }), "rgba(255,255,255,.95)", 1, 9, "18 12");
+    dmHintRing(A, 3.2, 1, 0, "#e3412b");
+    if (s.clean) return;
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.84),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:60px;top:46px;background:#ffd166;color:#06213a;font-weight:900;font-size:66px;padding:6px 30px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)">どこに投げる？</div>`;
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:150px;line-height:1.12;-webkit-text-stroke:3px #06213a;white-space:nowrap">${s.l1}<br><span style="color:#ff5a44">${s.l2}</span></div></div>`;
+  },
+  // つかみ：0秒から上空の堤防の足元・A・B・C と問い
+  da_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    daTopBase();
+    daFlow(T);
+    daWhole(t, d);
+    if (P) bigText(1420, s.q1 ?? "この足元、<br>魚はどこ？", s.q2 ?? "", 1);
+    else html += `<div style="position:absolute;left:60px;top:560px;width:900px;color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:90px;line-height:1.15;white-space:nowrap">堤防の足元、<br>投げるならどこ？</div><div style="font-size:50px;color:#ffd166;margin-top:16px">上から見えるヒントで答え合わせ</div></div>`;
+    ["A", "B", "C"].forEach((n) => mapPin(DA_PINS[n], n, 1));
+  },
+  // よくある間違い：k0 壁から少し離れた A へ → k1 その下は平らな砂地（断面）→ k2 ヒントを3つ探す
+  da_miss(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    if (k === 1) {
+      da1Base();
+      da1Kasago(T);
+      da1Chinu(T);
+      daLook(P ? lerp(6, 8.5, ease(t1 / 3)) : lerp(5, 8.5, ease(t1 / 3)), -2.4, P ? 9 : 16, t);
+      ftFlush();
+      dmBand(DA1p, (u) => da1Floor(u), 6.5, 12.5, 0, 1.1, fadeIn(t1, 0.6), "#e3412b");
+      dmTag(DA1p(9.5, -4.0, DM_LZ), "Aの下：平らな砂地", "変化がない", fadeIn(t1, 0.8), { ...daRed, dy: -20 });
+      daMini("b", 1, [[DA_PINS.A, "#e3412b"]]);
+      daNote();
+      return;
+    }
+    daTopBase({ sand: k === 0 ? fadeIn(t, 2.6) : 0 });
+    daFlow(T);
+    placeMan(man, 1.1, 17, -Math.PI / 2);
+    if (k === 0) {
+      if (P) look(V(12, 30, 32), V(5, 0, 15), 48); else look(V(18, 20, 30), V(6, 0, 15), 48);
+      const ck = clamp01((t - 1.0) / 1.4), P0 = V(1.6, 5, 17), A = DA_PINS.A;
+      const air = Array.from({ length: 25 }, (_, i) => { const u = (i / 24) * ck; return V(lerp(P0.x, A.x, u), lerp(P0.y, 0.5, u) + Math.sin(u * Math.PI) * 5, lerp(P0.z, A.z, u)); });
+      if (ck > 0) pathLine(air, "rgba(255,255,255,.9)", 1, 5, "12 9");
+      mapPin(A, "A", 1, "#e3412b");
+      dmTag(A, "壁から少し離れた所", "多くの人が投げる所", fadeIn(t, 2.4), { dy: -50, bg: "rgba(120,20,10,.88)" });
+    } else {
+      daWhole(t2, d - t2);
+      ["A", "B", "C"].forEach((n) => mapPin(DA_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#e3412b"));
+      if (P) bigText(1180, "上から見える", "3つのヒントを探そう", fadeIn(t2, 0.3));
+      else html += `<div style="position:absolute;left:60px;top:600px;width:760px;opacity:${fadeIn(t2, 0.3)};color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:92px;line-height:1.15">上から見える</div><div style="font-size:60px;color:#ffd166;margin-top:10px">3つのヒントを探そう</div></div>`;
+    }
+  },
+  // ヒント①：壁の黒い帯＝貝の層。k0 帯 → k1 満潮でつかり干潮で出る高さ → k2 エサ場
+  da_h1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    daTopBase({ shell: fadeIn(t, 1.2, 0.8) * 0.3 });
+    daFlow(T, 0.08);
+    const k0 = ease(t / Math.max(d, 1));
+    if (P) look(V(8 + k0, 5.5, 24), V(1.8, 0.8, 15), 48); else look(V(7.5 + k0, 3.6, 22), V(2.0, 0.9, 15.5), 48);
+    dmHintBadge(1, "壁の、黒っぽい帯", fadeIn(t, 0.1));
+    dmTag(V(2.05, 1.2, 14), "黒っぽい帯", "", fadeIn(t, 1.2), { dy: -30, bg: "#ffd166", color: "#06213a", border: "#fff" });
+    if (k >= 1) {
+      const a = fadeIn(t1, 0.3);
+      dmTag(V(2.05, 1.15, 19), "満潮", "水につかる", a, { dy: -20, dx: P ? 40 : 60, bg: "#1f6fd1", border: "#fff" });
+      dmTag(V(2.05, -0.7, 11), "干潮", "水から出る", fadeIn(t1, 1.0), { dy: P ? 140 : 110, bg: "#c26a10", border: "#fff" });
+      dmTag(V(2.05, 0.2, 22), "貝の層", "カラスガイ・イガイ", fadeIn(t1, 0.6), { dy: P ? -170 : -150, dx: P ? 0 : 160, border: "#ffd166" });
+    }
+    if (k >= 2) bigText(P ? 1180 : 760, "ゴカイやエビがすむ＝エサ場", "", fadeIn(t2, 0.3));
+  },
+  // ヒント②：水の中の黒い影＝捨て石。k0 影 → k1 捨て石・すき間に根魚やチヌ
+  da_h2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, t1 = t - (s._k1 ?? 99);
+    daTopBase({ op: 0.85, r1: k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0, 0.8) : 0 });
+    daFlow(T, 0.08);
+    if (P) look(V(8, 24, 26), V(3, 0, 14), 48); else look(V(12, 17, 26), V(4, 0, 14), 48);
+    dmHintBadge(2, "水の中の、黒い影", fadeIn(t, 0.1));
+    dmTag(V(3.2, 0.5, 23), "黒っぽい影が、帯のように続く", "", fadeIn(t, 1.4), { dy: -30, dx: P ? 80 : 200, border: "#ffd166" });
+    if (k >= 1) dmTag(V(3.2, 0.5, 10), "捨て石・敷石", "すき間に根魚やチヌ", fadeIn(t1, 0.3), { dy: P ? 200 : 160, dx: P ? 60 : 180, bg: "#ffd166", color: "#06213a", subColor: "#10345a", border: "#fff" });
+  },
+  // ヒント③：岸壁の角。k0 角 → k1 素通りしがち・底に大きな根魚
+  da_h3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, t1 = t - (s._k1 ?? 99);
+    daTopBase({ op: 0.8, r2: fadeIn(t, 0.8, 0.8) });
+    daFlow(T, 0.08);
+    if (P) look(V(11, 17, 15), V(3, 0, 2), 48); else look(V(14, 12, 14), V(4, 0, 2.5), 48);
+    dmHintBadge(3, "岸壁の角", fadeIn(t, 0.1));
+    dmHintRing(V(3.0, 0.6, 1.8), 2.6, fadeIn(t, 0.5), T);
+    dmTag(V(3.0, 0.6, 1.8), "堤防と岸がぶつかる角", "", fadeIn(t, 1.2), { dy: P ? 230 : 200, dx: P ? 60 : 120, border: "#ffd166" });
+    if (k >= 1) bigText(P ? 1180 : 690, "素通りしがちな所", "底に大きな根魚がひそむことも", fadeIn(t1, 0.3));
+  },
+  // 断面①：上空から B へ潜る → 貝の帯の所で堤防を横に切った断面。k0 切る → k1 ヒント①の真下＝壁一面の貝・チヌ → k2 ヒント②の真下＝捨て石・ガシラ → k3 A の下は砂地
+  da_sec(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99), t3 = t - (s._k3 ?? 99);
+    const tc = s.dive ?? 1.6;
+    if (t < tc) {
+      daTopBase();
+      daFlow(T);
+      dmDive(t, [V(16, 22, 30), V(5, 0, 17)], [V(5.5, 1.6, 19), V(3, -4, 17.5)], tc);
+      return;
+    }
+    da1Base(k === 1 ? fadeIn(t1, 0.4, 0.6) * 0.7 : 0);
+    da1Kasago(T);
+    da1Chinu(T, 1);
+    const views = [[3.0, -2.6, 14], [1.1, -0.9, 7], [2.4, -3.4, 9], [6.5, -2.4, 16]];
+    const kk = Math.min(k, 3), pk = Math.max(0, kk - 1), e = ease(clamp01((t - (s["_k" + kk] ?? 0)) / 1.4));
+    const [cu, cy, w] = views[kk].map((v, i) => lerp(views[pk][i], v, kk === 0 ? 1 : e));
+    daLook(cu, cy, w, t);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    if (k === 0) bigText(P ? 1180 : 150, "貝の帯の所で、横に切ると", "", fadeIn(t, tc + 0.2));
+    if (k === 1) {
+      dmDownLine(DA1p, 0.07, 1.6, 0.5, "ヒント①の真下", fadeIn(t1, 0.2), "#ffd166", { dx: P ? 60 : 90 });
+      dmTag(DA1p(0.07, -1.5, DM_LZ), "壁一面の貝", "", fadeIn(t1, 0.7), { dy: P ? 50 : 120, dx: P ? 40 : -40, border: "#ffd166" });
+      dmTag(DA1p(1.2, -0.7, DM_LZ), "チヌ", "貝のまわりでエサを探す", fadeIn(t1, 1.4), { ...daGreen, dy: -70, dx: P ? 80 : 160 });
+    }
+    if (k >= 2) {
+      dmDownLine(DA1p, 1.6, 0.9, -2.3, "ヒント②の真下", fadeIn(t2, 0.2), "#ffd166", { dx: P ? 30 : 60 });
+      dmGlow(DA1p, 2.6, -3.8, 1.9, 0.9, fadeIn(t2, 0.6));
+      dmTag(DA1p(3.9, -3.3, DM_LZ), "捨て石のすき間にガシラ", "", fadeIn(t2, 1.0), { ...daGreen, dy: P ? -330 : -40, dx: P ? -60 : 160 });
+    }
+    if (k >= 3) {
+      dmBand(DA1p, (u) => da1Floor(u), 6.5, 13, 0, 1.0, fadeIn(t3, 0.4), "#e3412b");
+      dmTag(DA1p(9.8, -4.0, DM_LZ), "Aの下：平らな砂地", "", fadeIn(t3, 0.6), { ...daRed, dy: -10 });
+    }
+    daMini("b", 1);
+    daNote();
+  },
+  // 断面②：角。岸の壁にそって切った断面。k0 切る → k1 角のすその石・大きなガシラ
+  da_kado(t, d, s, k) {
+    const P = PORTRAIT, T = t + 150, t1 = t - (s._k1 ?? 99);
+    const tc = s.dive ?? 1.5;
+    if (t < tc) {
+      daTopBase({ r2: 0.5 });
+      daFlow(T);
+      dmDive(t, [V(14, 12, 14), V(4, 0, 2.5)], [V(6, 1.4, 6), V(3, -4, 1.6)], tc);
+      return;
+    }
+    da2Base();
+    da2Kasago(T);
+    const k1 = k >= 1 ? ease(clamp01(t1 / 1.6)) : 0;
+    const P0 = P ? [2.6, -2.4, 30] : [4.4, -2.85, 22], P1 = P ? [1.8, -3.2, 20] : [2.6, -3.55, 14];
+    const [cu, cy, dist] = P0.map((v, i) => lerp(v, P1[i], k1));
+    look(DA2p(cu + 0.8, cy + 1.0, DA2_BACK + 2.75 + dist), DA2p(cu, cy, DA2_BACK + 2.75), 20);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    if (k === 0) bigText(P ? 1180 : 150, "岸の壁にそって、角を切ると", "", fadeIn(t, tc + 0.2));
+    dmTag(DA2p(-0.8, 3.6, DM_LZ), "突堤", "", fadeIn(t, tc + 0.3), { dy: -6, fs: 28 });
+    dmTag(DA2p(6.5, 2.4, DA2_BACK), "岸の壁", "", fadeIn(t, tc + 0.5), { dy: -6, fs: 28 });
+    if (k >= 1) {
+      dmTag(DA2p(3.4, -2.4, DA2_BACK + 1.0), "角のすその捨て石", "", fadeIn(t1, 0.4), { dy: -30, dx: P ? 60 : 160, border: "#ffd166" });
+      dmTag(DA2p(1.6, -3.7, DA2_BACK + 2.75), "大きなガシラ", "石の奥にひそむことも", fadeIn(t1, 1.4), { ...daGreen, dy: -60, dx: P ? 120 : 260 });
+    }
+    daMini("c", 1);
+    daNote();
+  },
+  // 答え合わせ：k0 正解は B と C → k1 B＝貝の帯＋捨て石の壁ぎわ、C＝角の底 → k2 A は変化がない
+  da_ans(t, d, s, k) {
+    const P = PORTRAIT, T = t + 170, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    daTopBase({ op: 0.8, shell: 0.3 });
+    daFlow(T);
+    daWhole(t, d);
+    target(DA_PINS.B.x + 0.6, DA_PINS.B.z, 2.4, fadeIn(t, 0.3), T);
+    target2(DA_PINS.C.x + 0.6, DA_PINS.C.z + 0.4, 2.4, fadeIn(t, 0.6), T);
+    mapPin(DA_PINS.B, "B", 1, "#2ecc71"); mapPin(DA_PINS.C, "C", 1, "#2ecc71");
+    if (k === 0) bigText(P ? 1180 : 40, "正解は B と C", "", fadeIn(t, 0.2));
+    if (k >= 1) {
+      dmTag(DA_PINS.B, "B：貝の帯＋捨て石の壁ぎわ", "", fadeIn(t1, 0.2), { ...daGreen, dy: -60, dx: P ? 0 : -120 });
+      dmTag(DA_PINS.C, "C：岸壁の角の底", "", fadeIn(t1, 1.2), { ...daGreen, dy: P ? 130 : 110, dx: P ? 40 : 160 });
+    }
+    if (k >= 2) noMark(DA_PINS.A, "A：変化がない", fadeIn(t2, 0.2)); else mapPin(DA_PINS.A, "A", 1, "#8a96a3");
+    if (!P) legend(DA_LEG.slice(1, 3));
+  },
+  // 通し方 B（断面）：k0 一歩下がって竿先を壁にそって → k1 貝の帯の前をゆっくり落とす・チヌ → k2 竿を立てて壁から引き離す
+  da_drop(t, d, s, k) {
+    const P = PORTRAIT, T = t + 210, sim = ftRun("da_drop"), mk = sim.marks;
+    const t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    let ts = k === 0 ? Math.min(t * 0.25, 0.6) : k === 1 ? Math.min(0.6 + (t - t1) * ((mk.bite - 0.6 + 0.2) / Math.max(1.5, (t2 - t1) - 1.2)), mk.reel) : Math.min(mk.reel + (t - t2) * 0.6, mk.free + 1);
+    if (s.ts0 != null) ts = Math.max(ts, s.ts0);
+    let tsMax = mk.reel;
+    for (let x = mk.reel; x < mk.free + 1; x += 0.05) { if (sim.at(x)[1] < -0.75) tsMax = x; else break; }
+    ts = Math.min(ts, tsMax);
+    da1Base(k === 1 && ts < mk.bite ? 0.35 : 0);
+    da1Kasago(T);
+    const st = daRig(T, sim, ts, { vis: 4.5 });
+    const on = ts >= mk.bite;
+    dmWorm.children[1].visible = !on;
+    let fishInfo = null;
+    if (on) {
+      const ang = Math.PI - 0.35 + 0.15 * Math.sin(T * 7);
+      const f = fkGet("kurodai", 3100, 40);
+      if (f) { f.object.scale.setScalar(1.7); fkHookAt(f, st.hookW, ang, T, { freq: 3, amp: 0.12 }); fishInfo = f; }
+    } else {
+      const lunge = ease((ts - (mk.bite - 0.9)) / 0.9);
+      const y0 = -0.85 + 0.15 * Math.sin(T * 0.5), x0 = 0.95 + 0.1 * Math.sin(T * 0.7);
+      fkPut("kurodai", 3100, lerp(x0, st.u + 0.06, lunge), lerp(y0, st.y - 0.02, lunge), Math.PI - 0.3 * lunge, T, { at: DA1p, floor: da1Floor, gap: 0.34, z: DM_LZ, cm: 40, sc: 1.7, freq: lunge > 0 ? 2.2 : 1.1, amp: 0.05 });
+    }
+    if (k === 0) { if (P) look(DA1p(-0.3, 2.6, DM_LZ + 24), DA1p(-0.3, 1.6, DM_LZ), 20); else look(DA1p(0.8, 2.6, DM_LZ + 19), DA1p(0.8, 1.7, DM_LZ), 20); }
+    else if (s.zoom) look(st.hookW.clone().add(V(0, 0.05, 1.2)), st.hookW, 30, 0.01);
+    else daLook(P ? 0.9 : 1.3, Math.max(-1.6, Math.min(0.2, st.y + 0.6)), P ? 5.5 : 7.5, t);
+    ftFlush();
+    if (k === 0) {
+      dmChip("一歩下がって、竿先を壁にそって", "#1f6fd1");
+      const q = project(DA1p(-1.4, 3.1, DM_LZ)), r = project(DA1p(-0.4, 3.1, DM_LZ));
+      lines += `<line x1="${q.x}" y1="${q.y + 10}" x2="${r.x}" y2="${r.y + 10}" stroke="#e3412b" stroke-width="7" opacity="${fadeIn(t, 1.0)}"/>`;
+      dmTag(DA1p(-0.4, 3.1, DM_LZ), "身を乗り出さない", "", fadeIn(t, 1.2), { ...daRed, dy: P ? 120 : 100, dx: P ? 0 : 80, fs: 28 });
+    } else if (!on) dmChip("貝の帯の前を、ゆっくり落とす", "#10345a");
+    else if (ts < mk.reel) dmChip("チヌ！", "#c2410c");
+    else dmChip("竿を立てて、壁から引き離す", "#e08a2a");
+    if (typeof window !== "undefined" && fishInfo) window.__daMouth = fkMouthAt(fishInfo).distanceTo(st.hookW);
+    daMini("b", 1, [[DA_PINS.B, "#2ecc71"]]);
+    ftNote("エサの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。エサと魚は大きく表示。魚の動きはイメージ");
+  },
+  // 条件が変わると：晴れた昼・すんだ水のチヌの高さ。k0 問い → k1 A・B・C → k2 答え B（底）→ k3 底まで落とす
+  da_quiz(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99), t3 = t - (s._k3 ?? 99);
+    da1Base();
+    da1Kasago(T);
+    const low = k >= 2 ? ease(clamp01(t2 / 2.2)) : 0;
+    if (k >= 2) da1Chinu(T, 1, low);
+    daLook(P ? 1.8 : 2.6, -3.05, P ? 8 : 13, t);
+    ftFlush();
+    html += `<div style="position:absolute;${P ? "right:50px;top:420px" : "right:80px;top:120px"};width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#fff6c2 0%,#ffd166 55%,rgba(255,209,102,0) 72%);opacity:${fadeIn(t, 0.3)}"></div>`;
+    const pins = [DA1p(0.55, -0.6, DM_LZ), DA1p(4.4, -3.9, DM_LZ), DA1p(3.6, -0.35, DM_LZ)];
+    if (k <= 1) bigText(P ? 1180 : 60, "晴れた昼・すんだ水", "チヌはどの高さ？", fadeIn(t, 0.2));
+    if (k === 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[i], n, fadeIn(t1, 0.2 + i * 0.3, 0.3)); dmTag(pins[i], ["貝の層", "底のあたり", "水面のすぐ下"][i], "", fadeIn(t1, 0.3 + i * 0.3), { dy: -50, fs: 28 }); });
+    if (k >= 2) {
+      mapPin(pins[1], "B", 1, "#2ecc71");
+      dmTag(pins[1], "答え B：底のあたり", "貝の層まで浮くのは朝夕・濁りのとき", fadeIn(t2, 0.3), { ...daGreen, dy: P ? -90 : -70, dx: P ? 60 : 330 });
+      if (k >= 3) bigText(P ? 1180 : 60, "すんだ昼は、底まで落とす", "", fadeIn(t3, 0.2));
+    }
+    daMini("b", 1);
+    daNote();
+  },
+  // まとめ：上空に3つの印と、ヒントのカード
+  da_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250;
+    daTopBase({ op: 0.8, shell: 0.3, r1: 0.4, r2: 0.4 });
+    daFlow(T);
+    daWhole(0, 1);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.45 * clamp01(t / 0.4)})"></div>`;
+    const rows = [["①", "壁の黒い帯", "貝の層＝エサ場。まわりにチヌ"], ["②", "水の中の黒い影", "捨て石。すき間に根魚"], ["③", "岸壁の角", "素通りしがちな、底の根魚"]];
+    html += `<div class="big" style="top:${P ? 330 : 60}px;font-size:${P ? 70 : 60}px">上から見える <span style="color:#ffd166">3つのヒント</span></div>`;
+    rows.forEach(([n, a1, b1], i) => {
+      const a = clamp01((t - 0.4 - i * 0.4) / 0.3);
+      html += `<div class="card" style="left:${P ? 60 : 330}px;right:${P ? 60 : 330}px;top:${(P ? 640 : 210) + i * (P ? 190 : 150)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:14px 26px"><b style="background:#ffd166;color:#06213a;font-size:40px;padding:4px 18px;border-radius:14px">${n}</b><div><div style="font-size:${P ? 40 : 42}px;font-weight:900">${a1}</div><div style="font-size:${P ? 28 : 30}px;color:#3a5a78;font-weight:800">${b1}</div></div></div>`;
+    });
+    if (k >= 1) html += `<div class="card" style="left:${P ? 60 : 330}px;right:${P ? 60 : 330}px;top:${P ? 1240 : 680}px;border-left:16px solid #e3412b;padding:14px 26px;opacity:${fadeIn(t - (s._k1 ?? 0), 0.3)}"><b style="font-size:${P ? 32 : 32}px;color:#c62828">⚠ ライフジャケット・壁から身を乗り出さない・立入禁止に入らない</b></div>`;
+  },
+  // ショートの最後：答えの上空（ループの入り口と同じ絵）
+  da_back(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    daTopBase({ shell: 0.3 });
+    daFlow(T);
+    daWhole(0, 1);
+    target(DA_PINS.B.x + 0.6, DA_PINS.B.z, 2.4, 1, T);
+    target2(DA_PINS.C.x + 0.6, DA_PINS.C.z + 0.4, 2.4, 1, T);
+    ["A", "B", "C"].forEach((n) => mapPin(DA_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#2ecc71"));
+    bigText(P ? 1420 : 60, "答えは B と C", "", 1);
+  },
+});
+
+// =====================================================================
 // 立体感の検証（dp_*）2026-11-30 オーナー：「動画により立体感を持たせたい」
 // これまでの解説の絵（横からの断面＋平らな青い背景）に、奥行きの手がかりを足す：
 //   ①うねと小石のある砂の海底（影が落ちる） ②岩（Objects Kit の玄武岩 r0〜r3）を手前・中・奥に置く
