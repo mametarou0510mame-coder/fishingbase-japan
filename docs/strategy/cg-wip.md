@@ -3,16 +3,6 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## 作りかけ（どこに投げる）cg-doko-massugu（dm_*）2026-11-30 開始
-題材：dokoni-nageru.md の題材1「まっすぐな堤防」。上から見えるヒント3つ＝①先端の泡の筋（潮目）②水の色の境目（濃い＝深い）③堤防の継ぎ目 → 断面：先端の沖のかけあがりと筋の下の小魚／足元の継ぎ目のすき間と捨て石。A＝先端から正面の遠く（よくある間違い）、B＝先端の泡の筋、C＝足元の継ぎ目。Blender の冒頭はなし（0秒から上空）。
-- [x] main.js に dm_* と dm_thumb
-- [x] content/cg/cg-doko-massugu.json（2分59秒）・short-cg-doko-massugu.json（27.9秒）
-- [x] fish-knowledge.md に出典を追記（「まっすぐな堤防の見どころ」）・固定コメント data/sns/yt-comments/cg-doko-massugu.txt
-- [x] ローカルの静止画の確認（長尺・ショート・サムネ。最小すきま 0.34m。ヒットは口に針を拡大で確認）
-- [ ] cg-video（chunks=8）→ 実行ID：46368963602（2026-11-30 15:48 起動）→ cg-compress
-- [ ] DOKO・NOT_BEFORE（2026-12-02 水）・dokoni-nageru.md
-次にやること：cg-video 46368963602 の完了を待ち、 cg-compress（run_id・slug）。long-media に mp4.part-*・jpg・chapters を確かめてから DOKO に入れる
-
 ## 作りかけ（アカデミー）R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me（hm_*）2026-11-30 開始
 企画：cg-video-plan.md A-2 の1番。事実は fish-knowledge.md「ヒラメの目の移動」だけ。ヒラメは Fish Kit にないので、three.js で作る模式図のヒラメ（hmFish：仔魚→変態→稚魚）と、Blender では同じ式で形を作る scripts/cg/blender/hirame_mesh.py を使う。
 - [x] main.js に hm_* と hm_thumb（模式図のヒラメ hmMake・hmPut・hmLarva・hmAdult・hmHead）
@@ -25,6 +15,8 @@
 - [ ] ORDER・固定コメント・cg-video-plan.md の表
 次にやること：full 46363248724 の完了を待ち、cg/open/cg-hirame-me-check-*.jpg と summary（すきま 0.2m 以上）を見てから ORDER に入れる（cg-ikanago のあとの未投稿の cg-* の最後）。cg-video-plan.md の A-2 から消して制作済みへ
 - 固定コメント data/sns/yt-comments/cg-hirame-me.txt は push ずみ
+
+（どこに投げる：2026-11-30 cg-doko-massugu を DOKO に入れて完了（12/02 水 12:17）。書き出し 46368963602・圧縮 46373914546・Blender なし・最小すきま 0.34m）
 
 （作りかけはなし。2026-11-30 見える化「大潮・小潮はなぜ起きる？」cg-shio-tsuki を ORDER に入れて完了。書き出し 46330622384・圧縮ずみ・Blender full 46334074723（1コマ平均 313 秒で約2時間半）・最小すきま 0.711m）
 
