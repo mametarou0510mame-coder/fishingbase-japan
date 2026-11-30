@@ -98,7 +98,8 @@
 （制作済み・旧型：cg-jissen-katachi・cg-iso・cg-jissen-ichimonji・cg-tetra・cg-slope・cg-surf・cg-kakou。同じ場所を作り直すときは「上から見つける方法」を主役にして中身を変える）
 
 ## 4. PDCA（毎回の制作の前にやる）
-- **指標**：①投稿から7日の再生 ②平均視聴率（目標 50%以上）③登録増 ④ショートの再生。**クリック率（インプレッションのクリック率）は API で取れないので、オーナーに YouTube Studio の数字を聞く**（週1回で十分）。
+- **指標**：①投稿から7日の再生 ②平均視聴率（目標 50%以上）③登録増 ④ショートの再生 ⑤インプレッション数とクリック率。
+- **クリック率（2026-11-30 調べ）**：Analytics API（reports.query）では「The query is not supported」で取れない。**YouTube Reporting API のリーチのレポート（channel_reach_basic_a1：video_thumbnail_impressions・video_thumbnail_impressions_ctr）なら取れる**。鍵の権限（yt-analytics.readonly）はある。Google Cloud のプロジェクト 80233530168 で「YouTube Reporting API」が無効だったので、オーナーに有効にしてもらう。有効になれば yt-stats.yml がジョブを作り、毎日のレポートを data/sns/yt-stats.json の ctr_reach（動画ごとのインプレッション・クリック率・日数）にまとめる。それまではオーナーに Studio の数字を聞く（週1回まで）。
 - **毎回**：yt-stats.yml を起動して data/sns/yt-stats.json を更新 → このシリーズの動画の数字を下の表に書く → いちばん伸びた回と、伸びなかった回の差を1行で書く → 次の回で**変えるのは1つだけ**（サムネの文字・つかみの言い方・題材・長さ・ショートの長さ など）。
 - **月1回**：yt-research.yml（他チャンネルの調査）を新しいキーワードで回し、1-2 を更新。
 - 目標の段階：①1本 1万回 ②1本 10万回（おすすめに乗る）③ショート 100万回 ④長尺 100万回。
