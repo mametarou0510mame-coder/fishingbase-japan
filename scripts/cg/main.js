@@ -20217,7 +20217,7 @@ Object.assign(FT_SEQ, {
   // 壁にそってゆっくり落とす → 貝の帯の前でチヌが食う → 竿を立てて巻き、壁から引き離す（魚が引く力は仮の値。下へ引く）
   da_drop: { body: "daBait", opt: { cur: 0, x0: 0.0, y0: -0.05, th0: -1.5, tip0: DA_TIP[1], top: -0.1, fric: 0.996, botf: (x) => da1Floor(x + DA_TIP[0]) }, seq: [{ free: DA_SINK, thumb: 0.0 }, { mark: "bite" }, { wait: 0.45, fish: [0.2, -0.6] }, { mark: "hook" }, { jerk: 1.0, up: 0.2, down: 0.6, fish: [0.2, -0.6] }, { mark: "reel" }, { reel: 1.5, dur: 2.0, lin: 1, fish: [0.3, -0.48] }, { mark: "free" }, { wait: 1.5, fish: [0.3, -0.48] }] },
 });
-if (typeof window !== "undefined") window.__da = { FT_SEQ, FT_SIMS, ftRun }; // 確認用
+if (typeof window !== "undefined") window.__da = { FT_SEQ, FT_SIMS, ftRun, FT_REP, TP_LIFT }; // 確認用
 function daTip(lift = 0) { const tip = DA1p(DA_TIP[0], DA_TIP[1] + lift, DM_LZ); ftRodSet(da1Man.rod, DA1p(-1.0, 4.05, DM_LZ - 0.3), tip); return tip; }
 function daRig(T, sim, ts, o = {}) {
   const a = sim.at(ts), u = a[0] + DA_TIP[0], y = a[1], th = a[2], vis = o.vis ?? 4.5, c0 = sim.ctl(ts);
@@ -20502,6 +20502,423 @@ Object.assign(SHOTS, {
     target(DA_PINS.B.x + 0.6, DA_PINS.B.z, 2.4, 1, T);
     target2(DA_PINS.C.x + 0.6, DA_PINS.C.z + 0.4, 2.4, 1, T);
     ["A", "B", "C"].forEach((n) => mapPin(DA_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#2ecc71"));
+    bigText(P ? 1420 : 60, "答えは B と C", "", 1);
+  },
+});
+
+// =====================================================================
+// 【どこに投げる？】漁港の中（cg-doko-gyoko、dg_*）2026-11-30 「どこに投げる？」シリーズ 3本目（docs/strategy/dokoni-nageru.md の型）
+// 上空（L字の堤防 lpier＋右の短い堤防で港をつくる。止まっている船・係留ロープ・常夜灯）→ ヒント3つ（色の濃い帯・船の通り道＝ミオ筋・常夜灯）
+// → ミオ筋を横に切った断面（えぐれた溝と両側のかけあがり・アジ）→ 答え合わせ・通し方（ftSim・口に針）→ 夜の常夜灯のクイズ（上空）
+// 事実は docs/research/fish-knowledge.md「堤防の足元（貝の層・捨て石・角）と漁港の中」の節だけ（シマノ・Honda・TSURI HACK・BE-PAL）。
+// 間違いの A は「船のそば・係留ロープ」＝釣りを控える所（シマノ）。船のそばに投げる場面は見せない（投げる線は途中で止めて ×）。
+// cg-jissen-katachi の jx_port（港の入り口の船道のへり）と重ならないように、ここは港の中のミオ筋を「上から見つける方法」と断面が主役。
+// =====================================================================
+const DG_CH = { a: [36, 30], b: [13, 2], w: 2.4 }; // ミオ筋の中心線（上空の x, z）と半分の幅
+const DG_N = (() => { const dx = DG_CH.b[0] - DG_CH.a[0], dz = DG_CH.b[1] - DG_CH.a[1], L = Math.hypot(dx, dz); return [-dz / L, dx / L]; })(); // 中心線の法線（右手）
+const dgChAt = (s, off = 0) => V(lerp(DG_CH.a[0], DG_CH.b[0], s) + DG_N[0] * off, 0.5, lerp(DG_CH.a[1], DG_CH.b[1], s) + DG_N[1] * off);
+const DG_LAMP = { x: 10, z: 21.6, cx: 10, cz: 17.2, r: 4.6 };
+const DG_PINS = { A: V(8.2, 0.4, 5.8), B: dgChAt(0.55, -2.6), C: V(DG_LAMP.cx + 3.4, 0.4, DG_LAMP.cz - 3.2) };
+const DG_JET = { x0: 36, x1: 40, z0: 0, z1: 12 };
+const DG_LEG = [["#ffd166", "ヒント"], ["#2ecc71", "魚のいる所"], ["#e3412b", "控える所"]];
+const dgTopU = { op: { value: 0.75 }, h1: { value: 0 }, h2: { value: 0 }, nt: { value: 0 }, time: U.time, ax: { value: new THREE.Vector4(DG_CH.a[0], DG_CH.a[1], DG_CH.b[0], DG_CH.b[1]) } };
+const dgTop = new THREE.Group();
+{
+  const ov = new THREE.Mesh(new THREE.PlaneGeometry(160, 110, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: dgTopU, transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float op; uniform float h1; uniform float h2; uniform float nt; uniform float time; uniform vec4 ax; varying vec3 vW;
+      void main(){ vec2 p = vW.xz; if (p.y < 0.15) discard;
+        if (abs(p.x) < 2.2 && p.y < 24.2) discard; if (p.x > -2.2 && p.x < 26.2 && p.y > 19.8 && p.y < 24.2) discard; if (p.x > 35.8 && p.x < 40.2 && p.y < 12.2) discard;
+        float inner = step(p.y, 20.0)*step(2.0, p.x)*step(p.x, 36.0);
+        vec3 c = mix(vec3(0.05,0.22,0.36), vec3(0.30,0.66,0.66), inner);
+        vec2 A = ax.xy, B = ax.zw, ab = B - A; float s = clamp(dot(p - A, ab)/dot(ab, ab), 0.0, 1.0); float dc = length(p - (A + ab*s));
+        float ch = 1.0 - smoothstep(1.6, 2.6, dc);
+        c = mix(c, vec3(0.04,0.14,0.28), ch*0.85);
+        float edge = exp(-pow((dc - 2.4)/0.55, 2.0));
+        float pulse = 0.75 + 0.25*sin(time*4.0);
+        c = mix(c, vec3(1.0,0.84,0.25), h1*ch*0.45*pulse);
+        c = mix(c, vec3(0.18,0.80,0.44), h2*edge*0.85*pulse);
+        float a = min(0.94, op*1.18 + 0.05*ch); a = max(a, h2*edge*0.95);
+        float L = length(p - vec2(${DG_LAMP.cx.toFixed(1)}, ${DG_LAMP.cz.toFixed(1)}));
+        float lit = 1.0 - smoothstep(${(DG_LAMP.r - 0.8).toFixed(1)}, ${(DG_LAMP.r + 0.6).toFixed(1)}, L);
+        c = mix(c, c*0.16 + vec3(0.02,0.03,0.06), nt);
+        c = mix(c, vec3(0.95,0.86,0.55), nt*lit*0.7);
+        a = mix(a, max(a, 0.92), nt);
+        gl_FragColor = vec4(c, a); }`,
+  }));
+  ov.position.set(25, 0.5, 45);
+  ov.renderOrder = 6;
+  dgTop.add(ov);
+  // 右の短い堤防
+  const body = new THREE.Mesh(new THREE.BoxGeometry(DG_JET.x1 - DG_JET.x0, 16, DG_JET.z1 - DG_JET.z0), concrete);
+  body.position.set((DG_JET.x0 + DG_JET.x1) / 2, -5.2, (DG_JET.z0 + DG_JET.z1) / 2);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(DG_JET.x1 - DG_JET.x0 + 0.4, 0.6, DG_JET.z1 - DG_JET.z0 + 0.4), shadedMat(0xb8bec2, { rough: 0.1 }));
+  deck.position.set((DG_JET.x0 + DG_JET.x1) / 2, 2.8, (DG_JET.z0 + DG_JET.z1) / 2);
+  const lh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 4, 16), shadedMat(0xf2f2f2, { rough: 0.05 }));
+  lh.position.set(38, 5.1, 10.6);
+  dgTop.add(body, deck, lh);
+  // 常夜灯（柱と灯り）
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 5, 10), shadedMat(0x6d767c, { rough: 0.2 }));
+  pole.position.set(DG_LAMP.x, 5.6, DG_LAMP.z);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 1.4), shadedMat(0x6d767c, { rough: 0.2 }));
+  arm.position.set(DG_LAMP.x, 8.0, DG_LAMP.z - 0.6);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.25, 0.8), new THREE.MeshBasicMaterial({ color: 0xfff2c0 }));
+  head.position.set(DG_LAMP.x, 7.9, DG_LAMP.z - 1.2);
+  dgTop.add(pole, arm, head);
+  // 係船柱
+  const bolM = shadedMat(0x30343a, { rough: 0.2 });
+  [[4.5, 0.6], [9, 0.6], [13.5, 0.6], [2.6, 8.5], [2.6, 14.5]].forEach(([x, z]) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.5, 10), bolM); b.position.set(x, 3.35, z < 1 ? -0.5 : z); b.position.x = x < 3 ? 1.4 : x; dgTop.add(b); });
+}
+world.add(dgTop);
+extras.push(dgTop);
+// 止まっている船（jx の小さな船を複製）と係留ロープ
+const dgBoats = [[6.8, 2.6, Math.PI / 2], [12.6, 2.6, Math.PI / 2], [4.2, 11.5, 0]].map(([x, z, ry]) => { const b = boat.clone(true); b.position.set(x, 0, z); b.rotation.y = ry; b.scale.setScalar(0.85); world.add(b); extras.push(b); return b; });
+const DG_ROPES = [[V(4.5, 3.4, -0.5), V(4.6, 1.2, 2.4)], [V(9, 3.4, -0.5), V(9.0, 1.2, 2.4)], [V(9, 3.4, -0.5), V(10.4, 1.2, 2.4)], [V(13.5, 3.4, -0.5), V(14.8, 1.2, 2.4)], [V(1.4, 3.4, 8.5), V(3.6, 1.2, 9.4)], [V(1.4, 3.4, 14.5), V(3.6, 1.2, 13.6)]];
+const dgRopeG = new THREE.Group();
+{
+  const m = shadedMat(0xe8e0c8, { rough: 0.3 });
+  DG_ROPES.forEach(([a, b]) => { const d = b.clone().sub(a), L = d.length(); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, L, 6), m); c.position.copy(a.clone().add(b).multiplyScalar(0.5)); c.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); dgRopeG.add(c); });
+}
+world.add(dgRopeG);
+extras.push(dgRopeG);
+const dgMove = boat.clone(true);
+world.add(dgMove);
+extras.push(dgMove);
+function dgTopBase(o = {}) {
+  const nt = o.nt ?? 0;
+  base(0);
+  sky.visible = true;
+  U.under.value = 0;
+  U.night.value = nt * 0.8;
+  lamp.visible = false;
+  show(lpier, dgTop, dgRopeG);
+  dgBoats.forEach((b) => (b.visible = true));
+  tetras.visible = rocks.visible = weeds.visible = false;
+  dgTopU.op.value = o.op ?? 0.75; dgTopU.h1.value = o.h1 ?? 0; dgTopU.h2.value = o.h2 ?? 0; dgTopU.nt.value = nt;
+  WALL_BAR && (WALL_BAR.visible = true);
+  if (typeof window !== "undefined" && window.__dgDbg) window.__dgDbg({ dgTop, dgTopU, dgBoats, dgRopeG, lpier });
+}
+const dgSolid = (x, z) => inBox(LP.a1, x, z) || inBox(LP.a2, x, z) || inBox(DG_JET, x, z);
+// 港の中はゆるい流れ（模式図）。入り口から少し入って広がる
+FIELDS.dgPort = () => (x, z) => {
+  const inner = z < 20 && x > 2 && x < 36;
+  if (!inner) return [0.9, 0.05 * Math.sin(x * 0.1)];
+  const dx = x - 31, dz = z - 18, r = Math.hypot(dx, dz) + 0.5, sp = 0.12 + 0.35 * Math.exp(-r / 6);
+  return [(dx / r) * sp, (dz / r) * sp];
+};
+const dgFlow = (T, a = 0.3) => { FIELD = FIELDS.dgPort(); updateFlow(T, { x0: -20, x1: 70, z0: 1, z1: 60, solid: dgSolid, alpha: a, speed: 2.0 }); };
+const dgWhole = (t = 0, d = 1) => { const k = ease(t / Math.max(d, 0.01)); if (PORTRAIT) look(V(19 - k * 2, 46, 38), V(18, 0, 11), 48); else look(V(26 - k * 3, 40, 42), V(19, 0, 11), 48); };
+function dgMini(cut, a = 1, hi) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, S = P ? 250 : 260;
+  const X = (x) => 6 + x * 2.0, Y = (z) => 10 + z * 2.2;
+  const c0 = dgChAt(0, 0), c1 = dgChAt(1, 0), s0 = dgChAt(0.55, 0);
+  const line = cut ? `<line x1="${X(s0.x - DG_N[0] * 8.5)}" y1="${Y(s0.z - DG_N[1] * 8.5)}" x2="${X(s0.x + DG_N[0] * 5)}" y2="${Y(s0.z + DG_N[1] * 5)}" stroke="#ffd166" stroke-width="3.5" stroke-dasharray="5 3"/>` : "";
+  const ring = (p, col) => `<circle cx="${X(p.x)}" cy="${Y(p.z)}" r="6" fill="none" stroke="${col}" stroke-width="3"/>`;
+  html += `<div style="position:absolute;left:${P ? 40 : 70}px;top:${P ? 250 : 190}px;width:${S}px;opacity:${a};background:rgba(255,255,255,.93);border-radius:22px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:4">
+    <div style="font-size:${P ? 24 : 22}px;font-weight:900;color:#10345a;margin:0 0 4px 6px">上から見ると</div>
+    <svg viewBox="0 0 100 82" width="100%"><rect x="0" y="0" width="100" height="82" fill="#1f5d86"/><rect x="${X(2)}" y="${Y(0)}" width="${X(36) - X(2)}" height="${Y(20) - Y(0)}" fill="#4f9ea6"/>
+    <line x1="${X(c0.x)}" y1="${Y(c0.z)}" x2="${X(c1.x)}" y2="${Y(c1.z)}" stroke="#0d2c4a" stroke-width="9"/>
+    <rect x="0" y="0" width="100" height="${Y(0)}" fill="#9aa59a"/><rect x="${X(-2)}" y="${Y(0)}" width="8" height="${Y(24) - Y(0)}" fill="#c9ced2"/><rect x="${X(-2)}" y="${Y(20)}" width="${X(26) - X(-2)}" height="${Y(24) - Y(20)}" fill="#c9ced2"/><rect x="${X(36)}" y="${Y(0)}" width="8" height="${Y(12) - Y(0)}" fill="#c9ced2"/>
+    ${line}${hi ? hi.map(([p, c]) => ring(p, c)).join("") : ""}</svg></div>`;
+}
+
+// ---- 断面：ミオ筋を横に切った断面（u＝堤防 arm2 の内側の壁からの距離。u<0 は堤防）----
+const DG = V(-3000, 0, -15200), DG_LZ = 1.5;
+const DG_C = 8.5; // ミオ筋の中心（u）
+const dgBed = (u) => {
+  if (u < 0) return 3.1;
+  const d = Math.abs(u - DG_C);
+  const sh = -3.1 - 0.01 * Math.abs(u - DG_C);
+  if (d > 4.3) return sh;
+  if (d > 2.4) return lerp(-6.1, sh, smooth01((d - 2.4) / 1.9));
+  return -6.1 - 0.25 * (1 - (d / 2.4) ** 2);
+};
+const dgSec = makeSection({ origin: DG, bed: dgBed, kind: (u) => (u < 0.2 ? 3 : 0), u0: -30, u1: 90, depth: 9 });
+const DGp = dgSec.P;
+const DG_ROCKS = dmRockList(9511, -2.2, -3.1, 1.8, [DG_LZ - 0.8, DG_LZ - 1.7, DG_LZ - 2.6, DG_LZ + 0.8]);
+dmRockMesh(dgSec, DG_ROCKS, 83);
+const dgRockTop = rockTopOf(DG_ROCKS);
+const dgFloor = (u, z = DG_LZ) => (u < 0 ? 3.1 : Math.max(dgBed(u), dgRockTop(u, z)));
+const dgMan = secAngler(dgSec, -1.6, 3.1, DG_LZ - 0.3);
+function dgBase() { secBase(dgSec, 0); dgMan.man.visible = true; dgMan.rod.visible = false; }
+function dgAji(T, o = {}) { fkSchool("aji", T, { at: DGp, floor: dgFloor, gap: 0.34, cx: o.cx ?? DG_C - 0.6, sx: o.sx ?? 2.6, h0: 0.5, h1: 1.9, n: o.n ?? 12, cm: 20, sc: o.sc ?? 2.2, zc: DG_LZ - 0.8, sz: 0.6, face: 0, i0: 3200, freq: 1.6, amp: 0.05 }); }
+// 断面のカメラ：底が字幕より上（横）・画面の下から 15%（縦）に来るように
+function dgLook(cu, w, t = 0, cy = null) {
+  if (PORTRAIT) w = Math.min(w, 8.5);
+  const H = 0.56 * w, c = cy ?? (PORTRAIT ? 0.49 * w - 8.6 : 0.27 * H - 6.3);
+  dmSecLook(DGp, cu, c, w, t);
+}
+function dgSkyStrip(a = 1) {
+  if (a <= 0.01 || PORTRAIT) return;
+  for (let u = 0; u <= 20; u += 0.5) {
+    const k = clamp01((-dgBed(u + 0.25) - 3.1) / 3.0), q = project(DGp(u, 0.15, DG_LZ)), r = project(DGp(u + 0.5, 0.15, DG_LZ)), top = project(DGp(u, 0.75, DG_LZ));
+    const col = `rgb(${Math.round(lerp(77, 13, k))},${Math.round(lerp(160, 44, k))},${Math.round(lerp(166, 74, k))})`;
+    html += `<div style="position:absolute;left:${q.x}px;top:${top.y}px;width:${Math.max(1, r.x - q.x + 1)}px;height:${Math.abs(q.y - top.y)}px;background:${col};opacity:${a}"></div>`;
+  }
+}
+
+// ---- 通し方：向こう側のへりへ投げて、底まで沈め、リフト＆フォールで手前のかけあがりへ（dmWorm を使い回す。計算は tpWorm）----
+const DG_TIP = [0.5, 4.9];
+const DG_CAST = 10.6;
+const DG_OPT = { x0: DG_CAST - DG_TIP[0], y0: -0.05, th0: -0.4, tip0: DG_TIP[1], top: -0.1, fric: 0.996, botf: (x) => dgFloor(x + DG_TIP[0]) };
+const DG_NLIFT = 8;
+const DG_LIFT = [{ reel: 0.5, dur: 0.8, lin: 1 }, { free: 2.0 }];
+Object.assign(FT_SEQ, {
+  // ミオ筋の向こう側のへりへ投げる → 底まで沈める → 少し巻いては落とす（底を小さく跳ねさせる）をくり返して、溝の底を手前のかけあがりのすそまで → アジ
+  dg_hit: { body: "tpWorm", opt: DG_OPT, seq: [{ free: 9, thumb: 0.02 }, { mark: "land" }, { wait: 0.6 }, { mark: "go" }, ...FT_REP(DG_NLIFT, DG_LIFT), { mark: "bite" }, { wait: 0.4, fish: [0.05, -0.5] }, { mark: "hook" }, { jerk: 1.2, up: 0.3, down: 0.6, fish: [0.05, -0.35] }, { mark: "reel" }, { reel: 3 * tpK, dur: 1.5, lin: 1, fish: [0, -0.25] }, { mark: "free" }, { wait: 1.5, fish: [0, -0.3] }] },
+});
+if (typeof window !== "undefined") window.__dg = { FT_SEQ, FT_SIMS, ftRun };
+function dgTip(lift = 0) { const tip = DGp(DG_TIP[0], DG_TIP[1] + lift, DG_LZ); ftRodSet(dgMan.rod, DGp(-1.1, 4.05, DG_LZ - 0.3), tip); return tip; }
+function dgRig(T, sim, ts, o = {}) {
+  const a = sim.at(ts), u = a[0] + DG_TIP[0], y = a[1], th = a[2], vis = o.vis ?? 5, c0 = sim.ctl(ts);
+  const tip = dgTip(a[4]);
+  dmWorm.visible = true;
+  dmWorm.children[1].visible = true;
+  dmWorm.position.copy(DGp(u, y, DG_LZ));
+  dmWorm.rotation.set(0, 0, th);
+  dmWorm.scale.setScalar(vis);
+  dmWorm.updateMatrixWorld(true);
+  const eye = DGp(u + Math.cos(th) * 0.035 * vis, y + Math.sin(th) * 0.035 * vis, DG_LZ);
+  ftPend.push(() => ftSeg(tip, eye, "#ffb45e", o.lw ?? 4, a[3] < 0.02 && !c0.free ? "10 12" : ""));
+  return { u, y, th, c0, tip, hookW: dmWorm.localToWorld(DM_HOOK_LOCAL.clone()) };
+}
+const dgGreen = { bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" };
+const dgRed = { bg: "#e3412b", border: "#fff", subColor: "#ffe2dc" };
+const dgNote = (txt = "地形・断面は模式図。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+// 船道を通る船（s：0＝入り口の外 → 1＝奥）
+function dgBoatGo(s) {
+  const p = dgChAt(s, 0), d = Math.atan2(DG_CH.b[0] - DG_CH.a[0], DG_CH.b[1] - DG_CH.a[1]);
+  dgMove.visible = true; dgMove.position.set(p.x, 0, p.z); dgMove.rotation.y = d + Math.PI; dgMove.scale.setScalar(0.85);
+}
+
+Object.assign(SHOTS, {
+  // サムネ：上空から見た漁港＋ミオ筋の帯（へりが緑）＋A（船のそば）の赤い輪。文字は2行
+  dg_thumb(t, d, s) {
+    const T = 40;
+    dgTopBase({ op: 0.8, h2: 1 });
+    dgFlow(T, 0.35);
+    look(V(14, 26, 30), V(4, 0, 7), 50);
+    dmHintRing(DG_PINS.A, 3.6, 1, 0, "#e3412b");
+    if (s.clean) return;
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.84),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:60px;top:46px;background:#ffd166;color:#06213a;font-weight:900;font-size:66px;padding:6px 30px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)">どこに投げる？</div>`;
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:150px;line-height:1.12;-webkit-text-stroke:3px #06213a;white-space:nowrap">${s.l1}<br><span style="color:#ff5a44">${s.l2}</span></div></div>`;
+  },
+  // つかみ：0秒から上空の漁港・A・B・C と問い
+  dg_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    dgTopBase();
+    dgFlow(T);
+    dgWhole(t, d);
+    if (P) bigText(1420, s.q1 ?? "この漁港、<br>魚はどこ？", s.q2 ?? "", 1);
+    else html += `<div style="position:absolute;left:60px;top:560px;width:900px;color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:90px;line-height:1.15;white-space:nowrap">この漁港、<br>投げるならどこ？</div><div style="font-size:50px;color:#ffd166;margin-top:16px">上から見えるヒントで答え合わせ</div></div>`;
+    ["A", "B", "C"].forEach((n) => mapPin(DG_PINS[n], n, 1));
+  },
+  // よくある間違い：k0 船のそば（A）→ k1 船・ロープの近くは控える（ロープを赤く）→ k2 ヒントを3つ探す
+  dg_miss(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dgTopBase();
+    dgFlow(T, 0.2);
+    if (k <= 1) {
+      if (P) look(V(13, 17, 20), V(7, 0, 5), 48); else look(V(17, 13, 19), V(7.5, 0, 5), 48);
+      mapPin(DG_PINS.A, "A", 1, "#e3412b");
+      if (k === 0) dmTag(DG_PINS.A, "止まっている船のそば", "魚がいそうに見える", fadeIn(t, 1.4), { dy: -60, bg: "rgba(120,20,10,.88)" });
+      if (k >= 1) {
+        const a = fadeIn(t1, 0.2);
+        DG_ROPES.forEach(([p0, p1]) => { const q0 = project(p0), q1 = project(p1); lines += `<line x1="${q0.x}" y1="${q0.y}" x2="${q1.x}" y2="${q1.y}" stroke="#e3412b" stroke-width="9" opacity="${a.toFixed(2)}"/>`; });
+        dmTag(V(9, 3.4, -0.5), "係留ロープ", "", fadeIn(t1, 0.5), { ...dgRed, dy: -30, dx: P ? 0 : -60 });
+        dmTag(DG_PINS.A, "船・ロープの近くは釣りを控える", "仕掛けがかかると、持ち主がけがのおそれ", fadeIn(t1, 1.4), { ...dgRed, dy: P ? 260 : 200, dx: P ? 40 : 120 });
+      }
+    } else {
+      dgWhole(t2, d - t2);
+      ["A", "B", "C"].forEach((n) => mapPin(DG_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#e3412b"));
+      if (P) bigText(1180, "上から見える", "3つのヒントを探そう", fadeIn(t2, 0.3));
+      else html += `<div style="position:absolute;left:60px;top:600px;width:760px;opacity:${fadeIn(t2, 0.3)};color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:92px;line-height:1.15">上から見える</div><div style="font-size:60px;color:#ffd166;margin-top:10px">3つのヒントを探そう</div></div>`;
+    }
+  },
+  // ヒント①：色の濃い帯。k0 帯 → k1 濃い所は深い
+  dg_h1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, t1 = t - (s._k1 ?? 99);
+    dgTopBase({ op: 0.85, h1: fadeIn(t, 1.0, 0.8) });
+    dgFlow(T, 0.12);
+    if (P) look(V(22, 40, 34), V(21, 0, 13), 48); else look(V(25, 30, 33), V(21, 0, 13), 48);
+    dmHintBadge(1, "港の中の、色の濃い帯", fadeIn(t, 0.1));
+    dmTag(dgChAt(0.55, 0), "色が、帯のように濃い", "", fadeIn(t, 1.6), { dy: -30, border: "#ffd166" });
+    if (k >= 1) {
+      dmTag(V(10, 0.5, 12), "浅い（明るい色）", "", fadeIn(t1, 0.3), { dy: 0, bg: "rgba(20,110,120,.9)" });
+      dmTag(dgChAt(0.75, 0), "深い（濃い色）", "", fadeIn(t1, 0.8), { dy: P ? 150 : 110, dx: P ? 40 : 80, bg: "rgba(4,20,44,.92)" });
+      bigText(P ? 1180 : 760, "色が濃い所＝深い所", "", fadeIn(t1, 1.3));
+    }
+  },
+  // ヒント②：入り口から奥まで続く船の通り道（船が通る）。k0 通り道 → k1 ミオ筋（船道）
+  dg_h2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, t1 = t - (s._k1 ?? 99);
+    dgTopBase({ op: 0.85, h1: 0.5 });
+    dgFlow(T, 0.12);
+    dgWhole(0, 1);
+    dmHintBadge(2, "入り口から奥まで、船の通り道", fadeIn(t, 0.1));
+    dgBoatGo(clamp01((t - 0.6) / Math.max(4, (s._k1 ?? 6) + 1.5)) * 0.95);
+    const arr = [dgChAt(0, 0), dgChAt(0.25, 0), dgChAt(0.5, 0), dgChAt(0.75, 0), dgChAt(1, 0)];
+    pathLine(arr.map((p) => p.clone().setY(1.2)), "#ffd166", fadeIn(t, 0.8, 1.6), 7, "16 10");
+    dmTag(dgChAt(0.22, 0), "港の入り口", "", fadeIn(t, 0.8), { dy: -40, dx: 120, fs: 30 });
+    dmTag(dgChAt(1, 0), "奥の岸壁", "", fadeIn(t, 2.0), { dy: P ? 120 : 90, fs: 30 });
+    if (k >= 1) bigText(P ? 1180 : 690, "深く掘られた「ミオ筋」", "船道とも呼ばれる", fadeIn(t1, 0.3));
+  },
+  // ヒント③：常夜灯。k0 柱 → k1 夜は明かりに魚が集まる（少し暗くして明かりを見せる）
+  dg_h3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, t1 = t - (s._k1 ?? 99);
+    const nt = k >= 1 ? 0.85 * fadeIn(t1, 0.2, 1.2) : 0;
+    dgTopBase({ op: 0.8, nt });
+    dgFlow(T, 0.12 * (1 - nt));
+    if (P) look(V(16, 26, 31), V(10, 2, 16), 48); else look(V(18, 20, 31), V(10, 2, 16.5), 48);
+    dmHintBadge(3, "堤防の上の、常夜灯", fadeIn(t, 0.1));
+    dmHintRing(V(DG_LAMP.x, 8, DG_LAMP.z - 1.2), 1.6, fadeIn(t, 0.6), T);
+    dmTag(V(DG_LAMP.x, 8.4, DG_LAMP.z - 1.2), "常夜灯", "", fadeIn(t, 1.0), { dy: -50, bg: "#ffd166", color: "#06213a", border: "#fff" });
+    if (k >= 1) dmTag(V(DG_LAMP.cx, 0.5, DG_LAMP.cz - 2), "夜は、明かりに魚が集まる", "と言われます", fadeIn(t1, 1.2), { dy: P ? 220 : 170, border: "#ffd166" });
+  },
+  // 断面：上空から B へ潜る → ミオ筋を横に切った断面。k0 切る → k1 色の濃い帯の真下＝深い溝・両側のかけあがり → k2 魚の通り道・アジ
+  dg_sec(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    const tc = s.dive ?? 1.6;
+    if (t < tc) {
+      dgTopBase({ op: 0.85, h1: 0.5 });
+      dgFlow(T, 0.2);
+      const c = dgChAt(0.55, 0);
+      dmDive(t, [V(26, 30, 33), V(21, 0, 13)], [V(c.x - 4, 1.6, c.z + 4), V(c.x, -4, c.z)], tc);
+      return;
+    }
+    dgBase();
+    dgAji(T);
+    const views = [[8.5, 18], [8.5, 13], [8.0, 12]];
+    const kk = Math.min(k, 2), pk = Math.max(0, kk - 1), e = ease(clamp01((t - (s["_k" + kk] ?? 0)) / 1.4));
+    const [cu, w] = views[kk].map((v, i) => lerp(views[pk][i], v, kk === 0 ? 1 : e));
+    dgLook(cu, w, t);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    dgSkyStrip(1);
+    if (k === 0) bigText(P ? 1180 : 150, "ミオ筋を、横に切ると", "", fadeIn(t, tc + 0.2));
+    dmTag(DGp(-1.0, 6.4, DG_LZ), "堤防", "", fadeIn(t, tc + 0.3), { dy: -10, fs: P ? 28 : 30 });
+    if (k >= 1) {
+      dmDownLine(DGp, DG_C, 0.9, -5.9, "ヒント①の真下", fadeIn(t1, 0.2), "#ffd166", { dx: P ? 0 : 0 });
+      const pts = []; for (let u = 3.6; u <= 13.4; u += 0.2) pts.push(DGp(u, dgBed(u) + 0.12, DG_LZ));
+      pathLine(pts, "#ffd166", fadeIn(t1, 0.8, 1.2), 8);
+      dmTag(DGp(DG_C, -6.3, DG_LZ), "えぐれた深い溝", "", fadeIn(t1, 1.0), { dy: P ? -300 : -170, dx: P ? 0 : -260, border: "#ffd166" });
+      const ea = fadeIn(t1, 2.2);
+      [DG_C - 3.35, DG_C + 3.35].forEach((u) => { const q = []; for (let v = u - 1.0; v <= u + 1.0; v += 0.2) q.push(DGp(v, dgBed(v) + 0.15, DG_LZ)); pathLine(q, "#2ecc71", ea, 16); });
+      dmTag(DGp(DG_C - 3.35, -3.4, DG_LZ), "かけあがり", "", ea, { ...dgGreen, dy: -40, dx: P ? -20 : -40 });
+      dmTag(DGp(DG_C + 3.35, -3.4, DG_LZ), "かけあがり", "", ea, { ...dgGreen, dy: -40, dx: P ? 20 : 40 });
+    }
+    if (k >= 2) {
+      dmGlow(DGp, DG_C - 0.6, -5.0, 3.4, 1.2, fadeIn(t2, 0.3));
+      dmTag(DGp(DG_C, -2.3, DG_LZ), "魚の通り道", "アジが回遊することが多い", fadeIn(t2, 0.6), { ...dgGreen, dy: -20, dx: P ? 0 : 0 });
+    }
+    dgMini(true, 1);
+    dgNote();
+  },
+  // 答え合わせ：k0 正解は B と C → k1 B＝ミオ筋のへり、C＝夜の常夜灯のまわり → k2 A は控える
+  dg_ans(t, d, s, k) {
+    const P = PORTRAIT, T = t + 170, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dgTopBase({ op: 0.8, h2: fadeIn(t, 0.3, 0.8) });
+    dgFlow(T, 0.2);
+    dgWhole(t, d);
+    target(DG_PINS.B.x, DG_PINS.B.z, 2.4, fadeIn(t, 0.3), T);
+    target2(DG_PINS.C.x, DG_PINS.C.z, 2.4, fadeIn(t, 0.6), T);
+    mapPin(DG_PINS.B, "B", 1, "#2ecc71"); mapPin(DG_PINS.C, "C", 1, "#2ecc71");
+    if (k === 0) bigText(P ? 1180 : 40, "正解は B と C", "", fadeIn(t, 0.2));
+    if (k >= 1) {
+      dmTag(DG_PINS.B, "B：ミオ筋のへり（かけあがり）", "", fadeIn(t1, 0.2), { ...dgGreen, dy: P ? 130 : 110, dx: P ? 0 : 120 });
+      dmTag(DG_PINS.C, "C：夜の常夜灯のまわり", "", fadeIn(t1, 1.2), { ...dgGreen, dy: -60, dx: P ? -40 : -120 });
+    }
+    if (k >= 2) { mapPin(DG_PINS.A, "A", 1, "#e3412b"); dmTag(DG_PINS.A, "A：船のそばは控える", "", fadeIn(t2, 0.2), { ...dgRed, dy: -60 }); } else mapPin(DG_PINS.A, "A", 1, "#8a96a3");
+    if (!P) legend(DG_LEG.slice(1, 3));
+  },
+  // 通し方 B（断面）：k0 向こう側のへりへ投げて底まで → k1 かけあがりにそって引いてくるとアジ → k2（上空）船が来たら仕掛けを上げて待つ
+  dg_toshi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 190, t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    if (k >= 2 && !s.secOnly) {
+      const u2 = t - t2;
+      dgTopBase({ op: 0.8, h2: 0.6 });
+      dgFlow(T, 0.2);
+      if (P) look(V(25, 40, 38), V(23, 0, 15), 48); else look(V(29, 30, 36), V(23, 0, 15), 48);
+      placeMan(man, 16.8, 21, Math.PI * 0.75);
+      dgBoatGo(lerp(0.08, 0.7, clamp01(u2 / 6)));
+      target(DG_PINS.B.x, DG_PINS.B.z, 2.4, 0.5, T);
+      ftChip("船が来たら、仕掛けを上げて待つ", "#e3412b", fadeIn(u2, 0.3));
+      dmTag(dgMove.position.clone().setY(2), "船", "", fadeIn(u2, 0.6), { dy: -50, fs: 30 });
+      return;
+    }
+    const sim = ftRun("dg_hit"), mk = sim.marks;
+    let ts = k === 0 ? Math.min(t * (mk.go / Math.max(2, t1 - 0.3)), mk.go) : Math.min(mk.go + (t - t1) * ((mk.bite - mk.go + 1.2) / Math.max(2, (t2 - t1) - 0.8)), mk.free + 1);
+    if (s.ts0 != null) ts = Math.max(ts, s.ts0);
+    if (s.rate) ts = Math.min(s.ts0 + Math.max(0, t - (s._k1 ?? 0)) * s.rate, mk.free + 1); // ショート：決めた所から決めた速さで
+    dgBase();
+    const st = dgRig(T, sim, ts, { vis: 5 });
+    const on = ts >= mk.bite;
+    dmWorm.children[1].visible = !on;
+    let fishInfo = null;
+    dgAji(T, { n: 9, cx: DG_C + 0.6 });
+    if (on) {
+      const f = fkGet("aji", 3240, 24);
+      if (f) { f.object.scale.setScalar(2.4); fkHookAt(f, st.hookW, Math.PI + 0.35 + 0.12 * Math.sin(T * 7), T, { freq: 3, amp: 0.12 }); fishInfo = f; }
+    } else if (ts > mk.bite - 1.0) {
+      const l = ease((ts - (mk.bite - 1.0)) / 1.0);
+      fkPut("aji", 3240, lerp(st.u + 1.6, st.u + 0.06, l), lerp(st.y + 0.6, st.y + 0.02, l), Math.PI - 0.2, T, { at: DGp, floor: dgFloor, gap: 0.34, z: DG_LZ, cm: 24, sc: 2.4, freq: 2.2, amp: 0.05 });
+    }
+    if (s.zoom) look(st.hookW.clone().add(V(0, 0.05, 1.2)), st.hookW, 30, 0.01);
+    else dgLook(k === 0 ? 7.5 : Math.max(5.5, Math.min(9.5, st.u + 1)), k === 0 ? 17 : 11, t);
+    ftFlush();
+    if (k === 0) dmChip(ts < mk.land ? "向こう側のへりまで投げて、底まで沈める" : "底まで沈める", "#1f6fd1");
+    else if (!on) dmChip("持ち上げては落として、かけあがりにそって", "#10345a");
+    else dmChip("アジ！", "#c2410c");
+    if (typeof window !== "undefined" && fishInfo) window.__dgMouth = fkMouthAt(fishInfo).distanceTo(st.hookW);
+    dgMini(true, 1, [[DG_PINS.B, "#2ecc71"]]);
+    ftNote("ワームの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。ワームと魚は大きく表示。魚の動きはイメージ");
+  },
+  // クイズ（夜の上空）：k0 問い → k1 A・B・C → k2 答え B（明暗の境目）→ k3 明るいうちにロープや岩を見ておく
+  dg_quiz(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99), t3 = t - (s._k3 ?? 99);
+    const nt = k >= 3 ? 1 - 0.85 * fadeIn(t3, 0.3, 1.2) : 1;
+    dgTopBase({ op: 0.8, nt });
+    if (P) look(V(12, 30, 30), V(11, 0, 12), 48); else look(V(13, 24, 29), V(12, 0, 12.5), 48);
+    const pins = [V(DG_LAMP.cx, 0.5, DG_LAMP.cz), DG_PINS.C, V(22, 0.5, 6)];
+    if (k <= 1) bigText(P ? 1180 : 60, "夜の常夜灯", "アジはどこ？", fadeIn(t, 0.2));
+    if (k === 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[i], n, fadeIn(t1, 0.2 + i * 0.3, 0.3)); dmTag(pins[i], ["光の真ん中", "明暗の境目", "真っ暗な所"][i], "", fadeIn(t1, 0.3 + i * 0.3), { dy: -50, fs: 28 }); });
+    if (k === 2) {
+      mapPin(pins[1], "B", 1, "#2ecc71");
+      dmHintRing(pins[1], 2.0, fadeIn(t2, 0.2), T, "#2ecc71");
+      dmTag(pins[1], "答え B：明暗の境目", "明かりのまわり・陰をねらう", fadeIn(t2, 0.3), { ...dgGreen, dy: P ? 200 : 170, dx: P ? 0 : 160 });
+    }
+    if (k >= 3) {
+      DG_ROPES.forEach(([p0, p1]) => { const q0 = project(p0), q1 = project(p1); lines += `<line x1="${q0.x}" y1="${q0.y}" x2="${q1.x}" y2="${q1.y}" stroke="#ffd166" stroke-width="8" opacity="${fadeIn(t3, 0.8).toFixed(2)}"/>`; });
+      bigText(P ? 1180 : 60, "明るいうちに", "ロープや岩の位置を見ておく", fadeIn(t3, 0.2));
+    }
+  },
+  // まとめ：上空に3つの印と、ヒントのカード
+  dg_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250;
+    dgTopBase({ op: 0.8, h2: 0.6 });
+    dgFlow(T, 0.2);
+    dgWhole(0, 1);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.45 * clamp01(t / 0.4)})"></div>`;
+    const rows = [["①", "色の濃い帯", "深い所。へりはかけあがり"], ["②", "船の通り道", "深く掘られたミオ筋。アジの回遊路"], ["③", "常夜灯", "夜は明暗の境目をねらう"]];
+    html += `<div class="big" style="top:${P ? 330 : 60}px;font-size:${P ? 70 : 60}px">上から見える <span style="color:#ffd166">3つのヒント</span></div>`;
+    rows.forEach(([n, a1, b1], i) => {
+      const a = clamp01((t - 0.4 - i * 0.4) / 0.3);
+      html += `<div class="card" style="left:${P ? 60 : 330}px;right:${P ? 60 : 330}px;top:${(P ? 640 : 210) + i * (P ? 190 : 150)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:14px 26px"><b style="background:#ffd166;color:#06213a;font-size:40px;padding:4px 18px;border-radius:14px">${n}</b><div><div style="font-size:${P ? 40 : 42}px;font-weight:900">${a1}</div><div style="font-size:${P ? 28 : 30}px;color:#3a5a78;font-weight:800">${b1}</div></div></div>`;
+    });
+    if (k >= 1) html += `<div class="card" style="left:${P ? 60 : 330}px;right:${P ? 60 : 330}px;top:${P ? 1240 : 680}px;border-left:16px solid #e3412b;padding:14px 26px;opacity:${fadeIn(t - (s._k1 ?? 0), 0.3)}"><b style="font-size:${P ? 32 : 32}px;color:#c62828">⚠ 船・ロープの近くは避ける・ライフジャケット・立入禁止に入らない</b></div>`;
+  },
+  // ショートの最後：答えの上空（ループの入り口と同じ絵）
+  dg_back(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    dgTopBase({ h2: 1 });
+    dgFlow(T);
+    dgWhole(0, 1);
+    target(DG_PINS.B.x, DG_PINS.B.z, 2.4, 1, T);
+    target2(DG_PINS.C.x, DG_PINS.C.z, 2.4, 1, T);
+    ["A", "B", "C"].forEach((n) => mapPin(DG_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#2ecc71"));
     bigText(P ? 1420 : 60, "答えは B と C", "", 1);
   },
 });
