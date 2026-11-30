@@ -46,17 +46,18 @@ def material():
     sep = n.new("ShaderNodeSeparateXYZ")
     l.new(tc.outputs["Object"], sep.inputs[0])
     top = n.new("ShaderNodeMapRange")   # 上（目のある側）＝1、裏＝0
-    top.inputs[1].default_value, top.inputs[2].default_value = -0.002, 0.004
+    top.inputs[1].default_value, top.inputs[2].default_value = -0.007, -0.001   # ひれ（Z=0）も表の色
     l.new(sep.outputs["Z"], top.inputs[0])
     nz = n.new("ShaderNodeTexNoise")
-    nz.inputs["Scale"].default_value = 28.0
+    nz.inputs["Scale"].default_value = 30.0
+    nz.inputs["Distortion"].default_value = 0.6
     nz.inputs["Detail"].default_value = 4.0
     l.new(tc.outputs["Object"], nz.inputs["Vector"])
     vo = n.new("ShaderNodeTexVoronoi")
     vo.inputs["Scale"].default_value = 22.0
     l.new(tc.outputs["Object"], vo.inputs["Vector"])
     spot = n.new("ShaderNodeMapRange")   # 斑点（ボロノイの中心の近く）
-    spot.inputs[1].default_value, spot.inputs[2].default_value = 0.10, 0.20
+    spot.inputs[1].default_value, spot.inputs[2].default_value = 0.12, 0.24
     spot.inputs[3].default_value, spot.inputs[4].default_value = 1.0, 0.0
     l.new(vo.outputs["Distance"], spot.inputs[0])
     mx = n.new("ShaderNodeMath"); mx.operation = "MAXIMUM"
@@ -70,9 +71,9 @@ def material():
     l.new(top.outputs[0], vt.inputs[1])
     ramp = n.new("ShaderNodeValToRGB")
     cr = ramp.color_ramp
-    cr.elements[0].position, cr.elements[0].color = 0.0, (0.86, 0.85, 0.80, 1)
+    cr.elements[0].position, cr.elements[0].color = 0.0, (0.88, 0.87, 0.83, 1)
     cr.elements[1].position, cr.elements[1].color = 1.0, (0.06, 0.045, 0.03, 1)
-    for pos, col in ((0.16, (0.86, 0.85, 0.80, 1)), (0.3, (0.40, 0.30, 0.18, 1)), (0.62, (0.22, 0.16, 0.10, 1))):
+    for pos, col in ((0.16, (0.88, 0.87, 0.83, 1)), (0.3, (0.30, 0.20, 0.10, 1)), (0.55, (0.16, 0.10, 0.05, 1)), (0.8, (0.07, 0.045, 0.025, 1))):
         e = cr.elements.new(pos)
         e.color = col
     l.new(vt.outputs[0], ramp.inputs[0])
@@ -137,9 +138,9 @@ def build(L=0.45):
     bpy.context.scene.collection.objects.link(ob)
     me.materials.append(material())
     # 目（金色の球と黒いひとみ）。左目は左側に、右目は背のふち近くの左側に（移動のあと）
-    mg = eye_mat("eye_gold", (0.62, 0.45, 0.12, 1), 0.2)
+    mg = eye_mat("eye_gold", (0.30, 0.21, 0.07, 1), 0.25)
     mb = eye_mat("eye_black", (0.01, 0.01, 0.012, 1), 0.08)
-    er = 0.031
+    er = 0.025
     ue = 0.14
     h, w = prof(ue)
     for phi in (-(math.pi / 2 - 0.42), -(math.pi / 2 - 0.95)):
@@ -151,7 +152,7 @@ def build(L=0.45):
         c = (X(ue) - 0.01, yd + ny * er * 0.35, z + nz * er * 0.35)
         cl = P(*c)
         nloc = P(0, ny, nz)
-        for r, m, off in ((er, mg, 0.0), (er * 0.62, mb, er * 0.5)):
+        for r, m, off in ((er, mg, 0.0), (er * 0.72, mb, er * 0.42)):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=r * L)
             e = bpy.context.object
             e.location = ((cl[0] + nloc[0] * off) * L, (cl[1] + nloc[1] * off) * L, (cl[2] + nloc[2] * off) * L)
