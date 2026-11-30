@@ -77,9 +77,11 @@ LONG_PER_DAY = 1  # 別枠（next-long）の1日の本数。2026-11-30 から「
 #   投稿日は NOT_BEFORE で決める（水か土）。ショートは long-upload が続けて出す。
 DOKO = [
     "cg-doko-massugu",  # 2026-11-30 どこに投げる？ まっすぐな堤防（定期タスク。書き出し 46368963602・圧縮 46373914546。Blender なし＝three.js の上空の冒頭・サムネ）
+    "cg-doko-ashimoto",  # 2026-11-30 どこに投げる？ 堤防の足元（定期タスク。書き出し 46420804012・圧縮 46423472978。Blender なし＝three.js の上空の冒頭・サムネ）
 ]
 NOT_BEFORE = {  # この日より前は出さない（季節もの）。cg-doko-* は投稿日（水・土）
     "cg-doko-massugu": "2026-12-02",
+    "cg-doko-ashimoto": "2026-12-02",
 }
 
 
