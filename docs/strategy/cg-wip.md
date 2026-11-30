@@ -9,11 +9,10 @@
 
 - [x] 台本 content/cg/cg-tairaba-awasenai2.json：セリフは元の回と同じ。ta_atari → ta2_atari、ta_awase の3行目 → ta2_leave、ta_maki の3行目 → ta2_hit（章は同じ名前のまま）
 - [x] main.js：ta2_atari・ta2_leave・ta2_hit（横の静止画は確かめずみ）。固定コメント data/sns/yt-comments/cg-tairaba-awasenai2.txt（元の回と同じ文面）
-- [ ] `render_cg.py cg-tairaba-awasenai2 --stills` を全部見る（ta2_* の名札の重なり・魚のはみ出し）。ヒットの場面は口の角と針を拡大で確かめる（window.__hitGap）。魚と海底のすきまも確かめる
-- [ ] cg-video.yml（slug=cg-tairaba-awasenai2, chunks=8。dp_* の場面は重いので、時間切れなら chunks を増やす）→ cg-compress.yml
+- [x] `render_cg.py cg-tairaba-awasenai2 --stills` を全部見た（2026-11-30 夜）。ta2_leave：タイラバが一瞬で画面の上に抜けて名札が空を指していたので、はじめの1.5秒はカメラがタイラバを追うように直した。ta2_hit：寄りすぎて尾とひれが字幕にかかったので dp_hit に rMin を足して 0.82 で止めた。__hitGap 0.000、すきま最小 0.526m（ta2_atari）
+- [ ] cg-video.yml 46414732312 で書き出し中（slug=cg-tairaba-awasenai2, chunks=8。dp_* の場面は重いので、時間切れなら chunks を増やす）→ cg-compress.yml
 - [ ] Blender の冒頭とサムネイル：冒頭のセリフは元の回と同じなので、cg-blender-open.yml を mode=full, frames_run=46238806418（元の回の full。コマの保存は5日＝12/4 ごろまで）で起動すれば、差しかえだけですむ。だめなら test → full
-- [ ] **ORDER に入れない。** オーナーに動画・サムネイル・ヒットの拡大静止画を送り、「確認して go をください」と頼む。あわせて聞く：**元の動画（11/29 投稿）を非公開にするか・残すか**（同じ題の動画が2本並ぶため。消す・非公開の操作はオーナーがする）、題を少し変えるか
-- [ ] go が出たら ORDER に入れる。ショート（short-cg-tairaba-awasenai）は投稿ずみで、作り直していない（オーナーが望めば、縦の構図を直してから）
+- [ ] **オーナーの go ずみ（2026-11-30 夜、チャットで「投稿まで進めて」。元の動画はオーナーが非公開にした）**：long-upload.yml を slug=cg-tairaba-awasenai2 で1本だけ出す。ショートは出さない（short-cg-tairaba-awasenai2.json は作らない）。ショート（short-cg-tairaba-awasenai）は投稿ずみで、作り直していない（オーナーが望めば、縦の構図を直してから）
 
 ## 作りかけ（特別制作）：立体感の絵（dp_*）の取り込み cg-rittai-sample（2026-11-30 オーナー go）
 
@@ -22,7 +21,7 @@
 
 - [x] main.js に dp_*（砂の海底・岩・霧・影・被写界深度・光の筋・浮遊物・砂けむり・3D の道糸）と見本のショット dp_touch・dp_follow・dp_hit を足した（94bf578 の上で、横の静止画と既存の回 cg-tairaba-awasenai の静止画を確かめずみ）
 - [x] rlMat：NaN のガードと、dp_* のときのトーンマップの逆算（RL_LIN）
-- [ ] この実行で：`python3 scripts/video/narrate.py content/cg/cg-rittai-sample.json --silent` → `python3 scripts/cg/render_cg.py cg-rittai-sample --stills` で絵が出ること、既存の回を1つ `--stills` して今までどおりの絵であることを確かめる（だめなら直す）
+- [x] 既存の ta_* の場面（cg-tairaba-awasenai2 の静止画）が今までどおりの絵であることを確かめた（2026-11-30 夜）
 - [ ] 縦（`--portrait --stills`）の構図を直す：ftChip がタイラバに重なる（dp_* では top を上げるか、カメラを下げる）、dp_hit で魚が画面からはみ出す（縦は R を大きく）、名札の位置
 - [ ] 確かめたら、この節を消して、オーナーに SendUserMessage で短く報告（取り込みが終わったこと・縦の直しの静止画）。**そのあと、この実行では新しい動画を作らずに終わってよい**（在庫の決まりはいつもどおり）
 
