@@ -3,6 +3,18 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
+## 作りかけ（アカデミー）R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me（hm_*）2026-11-30 開始
+企画：cg-video-plan.md A-2 の1番。事実は fish-knowledge.md「ヒラメの目の移動」だけ。ヒラメは Fish Kit にないので、three.js で作る模式図のヒラメ（hmFish：仔魚→変態→稚魚）と、Blender 用に同じ形を書き出した glb（scripts/cg/vendor/hirame/）を使う。
+- [ ] main.js に hm_* と hm_thumb
+- [ ] content/cg/cg-hirame-me.json・short-cg-hirame-me.json
+- [ ] Blender の場面 scenes/hirame.py（＋ opening.py が glb の場所を受け取れるように）
+- [ ] ローカルの静止画の確認
+- [ ] cg-video（chunks=8）→ 実行ID：
+- [ ] cg-compress → 実行ID：
+- [ ] Blender test → full → 実行ID：
+- [ ] ORDER・固定コメント・cg-video-plan.md の表
+次にやること：main.js に hm_* を書く
+
 （作りかけはなし。2026-11-30 見える化「大潮・小潮はなぜ起きる？」cg-shio-tsuki を ORDER に入れて完了。書き出し 46330622384・圧縮ずみ・Blender full 46334074723（1コマ平均 313 秒で約2時間半）・最小すきま 0.711m）
 
 （2026-11-29 特別制作 4本（cg-tairaba-awasenai・cg-komase・cg-neuo-fuyu・cg-tiprun）と cg-tachiuo-kari を、オーナーの「今日作った動画を全部投稿」で YouTube に投稿して完了。ショートも long-upload から続けて投稿。tairaba は冒頭の章 13.24 秒に前作の clip が足りず、clip の使い回しをやめ SEC 14 で書き出し（full 46238806418）。neuo はオーナー指示で明るく（NIGHT 0.6・常夜灯 200000W、full 46238821958）。long-upload は concurrency で待ちが1本までなので、slug 指定で出すときは1本ずつ）
