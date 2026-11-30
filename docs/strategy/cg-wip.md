@@ -3,6 +3,18 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
+## 作りかけ（特別制作）：タイラバ「合わせると？」の作り直し cg-tairaba-awasenai2（2026-11-30 オーナー指示）
+
+オーナー：「昨日投稿した動画は今から作り直して。作り直せたら再投稿する」。11/29 に投稿した cg-tairaba-awasenai の見せ場3場面を、立体感の絵（dp_*）にした新しい版。**下の dp_* の取り込みの節を先に確かめてから、同じ実行で続けてよい。**
+
+- [x] 台本 content/cg/cg-tairaba-awasenai2.json：セリフは元の回と同じ。ta_atari → ta2_atari、ta_awase の3行目 → ta2_leave、ta_maki の3行目 → ta2_hit（章は同じ名前のまま）
+- [x] main.js：ta2_atari・ta2_leave・ta2_hit（横の静止画は確かめずみ）。固定コメント data/sns/yt-comments/cg-tairaba-awasenai2.txt（元の回と同じ文面）
+- [ ] `render_cg.py cg-tairaba-awasenai2 --stills` を全部見る（ta2_* の名札の重なり・魚のはみ出し）。ヒットの場面は口の角と針を拡大で確かめる（window.__hitGap）。魚と海底のすきまも確かめる
+- [ ] cg-video.yml（slug=cg-tairaba-awasenai2, chunks=8。dp_* の場面は重いので、時間切れなら chunks を増やす）→ cg-compress.yml
+- [ ] Blender の冒頭とサムネイル：冒頭のセリフは元の回と同じなので、cg-blender-open.yml を mode=full, frames_run=46238806418（元の回の full。コマの保存は5日＝12/4 ごろまで）で起動すれば、差しかえだけですむ。だめなら test → full
+- [ ] **ORDER に入れない。** オーナーに動画・サムネイル・ヒットの拡大静止画を送り、「確認して go をください」と頼む。あわせて聞く：**元の動画（11/29 投稿）を非公開にするか・残すか**（同じ題の動画が2本並ぶため。消す・非公開の操作はオーナーがする）、題を少し変えるか
+- [ ] go が出たら ORDER に入れる。ショート（short-cg-tairaba-awasenai）は投稿ずみで、作り直していない（オーナーが望めば、縦の構図を直してから）
+
 ## 作りかけ（特別制作）：立体感の絵（dp_*）の取り込み cg-rittai-sample（2026-11-30 オーナー go）
 
 **これは動画の回ではなく、部品の取り込み。cg-rittai-sample は見本の台本で、書き出さない・ORDER に入れない・Blender も動かさない。**
