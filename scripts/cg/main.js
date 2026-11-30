@@ -20934,6 +20934,7 @@ Object.assign(SHOTS, {
 // 競合と被らないように：「水中を3Dで再現」バッジ・黄色い丸と引き出し線は使わない（cg-rival-plan.md）。
 // =====================================================================
 const DP = V(800, -800, 800);
+const DP0 = DP.clone();
 const DPp = (x, y, z = 0) => V(DP.x + x, DP.y + y, DP.z + z);
 const dpH0 = (x, z) => 0.11 * Math.sin(x * 0.33 + 1.3 * Math.sin(z * 0.21)) + 0.07 * Math.sin(z * 0.47 + x * 0.12) + 0.025 * Math.sin(x * 1.7 + z * 1.1);
 const dpH = (x, z) => dpH0(x, z) + 0.011 * Math.sin(x * 15 + 2.4 * Math.sin(z * 1.3) + 1.6 * Math.sin(x * 0.6 + z * 0.9)); // 砂のうね（波長 約40cm・高さ 約2cm）
@@ -21157,6 +21158,7 @@ const dpPost = (() => {
 })();
 // ショットの最初に呼ぶ
 function dpBase() {
+  DP.copy(DP0); dpGrp.position.copy(DP); DP_FOG.density = 0.062; // dpOver で動かした海を元の場所へ
   base(0); U.under.value = 0; hideSurface = true;
   wall.visible = top.visible = false;
   if (WALL_BAR) WALL_BAR.visible = false;
@@ -21361,6 +21363,70 @@ Object.assign(SHOTS, {
     if (f) { const b = new THREE.Box3().setFromObject(f.object), c = b.getCenter(V(0, 0, 0)); window.__ftClear = Math.min(window.__ftClear ?? 99, b.min.y - DP.y - dpH(c.x - DP.x, c.z - DP.z)); }
     html = html.replace("立体感の見本。マダイの動きはイメージ。この場面のタイラバは実物大", "マダイの動きはイメージ。この場面のタイラバは実物大");
     drawBar(s);
+  },
+});
+
+// =====================================================================
+// 作り直し（2026-12-01 オーナー：「非公開にしてる動画作り直して」「全体を立体感持たせる。台本内容は作り直さない」）
+// dpOver：今までの断面のショット（ft*・rc* の上に描いたもの）の、背景と光だけを dp の海（砂・岩・霧・光の筋・浮遊物・影・ぼかし）に差しかえる。
+//   floor：砂の面を置く場所（ワールド）。o.fog：霧の濃さ（引きの絵ではうすく）。ショットを描いたあと（カメラが決まったあと）に呼ぶ。
+// dpOverEnd(dist, K)：カメラの前 dist [m] にピントを合わせる（浮遊物もそのまわりに）
+// =====================================================================
+function dpOver(floor, o = {}) {
+  DP.copy(floor); dpGrp.position.copy(DP); dpGrp.visible = true; dpOn = true;
+  DP_FOG.density = o.fog ?? 0.062; scene.fog = DP_FOG; RL_LIN.value = 1;
+  dpHemi.visible = dpSun.visible = true;
+  if (FK.lights) { FK.lights[0].intensity = 0; FK.lights[1].intensity = 0; }
+  dpPuff.visible = false; dpLine.visible = false; hideSurface = true;
+  ftGrp.visible = false; ftBoat.visible = false; ftShadow.visible = false;
+  rcGrp.visible = false; rcSky.visible = false; rcSnow.visible = false;
+}
+function dpOverEnd(dist, K = 7) {
+  const c = camera.position.clone().add(camera.getWorldDirection(V(0, 0, 0)).multiplyScalar(dist));
+  dpEnd(c, K);
+  dpSnowU.c0.value.copy(c).sub(DP);
+  return c;
+}
+
+// ---- 船のアジ、コマセの煙幕（cg-komase2）：kmk_* をそのまま描き、海だけ dp に ----
+// 砂の面は、仕掛けの少し下（海底近くを切りとった絵。タナの場面だけ本当の底 FT_BOT）。計算・カード・名札は元のまま。
+const kmk2Floor = (x, y) => FTp(x, y, 0);
+Object.assign(SHOTS, {
+  kmk2_hook(t, d, s, k) {
+    SHOTS.kmk_hook(t, d, s, k);
+    const pull = PORTRAIT && s.bar ? ease((t - 0.8) / 2.6) : ease((t - 3) / 4.5), dist = lerp(2.2, 6.2, pull) * (PORTRAIT ? 1.15 : 1);
+    dpOver(kmk2Floor(0.5, KMK_Y - 8), { fog: 0.04 });
+    dpOverEnd(dist, 5);
+  },
+  kmk2_rig(t, d, s, k) {
+    SHOTS.kmk_rig(t, d, s, k);
+    dpOver(kmk2Floor(0.2, KMK_Y - 4.6), { fog: 0.05 });
+    dpOverEnd(1.8 * (PORTRAIT ? 1.6 : 1), 6);
+  },
+  kmk2_aji(t, d, s, k) {
+    SHOTS.kmk_aji(t, d, s, k);
+    dpOver(RCp(0, -8 - 3.6, 0), { fog: 0.05 });
+    dpOverEnd(PORTRAIT ? 7.5 : 5.2, 4);
+  },
+  kmk2_nagare(t, d, s, k) {
+    SHOTS.kmk_nagare(t, d, s, k);
+    dpOver(kmk2Floor(7, -30 - 10), { fog: 0.02 });
+    dpOverEnd(PORTRAIT ? 21 : 16.5, 2);
+  },
+  kmk2_doucho(t, d, s, k) {
+    SHOTS.kmk_doucho(t, d, s, k);
+    dpOver(kmk2Floor(-0.2, KMK_Y - 8), { fog: 0.035 });
+    dpOverEnd(PORTRAIT ? 9.5 : 7.4, 3);
+  },
+  kmk2_tana(t, d, s, k) {
+    SHOTS.kmk_tana(t, d, s, k);
+    if (k === 0) { dpOver(kmk2Floor(1.2, FT_BOT), { fog: 0.03 }); dpOverEnd(PORTRAIT ? 24 : 14, 2); }
+    else { dpOver(kmk2Floor(0, KMK_Y - 3.2), { fog: 0.06 }); dpOverEnd(PORTRAIT ? 0.95 : 0.85, 9); }
+  },
+  kmk2_quiz(t, d, s, k) {
+    SHOTS.kmk_quiz(t, d, s, k);
+    dpOver(kmk2Floor(-0.4, KMK_Y - 8.5), { fog: 0.03 });
+    dpOverEnd(PORTRAIT ? 14 : 8.2, 3);
   },
 });
 
