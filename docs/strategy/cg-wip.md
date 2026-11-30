@@ -14,17 +14,6 @@
 - [ ] 2本目：cg-video.yml → cg-compress.yml → long-media を確かめる → DOKO（NOT_BEFORE 2026-12-05）
 - [ ] 固定コメント・dokoni-nageru.md の制作済み・PDCA ログ・この節を消す
 
-## 作りかけ（特別制作）：タイラバ「合わせると？」の作り直し cg-tairaba-awasenai2（2026-11-30 オーナー指示）
-
-オーナー：「昨日投稿した動画は今から作り直して。作り直せたら再投稿する」。11/29 に投稿した cg-tairaba-awasenai の見せ場3場面を、立体感の絵（dp_*）にした新しい版。**下の dp_* の取り込みの節を先に確かめてから、同じ実行で続けてよい。**
-
-- [x] 台本 content/cg/cg-tairaba-awasenai2.json：セリフは元の回と同じ。ta_atari → ta2_atari、ta_awase の3行目 → ta2_leave、ta_maki の3行目 → ta2_hit（章は同じ名前のまま）
-- [x] main.js：ta2_atari・ta2_leave・ta2_hit（横の静止画は確かめずみ）。固定コメント data/sns/yt-comments/cg-tairaba-awasenai2.txt（元の回と同じ文面）
-- [x] `render_cg.py cg-tairaba-awasenai2 --stills` を全部見た（2026-11-30 夜）。ta2_leave：タイラバが一瞬で画面の上に抜けて名札が空を指していたので、はじめの1.5秒はカメラがタイラバを追うように直した。ta2_hit：寄りすぎて尾とひれが字幕にかかったので dp_hit に rMin を足して 0.82 で止めた。__hitGap 0.000、すきま最小 0.526m（ta2_atari）
-- [ ] cg-video.yml 46414732312 で書き出し中（slug=cg-tairaba-awasenai2, chunks=8。dp_* の場面は重いので、時間切れなら chunks を増やす）→ cg-compress.yml
-- [ ] Blender の冒頭とサムネイル：冒頭のセリフは元の回と同じなので、cg-blender-open.yml を mode=full, frames_run=46238806418（元の回の full。コマの保存は5日＝12/4 ごろまで）で起動すれば、差しかえだけですむ。だめなら test → full
-- [ ] **オーナーの go ずみ（2026-11-30 夜、チャットで「投稿まで進めて」。元の動画はオーナーが非公開にした）**：long-upload.yml を slug=cg-tairaba-awasenai2 で1本だけ出す。ショートは出さない（short-cg-tairaba-awasenai2.json は作らない）。ショート（short-cg-tairaba-awasenai）は投稿ずみで、作り直していない（オーナーが望めば、縦の構図を直してから）
-
 ## 作りかけ（特別制作）：立体感の絵（dp_*）の取り込み cg-rittai-sample（2026-11-30 オーナー go）
 
 **これは動画の回ではなく、部品の取り込み。cg-rittai-sample は見本の台本で、書き出さない・ORDER に入れない・Blender も動かさない。**
@@ -34,7 +23,9 @@
 - [x] rlMat：NaN のガードと、dp_* のときのトーンマップの逆算（RL_LIN）
 - [x] 既存の ta_* の場面（cg-tairaba-awasenai2 の静止画）が今までどおりの絵であることを確かめた（2026-11-30 夜）
 - [ ] 縦（`--portrait --stills`）の構図を直す：ftChip がタイラバに重なる（dp_* では top を上げるか、カメラを下げる）、dp_hit で魚が画面からはみ出す（縦は R を大きく）、名札の位置
-- [ ] 確かめたら、この節を消して、オーナーに SendUserMessage で短く報告（取り込みが終わったこと・縦の直しの静止画）。**そのあと、この実行では新しい動画を作らずに終わってよい**（在庫の決まりはいつもどおり）
+- [ ] 縦を直したら、この節を消して、オーナーに SendUserMessage で短く報告（取り込みが終わったこと・縦の直しの静止画）。**そのあと、この実行では新しい動画を作らずに終わってよい**（在庫の決まりはいつもどおり）
+
+（2026-11-30 夜 タイラバ「合わせると？」の作り直し cg-tairaba-awasenai2 を、オーナーの指示で slug 指定で投稿して完了（https://youtu.be/qNVRcWkWf5M）。書き出し 46414732312・圧縮 46424563182・Blender 差しかえ 46425908136（コマは 46238806418）・最小すきま 0.241m。ショートなし。元の回はオーナーが非公開に）
 
 （作りかけはなし。2026-11-30 アカデミー R17「ヒラメの目は、生まれたときは両側にある？」cg-hirame-me を ORDER に入れて完了。書き出し 46355549543・圧縮 46357277720・Blender test 4回・full 46363248724（1コマ平均 410 秒）・最小すきま 0.352m。ヒラメは Fish Kit にないので three.js（hmMake）と Blender（hirame_mesh.py）で模式図を作った。A-2 に新しい企画（耳石・スズキと川・マハゼ）を追記）
 

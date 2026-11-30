@@ -97,7 +97,8 @@
 | アカデミー R12 | カツオは昼も夜も浅い？ 浮魚礁とアーカイバルタグ（kt_*。カツオはキハダの3Dモデルで代用・断り書きあり。浮魚礁の係留ロープ、冒頭は Blender の katsuo（ENV="fad"）） | cg-katsuo | 11/29 投稿予定（11/27 制作） |
 | アカデミー R16 | イカナゴは夏、砂の中で眠る？ 水温24℃が合図の「夏眠」（ik_*。切り口つきの砂の海底 ikBase・眠る小魚 ikSleep、イカナゴはカタクチイワシの3Dモデルで代用・断り書きあり、冒頭は Blender の ikanago） | cg-ikanago | 12/1 投稿予定（11/28 制作） |
 | 3D | タチウオはなぜ立って泳ぐ？ 昼は立ち泳ぎ、夜は浮いて狩る（tk_*。tkFish・tkStand・tkCruise・tkBait・tkFin・tkFang・tkDay、土台は hyWater、冒頭は Blender の tachiuo） | cg-tachiuo-kari | 12/2 投稿予定（11/28〜29 制作） |
-| 見える化 | タイラバのアタリ、合わせると何が起きる？ 巻き続けたときのハリの動きを計算でくらべる（ta_*。taRig・taMadai・taMadaiLeave・taGraph・FT_SEQ.ta_awase／ta_maki、ftControl の awase、サムネ ta_thumb、Blender は tairaba_awase） | cg-tairaba-awasenai | オーナーの go 待ち（11/29 特別制作。書き出し前） |
+| 見える化 | タイラバのアタリ、合わせると何が起きる？ 巻き続けたときのハリの動きを計算でくらべる（ta_*。taRig・taMadai・taMadaiLeave・taGraph・FT_SEQ.ta_awase／ta_maki、ftControl の awase、サムネ ta_thumb、Blender は tairaba_awase） | cg-tairaba-awasenai | 2026-11-29 投稿（11/30 にオーナーが非公開に） |
+| 見える化 | タイラバのアタリ、合わせると何が起きる？（作り直し。見せ場3場面 ta2_atari・ta2_leave・ta2_hit を立体感の絵 dp_* に。セリフ・冒頭・サムネは元の回と同じ。ショートなし） | cg-tairaba-awasenai2 | 2026-11-30 22:26 投稿（https://youtu.be/qNVRcWkWf5M） |
 | 見える化 | 船のアジ、コマセの煙幕はどう流れる？ 仕掛けを煙幕の中に入れる「同調」を計算で（kmk_*。km_ は cg-kakou が使っているので kmk_。kmkRigAt（カゴの下にサビキ）・kmkPuffs（mkCloud）・kmkBox（煙幕の範囲）・kmkPair（同調／ずれの左右比較）・kmkHit（sbHit）、FT_SEQ.kmk_douchou／kmk_zure、サムネ kmk_thumb、Blender は komase。**季節待ちの「サビキ釣りの海の中 アジの群れ」（5〜6月・生態）と「船のサビキ・鬼アジ、群れはどのタナに？」（時期確認待ち）に近い**。こちらはコマセの流れと同調が主題で、群れの層の話は短い。2本を作るときは、群れの昼夜・タナの層を主役にして重ねない） | cg-komase | オーナーの go 待ち（11/29 特別制作。書き出し前） |
 | 見える化（特別制作） | ティップランのエギ、アオリイカの目の高さから見るとこう見える 船が流れる中のエギの姿勢と「止め」（tq_*。ドテラ流しは ftSim の opt.tipv、エギは egTip・egiTq、アオリイカは Squid Kit の sqkAt＋egHug。冒頭とサムネは three.js：Blender にイカの形がまだないため） | cg-tiprun | オーナーの go 待ち（11/29 制作。ORDER には入れない） |
 | 見える化 | 大潮・小潮はなぜ起きる？ 月と太陽の「引っぱり」と海のふくらみ（sm_*。宇宙から見た地球・月・太陽の模式図、起潮力の矢印 smForces、海のふくらみ smSea、大阪 2026年11月の潮位差のグラフ。Blender は shio：堤防のすその捨て石の前をマアジの群れ） | cg-shio-tsuki | 12/2 予定（ORDER の順） |
