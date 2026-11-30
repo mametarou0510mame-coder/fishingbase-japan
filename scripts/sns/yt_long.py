@@ -70,7 +70,11 @@ ORDER = ["long-shore-jigging", "long-sawara", "long-tachiuo", "long-sabiki", "lo
          "long-nakama-quiz", "long-shun-quiz"]  # 2026-11-30 オーナー「long の更新はやめよう（再生が伸びない）」→ 未投稿の long-shurui・long-month-12・long-yougo30・long-karei-ainame を列から外した（slug 指定なら出せる）。 # 船釣り見える化 第3・2回（2026-11-12 オーナー：タイラバを今日 11/12 18:17 に、ショートも同時。青物ジギングはそのあと） ／ 2026-11-10 アカデミー R7 ／ 2026-11-11 船釣り見える化 第1回（オーナー指示で当日 force 投稿）
 REC = "data/sns/long-posts.json"
 PER_DAY = 1  # 3DCG・アカデミー（cg-*）を1日に出す本数（18:17、出せなかった日は 21:17）
-LONG_PER_DAY = 2  # 通常の長尺（long-*）を1日に出す本数（2026-11-27 オーナー：毎日2本。12:17 と 20:17、出せなかったら 23:17）
+LONG_PER_DAY = 1  # 別枠（next-long）の1日の本数。2026-11-30 から「どこに投げる？」（DOKO）を 12:17 に1本（出せなかったら 20:17・23:17）
+# 2026-11-30 オーナー：「どこに投げる？」シリーズを週2本（水・土）。「1日に長尺が複数本の日があってもいい。3DCG・アカデミーは削らない」
+# → cg-doko-* は ORDER ではなくこの DOKO に入れ、next-long（12:17）で出す。ORDER（18:17 の 3DCG・アカデミー）とは別の枠。
+#   投稿日は NOT_BEFORE で決める（水か土）。ショートは long-upload が続けて出す。
+DOKO = []
 NOT_BEFORE = {}  # この日より前は出さない（季節もの）
 
 
@@ -135,18 +139,18 @@ def posted():
 
 def main():
     if sys.argv[1] in ("next", "next-long"):  # まだ投稿していない次の動画の slug を出す（その日の上限を超えていれば空）
-        # next：3DCG・アカデミー（cg-*）を1日 PER_DAY 本。next-long：オーナーが OK した long-*（APPROVED）を1日 LONG_PER_DAY 本。
+        # next：3DCG・アカデミー（ORDER の cg-*）を1日 PER_DAY 本（18:17）。next-long：「どこに投げる？」（DOKO の cg-doko-*）を1日 LONG_PER_DAY 本（12:17）。
         # 2026-11-27 オーナー：long は毎日2本。cg-* とは別の枠で出す（cg-* の数には数えない）
         from datetime import datetime, timedelta, timezone
         done = posted()
         today = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
         cg = sys.argv[1] == "next"
-        mine = lambda s: s.startswith("cg-") == cg  # noqa: E731
+        mine = (lambda s: s.startswith("cg-") and not s.startswith("cg-doko-")) if cg else (lambda s: s.startswith("cg-doko-"))  # noqa: E731
         # "extra": true の記録（オーナーが例外として出した回）は1日の本数に数えない（2026-11-28 cg-rigan を朝6時に出し、18時の枠もいつもどおり出す）
         if sum(v.get("at", "").startswith(today) and mine(k) and not v.get("extra") for k, v in done.items()) >= (PER_DAY if cg else LONG_PER_DAY) and "--force" not in sys.argv:
             print("")
             return
-        left = [s for s in ORDER if s not in done and s not in HOLD and mine(s) and (cg or s in APPROVED) and NOT_BEFORE.get(s, "") <= today]
+        left = [s for s in (ORDER if cg else DOKO) if s not in done and s not in HOLD and mine(s) and NOT_BEFORE.get(s, "") <= today]
         print(left[0] if left else "")
         return
     slug, mp4, thumb, chap = sys.argv[1:5]
