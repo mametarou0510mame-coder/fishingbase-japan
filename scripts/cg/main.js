@@ -20431,6 +20431,70 @@ Object.assign(SHOTS, {
   },
 });
 
+// ---- タイラバ「合わせると？」の作り直し（cg-tairaba-awasenai2、2026-11-30 オーナー：「昨日投稿した動画は今から作り直して」）----
+// 見せ場の3場面だけ立体感の絵（dp_*）に：ta2_atari（かじる）・ta2_leave（合わせたあと、離れていく）・ta2_hit（口の角にハリ）。
+// 計算の場面（ta_awase・ta_maki・ta_hikaku）と説明の場面は今までのまま。
+const TA2_NOTE = "マダイの動きはイメージ。タイラバは約2.5倍の大きさで表示";
+Object.assign(SHOTS, {
+  // アタリの正体：ネクタイを追い、コツコツとかじる。場面の長さに合わせてゆっくり進める（tt 7.2 → 13.2。8.3・10.4・12.4 でかじる）
+  ta2_atari(t, d, s, k) {
+    dpBase();
+    const gapf = (tt) => { const nib = Math.max(...[8.3, 10.4, 12.4].map((m) => Math.exp(-Math.pow((tt - m) / 0.28, 2)))); return 0.1 * (1 - nib) + 0.005 * nib; };
+    const T = t + 40, tt = 7.2 + 6 * Math.min(1, t / Math.max(d, 1)), a = dpTaiPut(tt, T);
+    const gap = gapf(tt), nib = gap < 0.05;
+    const md = dpMadai(tt, T, gapf, { mouth: nib ? 0.6 : 0 }); dpLife(T);
+    const kk = ease(t / d), mid = a.tie.clone().lerp(md ? md.c : a.tie, 0.42), ang = 1.0 + 0.85 * kk, R = PORTRAIT ? 2.3 : 1.7;
+    look(DPp(mid.x + Math.cos(ang) * R, mid.y - 0.25 + 0.3 * kk, mid.z + Math.sin(ang) * R), DPp(mid.x, mid.y + (PORTRAIT ? 0.25 : -0.02), mid.z), 38, 0.05);
+    dpEnd(DPp(mid.x, mid.y, mid.z), 6);
+    ftChip(nib ? "コツコツ（アタリ）" : "ネクタイを追う", nib ? "#3a6ea5" : "#e08a2a");
+    if (k >= 1) label(DPp(a.tie.x, a.tie.y, a.tie.z), "ネクタイ・スカートをかじる", "まだハリが口に掛かっていないことも（イメージ）", fadeIn(t - (s._k1 ?? 99), 0.3), "gold", PORTRAIT ? 0 : 420, PORTRAIT ? 300 : 60);
+    ftMini(61, 1, false);
+    ftNote(TA2_NOTE);
+    drawBar(s);
+  },
+  // 合わせたあと：タイラバは上へ跳ねて口元から離れ、マダイは向きを変えて奥へ泳ぎ去る（霧の中へ）
+  ta2_leave(t, d, s, k) {
+    dpBase();
+    const T = t + 90, up = 1.6 * ease(t / 1.0); // 合わせた1秒で 約1.6m（ta_awase の計算と同じ目安）
+    const P0 = V(0.15, 1.05 + up + 0.05 * Math.max(0, t - 1), 0);
+    trRig.visible = true; trRig.position.copy(DPp(P0.x, P0.y, P0.z)); trRig.scale.setScalar(DP_VIS); trRig.rotation.set(0, 0, 0);
+    trTail.position.set(0, 0, 0);
+    trTail.quaternion.setFromUnitVectors(V(0, -1, 0), V(-0.15, -1, 0.03).normalize());
+    rlTairabaPose(trRig, trTail, t < 1 ? 1.6 : 0.3, T);
+    dpShadowOn(trRig);
+    dpLineSet(P0.clone().add(V(0, 0.011 * DP_VIS, 0)), P0.clone().add(V(-0.6, 14, 0)), 0.0011 * DP_VIS);
+    const f = fkGet("madai", 333, 50);
+    let c = V(-0.1, 0.8, -0.05);
+    if (f) {
+      // 口元から抜けた所で 0.8 秒ほど止まり、左奥へ向きを変えて遠ざかる
+      const u = Math.max(0, t - 1.3), kt = ease(u / 2.0), go = 0.17 * u + 0.1 * Math.max(0, u - 1.6);
+      const h0 = V(0.55, 0.5, 0.1).normalize(), h1 = V(-0.9, -0.05, -0.42).normalize(); // 横腹が見える向きで、左奥へ
+      const h = h0.clone().lerp(h1, kt).normalize();
+      c = V(-0.1, 0.8, -0.05).add(h1.clone().multiplyScalar(go * kt));
+      const low = dpH(c.x, c.z) + 0.24 * f.length + 0.12;
+      if (c.y < low) c.y = low;
+      fkPlace(f, DPp(c.x, c.y, c.z), Math.atan2(h.z, h.x), Math.asin(h.y), T, { freq: lerp(1.6, 2.4, kt), amp: 0.09, seed: 3 });
+      if (f.mesh.mouth) f.mesh.mouth(t < 0.6 ? 0.5 : 0);
+      dpShadowOn(f.object);
+      window.__ftClear = Math.min(window.__ftClear ?? 99, c.y - 0.2 * f.length - dpH(c.x, c.z));
+    }
+    dpLife(T);
+    const kk = ease((t - 1.6) / Math.max(1, d - 2.2)), tg = V(lerp(0.0, c.x * 0.85, kk), lerp(1.12, c.y + 0.12, kk), lerp(0, c.z * 0.7, kk)); // タイラバは1秒で画面の上へ抜ける。あとはマダイを追う
+    look(DPp(1.05 - 0.35 * kk, 0.62 + 0.1 * kk, PORTRAIT ? 3.4 : 1.8), DPp(tg.x, tg.y + (PORTRAIT ? 0.35 : 0), tg.z), 40, 0.05);
+    dpEnd(DPp(c.x * 0.5, c.y, c.z * 0.5), 4);
+    ftChip("マダイが離れてしまうことも（イメージ）", "#7a5ad0");
+    if (t > 0.7 && t < 3.6) label(DPp(0.12, 1.62, 0), "タイラバは上へ（1秒で 約1.6m）", "口元から離れる。計算の目安", fadeIn(t - 0.7, 0.3) * (1 - ease((t - 3.1) / 0.5)), "gold", PORTRAIT ? 0 : 420, PORTRAIT ? 260 : 90);
+    ftNote(TA2_NOTE);
+    drawBar(s);
+  },
+  // 巻き続けると：ハリが口の角に掛かる（dp_hit と同じ絵）
+  ta2_hit(t, d, s, k) {
+    SHOTS.dp_hit(t, d, { ...s, _k1: 0.6 }, 1);
+    html = html.replace("立体感の見本。マダイの動きはイメージ。この場面のタイラバは実物大", "マダイの動きはイメージ。この場面のタイラバは実物大");
+    drawBar(s);
+  },
+});
+
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
