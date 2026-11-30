@@ -20421,7 +20421,7 @@ Object.assign(SHOTS, {
     dpLineSet(P0.clone().add(V(0, 0.011, 0)), P0.clone().add(V(-0.5, 14, 0)), 0.0009);
     dpLife(T);
     window.__hitGap = f ? fkMouthAt(f, { k: trRig.userData.hitK }).distanceTo(tip) : -1;
-    const kk = ease(t / d), ca = 1.15 + 0.5 * kk, R = lerp(1.25, 0.62, ease(t / (d * 0.7)));
+    const kk = ease(t / d), ca = 1.15 + 0.5 * kk, R = lerp(1.25, s.rMin ?? 0.62, ease(t / (d * 0.7)));
     const c = tip.clone().add(V(-0.12 * (1 - kk * 0.5), -0.05, 0));
     look(c.clone().add(V(Math.cos(ca) * R, 0.1 - 0.16 * kk, Math.sin(ca) * R)), c, 36, 0.03);
     dpEnd(tip.clone(), 12);
@@ -20480,16 +20480,19 @@ Object.assign(SHOTS, {
     }
     dpLife(T);
     const kk = ease((t - 1.6) / Math.max(1, d - 2.2)), tg = V(lerp(0.0, c.x * 0.85, kk), lerp(1.12, c.y + 0.12, kk), lerp(0, c.z * 0.7, kk)); // タイラバは1秒で画面の上へ抜ける。あとはマダイを追う
-    look(DPp(1.05 - 0.35 * kk, 0.62 + 0.1 * kk, PORTRAIT ? 3.4 : 1.8), DPp(tg.x, tg.y + (PORTRAIT ? 0.35 : 0), tg.z), 40, 0.05);
+    const up1 = ease(Math.min(1, t / 1.0)) * (1 - ease((t - 1.5) / 1.1)); // はじめの約1.5秒はタイラバを追って上を向き、少し引く（跳ね上がりが画面に入るように）
+    look(DPp(1.05 - 0.35 * kk, 0.62 + 0.1 * kk + 0.9 * up1, (PORTRAIT ? 3.4 : 1.8) + 0.7 * up1), DPp(tg.x, tg.y + 1.25 * up1 + (PORTRAIT ? 0.35 : 0), tg.z), 40, 0.05);
     dpEnd(DPp(c.x * 0.5, c.y, c.z * 0.5), 4);
     ftChip("マダイが離れてしまうことも（イメージ）", "#7a5ad0");
-    if (t > 0.7 && t < 3.6) label(DPp(0.12, 1.62, 0), "タイラバは上へ（1秒で 約1.6m）", "口元から離れる。計算の目安", fadeIn(t - 0.7, 0.3) * (1 - ease((t - 3.1) / 0.5)), "gold", PORTRAIT ? 0 : 420, PORTRAIT ? 260 : 90);
+    if (t > 0.25 && t < 2.0) label(DPp(P0.x, P0.y, P0.z), "タイラバは上へ（1秒で 約1.6m）", "口元から離れる。計算の目安", fadeIn(t - 0.25, 0.25) * (1 - ease((t - 1.6) / 0.4)), "gold", PORTRAIT ? 0 : -360, PORTRAIT ? 260 : 150);
     ftNote(TA2_NOTE);
     drawBar(s);
   },
   // 巻き続けると：ハリが口の角に掛かる（dp_hit と同じ絵）
   ta2_hit(t, d, s, k) {
-    SHOTS.dp_hit(t, d, { ...s, _k1: 0.6 }, 1);
+    SHOTS.dp_hit(t, d, { ...s, _k1: 0.6, rMin: 0.82 }, 1); // 寄りすぎると尾とひれが字幕にかかるので、少し手前で止める
+    const f = fkGet("madai", 332, 50);
+    if (f) { const b = new THREE.Box3().setFromObject(f.object), c = b.getCenter(V(0, 0, 0)); window.__ftClear = Math.min(window.__ftClear ?? 99, b.min.y - DP.y - dpH(c.x - DP.x, c.z - DP.z)); }
     html = html.replace("立体感の見本。マダイの動きはイメージ。この場面のタイラバは実物大", "マダイの動きはイメージ。この場面のタイラバは実物大");
     drawBar(s);
   },
