@@ -21185,7 +21185,8 @@ function dpShadowOn(obj) { obj.traverse((m) => { if (m.isMesh) { m.castShadow = 
 window.__dpOff = () => { dpOn = false; RL_LIN.value = 0; scene.fog = null; dpHemi.visible = dpSun.visible = false; };
 
 // ---- 見本：タイラバ（cg-rittai-sample）----
-const DP_VIS = 2.5; // タイラバの表示倍率（引きの絵）
+const DP_VIS = 2.5;
+const DP_CHIP_P = 270; // 縦（ショート）の操作チップの高さ：章名のすぐ下（620 だとタイラバに重なる） // タイラバの表示倍率（引きの絵）
 // タイラバの位置と、ネクタイのなびく向き（dp の中）。tt：0〜2 落ちる → 2.5 まで着底 → 巻き上げ（船が流れるので斜め上へ）
 function dpTai(tt) {
   const yb = dpH(0, 0) + 0.012 * DP_VIS + 0.004, u = Math.max(0, tt - 2.5), s = 0.24 * (u - 0.5 * (1 - Math.exp(-u / 0.5)));
@@ -21270,11 +21271,11 @@ Object.assign(SHOTS, {
     const T = t + 5 + 7.2, tt = 7.2 + t * (s.rate ?? 0.62), a = dpTaiPut(tt, T);
     const gap = dpGap(tt), nib = gap < 0.05;
     const md = dpMadai(tt, T, dpGap, { mouth: nib ? 0.6 : 0 }); dpLife(T);
-    const mid = a.tie.clone().lerp(md ? md.c : a.tie, 0.42), ang = 1.05 + 0.75 * ease(t / d), R = 1.75;
-    look(DPp(mid.x + Math.cos(ang) * R, mid.y - 0.22 + 0.25 * ease(t / d), mid.z + Math.sin(ang) * R), DPp(mid.x, mid.y - 0.02, mid.z), 38, 0.05);
+    const mid = a.tie.clone().lerp(md ? md.c : a.tie, 0.42), ang = 1.05 + 0.75 * ease(t / d), R = PORTRAIT ? 2.3 : 1.75;
+    look(DPp(mid.x + Math.cos(ang) * R, mid.y - 0.22 + 0.25 * ease(t / d), mid.z + Math.sin(ang) * R), DPp(mid.x, mid.y + (PORTRAIT ? 0.14 : -0.02), mid.z), 38, 0.05);
     dpEnd(DPp(mid.x, mid.y, mid.z), 6);
-    ftChip(nib ? "コツコツ（アタリ）" : "ネクタイを追う", nib ? "#3a6ea5" : "#e08a2a");
-    if (k >= 1) label(DPp(a.tie.x, a.tie.y, a.tie.z), "ネクタイ・スカートをかじる", "まだハリは掛かっていないことも（イメージ）", fadeIn(t - (s._k1 ?? 99), 0.3), "gold", PORTRAIT ? 0 : 420, PORTRAIT ? 300 : 60);
+    ftChip(nib ? "コツコツ（アタリ）" : "ネクタイを追う", nib ? "#3a6ea5" : "#e08a2a", 1, PORTRAIT ? DP_CHIP_P : undefined);
+    if (k >= 1) label(DPp(a.tie.x, a.tie.y, a.tie.z), "ネクタイ・スカートをかじる", "まだハリは掛かっていないことも（イメージ）", fadeIn(t - (s._k1 ?? 99), 0.3), "gold", PORTRAIT ? 0 : 420, PORTRAIT ? -330 : 60);
     dpNote("立体感の見本。マダイの動きはイメージ。タイラバは約2.5倍の大きさで表示");
   },
   // ③ 掛かった：口の角に針（rlHit）。実物大のタイラバに寄って、奥は大きくぼかす
@@ -21293,11 +21294,11 @@ Object.assign(SHOTS, {
     dpLineSet(P0.clone().add(V(0, 0.011, 0)), P0.clone().add(V(-0.5, 14, 0)), 0.0009);
     dpLife(T);
     window.__hitGap = f ? fkMouthAt(f, { k: trRig.userData.hitK }).distanceTo(tip) : -1;
-    const kk = ease(t / d), ca = 1.15 + 0.5 * kk, R = lerp(1.25, s.rMin ?? 0.62, ease(t / (d * 0.7)));
+    const kk = ease(t / d), ca = 1.15 + 0.5 * kk, R = lerp(1.25, s.rMin ?? 0.62, ease(t / (d * 0.7))) * (PORTRAIT ? 1.7 : 1); // 縦は横幅がせまいので引く
     const c = tip.clone().add(V(-0.12 * (1 - kk * 0.5), -0.05, 0));
     look(c.clone().add(V(Math.cos(ca) * R, 0.1 - 0.16 * kk, Math.sin(ca) * R)), c, 36, 0.03);
     dpEnd(tip.clone(), 12);
-    ftChip("竿がグーッと曲がった → 掛かった", "#2a9d5c");
+    ftChip("竿がグーッと曲がった → 掛かった", "#2a9d5c", 1, PORTRAIT ? DP_CHIP_P : undefined);
     if (k >= 1) label(tip, "ハリが口の角に", "", fadeIn(t - (s._k1 ?? 99), 0.3), "gold ans", PORTRAIT ? 0 : 260, PORTRAIT ? 320 : 230);
     dpNote("立体感の見本。マダイの動きはイメージ。この場面のタイラバは実物大");
   },
