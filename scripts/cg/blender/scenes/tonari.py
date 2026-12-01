@@ -20,7 +20,7 @@ ENV = "sand"
 SEC = 10.8             # 冒頭の章（nt_open の min 9.5秒。本番の声のセリフは 5.99秒）より長く
 CAM_OFF = (0.30, -1.25, 0.12)
 LENS = 40
-CAM_KMAX = 2.1
+CAM_KMAX = 3.2
 N_HOOK = 5
 SAB_POS = [0.6, 1.05, 1.5, 1.95, 2.4]   # main.js の SB_POS（オモリ側からの長さ）。カゴからの長さは 3.0 - これ
 BR = 0.14
@@ -284,9 +284,9 @@ def swim(t):
 def cam_target(t):
     def c(x):
         body = snout(x) - heading(x) * 0.10
-        both = free_end(HERO_J, x).lerp(free_end2(0, x), 0.5)          # はじめは2本の仕掛け（帯の中と1m上）
+        both = free_end(HERO_J, x).lerp(cage2(x)[0], 0.42) + Vector((0.1, 0, 0))   # はじめは2本の仕掛け（帯の中と1m上）が入るように
         hero = free_end(HERO_J, x) * 0.55 + body * 0.45
-        return both.lerp(hero, sstep(3.2, 6.4, x)) + Vector((0, 0, -0.04))
+        return both.lerp(hero, sstep(4.4, 7.0, x)) + Vector((0, 0, -0.04))
     acc = Vector((0, 0, 0))
     for i in range(9):
         acc += c(t + (i - 4) * 0.08)
@@ -295,7 +295,7 @@ def cam_target(t):
 
 def sep(t):
     """カメラの引き（opening.place_cam：1＋0.55×sep、最大 CAM_KMAX）。はじめは2本が入るように引き、食う前に寄る"""
-    return 2.0 * (1 - sstep(3.2, 6.4, t)) + 0.6 * (lure_now(t) - snout(t)).length
+    return 4.2 * (1 - sstep(4.4, 7.0, t)) + 0.6 * (lure_now(t) - snout(t)).length
 
 
 def lure_axis(t):
