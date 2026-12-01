@@ -3,6 +3,16 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
+## 作りかけ（特別制作）：cg-nayami-tonari（2026-12-01 手動起動の指示。新しい連載の第1回・8分以上・ショートなし・ORDER に入れない）
+- [ ] 台本 claude/daily-long/02-tonari-dake-script.md（Projects・オーナー承認 v2）を読む ← **2026-12-01 の実行では読めなかった**（この実行には Projects を読むツールがなく、リポジトリにも写しがない）
+- [x] dp_* の部品が main にあることを確認（scripts/cg/main.js の dpBase など。cg-rittai-sample-work.patch の取り込みは不要）
+- [ ] 「確かめるところ」（大きくしゃくるとエサと針がずれる・潮下が有利）を釣りの解説で確かめる
+- [ ] content/cg/cg-nayami-tonari.json・main.js のショット（全場面 dp_*）・Blender の場面（冒頭・ヒット約15秒・サムネ）
+- [ ] 師匠の声（ずんだもんと別の声。できなければ画面の文字＋効果音）
+- [ ] 静止画の確認（sbHit の口と針の拡大、魚が海底に埋まっていない）→ cg-video（chunks 多め）→ cg-compress → cg-blender-open test → full
+- [ ] オーナーに送って go 待ち（ORDER に入れない・投稿しない）
+- **次にやること**：台本を読める実行（Projects のツールがある実行）で台本を読むか、オーナーに台本をリポジトリ（例：docs/strategy/scripts/cg-nayami-tonari.md）に置いてもらってから、上から進める。
+
 （作りかけ（特別制作）はなし。2026-12-01 定期タスクで立体感の絵（dp_*）の取り込みを完了：縦（ショート）の構図を直した。dp_follow・dp_hit の操作チップは縦で章名の下（DP_CHIP_P＝270）、dp_follow は縦で R 2.3・注目点を上げる、dp_hit は縦で R×1.7、名札「ネクタイ・スカートをかじる」は縦で上に。横の絵は変わらない）
 
 （2026-12-01 未明 非公開の3本を「全体を立体感（dp_*）」で作り直して投稿して完了：cg-komase2 https://youtu.be/DTFmY7L51C4・cg-tiprun2 https://youtu.be/u_2gPDVW53U・cg-neuo-fuyu2 https://youtu.be/Cg3Kr9Br7k0。ショートなし。komase は dpOver（今までの場面の海だけ dp に差しかえ）。neuo のガシラは石の上に乗せたので --clear 0.05m（静止画で埋まっていないことを確認））
