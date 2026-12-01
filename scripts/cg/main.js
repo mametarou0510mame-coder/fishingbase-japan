@@ -22556,9 +22556,9 @@ Object.assign(SHOTS, {
     ntLook(NTp(NT_U + 6.2 - 0.6 * kk, NT_BAND + 0.9, 0.2), NTp(NT_U, NT_BAND + 0.3, 0.2), 42, 3);
     ftFlush();
     ntName(Z.top, "ずんだもん", "#2a9d5c", 1); ntName(O.top, "おじさん", "#d9661a", 1);
-    ntArrow(NTp(NT_U + 0.6, NT_BAND + 2.4, -2.2), NTp(NT_U + 0.6, NT_BAND + 2.4, 2.6), "#7fe3ff", 10, 1);
-    nwTag(NTp(NT_U + 0.6, NT_BAND + 2.4, 2.6), "潮", "", 1, { dx: 40, dy: 20, border: "#7fe3ff" });
-    if (k === 0) nwTag(NTp(NT_U + 0.6, NT_BAND + 2.4, 2.6), "潮下", "エサが流れてくる", fadeIn(t, 0.6), { dx: 40, dy: 120, border: "#7fe3ff" });
+    ntArrow(NTp(NT_U + 0.6, NT_BAND + 1.75, -1.6), NTp(NT_U + 0.6, NT_BAND + 1.75, 2.6), "#7fe3ff", 10, 1);
+    nwTag(NTp(NT_U + 0.6, NT_BAND + 1.75, 2.6), "潮", "", 1, { dx: -40, dy: 70, border: "#7fe3ff" });
+    if (k === 0) nwTag(NTp(NT_U + 0.6, NT_BAND + 0.3, 2.4), "潮下", "エサが流れてくる", fadeIn(t, 0.6), { dx: 0, dy: 0, border: "#7fe3ff" });
     if (k === 1) nwTag(NTp(NT_U, NT_BAND - 0.4, NT_ZO + 1.3), "2人分のエサ", "", fadeIn(t - (s._k1 ?? 99), 0.5), { dx: 0, dy: 160, border: "#ffd166" });
     if (k >= 3) ntScore(10, 0, fadeIn(t - (s._k3 ?? 99), 0.3), "o");
     ftNote(NT_NOTE_K);
@@ -22609,7 +22609,7 @@ Object.assign(SHOTS, {
     const zz = lerp(NT_ZZ, NT_ZZ2, mv);
     const r = ntPeople(T, { zz, bow: mv > 0.02 && mv < 0.98 ? 0 : bow, lookZ: t > t1 && mv < 0.05 ? 0.6 : 0, elZ: mv > 0.02 && mv < 0.98 ? 1.2 : 0.62 });
     if (mv > 0.02 && mv < 0.98) ntZun.userData.arms.forEach((a) => (a.rotation.z = 0.5));
-    ntAir(T, 0.4, { cz: 1.0, du: 8.0, dy: 1.0, dz: 0.5, fov: 36 });
+    ntAir(T, 0.4, { cz: 1.0, du: 8.0, dy: 1.0, dz: 0.5, fov: 36, ty: 0.6 });
     ftFlush();
     ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
     ntName(r.hO.clone().add(V(0, 1.1, 0)), "おじさん", "#d9661a", 1);
@@ -22621,27 +22621,29 @@ Object.assign(SHOTS, {
   },
   // やり直し（海の中）：数える 1…5 → 煙が針のまわりに残り、帯の中でアジが反転、口の角に針（寄り）
   nt_redo(t, d, s, k) {
-    const T = t + 400, t1 = s._k1 ?? 7, hitT = t1 - 0.6, hk = t > hitT, j = 3;
+    const two = s.part === 2, T = t + (two ? 412 : 400), hk = two, j = 3;
+    const up = two ? 2.6 * ease((t - 4.2) / 4.5) : 0; // 掛かったあと、巻き上げる
     ntBase(T);
     const sh = hk ? 0 : ntShake(t);
-    const Z = ntRig(T, 1, NTp(NT_U, NT_BAND - 0.75 + sh, NT_ZZ2), { hooked: hk ? { [j]: true } : null, real: hk ? { [j]: true } : null, yaw: hk ? 0 : -Math.PI / 2, vis: hk ? 1 : 4, cageVis: 4 });
-    const O = ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO));
-    ntKomase("ntRz", t, Z.top.clone().add(V(0, -sh, 0)), Array.from({ length: 22 }, (_, i) => -12 + i * 1.1), { n: 26, cur: 0.035, spread: 0.12, k: 1.6, haze: 0.3 });
+    const Z = ntRig(T, 1, NTp(NT_U, NT_BAND - 0.75 + sh + up, NT_ZZ2), { hooked: hk ? { [j]: true } : null, real: hk ? { [j]: true } : null, yaw: hk ? 0 : -Math.PI / 2, vis: hk ? 1 : 4, cageVis: 4 });
+    ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO));
+    ntKomase("ntRz", t + (two ? 9 : 0), Z.top.clone().add(V(0, -sh - up, 0)), Array.from({ length: 22 }, (_, i) => -12 + i * 1.1), { n: 26, cur: 0.035, spread: 0.12, k: 1.6, haze: 0.3 });
     ntSchool(T, NTp(NT_U, NT_BAND, (NT_ZZ2 + NT_ZO) / 2 + 0.3), { sz: 2.2, n: 18, i0: 1700 });
     let hit = null;
     if (hk) hit = ntHit(kmkUnits2, j, T, { i: 1792, mouth: 0.9, amp: 0.14, freq: 4.4, ang: Math.PI / 2 + 0.65 + 0.12 * Math.sin(T * 7) });
     if (hit && s.view === "mouth") { look(hit.tip.clone().add(V(0.03, 0.01, 0.14)), hit.tip, 24, 0.01); dpEnd(hit.tip, 0); return; }
     if (hit) {
-      const tk = ease((t - hitT) / 1.0), c = hit.tip.clone().add(V(-0.06, -0.01, 0));
+      const tk = ease(t / 0.8), kb = ease((t - 4.2) / 1.6), c = hit.tip.clone().add(V(-0.06, -0.01, 0));
       o_ntFocus = hit.tip;
-      ntLook(c.clone().add(V(0.14 - 0.02 * tk, 0.05, lerp(0.9, 0.5, tk))), c, 40, 10);
+      const near = c.clone().add(V(0.14 - 0.02 * tk, 0.05, lerp(0.9, 0.5, tk))), far = c.clone().add(V(0.45, -0.12, 1.25));
+      ntLook(near.lerp(far, kb), c, 40, lerp(10, 4, kb));
     } else {
-      const kk = ease(t / Math.max(1, hitT));
+      const kk = ease(t / d);
       ntLook(NTp(NT_U + 3.0 - 0.8 * kk, NT_BAND + 0.3, NT_ZZ2 + 1.6 - 0.4 * kk), NTp(NT_U, NT_BAND - 0.1, NT_ZZ2), 42, 4);
     }
     ftFlush();
-    if (!hk) ntCount(t < 1.0 ? 0 : Math.min(4.6, (t - 1.0) * (4 / Math.max(1, hitT - 1.6))), 1);
-    ftChip(hk ? "きた！ 口の角にハリ" : "小さくゆすって、数えて待つ", hk ? "#e3412b" : "#2a9d5c");
+    if (!hk) ntCount(t < 0.6 ? 0 : Math.min(5, t < 3.8 ? 1 + (t - 0.6) / 0.8 : 4 + (t - 3.8) / 2.2), 1, PORTRAIT ? 620 : 240);
+    ftChip(hk ? (t < 4.2 ? "きた！ 口の角にハリ" : "竿先が入る → 巻き上げる") : "小さくゆすって、数えて待つ", hk ? "#e3412b" : "#2a9d5c");
     ftNote(NT_NOTE_K + "。ずんだもんは潮下へ移動");
   },
   // 3匹ついて上がる。スコア 12／3。おじさんが初めてこちらを見て、小さくうなずく

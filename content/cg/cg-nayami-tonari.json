@@ -301,9 +301,18 @@
     "type": "nt_redo",
     "chapter": "やり直し",
     "nocap": true,
-    "min": 21,
+    "min": 8,
     "lines": [
-     "いち、に、さん、し…",
+     "いち、に、さん、し…"
+    ]
+   },
+   {
+    "type": "nt_redo",
+    "part": 2,
+    "chapter": "やり直し",
+    "nocap": true,
+    "min": 11,
+    "lines": [
      "…きたのだ！ きたのだ！！"
     ]
    },
