@@ -17,6 +17,15 @@ VOICE_CREDIT = os.environ.get("VOICEVOX_CREDIT", "VOICEVOX:四国めたん")
 
 # 読み間違えやすい語の読み（字幕はそのまま、音声だけ置き換える）
 READINGS = [
+    # 2026-12-01 cg-nayami-tonari（釣れないのだ。#1）
+    (r"潮下", "しおしも"),
+    (r"潮上", "しおかみ"),
+    (r"潮の下", "しおのしも"),
+    (r"釣り座", "つりざ"),
+    (r"竿先", "さおさき"),
+    (r"回転数", "かいてんすう"),
+    (r"待てん奴", "まてんやつ"),
+    (r"入るときは", "はいるときは"),
     # 2026-11-30 cg-doko-gyoko（漁港の中）
     (r"ミオ筋", "みおすじ"),
     (r"船道", "ふなみち"),
@@ -493,13 +502,14 @@ def post(path, params, body=None):
         return r.read()
 
 
-def synth(text, out):
-    q = json.loads(post("/audio_query", {"text": reading(text), "speaker": SPEAKER}))
-    q["speedScale"] = SPEED
+def synth(text, out, speaker=None, speed=None):
+    speaker = speaker or SPEAKER
+    q = json.loads(post("/audio_query", {"text": reading(text), "speaker": speaker}))
+    q["speedScale"] = speed or SPEED
     q["prePhonemeLength"] = 0.05
     q["postPhonemeLength"] = 0.1
     q["outputSamplingRate"] = 24000
-    wav = post("/synthesis", {"speaker": SPEAKER}, q)
+    wav = post("/synthesis", {"speaker": speaker}, q)
     with open(out, "wb") as f:
         f.write(wav)
     with wave.open(out) as w:
@@ -517,21 +527,25 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     scenes = []
     n = 0
+    # 2026-12-01：話者を台本で切りかえる（guide["speaker"]＝ふだんの声、シーンの "speaker"＝そのシーンだけ別の声。VOICEVOX の話者番号）
+    g_sp = guide.get("speaker")
     for s in guide["video"]["scenes"]:
+        sp = s.get("speaker") or g_sp
+        spd = s.get("speed") or guide.get("speed")
         lines = []
         for text in s["lines"]:
             n += 1
             path = f"{out_dir}/line-{n:02d}.wav"
             if silent:
-                dur = round(len(reading(text)) * 0.13 / SPEED + 0.3, 2)
+                dur = round(len(reading(text)) * 0.13 / (spd or SPEED) + 0.3, 2)
                 path = None
             else:
-                dur = synth(text, path)
+                dur = synth(text, path, sp, spd)
             lines.append({"text": text, "wav": path, "dur": dur})
             print(f"{n:02d} {dur:5.2f}s {text}")
         scenes.append({**{k: v for k, v in s.items() if k != "lines"}, "lines": lines})
     json.dump(
-        {"slug": slug, "title": guide["title"], "sub": guide.get("sub", ""), "no": guide.get("no"), "tag": guide.get("tag"), "voice": None if silent else VOICE_CREDIT, "scenes": scenes},
+        {"slug": slug, "title": guide["title"], "sub": guide.get("sub", ""), "no": guide.get("no"), "tag": guide.get("tag"), "voice": None if silent else guide.get("voice_credit", VOICE_CREDIT), "scenes": scenes},
         open(f"{out_dir}/timeline.json", "w", encoding="utf-8"),
         ensure_ascii=False,
         indent=1,
