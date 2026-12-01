@@ -18,7 +18,10 @@
 - ヒットの見せ場を Blender にする仕組みはないので、ヒットは dp の three.js（nt_redo）。Blender は冒頭（nt_open、9.5秒）とサムネイルだけ。
 - 2026-12-01 夜 オーナーの直し：①「◯メートル上」は「うえ」（narrate.py 済み）②8分以上にする（きりたんのコツを4つ足す）③隣の人と師匠を **東北きりたん**（公式3Dモデル）1人にまとめ、冒頭に2人がゲームのように出てきて会話するパートを足す。そのあとの実践は今の 3D。台本案 docs/strategy/scripts/cg-nayami-tonari-v3.md（オーナー確認待ち）
 - 公式の3Dモデル（この環境からは zunko.jp・booth.pm につながらない → オーナーにダウンロードを頼んだ）：ずんだもん（人型）VRM https://tohozunko.booth.pm/items/3733351 、東北きりたん VRM https://tohozunko.booth.pm/items/1051851（MMD の無料 zip https://zunko.jp/sozai/model/kiritan_pmx_1.zip もある）。置き場所 scripts/cg/vendor/zunko/。利用条件 https://zunko.jp/guideline.html（個人の YouTube の広告は非商用の範囲・申請なし。アフィリエイトが範囲内かは未確認）
-- **次にやること**：VRM が届いたら three-vrm で読み込み、会話パート（nt_talk）の試作の静止画をオーナーに見せる。きりたんの VOICEVOX の話者番号を確かめる。台本 v3 の承認後に JSON を作り直して書き出し。
+- 2026-12-01 夜 オーナー「進めといて」→ 台本 v3 で JSON を作り直した（会話 nt_talk ×6、きりたんのコツ nt_tip1〜4、師匠のセリフはきりたんの言葉に）。見積もり 約8分03秒（きりたんの新しいセリフは本番の声の長さ未確認）。
+- narrate.py：話者を名前で書ける（"speaker": "東北きりたん" → エンジンの /speakers から番号を引く）。
+- main.js：scripts/cg/vendor/zunko/zundamon.vrm・kiritan.vrm があれば GLTFLoader で読み、骨と表情（口の「あ」・まばたき）を VRM の拡張から引いて動かす（ntChar・ntVrmPose）。なければ仮の人形。**VRM での見た目はまだ一度も確かめていない**（向き・腕の角度・手の位置・カメラの寄りは、届いてから合わせる）。
+- **次にやること**：オーナーが VRM を置いたら → ローカルで静止画（nt_talk・nt_pier 系）を見て直す → cg-video（chunks 20）→ cg-compress → Blender は前のコマ（frames_run=46661222966）で差しかえだけ（冒頭の章の長さが変わらないので使える）→ オーナーに送る。
 
 （作りかけ（特別制作）はなし。2026-12-01 定期タスクで立体感の絵（dp_*）の取り込みを完了：縦（ショート）の構図を直した。dp_follow・dp_hit の操作チップは縦で章名の下（DP_CHIP_P＝270）、dp_follow は縦で R 2.3・注目点を上げる、dp_hit は縦で R×1.7、名札「ネクタイ・スカートをかじる」は縦で上に。横の絵は変わらない）
 

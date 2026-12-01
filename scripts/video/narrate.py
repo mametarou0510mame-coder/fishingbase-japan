@@ -503,8 +503,29 @@ def post(path, params, body=None):
         return r.read()
 
 
+_SPK = {}
+
+
+def speaker_id(sp):
+    """話者：番号か名前（例 "東北きりたん"、"東北きりたん/ノーマル"）。名前はエンジンの /speakers から探す（2026-12-01）"""
+    if sp is None or isinstance(sp, int):
+        return sp
+    if not _SPK:
+        req = urllib.request.Request(f"{ENGINE}/speakers")
+        with urllib.request.urlopen(req, timeout=60) as r:
+            for c in json.loads(r.read()):
+                for st in c["styles"]:
+                    _SPK.setdefault(c["name"], st["id"])
+                    _SPK[f'{c["name"]}/{st["name"]}'] = st["id"]
+    name = sp if sp in _SPK else sp.split("/")[0]
+    if name not in _SPK:
+        raise SystemExit(f"話者が見つかりません: {sp}（あるのは {sorted(k for k in _SPK if '/' not in k)}）")
+    print(f"speaker {sp} -> {_SPK[sp if sp in _SPK else name]}")
+    return _SPK[sp if sp in _SPK else name]
+
+
 def synth(text, out, speaker=None, speed=None):
-    speaker = speaker or SPEAKER
+    speaker = speaker_id(speaker) or SPEAKER
     q = json.loads(post("/audio_query", {"text": reading(text), "speaker": speaker}))
     q["speedScale"] = speed or SPEED
     q["prePhonemeLength"] = 0.05

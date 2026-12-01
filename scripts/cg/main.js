@@ -22220,6 +22220,7 @@ function ntBase(T, o = {}) {
   ntGrp.visible = true; ntSea.visible = air; ntSurfU.visible = !air;
   ntSeaU.op.value = o.seaOp ?? 0.93;
   ntOji.visible = ntZun.visible = air || !!o.people;
+  if (NT_VRM.z) NT_VRM.z.visible = false; if (NT_VRM.k) NT_VRM.k.visible = false;
   ntRods.forEach((r) => (r.visible = false));
   ntRigOff();
   ftPend = []; ftShadowN = 0;
@@ -22235,7 +22236,7 @@ const NT_NOTE_K = "コマセの流れは模式図（潮・沈む速さは目安�
 function ntScore(o, z, a = 1, hi = "") {
   if (a <= 0.01) return;
   const P = PORTRAIT, bx = (nm, v, col, on) => `<div style="display:flex;align-items:center;gap:14px;padding:6px 22px;border-radius:16px;background:${on ? "rgba(255,209,102,.25)" : "transparent"}"><b style="font-size:${P ? 30 : 30}px;color:${col}">${nm}</b><b style="font-size:${P ? 62 : 60}px;color:#fff;min-width:70px;text-align:right">${v}</b><span style="font-size:26px;color:#cfe3f2">匹</span></div>`;
-  html += `<div style="position:absolute;left:50%;top:${P ? 270 : 34}px;transform:translateX(-50%);opacity:${a};display:flex;gap:10px;align-items:center;background:rgba(6,22,42,.86);border:3px solid rgba(255,255,255,.4);border-radius:22px;padding:6px 14px">${bx("おじさん", o, "#ffb070", hi === "o")}<span style="color:#cfe3f2;font-size:40px;font-weight:900">／</span>${bx("ずんだもん", z, "#7ee08f", hi === "z")}</div>`;
+  html += `<div style="position:absolute;left:50%;top:${P ? 270 : 34}px;transform:translateX(-50%);opacity:${a};display:flex;gap:10px;align-items:center;background:rgba(6,22,42,.86);border:3px solid rgba(255,255,255,.4);border-radius:22px;padding:6px 14px">${bx("きりたん", o, "#ffb070", hi === "o")}<span style="color:#cfe3f2;font-size:40px;font-weight:900">／</span>${bx("ずんだもん", z, "#7ee08f", hi === "z")}</div>`;
 }
 function ntName(w3, txt, col, a = 1, dy = -40) {
   if (a <= 0.01) return;
@@ -22244,11 +22245,12 @@ function ntName(w3, txt, col, a = 1, dy = -40) {
   html += `<div style="position:absolute;left:${p.x.toFixed(0)}px;top:${(p.y + dy).toFixed(0)}px;transform:translate(-50%,-100%);opacity:${a};background:${col};color:#fff;font-weight:900;font-size:${PORTRAIT ? 30 : 30}px;padding:4px 18px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)">${txt}</div>`;
 }
 const ntNoteTop = (txt) => { html += `<div style="position:absolute;left:70px;top:${PORTRAIT ? 1300 : 122}px;color:#eaf6ff;font-size:22px;font-weight:800;text-shadow:0 2px 6px #000,0 0 3px #000">※${txt}</div>`; };
-function ntShisho(txt, a = 1) {
-  if (a <= 0.01) return;
-  const P = PORTRAIT;
-  html += `<div style="position:absolute;left:${P ? 50 : 260}px;right:${P ? 50 : 260}px;bottom:${P ? 520 : 70}px;opacity:${a};transform:translateY(${(1 - a) * 24}px);background:rgba(20,16,10,.9);border:4px solid #c9a46a;border-radius:24px;padding:22px 40px 26px 40px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45)">
-    <div style="position:absolute;left:32px;top:-30px;background:#c9a46a;color:#20180c;font-weight:900;font-size:30px;padding:4px 22px;border-radius:12px">師匠<span style="font-size:20px;margin-left:10px">（声だけ）</span></div>
+// 会話の窓（ゲームの会話場面のように、名前の札＋セリフ）。who：話す人の名前（きりたん・ずんだもん）
+function ntShisho(txt, a = 1, who = "きりたん") {
+  if (a <= 0.01 || !txt) return;
+  const P = PORTRAIT, col = who === "ずんだもん" ? "#2a9d5c" : "#b0386a";
+  html += `<div style="position:absolute;left:${P ? 50 : 260}px;right:${P ? 50 : 260}px;bottom:${P ? 520 : 70}px;opacity:${a};transform:translateY(${(1 - a) * 24}px);background:rgba(16,14,24,.9);border:4px solid ${col};border-radius:24px;padding:22px 40px 26px 40px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.45)">
+    <div style="position:absolute;left:32px;top:-30px;background:${col};color:#fff;font-weight:900;font-size:32px;padding:4px 26px;border-radius:12px">${who}</div>
     <div style="font-size:${P ? 44 : 50}px;font-weight:900;line-height:1.45;text-align:center">${txt.replace(/<b>/g, '<b style="color:#ffd166">')}</div></div>`;
 }
 function ntCount(n, a = 1, top) {
@@ -22275,10 +22277,83 @@ function ntBandMark(yc, a = 1, h = 0.4, z0 = -4, z1 = 4, u = NT_U) {
 // 竿の操作（ずんだもん：大きくしゃくる、おじさん：小さくゆする）。戻り値：カゴの上下 [m]
 const ntJerkBig = (tt) => { const u = ((tt % 5) + 5) % 5; return u < 0.35 ? 0.8 * ease(u / 0.35) : 0.8 * (1 - ease((u - 0.35) / 1.4)); };
 const ntShake = (tt) => 0.07 * Math.sin(tt * 2 * Math.PI / 1.1) * (((tt % 6) + 6) % 6 < 1.2 ? 1 : 0.15);
+
+// ---- 公式3Dモデル（VRM）：scripts/cg/vendor/zunko/zundamon.vrm・kiritan.vrm（オーナーが公式 BOOTH から入れる。利用条件 https://zunko.jp/guideline.html）
+// three-vrm は使えない（ネットから入れられない）ので GLTFLoader で読み、VRM の拡張（VRM 0.x の "VRM"／1.0 の "VRMC_vrm"）から
+// 骨（humanoid）と表情（口の「あ」・まばたき）を自分で引く。ファイルがなければ人形のまま（絵の確認用）。
+const NT_VRM = { z: null, k: null };
+const ntVrmLoad = (async () => {
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const ld = new GLTFLoader();
+  for (const [key, file] of [["z", "zundamon.vrm"], ["k", "kiritan.vrm"]]) {
+    try {
+      const r = await fetch(`vendor/zunko/${file}`, { method: "HEAD" });
+      if (!r.ok) continue;
+      const g = await ld.loadAsync(`vendor/zunko/${file}`);
+      const ext = g.parser.json.extensions || {}, v0 = ext.VRM, v1 = ext.VRMC_vrm, bones = {}, expr = {};
+      const node = (i) => g.parser.getDependency("node", i);
+      if (v1) {
+        for (const [b, o] of Object.entries(v1.humanoid.humanBones)) bones[b] = await node(o.node);
+        for (const [nm, e] of Object.entries(v1.expressions?.preset || {})) expr[nm] = await Promise.all((e.morphTargetBinds || []).map(async (m) => ({ obj: await node(m.node), index: m.index, weight: m.weight })));
+      } else if (v0) {
+        for (const b of v0.humanoid.humanBones) bones[b.bone] = await node(b.node);
+        const meshNode = {}; (g.parser.json.nodes || []).forEach((n, i) => { if (n.mesh != null && meshNode[n.mesh] == null) meshNode[n.mesh] = i; });
+        for (const grp of v0.blendShapeMaster?.blendShapeGroups || []) {
+          const nm = { a: "aa", blink: "blink", joy: "happy", sorrow: "sad", angry: "angry", fun: "relaxed" }[grp.presetName] || grp.presetName;
+          expr[nm] = await Promise.all((grp.binds || []).map(async (m) => ({ obj: await node(meshNode[m.mesh]), index: m.index, weight: m.weight / 100 })));
+        }
+      }
+      const root = g.scene;
+      root.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+      const wrap = new THREE.Group(); wrap.add(root);
+      if (!v1) root.rotation.y = Math.PI; // VRM 0.x は -z を向いているので、+z 向きにそろえる
+      const rest = {}; for (const [b, o] of Object.entries(bones)) rest[b] = o.quaternion.clone();
+      wrap.userData = { bones, expr, rest, v1: !!v1 };
+      wrap.visible = false;
+      ntGrp.add(wrap);
+      NT_VRM[key] = wrap;
+    } catch (e) { console.warn("vrm", file, e); }
+  }
+})().catch((e) => console.warn("vrm", e));
+window.ready = Promise.all([window.ready, ntVrmLoad]);
+function ntExpr(w, name, v) {
+  (w.userData.expr[name] || []).forEach((b) => b.obj.traverse((m) => { if (m.isMesh && m.morphTargetInfluences && b.index < m.morphTargetInfluences.length) m.morphTargetInfluences[b.index] = Math.max(m.morphTargetInfluences[b.index] * 0, v * b.weight); }));
+}
+const _ntQ = new THREE.Quaternion(), _ntE = new THREE.Euler();
+function ntBone(w, b, x, y, z) { const o = w.userData.bones[b]; if (!o) return; o.quaternion.copy(w.userData.rest[b]).multiply(_ntQ.setFromEuler(_ntE.set(x, y, z))); }
+// VRM を立たせる（人形の代わり）。o：yaw（+x が 0）、talk（口パク 0〜1）、bow・nod・look、armUp（竿を持つ右腕）、T、seed
+function ntVrmPose(w, u, z, T, o = {}) {
+  w.visible = true;
+  w.position.set(u, NT_TOP + 0.14, z);
+  w.rotation.set(0, Math.PI / 2 - (o.yaw ?? 0), 0); // モデルの前（+z）を、yaw の向きへ
+  w.scale.setScalar(o.sc ?? 1);
+  const sd = o.seed ?? 0, br = 0.02 * Math.sin(T * 1.6 + sd);
+  ntBone(w, "spine", (o.bow ?? 0) + br, 0, 0);
+  ntBone(w, "neck", (o.nod ?? 0) * 0.6, -(o.look ?? 0) * 0.7, 0.05 * Math.sin(T * 0.7 + sd));
+  ntBone(w, "head", (o.nod ?? 0) * 0.6, -(o.look ?? 0) * 0.5, (o.talk ?? 0) * 0.06 * Math.sin(T * 5 + sd));
+  ntBone(w, "leftUpperArm", 0, 0, w.userData.v1 ? 1.2 : -1.2);
+  ntBone(w, "rightUpperArm", -(o.armUp ?? 0), 0, w.userData.v1 ? -1.2 + (o.armUp ?? 0) * 0.4 : 1.2 - (o.armUp ?? 0) * 0.4);
+  ntBone(w, "rightLowerArm", 0, (o.armUp ?? 0) * 0.6, 0);
+  const tk = o.talk ?? 0;
+  ntExpr(w, "aa", tk * Math.max(0, Math.sin(T * 13 + sd)) * (0.6 + 0.4 * Math.sin(T * 3.1 + sd)));
+  const bl = Math.pow(Math.max(0, Math.sin(T * 2.1 + sd * 3)), 60);
+  ntExpr(w, "blink", bl);
+  if (o.happy != null) ntExpr(w, "happy", o.happy);
+}
+// 人形と VRM のどちらかを置く。戻り値：手元（ワールド）
+function ntChar(who, z, T, o = {}) {
+  const w = NT_VRM[who], man = who === "z" ? ntZun : ntOji;
+  if (!w) return ntPose(man, z, o);
+  man.visible = false;
+  ntVrmPose(w, o.u ?? -0.75, z, T, { ...o, armUp: o.armsDown ? 0 : 0.9 + (o.arm ?? 0) });
+  w.updateMatrixWorld(true);
+  if (w.userData.bones.rightHand) return w.userData.bones.rightHand.getWorldPosition(V(0, 0, 0));
+  return NTp((o.u ?? -0.75) + 0.38, NT_TOP + 0.14 + 1.05, z + (who === "z" ? 0.12 : 0.12));
+}
 // 外の場面：2人を並べる。o.zz：ずんだもんの z、o.cO・o.cZ：竿の曲がり、o.lift：魚を上げる（0〜1）
 function ntPeople(T, o = {}) {
-  const hO = ntPose(ntOji, NT_ZO, { nod: o.nod ?? 0, look: o.lookO ?? 0, arm: 0 });
-  const hZ = ntPose(ntZun, o.zz ?? NT_ZZ, { bow: o.bow ?? 0, look: o.lookZ ?? 0, arm: 0.1 * Math.sin(T * 1.7) * (o.fidget ?? 0) });
+  const hO = ntChar("k", NT_ZO, T, { nod: o.nod ?? 0, look: o.lookO ?? 0, arm: 0, talk: o.talkK ?? 0, seed: 1 });
+  const hZ = ntChar("z", o.zz ?? NT_ZZ, T, { bow: o.bow ?? 0, look: o.lookZ ?? 0, arm: 0.1 * Math.sin(T * 1.7) * (o.fidget ?? 0), talk: o.talkZ ?? 0, seed: 2 });
   const elO = (o.elO ?? 0.62) + (o.liftO ?? 0) * 0.5, elZ = (o.elZ ?? 0.62) + (o.liftZ ?? 0) * 0.5 + (o.jerkZ ?? 0);
   const tO = ntRod(0, hO, elO, 3.6, o.cO ?? 0), tZ = ntRod(1, hZ, elZ, 3.6, o.cZ ?? 0);
   // 糸：竿先から海へ（外の場面は糸だけ。魚を上げるときは、サビキに掛かったアジを吊るす）
@@ -22317,7 +22392,7 @@ Object.assign(SHOTS, {
     ntLook(NTp(NT_U + 6.2 - 1.2 * k, NT_BAND + 0.9, 0.4), NTp(NT_U, NT_BAND + 0.5, 0), 40, 4);
     ftFlush();
     ntName(Z.top, "ずんだもん", "#2a9d5c", fadeIn(t, 0.6));
-    ntName(O.top, "おじさん", "#d9661a", fadeIn(t, 0.9));
+    ntName(O.top, "きりたん", "#d9661a", fadeIn(t, 0.9));
     ftNote(NT_NOTE_K);
   },
   // 堤防の上：2人が並ぶ。おじさんの竿が曲がり、アジが3匹ついて上がる。ずんだもんの竿は動かない
@@ -22329,7 +22404,7 @@ Object.assign(SHOTS, {
     ntHang(r.tO, 3, T, 1760, lift);
     ntAir(T, ease(t / d));
     ftFlush();
-    ntName(r.hO.clone().add(V(0, 1.1, 0)), "おじさん", "#d9661a", fadeIn(t, 0.4));
+    ntName(r.hO.clone().add(V(0, 1.1, 0)), "きりたん", "#d9661a", fadeIn(t, 0.4));
     ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", fadeIn(t, 0.6));
     if (k >= 1) { const a = fadeIn(t - (s._k1 ?? 99), 0.3); const p = project(NTp(-0.6, NT_TOP + 0.4, 0)); if (!p.behind && a > 0) html += `<div style="position:absolute;left:${p.x}px;top:${p.y + 30}px;transform:translateX(-50%);opacity:${a};background:#ffd166;color:#10345a;font-weight:900;font-size:40px;padding:4px 26px;border-radius:16px">← 2m →</div>`; }
     ntScore(lift > 0.5 ? 10 : 9, 0, fadeIn(t, 0.2), lift > 0.5 ? "o" : "");
@@ -22402,7 +22477,7 @@ Object.assign(SHOTS, {
     ftFlush();
     ntBandMark(NT_BAND, 1, 0.42, -4.5, 4.5, NT_U + 0.4);
     const ah = k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.3) : 0;
-    ntName(Z.top, "ずんだもん", "#2a9d5c", 1); ntName(O.top, "おじさん", "#d9661a", 1);
+    ntName(Z.top, "ずんだもん", "#2a9d5c", 1); ntName(O.top, "きりたん", "#d9661a", 1);
     if (k === 0 || k >= 2) nwTag(O.mid.clone().add(V(0, -0.2, 0)), "帯のど真ん中", "", k === 0 ? fadeIn(t, 0.6) : 1, { dx: 230, dy: 30, border: "#2ecc71" });
     if (k >= 1) {
       // 1m の差（ハリのいちばん下どうし）
@@ -22430,7 +22505,7 @@ Object.assign(SHOTS, {
     ntBandMark(yb, 1, 0.42, -4.5, 4.5, NT_U + 0.4);
     const mm = Math.floor(hh % 60), h = 6 + Math.floor(hh / 60);
     html += `<div style="position:absolute;right:70px;top:140px;background:rgba(6,22,42,.88);border:3px solid #ffd166;border-radius:20px;padding:8px 26px;color:#fff;font-weight:900;font-size:58px">${h}:${String(mm).padStart(2, "0")}<div style="font-size:22px;color:#cfe3f2">時計は早回し（この日の例）</div></div>`;
-    if (k >= 1) nwTag(NTp(NT_U, 0.1, NT_ZO), "底", "ここから数えて巻く", fadeIn(t - (s._k1 ?? 99), 0.3), { dx: 220, dy: -20, border: "#2ecc71" });
+    if (k >= 1) nwTag(NTp(NT_U, 0.1, NT_ZO), "底", "ここから数えて巻く", fadeIn(t - (s._k1 ?? 99), 0.3), { dx: 260, dy: -120, border: "#2ecc71" });
     ftNote("帯の深さと上下は、この日の例（いつも同じではない）。" + NT_NOTE_K.replace("コマセの流れは模式図（潮・沈む速さは目安）。", ""));
   },
   // 師匠①：底を取って、ハンドル2回転ずつ（オモリが底 → 2回転ごとに少し上がる）
@@ -22539,8 +22614,8 @@ Object.assign(SHOTS, {
     const a1 = k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2) : 0;
     [-3.2, 0, 3.2].forEach((zc, i) => ntArrow(NTp(NT_U + 3.2, NT_SURF + 0.05, zc - 1.3), NTp(NT_U + 3.2, NT_SURF + 0.05, zc + 1.3), "#7fe3ff", 12, a1));
     if (a1 > 0) { nwTag(NTp(NT_U + 3.2, NT_SURF, -4.8), "潮上", "", a1, { dy: -20, border: "#7fe3ff" }); nwTag(NTp(NT_U + 3.2, NT_SURF, 4.8), "潮下", "", a1, { dy: -20, border: "#7fe3ff" }); }
-    ntName(NTp(-0.75, NT_TOP + 2, NT_ZO), "おじさん", "#d9661a", 1); ntName(NTp(-0.75, NT_TOP + 2, NT_ZZ), "ずんだもん", "#2a9d5c", 1);
-    if (k >= 2) nwTag(NTp(NT_U, NT_SURF, NT_ZO + 0.3), "ボクのエサが、おじさんの前へ", "", fadeIn(t - (s._k2 ?? 99), 1.2), { dx: 0, dy: 140, bg: "rgba(160,30,20,.9)" });
+    ntName(NTp(-0.75, NT_TOP + 2, NT_ZO), "きりたん", "#d9661a", 1); ntName(NTp(-0.75, NT_TOP + 2, NT_ZZ), "ずんだもん", "#2a9d5c", 1);
+    if (k >= 2) nwTag(NTp(NT_U, NT_SURF, NT_ZO + 0.3), "ボクのエサが、きりたんの前へ", "", fadeIn(t - (s._k2 ?? 99), 1.2), { dx: 0, dy: 140, bg: "rgba(160,30,20,.9)" });
     ftNote("上から見た模式図（海の中が見えるように描いた）。潮の向き・泡・コマセの流れは模式図。人は人形");
   },
   // 海の中：ずんだもんのエサが、おじさんの仕掛けの前を通る。群れはおじさんの所に集まる
@@ -22555,7 +22630,7 @@ Object.assign(SHOTS, {
     const kk = ease(t / d);
     ntLook(NTp(NT_U + 6.2 - 0.6 * kk, NT_BAND + 0.9, 0.2), NTp(NT_U, NT_BAND + 0.3, 0.2), 42, 3);
     ftFlush();
-    ntName(Z.top, "ずんだもん", "#2a9d5c", 1); ntName(O.top, "おじさん", "#d9661a", 1);
+    ntName(Z.top, "ずんだもん", "#2a9d5c", 1); ntName(O.top, "きりたん", "#d9661a", 1);
     ntArrow(NTp(NT_U + 0.6, NT_BAND + 1.75, -1.6), NTp(NT_U + 0.6, NT_BAND + 1.75, 2.6), "#7fe3ff", 10, 1);
     nwTag(NTp(NT_U + 0.6, NT_BAND + 1.75, 2.6), "潮", "", 1, { dx: -40, dy: 70, border: "#7fe3ff" });
     if (k === 0) nwTag(NTp(NT_U + 0.6, NT_BAND + 0.3, 2.4), "潮下", "エサが流れてくる", fadeIn(t, 0.6), { dx: 0, dy: 0, border: "#7fe3ff" });
@@ -22612,7 +22687,7 @@ Object.assign(SHOTS, {
     ntAir(T, 0.4, { cz: 1.0, du: 8.0, dy: 1.0, dz: 0.5, fov: 36, ty: 0.6 });
     ftFlush();
     ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
-    ntName(r.hO.clone().add(V(0, 1.1, 0)), "おじさん", "#d9661a", 1);
+    ntName(r.hO.clone().add(V(0, 1.1, 0)), "きりたん", "#d9661a", 1);
     if (k >= 1) { const a = fadeIn(t - t1, 0.5); ntArrow(NTp(-0.2, NT_TOP + 0.5, NT_ZZ), NTp(-0.2, NT_TOP + 0.5, NT_ZZ2), "#7fe3ff", 10, a * (1 - mv)); }
     if (k >= 1 && t - t1 < 2.4) nwTag(r.hZ.clone().add(V(0, 0.4, 0)), "「となり、失礼します」", "", fadeIn(t - t1, 0.2), { dx: -200, dy: 0 });
     if (k >= 2) { const steps = ["底まで落とす", "数えながら巻く", "小さくゆする", "待つ"]; html += `<div style="position:absolute;right:70px;top:150px;display:flex;flex-direction:column;gap:12px">${steps.map((x, i) => `<div style="background:rgba(42,157,92,.95);color:#fff;font-weight:900;font-size:36px;padding:8px 26px;border-radius:14px;opacity:${fadeIn(t - (s._k2 ?? 99), 0.2 + i * 0.7)}">${i + 1}. ${x}</div>`).join("")}</div>`; }
@@ -22656,7 +22731,7 @@ Object.assign(SHOTS, {
     ntAir(T, 0.5, { cz: 2.0, du: 8.4, dy: 1.3, dz: -0.6, fov: 36 });
     ftFlush();
     ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
-    ntName(r.hO.clone().add(V(0, 1.1, 0)), "おじさん", "#d9661a", 1);
+    ntName(r.hO.clone().add(V(0, 1.1, 0)), "きりたん", "#d9661a", 1);
     if (t > 3.4 && t < 6) nwTag(r.hO.clone().add(V(0, 0.9, 0)), "（小さく、うなずく）", "", fadeIn(t, 3.4) * (1 - fadeIn(t, 5.4)), { dx: 220, dy: 0, fs: 28 });
     ntScore(12, 3, 1, "z");
     ftNote("人は人形（ライフジャケットを着用）。魚の動きはイメージ");
@@ -22725,7 +22800,72 @@ Object.assign(SHOTS, {
     html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7)"><span class="tag" style="font-size:54px">${s.tag ?? ""}</span><div style="font-size:170px;line-height:1.1;margin-top:30px;color:#ffd166">${s.l1 ?? ""}</div></div>`;
   },
 });
-window.__ntOff = () => { ntGrp.visible = false; ntOji.visible = ntZun.visible = false; };
+
+Object.assign(SHOTS, {
+  // 会話（ゲームの会話場面のように）：堤防の上、2人がこちらを向いて並ぶ。話す人が少し前へ出て口パク。下に会話の窓
+  // s.who：話す人（"k"・"z"）、s.say：窓のセリフ、s.catch：きりたんがアジを上げる、s.score：[きりたん, ずんだもん]
+  nt_talk(t, d, s, k) {
+    const T = t + (s.T0 ?? 600), who = s.who ?? "k", tk = clamp01(t / Math.max(0.5, d - 0.8));
+    ntBase(T, { air: true });
+    const lift = s.catch ? ease((t - 0.6) / 1.8) : 0, bend = s.catch ? 0.5 * ease(t / 0.6) * (1 - ease((t - 2.6) / 0.6)) : 0;
+    const fz = who === "k" ? 0.25 : 0, fk = who === "z" ? 0.25 : 0;
+    const hK = ntChar("k", NT_ZO, T, { u: -0.75 + fz, talk: who === "k" && t < d - 0.9 ? 1 : 0, seed: 1, yaw: 0.25, happy: s.happyK });
+    const hZ = ntChar("z", NT_ZZ, T, { u: -0.75 + fk, talk: who === "z" && t < d - 0.9 ? 1 : 0, seed: 2, yaw: -0.25, bow: s.sad ? 0.25 : 0 });
+    const tK = ntRod(0, hK, 0.75 + 0.5 * lift, 3.6, bend), tZ = ntRod(1, hZ, 0.75, 3.6, 0);
+    ftPend.push(() => { ftSeg(tK, V(tK.x + 0.2, lerp(DP.y + NT_SURF, tK.y - 1.4, lift), tK.z), "#f4f4f4", 2); ftSeg(tZ, V(tZ.x + 0.2, DP.y + NT_SURF, tZ.z), "#f4f4f4", 2); });
+    ntHang(tK, 3, T, 1760, lift);
+    const c = NTp(-0.5, NT_TOP + 1.25, (NT_ZO + NT_ZZ) / 2 + (who === "k" ? 0.25 : -0.25) * tk);
+    ntLook(c.clone().add(V(6.2 - 0.4 * tk, 0.1, 0)), c.clone().add(V(0, 0.15, 0)), 34, 3);
+    ftFlush();
+    ntName(NTp(-0.75 + fz, NT_TOP + 2.0, NT_ZO), "きりたん", "#b0386a", who === "k" ? 1 : 0.55);
+    ntName(NTp(-0.75 + fk, NT_TOP + 2.0, NT_ZZ), "ずんだもん", "#2a9d5c", who === "z" ? 1 : 0.55);
+    if (s.score) ntScore(s.score[0], s.score[1], 1, s.score[0] > 9 && s.catch ? "o" : "");
+    const n = Math.floor(clamp01((t - 0.2) / Math.max(0.6, (d - 1.2) * 0.75)) * (s.say ?? "").length);
+    ntShisho((s.say ?? "").slice(0, Math.max(1, n)), fadeIn(t, 0, 0.2), who === "k" ? "きりたん" : "ずんだもん");
+    if (!NT_VRM[who]) ntNoteTop("人は仮の人形（公式3Dモデルに差しかえる）。魚の動きはイメージ");
+    else ntNoteTop("ずんだもん・東北きりたん：公式3Dモデル（東北ずん子・ずんだもんプロジェクト）。魚の動きはイメージ");
+  },
+  // コツ①：朝・夕は浅め、昼は底のほう（と言われる）。帯が上下する
+  nt_tip1(t, d, s, k) {
+    const T = t + 700, ph = clamp01(t / d), yb = lerp(3.5, 1.1, Math.sin(ph * Math.PI)); // 朝（浅め）→ 昼（底のほう）→ 夕（浅め）
+    ntBase(T);
+    ntSchool(T, NTp(NT_U, yb, 0.3), { sz: 3.2, n: 20 });
+    ntLook(NTp(NT_U + 6.6, 2.6, 0.6), NTp(NT_U, 2.3, 0), 46, 3);
+    ftFlush();
+    ntBandMark(yb, 1, 0.42, -4.5, 4.5, NT_U + 0.4);
+    const lab = ph < 0.3 ? "朝" : ph < 0.7 ? "昼" : "夕";
+    html += `<div style="position:absolute;right:70px;top:140px;background:rgba(6,22,42,.88);border:3px solid #ffd166;border-radius:20px;padding:8px 30px;color:#fff;font-weight:900;font-size:64px;text-align:center">${lab}<div style="font-size:24px;color:#cfe3f2">${lab === "昼" ? "底のほうが多い" : "浅めのことも"}（と言われる）</div></div>`;
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
+    ntNoteTop("帯の深さは模式図（いつも同じではない）。Honda 釣り倶楽部の解説から");
+  },
+  // コツ②：寄せエサと針が同じ深さ（nt_small の掛かった絵）
+  nt_tip2(t, d, s, k) {
+    SHOTS.nt_small(t + 4, d + 4, { ...s, _k1: 0, _k2: 99 }, 1);
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
+  },
+  // コツ③：30〜50cm ずつシャクリ上げて探る（カゴが段々に上がる）
+  nt_tip3(t, d, s, k) {
+    const T = t + 720, st = Math.min(5, Math.floor(t / 1.6)), u = (t % 1.6) / 1.6, y = 0.45 + 0.4 * st + 0.4 * ease(u / 0.3) * (st < 5 ? 1 : 0) + 0.05 * Math.sin(u * Math.PI) * (u < 0.3 ? 1 : 0);
+    ntBase(T);
+    ntRig(T, 0, NTp(NT_U, y, NT_ZO));
+    ntSchool(T, NTp(NT_U, NT_BAND, NT_ZO), { sz: 2.4, n: 16 });
+    ntLook(NTp(NT_U + 5.2, 2.0, NT_ZO + 1.6), NTp(NT_U, 1.9, NT_ZO), 44, 3);
+    ftFlush();
+    html += `<div style="position:absolute;right:80px;top:140px;background:rgba(6,22,42,.88);border:3px solid #2ecc71;border-radius:20px;padding:10px 28px;color:#fff;font-weight:900;font-size:40px;text-align:center">30〜50cm ずつ<div style="font-size:80px;color:#ffd166">${st + 1}<span style="font-size:36px">回目</span></div></div>`;
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
+    ntNoteTop("刻みの長さは Honda 釣り倶楽部の解説から（目安）。" + NT_NOTE_K.replace("コマセの流れは模式図（潮・沈む速さは目安）。", ""));
+  },
+  // コツ④：着いたら、釣れている人にあいさつして様子を聞く（堤防の上）
+  nt_tip4(t, d, s, k) {
+    const T = t + 740;
+    ntBase(T, { air: true });
+    ntPeople(T, { bow: 0.35 * Math.sin(Math.PI * clamp01((t - 2.0) / 1.4)), lookZ: 0.5, lookO: -0.3, talkK: t < d - 1 ? 1 : 0 });
+    ntAir(T, 0.5, { du: 5.5, dy: 0.6, dz: -1.5, fov: 34 });
+    ftFlush();
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
+  },
+});
+window.__ntOff = () => { ntGrp.visible = false; ntOji.visible = ntZun.visible = false; if (NT_VRM.z) NT_VRM.z.visible = false; if (NT_VRM.k) NT_VRM.k.visible = false; };
 
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
