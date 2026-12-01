@@ -10,7 +10,8 @@
 - [x] content/cg/cg-nayami-tonari.json・main.js の nt_*（dp の世界の x=-60 に堤防。外の場面も dp の光と影）・Blender の場面 scenes/tonari.py（2本のサビキ。opening.py に rig2 を足した）
 - [x] 師匠の声：narrate.py に話者の切りかえ（guide.speaker・scene.speaker）を足した。ずんだもん 3・師匠 13（青山龍星）・速さ 1.05
 - [x] 静止画の確認（口と針の拡大：nt_small・nt_redo の view=mouth で確認、__hitGap 0）
-- [ ] cg-video（chunks 16）→ cg-compress → cg-blender-open test → full
+- [ ] cg-video（chunks 16）46647274931 → cg-compress → cg-blender-open test 46647737117 → full
+- [x] 固定コメント data/sns/yt-comments/cg-nayami-tonari.txt（ASIN を affiliate.py に追加）
 - [ ] オーナーに送って go 待ち（ORDER に入れない・投稿しない）
 - 尺：本番の声で約6分10秒（台本の言葉を自然な速さで読むと 約5分30秒。間を足して約6分）。オーナーの「8分以上・約9分」に届かないので、報告で相談する。
 - ヒットの見せ場を Blender にする仕組みはないので、ヒットは dp の three.js（nt_redo）。Blender は冒頭（nt_open、9.5秒）とサムネイルだけ。
