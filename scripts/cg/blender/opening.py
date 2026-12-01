@@ -577,6 +577,28 @@ if sabiki is not None and getattr(M, "SABIKI_REAL", False):
         cage_ob.rotation_mode = "QUATERNION"
     if hasattr(M, "trunk"):
         trunk_cu = make_curve("sb_trunk", 2, 0.00035, sabiki.branch[0].data.materials[0])
+# 2026-12-01 cg-nayami-tonari：2本目のサビキ（場面に rig2(t)・hook_frame2(j, t)・cage2(t)・trunk2(t) を書いたときだけ。道糸は line の写し）
+sabiki2, sb_real2, cage2_ob, trunk2_cu = None, [], None, None
+if sabiki is not None and hasattr(M, "rig2"):
+    line2 = line.copy()
+    sc.collection.objects.link(line2)
+    sabiki2 = parts.Sabiki(M.N_HOOK, mat, make_curve, make_ribbon, hookm, line2)
+    if getattr(M, "SABIKI_REAL", False):
+        for i in range(M.N_HOOK):
+            root, _tip, _bite = lures.build_sabiki_hook(f"sbr2_{i}", mat)
+            root.rotation_mode = "QUATERNION"
+            sb_real2.append(root)
+        for o in sabiki2.hook + sabiki2.skin + sabiki2.bead:
+            o.hide_render = True
+    if getattr(M, "HIDE_SINK", False):
+        sabiki2.sink.hide_render = True
+    if getattr(M, "CAGE", None) and hasattr(M, "cage2"):
+        cage2_ob = lures.build_cage("cage2", mat, M.CAGE)
+        cage2_ob.rotation_mode = "QUATERNION"
+    if hasattr(M, "trunk2"):
+        trunk2_cu = make_curve("sb_trunk2", 2, 0.00035, sabiki.branch[0].data.materials[0])
+
+
 if hasattr(M, "komase"):
     def b_komase(nt, n, l):
         p = principled(nt)
@@ -614,6 +636,20 @@ def place_komase_rig(t):
         a, b = M.trunk(t)
         bp = trunk_cu.data.splines[0].bezier_points
         bp[0].co, bp[1].co = a, b
+    if sabiki2 is not None:
+        sabiki2.update(*M.rig2(t), t, getattr(M, "LINE_DIR", None))
+        for j, root in enumerate(sb_real2):
+            E, x, y, z = M.hook_frame2(j, t)
+            root.location = E
+            root.rotation_quaternion = Matrix((tuple(x), tuple(y), tuple(z))).transposed().to_quaternion()
+        if cage2_ob is not None:
+            c, up = M.cage2(t)
+            cage2_ob.location = c
+            cage2_ob.rotation_quaternion = Vector((0, 1, 0)).rotation_difference(Vector(tuple(up)))
+        if trunk2_cu is not None:
+            a, b = M.trunk2(t)
+            bp = trunk2_cu.data.splines[0].bezier_points
+            bp[0].co, bp[1].co = a, b
     if kom is not None:
         P = np.array(M.komase(t), dtype=float)
         Vk = P[:, None, :3] + KOM_IV[None, :, :] * P[:, None, 3:4]

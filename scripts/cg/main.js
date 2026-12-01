@@ -22558,8 +22558,9 @@ Object.assign(SHOTS, {
     ntName(Z.top, "ずんだもん", "#2a9d5c", 1); ntName(O.top, "おじさん", "#d9661a", 1);
     ntArrow(NTp(NT_U + 0.6, NT_BAND + 2.4, -2.2), NTp(NT_U + 0.6, NT_BAND + 2.4, 2.6), "#7fe3ff", 10, 1);
     nwTag(NTp(NT_U + 0.6, NT_BAND + 2.4, 2.6), "潮", "", 1, { dx: 40, dy: 20, border: "#7fe3ff" });
-    if (k === 0) nwTag(NTp(NT_U, NT_BAND - 0.4, NT_ZO + 1.3), "2人分のエサ", "", fadeIn(t, 0.8), { dx: 0, dy: 160, border: "#ffd166" });
-    if (k >= 2) ntScore(10, 0, fadeIn(t - (s._k2 ?? 99), 0.3), "o");
+    if (k === 0) nwTag(NTp(NT_U + 0.6, NT_BAND + 2.4, 2.6), "潮下", "エサが流れてくる", fadeIn(t, 0.6), { dx: 40, dy: 120, border: "#7fe3ff" });
+    if (k === 1) nwTag(NTp(NT_U, NT_BAND - 0.4, NT_ZO + 1.3), "2人分のエサ", "", fadeIn(t - (s._k1 ?? 99), 0.5), { dx: 0, dy: 160, border: "#ffd166" });
+    if (k >= 3) ntScore(10, 0, fadeIn(t - (s._k3 ?? 99), 0.3), "o");
     ftNote(NT_NOTE_K);
   },
   // 師匠③：泡の流れる先が潮下（上から、泡を流す）

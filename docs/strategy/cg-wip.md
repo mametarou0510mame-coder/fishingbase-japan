@@ -3,15 +3,18 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## 作りかけ（特別制作）：cg-nayami-tonari（2026-12-01 手動起動の指示。新しい連載の第1回・8分以上・ショートなし・ORDER に入れない）
-- [x] 台本：オーナーが 2026-12-01 夜の手動起動で全文を渡したので docs/strategy/scripts/cg-nayami-tonari.md に置いた（Projects は読まなくてよい）
-- [x] dp_* の部品が main にあることを確認（scripts/cg/main.js の dpBase など。cg-rittai-sample-work.patch の取り込みは不要）
-- [ ] 「確かめるところ」（大きくしゃくるとエサと針がずれる・潮下が有利）を釣りの解説で確かめる
-- [ ] content/cg/cg-nayami-tonari.json・main.js のショット（全場面 dp_*）・Blender の場面（冒頭・ヒット約15秒・サムネ）
-- [ ] 師匠の声（ずんだもんと別の声。できなければ画面の文字＋効果音）
-- [ ] 静止画の確認（sbHit の口と針の拡大、魚が海底に埋まっていない）→ cg-video（chunks 多め）→ cg-compress → cg-blender-open test → full
+## 作りかけ（特別制作）：cg-nayami-tonari（2026-12-01 手動起動の指示。新しい連載「釣れないのだ。」の第1回・ショートなし・ORDER に入れない）
+- [x] 台本：オーナーが 2026-12-01 夜の手動起動で全文を渡したので docs/strategy/scripts/cg-nayami-tonari.md に置いた
+- [x] dp_* の部品が main にあることを確認
+- [x] 「確かめるところ」：大きくしゃくる→ずれる は シマノ（一気に出しすぎると流れたエサにアジが付いて離れる）・Honda（寄せエサとハリが同じ層が大前提、軽く1〜2回シャクる）で確かめた。「潮下が有利」は資料が見つからず、ナレーションに「潮下は、エサが流れてくるから有利、と言われるのだ。」を足した（fish-knowledge.md）
+- [x] content/cg/cg-nayami-tonari.json・main.js の nt_*（dp の世界の x=-60 に堤防。外の場面も dp の光と影）・Blender の場面 scenes/tonari.py（2本のサビキ。opening.py に rig2 を足した）
+- [x] 師匠の声：narrate.py に話者の切りかえ（guide.speaker・scene.speaker）を足した。ずんだもん 3・師匠 13（青山龍星）・速さ 1.05
+- [x] 静止画の確認（口と針の拡大：nt_small・nt_redo の view=mouth で確認、__hitGap 0）
+- [ ] cg-video（chunks 16）→ cg-compress → cg-blender-open test → full
 - [ ] オーナーに送って go 待ち（ORDER に入れない・投稿しない）
-- **次にやること**：docs/strategy/scripts/cg-nayami-tonari.md を読み、上のチェックの残りを上から進める。
+- 尺：本番の声で約6分10秒（台本の言葉を自然な速さで読むと 約5分30秒。間を足して約6分）。オーナーの「8分以上・約9分」に届かないので、報告で相談する。
+- ヒットの見せ場を Blender にする仕組みはないので、ヒットは dp の three.js（nt_redo）。Blender は冒頭（nt_open、9.5秒）とサムネイルだけ。
+- **次にやること**：上のチェックの残りを上から。
 
 （作りかけ（特別制作）はなし。2026-12-01 定期タスクで立体感の絵（dp_*）の取り込みを完了：縦（ショート）の構図を直した。dp_follow・dp_hit の操作チップは縦で章名の下（DP_CHIP_P＝270）、dp_follow は縦で R 2.3・注目点を上げる、dp_hit は縦で R×1.7、名札「ネクタイ・スカートをかじる」は縦で上に。横の絵は変わらない）
 
