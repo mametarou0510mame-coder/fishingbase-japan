@@ -11,27 +11,7 @@
 - [x] オーナーに全文を送り、承認か直しを頼んだ（2026-12-02）
 - **次にやること**：承認が出たら content/cg/cg-nayami-kakaranai.json・main.js の新しいショット（接頭辞 nk_、nt_* の部品を使い回す）・ちょい投げ仕掛けの ftSim（糸ふけと合わせ）・Blender の場面（チヌがエサの端をくわえる瞬間＝サムネ）。承認前は本編を作らない。
 
-## オーナーの go 待ち（特別制作）：cg-nayami-tonari（2026-12-01 手動起動の指示。新しい連載「釣れないのだ。」の第1回・ショートなし・ORDER に入れない）
-- [x] 台本：オーナーが 2026-12-01 夜の手動起動で全文を渡したので docs/strategy/scripts/cg-nayami-tonari.md に置いた
-- [x] dp_* の部品が main にあることを確認
-- [x] 「確かめるところ」：大きくしゃくる→ずれる は シマノ（一気に出しすぎると流れたエサにアジが付いて離れる）・Honda（寄せエサとハリが同じ層が大前提、軽く1〜2回シャクる）で確かめた。「潮下が有利」は資料が見つからず、ナレーションに「潮下は、エサが流れてくるから有利、と言われるのだ。」を足した（fish-knowledge.md）
-- [x] content/cg/cg-nayami-tonari.json・main.js の nt_*（dp の世界の x=-60 に堤防。外の場面も dp の光と影）・Blender の場面 scenes/tonari.py（2本のサビキ。opening.py に rig2 を足した）
-- [x] 師匠の声：narrate.py に話者の切りかえ（guide.speaker・scene.speaker）を足した。ずんだもん 3・師匠 13（青山龍星）・速さ 1.05
-- [x] 静止画の確認（口と針の拡大：nt_small・nt_redo の view=mouth で確認、__hitGap 0）
-- [x] cg-video（chunks 16）46647274931（6分9秒）→ cg-compress 46658785847 → cg-blender-open test 46647737117・46651112329（2本が入るよう引いた）
-- [x] cg-blender-open full：コマ 46661222966（260コマ・平均 368秒/コマ）。差しかえ（apply）は Install が40分止まったので取り消し、frames_run=46661222966 で 46693902987 を流して完了。最小すきま 1.498m。long-media の cg-nayami-tonari.mp4.part-00/01・cg-nayami-tonari.jpg が差しかえ後
-- [x] 固定コメント data/sns/yt-comments/cg-nayami-tonari.txt（ASIN を affiliate.py に追加）
-- [x] オーナーに送った（2026-12-01）。**go 待ち**：ORDER に入れない・投稿しない。go が出たら ORDER へ（ショートなし）
-- 尺：本番の声で約6分10秒（台本の言葉を自然な速さで読むと 約5分30秒。間を足して約6分）。オーナーの「8分以上・約9分」に届かないので、報告で相談する。
-- ヒットの見せ場を Blender にする仕組みはないので、ヒットは dp の three.js（nt_redo）。Blender は冒頭（nt_open、9.5秒）とサムネイルだけ。
-- 2026-12-01 夜 オーナーの直し：①「◯メートル上」は「うえ」（narrate.py 済み）②8分以上にする（きりたんのコツを4つ足す）③隣の人と師匠を **東北きりたん**（公式3Dモデル）1人にまとめ、冒頭に2人がゲームのように出てきて会話するパートを足す。そのあとの実践は今の 3D。台本案 docs/strategy/scripts/cg-nayami-tonari-v3.md（オーナー確認待ち）
-- 公式の3Dモデル（この環境からは zunko.jp・booth.pm につながらない → オーナーにダウンロードを頼んだ）：ずんだもん（人型）VRM https://tohozunko.booth.pm/items/3733351 、東北きりたん VRM https://tohozunko.booth.pm/items/1051851（MMD の無料 zip https://zunko.jp/sozai/model/kiritan_pmx_1.zip もある）。置き場所 scripts/cg/vendor/zunko/。利用条件 https://zunko.jp/guideline.html（個人の YouTube の広告は非商用の範囲・申請なし。アフィリエイトが範囲内かは未確認）
-- 2026-12-01 夜 オーナー「進めといて」→ 台本 v3 で JSON を作り直した（会話 nt_talk ×6、きりたんのコツ nt_tip1〜4、師匠のセリフはきりたんの言葉に）。見積もり 約8分03秒（きりたんの新しいセリフは本番の声の長さ未確認）。
-- narrate.py：話者を名前で書ける（"speaker": "東北きりたん" → エンジンの /speakers から番号を引く）。
-- main.js：scripts/cg/vendor/zunko/zundamon.vrm・kiritan.vrm があれば GLTFLoader で読み、骨と表情（口の「あ」・まばたき）を VRM の拡張から引いて動かす（ntChar・ntVrmPose）。なければ仮の人形。**VRM での見た目はまだ一度も確かめていない**（向き・腕の角度・手の位置・カメラの寄りは、届いてから合わせる）。
-- 2026-12-02 オーナーと相談：きりたんの VRM は有料（3,300円）→ **公式の無料 MMD モデル（zunko.jp の kiritan_pmx_1.zip）を使う**（オーナー選択）。モデルは公開リポジトリに入れず、書き出しのとき fetch_zunko.sh で取ってくる。MMDLoader（r160）を vendor/addons に追加し、main.js の ntPmxLoad で読む。静止画の確認は cg-stills.yml（cg-stills ブランチ）。ずんだもんの VRM は無料（pixiv ログインが要る）→ オーナーが帰ってから用意。**公開リポジトリに置けないので、置き場所を相談中**。
-- 2026-12-02 昼：オーナーがずんだもん（人型）の MMD 版（Zundamon_2025_MMD_A.pmx と tex/ の png 2枚）をチャットに添付 → このセッションのローカル（scripts/cg/vendor/zunko/zundamon/、.gitignore）で読めることを確認。MMD の向きは +z が正面・左腕が +x、腕は左 z 負・右 z 正で下がる、x 負で前（pmx_check で確認）。きりたんは拡散色が黒の古いモデルなので白に直して色が出た（cg-stills 46880xxxxx の at 12・30・60）。**ずんだもんのファイルを書き出し（GitHub Actions）で読む置き場所がない**（公開リポジトリに置けない）→ オーナーが「暗号化して置く」を選んだ。zundamon.tar.enc を置き、fetch_zunko.sh が Secrets の ZUNKO_KEY で戻す（cg-video・cg-stills）。オーナーが ZUNKO_KEY を登録済み（2026-12-02）。cg-stills で2人とも公式モデルで出ることを確認。腰巻きライフジャケット（ntPmxVest）と肌の明るさ（emissiveMap）を足した。cg-video 46892358141 は VOICEVOX の古い版（cpu-ubuntu20.04）に東北きりたんの声がなく失敗 → cg-video.yml を cpu-latest にして **46892883297 で完了（8分02秒）**。cg-compress 46910734396 完了。Blender 差しかえ（frames_run=46661222966）46913439580 完了（最小すきま 1.498m）。long-media の cg-nayami-tonari.mp4.part-00/01・cg-nayami-tonari.jpg が公式モデル版。**オーナーに確認用（720p）を送った（2026-12-02）。go 待ち**：ORDER に入れない・投稿しない。登録されたら cg-stills で2人並びの静止画を全部見て直す → cg-video（chunks 20）→ cg-compress → Blender 差しかえ（frames_run=46661222966）→ オーナーに送る。
-- **次にやること**：オーナーが VRM を置いたら → ローカルで静止画（nt_talk・nt_pier 系）を見て直す → cg-video（chunks 20）→ cg-compress → Blender は前のコマ（frames_run=46661222966）で差しかえだけ（冒頭の章の長さが変わらないので使える）→ オーナーに送る。
+（2026-12-02 cg-nayami-tonari（釣れないのだ。#1）をオーナー go で ORDER に入れて完了。公式3Dモデル：きりたん＝zunko.jp の無料 MMD を書き出しのとき取得、ずんだもん＝オーナーの MMD を暗号化（zundamon.tar.enc、鍵は Secrets の ZUNKO_KEY）。書き出し 46892883297（VOICEVOX cpu-latest）・圧縮 46910734396・Blender 差しかえ 46913439580・8分02秒・ショートなし）
 
 （作りかけ（特別制作）はなし。2026-12-01 定期タスクで立体感の絵（dp_*）の取り込みを完了：縦（ショート）の構図を直した。dp_follow・dp_hit の操作チップは縦で章名の下（DP_CHIP_P＝270）、dp_follow は縦で R 2.3・注目点を上げる、dp_hit は縦で R×1.7、名札「ネクタイ・スカートをかじる」は縦で上に。横の絵は変わらない）
 
