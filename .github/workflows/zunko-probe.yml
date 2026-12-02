@@ -32,7 +32,7 @@ jobs:
         run: |
           cd /tmp && npm pack three@0.160.0 -q && tar xzf three-0.160.0.tgz
           mkdir -p /tmp/out/mmd
-          cp package/examples/jsm/loaders/MMDLoader.js package/examples/jsm/loaders/TGALoader.js package/examples/jsm/libs/mmdparser.module.js /tmp/out/mmd/
+          cp package/examples/jsm/loaders/MMDLoader.js package/examples/jsm/loaders/TGALoader.js package/examples/jsm/libs/mmdparser.module.js package/examples/jsm/shaders/MMDToonShader.js /tmp/out/mmd/
           ls -l /tmp/out/mmd
       - name: Save to zunko-probe branch
         run: |

@@ -7,3 +7,6 @@ out/
 build/
 __pycache__/
 data/extra-catches/
+# 公式3Dモデルのデータは公開リポジトリに置かない（書き出しのときに取ってくる）
+scripts/cg/vendor/zunko/*
+!scripts/cg/vendor/zunko/README.md

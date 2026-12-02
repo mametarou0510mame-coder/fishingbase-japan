@@ -1,0 +1,54 @@
+name: CG stills
+
+# 静止画だけを描く（公式3Dモデルを使う場面の確認用。モデルはこの中で取ってきて、公開しない）。
+# 結果は cg-stills ブランチの <slug>/ に置く（静止画だけ）。
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "content/cg の slug"
+        required: true
+      at:
+        description: "秒（カンマ区切り。空なら各シーンの静止画）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          for i in 1 2 3 4; do
+            sudo apt-get update -qq || true
+            if timeout 900 sudo apt-get install -y -qq -o Acquire::Retries=3 fonts-noto-cjk fonts-noto-cjk-extra ffmpeg > /dev/null; then break; fi
+            echo "apt retry $i"; sleep 30
+          done
+          pip install --quiet playwright numpy pillow
+          python -m playwright install --with-deps chromium > /dev/null
+      - name: Fetch model
+        run: bash scripts/cg/fetch_zunko.sh
+      - name: Stills
+        run: |
+          S=${{ github.event.inputs.slug }}
+          python scripts/video/narrate.py content/cg/$S.json --silent
+          if [ -n "${{ github.event.inputs.at }}" ]; then
+            python scripts/cg/render_cg.py $S --at "${{ github.event.inputs.at }}"
+          else
+            python scripts/cg/render_cg.py $S --stills
+          fi
+          mkdir -p /tmp/out/$S
+          cp build/video/$S/stills/*.jpg build/video/$S/at/*.jpg /tmp/out/$S/ 2>/dev/null || true
+          ls /tmp/out/$S | head -100
+      - name: Save to cg-stills branch
+        run: |
+          git config user.name "tsuredoki-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin cg-stills && git worktree add /tmp/st origin/cg-stills && cd /tmp/st && git checkout -B cg-stills || { git worktree add --detach /tmp/st && cd /tmp/st && git checkout --orphan cg-stills && git rm -rf . -q; }
+          rm -rf ${{ github.event.inputs.slug }} && cp -r /tmp/out/* .
+          git add -A && git commit -qm "stills: ${{ github.event.inputs.slug }}" && git push -f origin cg-stills
