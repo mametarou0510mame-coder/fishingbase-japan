@@ -1,16 +1,16 @@
 {
- "fetchedAt": "2026-12-01T19:52:35.639Z",
+ "fetchedAt": "2026-12-02T06:15:05.475Z",
  "source": "気象庁",
  "areas": {
   "120010": {
    "name": "北西部",
    "office": "銚子地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T12:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ昼前からくもり所により夜雨",
-     "wind": "北の風日中東の風",
+     "weather": "くもり所により夜雨",
+     "wind": "東の風 のち 北の風",
      "wave": "0.5メートル"
     },
     {
@@ -18,13 +18,15 @@
      "weather": "くもり時々晴れ所により未明雨",
      "wind": "北西の風 のち 南西の風やや強く",
      "wave": "0.5メートル のち 1.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北西の風 のち 南東の風",
+     "wave": "1.5メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -52,127 +54,79 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "201",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "201",
-     "pop": "30",
-     "tmin": "12",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "10",
      "tmin": "10",
-     "tmax": "18"
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
      "code": "201",
      "pop": "30",
-     "tmin": "11",
-     "tmax": "19"
+     "tmin": "9",
+     "tmax": "18"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
-     "tmin": "12",
-     "tmax": "18"
+     "tmin": "11",
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
      "tmin": "13",
-     "tmax": "19"
+     "tmax": "18"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
+     "tmin": "12",
      "tmax": "18"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "16"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
      "windMin": 6,
      "windMax": 9,
-     "temp": 17
+     "temp": 18
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
+     "windMin": 6,
+     "windMax": 9,
      "temp": 16
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "くもり",
-     "windDir": "北東",
+     "windDir": "北",
      "windMin": 3,
      "windMax": 5,
-     "temp": 14
+     "temp": 15
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -181,20 +135,84 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 14
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T12:00:00+09:00",
    "hourlyPoint": "千葉"
   },
   "120030": {
    "name": "南部",
    "office": "銚子地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T12:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ昼前からくもり所により夕方から雨",
-     "wind": "北東の風 のち 南東の風夷隅・安房では北東の風やや強く",
+     "weather": "くもり所により雨",
+     "wind": "東の風 のち 南東の風",
      "wave": "1.5メートルうねりを伴う"
     },
     {
@@ -202,13 +220,15 @@
      "weather": "くもり時々晴れ所により未明雨",
      "wind": "西の風 のち 南西の風やや強く夷隅・安房では のち 南西の風強く",
      "wave": "1.5メートル のち 2.5メートルうねりを伴う"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風 のち 南西の風",
+     "wave": "2.5メートル のち 1.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "20"
@@ -236,111 +256,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "201",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "201",
-     "pop": "30",
-     "tmin": "12",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "10",
      "tmin": "10",
-     "tmax": "18"
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
      "code": "201",
      "pop": "30",
-     "tmin": "11",
-     "tmax": "19"
+     "tmin": "9",
+     "tmax": "18"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
-     "tmin": "12",
-     "tmax": "18"
+     "tmin": "11",
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
      "tmin": "13",
-     "tmax": "19"
+     "tmax": "18"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
+     "tmin": "12",
      "tmax": "18"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "16"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 15
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
      "windMin": 6,
      "windMax": 9,
-     "temp": 17
+     "temp": 19
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -356,29 +328,93 @@
      "windDir": "南東",
      "windMin": 6,
      "windMax": 9,
-     "temp": 14
+     "temp": 15
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "くもり",
      "windDir": "南東",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 13
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T12:00:00+09:00",
    "hourlyPoint": "館山"
   },
   "130010": {
    "name": "東京地方",
    "office": "気象庁",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ昼前からくもり",
-     "wind": "北の風 のち 東の風",
+     "weather": "くもり",
+     "wind": "東の風",
      "wave": "0.5メートル"
     },
     {
@@ -386,13 +422,15 @@
      "weather": "晴れ時々くもり",
      "wind": "北の風 のち 南西の風やや強く",
      "wave": "0.5メートル のち 1.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風強く のち 南の風",
+     "wave": "1.5メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -420,25 +458,18 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "101",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "201",
-     "pop": "20",
-     "tmin": "9",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "11",
-     "tmax": "17"
+     "pop": "10",
+     "tmin": "9",
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
@@ -452,14 +483,14 @@
      "code": "202",
      "pop": "50",
      "tmin": "9",
-     "tmax": "17"
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
-     "tmax": "18"
+     "tmin": "12",
+     "tmax": "17"
     },
     {
      "date": "2026-12-08",
@@ -467,64 +498,23 @@
      "pop": "50",
      "tmin": "12",
      "tmax": "18"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "15"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 8
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 16
+     "temp": 17
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -532,15 +522,15 @@
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 15
+     "temp": 16
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "くもり",
-     "windDir": "北東",
+     "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 13
+     "temp": 14
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -549,20 +539,84 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 13
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "東京"
   },
   "140010": {
    "name": "東部",
    "office": "横浜地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T12:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ昼前からくもり",
-     "wind": "北の風日中東の風",
+     "weather": "くもり",
+     "wind": "東の風 のち 北の風",
      "wave": "1メートル"
     },
     {
@@ -570,13 +624,15 @@
      "weather": "晴れ時々くもり",
      "wind": "北の風 のち 南西の風やや強く",
      "wave": "1メートル のち 1.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風やや強く のち 南西の風",
+     "wave": "1.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -604,111 +660,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "101",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "201",
-     "pop": "30",
-     "tmin": "10",
-     "tmax": "17"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "12",
+     "pop": "10",
+     "tmin": "10",
      "tmax": "16"
     },
     {
      "date": "2026-12-05",
      "code": "201",
      "pop": "30",
-     "tmin": "10",
+     "tmin": "9",
      "tmax": "18"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
-     "tmin": "11",
-     "tmax": "18"
+     "tmin": "10",
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
-     "tmin": "14",
-     "tmax": "18"
+     "tmin": "13",
+     "tmax": "17"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "12",
+     "tmin": "13",
      "tmax": "18"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "15"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 16
+     "temp": 17
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -716,7 +724,7 @@
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 15
+     "temp": 17
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -724,7 +732,7 @@
      "windDir": "北",
      "windMin": 3,
      "windMax": 5,
-     "temp": 14
+     "temp": 15
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -733,19 +741,83 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 14
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 16
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T12:00:00+09:00",
    "hourlyPoint": "横浜"
   },
   "150010": {
    "name": "下越",
    "office": "新潟地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ時々くもり",
+     "weather": "晴れ",
      "wind": "北東の風",
      "wave": "2.5メートル のち 1メートルうねりを伴う"
     },
@@ -754,13 +826,15 @@
      "weather": "晴れ のち くもり夕方から雨所により雷を伴う",
      "wind": "南の風 のち 北西の風強く",
      "wave": "1メートル のち 3メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "くもり一時雨",
+     "wind": "北西の風やや強く のち 南の風",
+     "wave": "3メートル のち 1.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -788,18 +862,11 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "114",
      "pop": "",
      "tmin": "",
      "tmax": ""
-    },
-    {
-     "date": "2026-12-03",
-     "code": "214",
-     "pop": "80",
-     "tmin": "6",
-     "tmax": "18"
     },
     {
      "date": "2026-12-04",
@@ -813,123 +880,146 @@
      "code": "200",
      "pop": "40",
      "tmin": "4",
-     "tmax": "16"
+     "tmax": "15"
     },
     {
      "date": "2026-12-06",
      "code": "203",
-     "pop": "60",
-     "tmin": "8",
+     "pop": "70",
+     "tmin": "7",
      "tmax": "14"
     },
     {
      "date": "2026-12-07",
-     "code": "203",
+     "code": "202",
      "pop": "60",
      "tmin": "10",
-     "tmax": "16"
+     "tmax": "14"
     },
     {
      "date": "2026-12-08",
      "code": "202",
-     "pop": "50",
-     "tmin": "8",
+     "pop": "60",
+     "tmin": "7",
      "tmax": "14"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "5",
+     "tmax": "12"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 8
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 10
-    },
-    {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 13
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
      "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
      "temp": 13
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
+     "weather": "晴れ",
+     "windDir": "北東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 11
+     "temp": 12
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "晴れ",
-     "windDir": "北",
+     "windDir": "南東",
      "windMin": 3,
      "windMax": 5,
      "temp": 10
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 7
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 7
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北西",
+     "windMin": 15,
+     "windMax": 19,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北西",
+     "windMin": 15,
+     "windMax": 19,
+     "temp": 11
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "新潟"
   },
   "180020": {
    "name": "嶺南",
    "office": "福井地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ朝晩くもり",
+     "weather": "晴れ",
      "wind": "南の風",
      "wave": "1.5メートル のち 1メートル"
     },
@@ -938,13 +1028,15 @@
      "weather": "くもり夕方から雨所により夕方から夜のはじめ頃雷を伴う",
      "wind": "南の風 のち やや強く海上では のち 北の風強く",
      "wave": "1メートル のち 2.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "くもり のち 晴れ",
+     "wind": "北の風やや強く のち 南の風",
+     "wave": "2.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -972,23 +1064,16 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "214",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "214",
-     "pop": "80",
-     "tmin": "10",
-     "tmax": "18"
-    },
-    {
      "date": "2026-12-04",
-     "code": "202",
-     "pop": "50",
+     "code": "211",
+     "pop": "20",
      "tmin": "6",
      "tmax": "13"
     },
@@ -1001,90 +1086,49 @@
     },
     {
      "date": "2026-12-06",
-     "code": "202",
-     "pop": "60",
-     "tmin": "11",
-     "tmax": "18"
+     "code": "203",
+     "pop": "70",
+     "tmin": "12",
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "60",
+     "pop": "70",
      "tmin": "14",
-     "tmax": "20"
+     "tmax": "19"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "60",
      "tmin": "10",
-     "tmax": "17"
+     "tmax": "18"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "7",
+     "tmax": "13"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
+     "time": "2026-12-02T12:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
      "windMin": 6,
      "windMax": 9,
      "temp": 18
     },
     {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T12:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 17
-    },
-    {
      "time": "2026-12-02T15:00:00+09:00",
      "weather": "晴れ",
      "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 18
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 19
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -1092,7 +1136,7 @@
      "windDir": "南",
      "windMin": 6,
      "windMax": 9,
-     "temp": 14
+     "temp": 15
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -1101,20 +1145,84 @@
      "windMin": 6,
      "windMax": 9,
      "temp": 14
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 14
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "敦賀"
   },
   "220010": {
    "name": "中部",
    "office": "静岡地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ夕方からくもり",
-     "wind": "西の風日中東の風",
+     "wind": "東の風 のち 西の風",
      "wave": "1.5メートル"
     },
     {
@@ -1122,13 +1230,15 @@
      "weather": "くもり夕方一時雨",
      "wind": "西の風 のち やや強く",
      "wave": "1.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "西の風やや強く のち 南の風",
+     "wave": "2メートル のち 1.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -1156,25 +1266,18 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "212",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "200",
-     "pop": "40",
-     "tmin": "9",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "10",
-     "tmax": "18"
+     "pop": "10",
+     "tmin": "9",
+     "tmax": "17"
     },
     {
      "date": "2026-12-05",
@@ -1187,15 +1290,15 @@
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
-     "tmin": "11",
-     "tmax": "20"
+     "tmin": "10",
+     "tmax": "22"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
-     "tmin": "15",
-     "tmax": "21"
+     "tmin": "14",
+     "tmax": "20"
     },
     {
      "date": "2026-12-08",
@@ -1203,61 +1306,20 @@
      "pop": "50",
      "tmin": "14",
      "tmax": "21"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "12",
+     "tmax": "18"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 15
-    },
-    {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
-     "windDir": "南東",
+     "windDir": "東",
      "windMin": 3,
      "windMax": 5,
      "temp": 19
@@ -1268,7 +1330,7 @@
      "windDir": "西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 18
+     "temp": 19
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -1276,29 +1338,93 @@
      "windDir": "西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 16
+     "temp": 15
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "くもり",
-     "windDir": "北西",
+     "windDir": "西",
      "windMin": 3,
      "windMax": 5,
      "temp": 13
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 16
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "静岡"
   },
   "220020": {
    "name": "伊豆",
    "office": "静岡地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ昼過ぎからくもり",
-     "wind": "東の風",
+     "wind": "東の風 のち 北の風",
      "wave": "1.5メートル"
     },
     {
@@ -1306,13 +1432,15 @@
      "weather": "くもり所により夕方から夜のはじめ頃雨",
      "wind": "西の風 のち やや強く伊豆南では のち 西の風強く",
      "wave": "1.5メートル のち 2メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "西の風やや強く のち 東の風",
+     "wave": "2メートル のち 1.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -1340,25 +1468,18 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "212",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "200",
-     "pop": "40",
-     "tmin": "9",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "10",
-     "tmax": "18"
+     "pop": "10",
+     "tmin": "9",
+     "tmax": "17"
     },
     {
      "date": "2026-12-05",
@@ -1371,15 +1492,15 @@
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
-     "tmin": "11",
-     "tmax": "20"
+     "tmin": "10",
+     "tmax": "22"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
-     "tmin": "15",
-     "tmax": "21"
+     "tmin": "14",
+     "tmax": "20"
     },
     {
      "date": "2026-12-08",
@@ -1387,64 +1508,23 @@
      "pop": "50",
      "tmin": "14",
      "tmax": "21"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "12",
+     "tmax": "18"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 14
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
      "windMin": 6,
      "windMax": 9,
-     "temp": 16
+     "temp": 18
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -1452,7 +1532,7 @@
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 16
+     "temp": 18
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -1469,20 +1549,84 @@
      "windMin": 0,
      "windMax": 2,
      "temp": 14
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "網代"
   },
   "230010": {
    "name": "西部",
    "office": "名古屋地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ夜くもり",
-     "wind": "北の風 のち 南の風",
+     "wind": "南の風",
      "wave": "0.5メートル"
     },
     {
@@ -1490,13 +1634,15 @@
      "weather": "くもり夕方一時雨",
      "wind": "北の風 のち 北西の風海上では のち 北西の風やや強く",
      "wave": "0.5メートル のち 1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北西の風やや強く",
+     "wave": "1メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -1524,24 +1670,17 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "212",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "212",
-     "pop": "50",
-     "tmin": "8",
-     "tmax": "16"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "7",
+     "pop": "10",
+     "tmin": "6",
      "tmax": "16"
     },
     {
@@ -1571,64 +1710,23 @@
      "pop": "50",
      "tmin": "13",
      "tmax": "19"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "17"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 7
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "南",
      "windMin": 0,
      "windMax": 2,
-     "temp": 16
+     "temp": 17
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -1636,7 +1734,7 @@
      "windDir": "南",
      "windMin": 0,
      "windMax": 2,
-     "temp": 18
+     "temp": 19
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -1653,34 +1751,100 @@
      "windMin": 0,
      "windMax": 2,
      "temp": 12
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 14
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "名古屋"
   },
   "240010": {
    "name": "北中部",
    "office": "津地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ夜くもり",
-     "wind": "西の風日中東の風",
+     "wind": "東の風 のち 西の風",
      "wave": "0.5メートル"
     },
     {
      "date": "2026-12-03",
-     "weather": "くもり夕方一時雨",
+     "weather": "くもり夕方から夜のはじめ頃雨",
      "wind": "西の風海上では のち 北西の風やや強く",
+     "wave": "0.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北西の風 のち 西の風",
      "wave": "0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -1699,113 +1863,65 @@
     },
     {
      "time": "2026-12-03T12:00:00+09:00",
-     "pop": "50"
+     "pop": "60"
     },
     {
      "time": "2026-12-03T18:00:00+09:00",
-     "pop": "40"
+     "pop": "50"
     }
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "212",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "212",
-     "pop": "50",
-     "tmin": "10",
-     "tmax": "16"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
+     "pop": "10",
      "tmin": "8",
-     "tmax": "17"
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
      "code": "200",
      "pop": "40",
      "tmin": "6",
-     "tmax": "16"
+     "tmax": "17"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
      "tmin": "10",
-     "tmax": "18"
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
      "tmin": "14",
-     "tmax": "21"
+     "tmax": "20"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
      "tmin": "13",
-     "tmax": "19"
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "17"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 18
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
@@ -1825,7 +1941,7 @@
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "くもり",
-     "windDir": "南",
+     "windDir": "西",
      "windMin": 0,
      "windMax": 2,
      "temp": 15
@@ -1837,34 +1953,100 @@
      "windMin": 0,
      "windMax": 2,
      "temp": 13
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 14
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "津"
   },
   "240020": {
    "name": "南部",
    "office": "津地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ夕方からくもり",
-     "wind": "西の風 のち 南の風",
+     "wind": "北の風 のち 南の風",
      "wave": "1.5メートル"
     },
     {
      "date": "2026-12-03",
-     "weather": "くもり夕方一時雨",
+     "weather": "くもり昼過ぎから夕方雨",
      "wind": "南の風 のち 北西の風海上では のち 北西の風やや強く",
      "wave": "1.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北西の風 のち 北の風",
+     "wave": "2メートル のち 1.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -1883,7 +2065,7 @@
     },
     {
      "time": "2026-12-03T12:00:00+09:00",
-     "pop": "50"
+     "pop": "60"
     },
     {
      "time": "2026-12-03T18:00:00+09:00",
@@ -1892,111 +2074,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "212",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "212",
-     "pop": "50",
-     "tmin": "10",
-     "tmax": "16"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
+     "pop": "10",
      "tmin": "8",
-     "tmax": "17"
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
      "code": "200",
      "pop": "40",
      "tmin": "6",
-     "tmax": "16"
+     "tmax": "17"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
      "tmin": "10",
-     "tmax": "18"
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
      "tmin": "14",
-     "tmax": "21"
+     "tmax": "20"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
      "tmin": "13",
-     "tmax": "19"
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "17"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 15
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "北",
      "windMin": 3,
      "windMax": 5,
-     "temp": 18
+     "temp": 19
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -2012,7 +2146,7 @@
      "windDir": "南",
      "windMin": 3,
      "windMax": 5,
-     "temp": 15
+     "temp": 14
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -2021,19 +2155,83 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 13
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南東",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南東",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 14
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "尾鷲"
   },
   "260020": {
    "name": "北部",
    "office": "京都地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ朝晩くもり所により昼前まで霧",
+     "weather": "晴れ",
      "wind": "南東の風 のち 南の風",
      "wave": "1.5メートル のち 1メートル"
     },
@@ -2042,13 +2240,15 @@
      "weather": "くもり夕方から雨所により雷を伴う",
      "wind": "南の風 のち 北西の風やや強く海上では のち 北西の風強く",
      "wave": "1メートル のち 2.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "くもり のち 晴れ",
+     "wind": "北の風やや強く のち 西の風",
+     "wave": "2.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -2076,25 +2276,18 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "214",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "214",
-     "pop": "70",
-     "tmin": "10",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
-     "code": "313",
-     "pop": "50",
-     "tmin": "7",
-     "tmax": "16"
+     "code": "211",
+     "pop": "20",
+     "tmin": "8",
+     "tmax": "17"
     },
     {
      "date": "2026-12-05",
@@ -2105,75 +2298,34 @@
     },
     {
      "date": "2026-12-06",
-     "code": "203",
-     "pop": "60",
-     "tmin": "13",
+     "code": "202",
+     "pop": "50",
+     "tmin": "12",
      "tmax": "20"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "70",
-     "tmin": "17",
-     "tmax": "21"
+     "pop": "60",
+     "tmin": "16",
+     "tmax": "20"
     },
     {
      "date": "2026-12-08",
      "code": "202",
-     "pop": "60",
-     "tmin": "12",
-     "tmax": "18"
+     "pop": "50",
+     "tmin": "13",
+     "tmax": "19"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "10",
+     "tmax": "15"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "南東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 8
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
@@ -2188,7 +2340,7 @@
      "windDir": "南東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 17
+     "temp": 19
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -2196,29 +2348,93 @@
      "windDir": "南",
      "windMin": 3,
      "windMax": 5,
-     "temp": 13
+     "temp": 14
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
      "weather": "くもり",
      "windDir": "南",
      "windMin": 3,
      "windMax": 5,
-     "temp": 11
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 13
     }
    ],
-   "hourlyReport": "2026-12-01T21:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "舞鶴"
   },
   "270000": {
    "name": "大阪府",
    "office": "大阪管区気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ",
-     "wind": "北東の風 のち 南西の風",
+     "wind": "南西の風",
      "wave": "0.5メートル"
     },
     {
@@ -2226,13 +2442,15 @@
      "weather": "くもり昼過ぎから雨",
      "wind": "北東の風 のち 北西の風やや強く",
      "wave": "0.5メートル のち 1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風 のち 北東の風",
+     "wave": "1メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -2243,7 +2461,7 @@
     },
     {
      "time": "2026-12-03T00:00:00+09:00",
-     "pop": "20"
+     "pop": "10"
     },
     {
      "time": "2026-12-03T06:00:00+09:00",
@@ -2260,25 +2478,18 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "214",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "212",
-     "pop": "60",
-     "tmin": "11",
-     "tmax": "20"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "9",
-     "tmax": "17"
+     "pop": "10",
+     "tmin": "10",
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
@@ -2292,72 +2503,31 @@
      "code": "202",
      "pop": "50",
      "tmin": "14",
-     "tmax": "20"
+     "tmax": "21"
     },
     {
      "date": "2026-12-07",
-     "code": "202",
+     "code": "203",
      "pop": "60",
-     "tmin": "18",
+     "tmin": "17",
      "tmax": "21"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
-     "tmax": "19"
+     "tmin": "14",
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "11",
+     "tmax": "17"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
@@ -2372,7 +2542,7 @@
      "windDir": "南西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 20
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -2380,7 +2550,7 @@
      "windDir": "南西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 18
+     "temp": 17
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -2389,20 +2559,84 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 15
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "大阪"
   },
   "280010": {
    "name": "南部",
    "office": "神戸地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ夜くもり所により昼前まで霧",
-     "wind": "北東の風 のち 南西の風",
+     "weather": "晴れ夜くもり",
+     "wind": "南西の風",
      "wave": "0.5メートル"
     },
     {
@@ -2410,13 +2644,15 @@
      "weather": "くもり昼過ぎから雨",
      "wind": "北東の風 のち 南西の風海上では のち 南西の風やや強く",
      "wave": "0.5メートル のち 1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風やや強く のち 南の風",
+     "wave": "1メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -2444,104 +2680,56 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "214",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "212",
-     "pop": "60",
-     "tmin": "12",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "10",
-     "tmax": "18"
+     "pop": "10",
+     "tmin": "9",
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
      "code": "200",
      "pop": "40",
      "tmin": "9",
-     "tmax": "18"
+     "tmax": "17"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
      "tmin": "15",
-     "tmax": "20"
+     "tmax": "21"
     },
     {
      "date": "2026-12-07",
-     "code": "202",
+     "code": "203",
      "pop": "60",
      "tmin": "18",
-     "tmax": "22"
+     "tmax": "21"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
-     "tmax": "19"
+     "tmin": "15",
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "11",
+     "tmax": "16"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 14
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
@@ -2556,7 +2744,7 @@
      "windDir": "南西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 18
+     "temp": 19
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -2573,34 +2761,100 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 15
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 16
     }
    ],
-   "hourlyReport": "2026-12-01T21:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "神戸"
   },
   "280020": {
    "name": "北部",
    "office": "神戸地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ夜くもり所により昼前まで霧",
+     "weather": "晴れ夜くもり",
      "wind": "南の風",
-     "wave": "1.5メートル のち 1メートル"
+     "wave": "1メートル"
     },
     {
      "date": "2026-12-03",
      "weather": "くもり昼過ぎから雨所により雷を伴う",
-     "wind": "南の風 のち 北西の風やや強く海上では のち 北西の風強く",
+     "wind": "南の風 のち 北の風やや強く海上では のち 西の風強く",
      "wave": "1メートル のち 2.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "くもり のち 晴れ",
+     "wind": "北の風 のち 南の風",
+     "wave": "2.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -2628,111 +2882,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "214",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "214",
-     "pop": "70",
-     "tmin": "12",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
-     "code": "313",
-     "pop": "50",
-     "tmin": "10",
-     "tmax": "18"
+     "code": "211",
+     "pop": "20",
+     "tmin": "9",
+     "tmax": "16"
     },
     {
      "date": "2026-12-05",
      "code": "200",
      "pop": "40",
      "tmin": "9",
-     "tmax": "18"
+     "tmax": "17"
     },
     {
      "date": "2026-12-06",
-     "code": "203",
-     "pop": "60",
+     "code": "202",
+     "pop": "50",
      "tmin": "15",
-     "tmax": "20"
+     "tmax": "21"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "70",
+     "pop": "60",
      "tmin": "18",
-     "tmax": "22"
+     "tmax": "21"
     },
     {
      "date": "2026-12-08",
      "code": "202",
-     "pop": "60",
-     "tmin": "13",
-     "tmax": "19"
+     "pop": "50",
+     "tmin": "15",
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "11",
+     "tmax": "16"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 8
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 9
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "南",
      "windMin": 3,
      "windMax": 5,
-     "temp": 17
+     "temp": 18
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -2740,7 +2946,7 @@
      "windDir": "南",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 20
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -2748,7 +2954,7 @@
      "windDir": "南",
      "windMin": 3,
      "windMax": 5,
-     "temp": 14
+     "temp": 15
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -2757,20 +2963,84 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 11
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 12
     }
    ],
-   "hourlyReport": "2026-12-01T21:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "豊岡"
   },
   "300010": {
    "name": "北部",
    "office": "和歌山地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ",
-     "wind": "東の風日中南西の風",
+     "wind": "南西の風 のち 東の風",
      "wave": "1メートル"
     },
     {
@@ -2778,13 +3048,15 @@
      "weather": "くもり夕方から夜のはじめ頃雨所により朝から雷を伴う",
      "wind": "東の風 のち 西の風、海上では北西の風やや強く",
      "wave": "1メートル のち 1.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風 のち 東の風",
+     "wave": "1.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -2812,104 +3084,56 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "212",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "212",
-     "pop": "60",
-     "tmin": "11",
-     "tmax": "21"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "9",
-     "tmax": "18"
+     "pop": "10",
+     "tmin": "8",
+     "tmax": "17"
     },
     {
      "date": "2026-12-05",
      "code": "200",
      "pop": "40",
-     "tmin": "9",
+     "tmin": "8",
      "tmax": "19"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
-     "tmax": "22"
+     "tmin": "14",
+     "tmax": "23"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
-     "tmin": "17",
+     "tmin": "16",
      "tmax": "23"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
-     "tmax": "20"
+     "tmin": "14",
+     "tmax": "21"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "16"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
@@ -2924,12 +3148,12 @@
      "windDir": "南西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 20
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "晴れ",
-     "windDir": "南",
+     "windDir": "東",
      "windMin": 3,
      "windMax": 5,
      "temp": 16
@@ -2937,19 +3161,83 @@
     {
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "くもり",
+     "windDir": "東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
      "windDir": "南",
      "windMin": 6,
      "windMax": 9,
-     "temp": 14
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 20
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 15
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "和歌山"
   },
   "300020": {
    "name": "南部",
    "office": "和歌山地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
@@ -2962,13 +3250,15 @@
      "weather": "くもり昼過ぎから夕方雨所により朝から雷を伴う",
      "wind": "北東の風 のち 西の風やや強く海上では のち 北西の風強く",
      "wave": "1.5メートル のち 2メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風やや強く のち 北西の風",
+     "wave": "2メートル のち 1.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -2996,111 +3286,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "212",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "212",
-     "pop": "60",
-     "tmin": "11",
-     "tmax": "21"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "9",
-     "tmax": "18"
+     "pop": "10",
+     "tmin": "8",
+     "tmax": "17"
     },
     {
      "date": "2026-12-05",
      "code": "200",
      "pop": "40",
-     "tmin": "9",
+     "tmin": "8",
      "tmax": "19"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
-     "tmax": "22"
+     "tmin": "14",
+     "tmax": "23"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
-     "tmin": "17",
+     "tmin": "16",
      "tmax": "23"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "13",
-     "tmax": "20"
+     "tmin": "14",
+     "tmax": "21"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "10",
+     "tmax": "16"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 18
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 17
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 20
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -3108,11 +3350,11 @@
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 20
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
-     "weather": "くもり",
+     "weather": "晴れ",
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
@@ -3124,21 +3366,85 @@
      "windDir": "北東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 15
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 17
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "潮岬"
   },
   "340010": {
    "name": "南部",
    "office": "広島地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ朝晩くもり所により昼前まで霧",
-     "wind": "北の風 のち 北東の風",
+     "weather": "晴れ夜くもり",
+     "wind": "南の風 のち 北東の風",
      "wave": "0.5メートル"
     },
     {
@@ -3146,16 +3452,18 @@
      "weather": "くもり昼前から夕方雨",
      "wind": "北東の風 のち 西の風、海上では西の風やや強く",
      "wave": "0.5メートル のち 1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ",
+     "wind": "北東の風 のち 南西の風",
+     "wave": "0.5メートル"
     }
    ],
    "pops": [
     {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
-    {
      "time": "2026-12-02T12:00:00+09:00",
-     "pop": "10"
+     "pop": "0"
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -3180,104 +3488,56 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "203",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "202",
-     "pop": "50",
-     "tmin": "12",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
-     "code": "101",
-     "pop": "20",
-     "tmin": "10",
-     "tmax": "18"
+     "code": "100",
+     "pop": "10",
+     "tmin": "9",
+     "tmax": "17"
     },
     {
      "date": "2026-12-05",
      "code": "200",
      "pop": "40",
-     "tmin": "10",
+     "tmin": "9",
      "tmax": "18"
     },
     {
      "date": "2026-12-06",
-     "code": "202",
-     "pop": "50",
+     "code": "203",
+     "pop": "60",
      "tmin": "16",
-     "tmax": "20"
+     "tmax": "19"
     },
     {
      "date": "2026-12-07",
-     "code": "202",
-     "pop": "60",
-     "tmin": "17",
+     "code": "203",
+     "pop": "70",
+     "tmin": "18",
      "tmax": "20"
     },
     {
      "date": "2026-12-08",
      "code": "202",
+     "pop": "60",
+     "tmin": "15",
+     "tmax": "19"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
      "pop": "50",
-     "tmin": "14",
-     "tmax": "18"
+     "tmin": "11",
+     "tmax": "17"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 18
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
@@ -3309,19 +3569,83 @@
      "windMin": 3,
      "windMax": 5,
      "temp": 14
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 15
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "広島"
   },
   "350010": {
    "name": "西部",
    "office": "下関地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ夜くもり所により昼前まで霧",
+     "weather": "晴れ夜くもり所により夕方まで霧",
      "wind": "東の風",
      "wave": "1メートルただし瀬戸内側では0.5メートル"
     },
@@ -3330,13 +3654,15 @@
      "weather": "くもり昼前から昼過ぎ雨所により昼前から夕方雷を伴う",
      "wind": "東の風 のち 西の風、海上では南の風やや強く",
      "wave": "1.5メートルただし瀬戸内側では0.5メートル のち 1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "東の風 のち 北西の風",
+     "wave": "1.5メートルただし瀬戸内側では1メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -3364,44 +3690,37 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "202",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "202",
-     "pop": "50",
-     "tmin": "14",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "20",
      "tmin": "12",
      "tmax": "18"
     },
     {
      "date": "2026-12-05",
-     "code": "212",
-     "pop": "50",
+     "code": "200",
+     "pop": "40",
      "tmin": "12",
-     "tmax": "18"
+     "tmax": "20"
     },
     {
      "date": "2026-12-06",
      "code": "203",
-     "pop": "70",
-     "tmin": "17",
+     "pop": "80",
+     "tmin": "18",
      "tmax": "21"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "70",
+     "pop": "80",
      "tmin": "17",
      "tmax": "21"
     },
@@ -3409,21 +3728,20 @@
      "date": "2026-12-08",
      "code": "202",
      "pop": "60",
-     "tmin": "13",
+     "tmin": "14",
      "tmax": "19"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "11",
+     "tmax": "16"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 18
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
+     "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "東",
      "windMin": 0,
@@ -3431,52 +3749,12 @@
      "temp": 16
     },
     {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T12:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 17
-    },
-    {
      "time": "2026-12-02T15:00:00+09:00",
      "weather": "晴れ",
      "windDir": "東",
      "windMin": 0,
      "windMax": 2,
-     "temp": 18
+     "temp": 17
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -3484,7 +3762,7 @@
      "windDir": "東",
      "windMin": 0,
      "windMax": 2,
-     "temp": 17
+     "temp": 16
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -3493,19 +3771,83 @@
      "windMin": 0,
      "windMax": 2,
      "temp": 16
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "下関"
   },
   "350030": {
    "name": "東部",
    "office": "下関地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ夜くもり所により昼前まで霧",
+     "weather": "晴れ夜くもり所により夕方まで霧",
      "wind": "南東の風 のち 東の風",
      "wave": "0.5メートル"
     },
@@ -3514,13 +3856,15 @@
      "weather": "くもり昼前から昼過ぎ雨所により昼前から夕方雷を伴う",
      "wind": "南の風 のち 西の風海上では のち 西の風やや強く",
      "wave": "0.5メートル のち 1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "南東の風 のち 南の風",
+     "wave": "1メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -3548,44 +3892,37 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "202",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "202",
-     "pop": "50",
-     "tmin": "14",
-     "tmax": "19"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "20",
      "tmin": "12",
      "tmax": "18"
     },
     {
      "date": "2026-12-05",
-     "code": "212",
-     "pop": "50",
+     "code": "200",
+     "pop": "40",
      "tmin": "12",
-     "tmax": "18"
+     "tmax": "20"
     },
     {
      "date": "2026-12-06",
      "code": "203",
-     "pop": "70",
-     "tmin": "17",
+     "pop": "80",
+     "tmin": "18",
      "tmax": "21"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "70",
+     "pop": "80",
      "tmin": "17",
      "tmax": "21"
     },
@@ -3593,73 +3930,32 @@
      "date": "2026-12-08",
      "code": "202",
      "pop": "60",
-     "tmin": "13",
+     "tmin": "14",
      "tmax": "19"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "11",
+     "tmax": "16"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 10
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "南東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 18
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
      "weather": "晴れ",
-     "windDir": "南東",
-     "windMin": 3,
-     "windMax": 5,
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
      "temp": 18
     },
     {
@@ -3676,35 +3972,101 @@
      "windDir": "東",
      "windMin": 0,
      "windMax": 2,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "東",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 0,
+     "windMax": 2,
      "temp": 15
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "柳井"
   },
   "400020": {
    "name": "北九州地方",
    "office": "福岡管区気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ夜くもり所により昼前まで霧",
-     "wind": "南の風 のち 東の風",
+     "weather": "晴れ夜くもり所により夕方まで霧",
+     "wind": "東の風",
      "wave": "1メートルただし瀬戸内側では0.5メートル"
     },
     {
      "date": "2026-12-03",
-     "weather": "くもり朝から昼過ぎ雨所により昼前から夕方雷を伴う",
+     "weather": "くもり朝から昼過ぎ雨所により朝から夕方雷を伴う",
      "wind": "南の風 のち 北の風、海上では南西の風やや強く",
      "wave": "1.5メートルただし瀬戸内側では0.5メートル のち 1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風 のち 南の風",
+     "wave": "1.5メートル のち 1メートルただし瀬戸内側では1メートル のち 0.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -3732,111 +4094,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "203",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "202",
-     "pop": "50",
-     "tmin": "14",
-     "tmax": "21"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "20",
      "tmin": "12",
      "tmax": "20"
     },
     {
      "date": "2026-12-05",
-     "code": "212",
-     "pop": "50",
+     "code": "200",
+     "pop": "40",
      "tmin": "11",
-     "tmax": "21"
+     "tmax": "22"
     },
     {
      "date": "2026-12-06",
      "code": "203",
      "pop": "70",
-     "tmin": "18",
+     "tmin": "19",
      "tmax": "23"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "70",
-     "tmin": "17",
-     "tmax": "22"
+     "pop": "80",
+     "tmin": "18",
+     "tmax": "23"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "60",
-     "tmin": "13",
-     "tmax": "19"
+     "tmin": "15",
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "12",
+     "tmax": "17"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
-    {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
-     "windDir": "北東",
+     "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 20
+     "temp": 21
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -3844,12 +4158,12 @@
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 20
+     "temp": 21
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "くもり",
-     "windDir": "東",
+     "windDir": "南東",
      "windMin": 0,
      "windMax": 2,
      "temp": 17
@@ -3861,20 +4175,84 @@
      "windMin": 0,
      "windMax": 2,
      "temp": 15
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "八幡"
   },
   "420010": {
    "name": "南部",
    "office": "長崎地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "くもり朝から昼過ぎ晴れ",
-     "wind": "北東の風 のち 東の風",
+     "weather": "晴れ夕方からくもり",
+     "wind": "南東の風 のち 東の風",
      "wave": "1メートル"
     },
     {
@@ -3882,13 +4260,15 @@
      "weather": "くもり朝から昼過ぎ雨所により明け方から昼過ぎ雷を伴う",
      "wind": "南の風 のち 西の風、海上では南の風やや強く",
      "wave": "1メートル のち 1.5メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風 のち 西の風",
+     "wave": "1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -3916,25 +4296,18 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "110",
+     "date": "2026-12-03",
+     "code": "203",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "202",
-     "pop": "60",
-     "tmin": "14",
-     "tmax": "20"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "20",
      "tmin": "12",
-     "tmax": "20"
+     "tmax": "19"
     },
     {
      "date": "2026-12-05",
@@ -3947,132 +4320,157 @@
      "date": "2026-12-06",
      "code": "203",
      "pop": "70",
-     "tmin": "16",
-     "tmax": "23"
+     "tmin": "17",
+     "tmax": "22"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "70",
-     "tmin": "16",
-     "tmax": "21"
+     "pop": "80",
+     "tmin": "17",
+     "tmax": "22"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "60",
      "tmin": "13",
-     "tmax": "19"
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "11",
+     "tmax": "17"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 18
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 15
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 15
-    },
-    {
      "time": "2026-12-02T12:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "南東",
-     "windMin": 0,
-     "windMax": 2,
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
      "temp": 19
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 20
+     "weather": "くもり",
+     "windDir": "南東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 21
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
-     "weather": "晴れ",
+     "weather": "くもり",
      "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
+     "windMin": 3,
+     "windMax": 5,
      "temp": 18
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
+     "windMin": 3,
+     "windMax": 5,
      "temp": 17
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 19
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 20
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "長崎"
   },
   "420040": {
    "name": "五島",
    "office": "長崎地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "くもり朝晴れ所により夜遅く雨",
-     "wind": "南の風日中南東の風海上では のち 南の風やや強く",
+     "weather": "晴れ昼過ぎからくもり所により夜遅く雨",
+     "wind": "南東の風 のち 南の風海上では のち 南の風やや強く",
      "wave": "1メートル のち 1.5メートル"
     },
     {
      "date": "2026-12-03",
      "weather": "くもり のち 晴れ朝から昼前雨所により明け方から昼過ぎ雷を伴う",
      "wind": "南西の風 のち 北西の風、海上では西の風やや強く",
-     "wave": "1.5メートル"
+     "wave": "1.5メートル のち 2メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風 のち 南の風",
+     "wave": "1.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -4100,25 +4498,18 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "110",
+     "date": "2026-12-03",
+     "code": "203",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "202",
-     "pop": "60",
-     "tmin": "14",
-     "tmax": "20"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "20",
      "tmin": "12",
-     "tmax": "20"
+     "tmax": "19"
     },
     {
      "date": "2026-12-05",
@@ -4131,80 +4522,39 @@
      "date": "2026-12-06",
      "code": "203",
      "pop": "70",
-     "tmin": "16",
-     "tmax": "23"
+     "tmin": "17",
+     "tmax": "22"
     },
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "70",
-     "tmin": "16",
-     "tmax": "21"
+     "pop": "80",
+     "tmin": "17",
+     "tmax": "22"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "60",
      "tmin": "13",
-     "tmax": "19"
+     "tmax": "20"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "11",
+     "tmax": "17"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 17
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "南",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "南",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
      "windDir": "南東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 20
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -4212,7 +4562,7 @@
      "windDir": "南東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 20
+     "temp": 21
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -4226,23 +4576,87 @@
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "くもり",
      "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
      "windMin": 6,
      "windMax": 9,
-     "temp": 18
+     "temp": 21
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 20
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 17
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "福江"
   },
   "460010": {
    "name": "薩摩地方",
    "office": "鹿児島地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ夕方からくもり所により昼前まで霧",
-     "wind": "北の風 のち 南東の風",
+     "weather": "晴れ夕方からくもり",
+     "wind": "南東の風 のち 東の風",
      "wave": "1メートル"
     },
     {
@@ -4250,20 +4664,22 @@
      "weather": "くもり昼前から昼過ぎ雨所により朝から夕方雷を伴う",
      "wind": "南の風 のち 西の風、海上では北西の風やや強く",
      "wave": "1メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北の風 のち 東の風",
+     "wave": "1メートル"
     }
    ],
    "pops": [
     {
-     "time": "2026-12-02T06:00:00+09:00",
+     "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
     },
     {
-     "time": "2026-12-02T12:00:00+09:00",
-     "pop": "10"
-    },
-    {
      "time": "2026-12-02T18:00:00+09:00",
-     "pop": "10"
+     "pop": "0"
     },
     {
      "time": "2026-12-03T00:00:00+09:00",
@@ -4284,23 +4700,16 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "202",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "202",
-     "pop": "70",
-     "tmin": "16",
-     "tmax": "23"
-    },
-    {
      "date": "2026-12-04",
-     "code": "201",
-     "pop": "30",
+     "code": "101",
+     "pop": "10",
      "tmin": "13",
      "tmax": "22"
     },
@@ -4321,70 +4730,29 @@
     {
      "date": "2026-12-07",
      "code": "203",
-     "pop": "60",
-     "tmin": "19",
+     "pop": "80",
+     "tmin": "21",
      "tmax": "25"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "60",
-     "tmin": "15",
-     "tmax": "23"
+     "tmin": "17",
+     "tmax": "24"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "202",
+     "pop": "50",
+     "tmin": "14",
+     "tmax": "20"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 20
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 16
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 14
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 15
-    },
-    {
      "time": "2026-12-02T12:00:00+09:00",
-     "weather": "くもり",
+     "weather": "晴れ",
      "windDir": "南東",
      "windMin": 3,
      "windMax": 5,
@@ -4401,32 +4769,96 @@
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "くもり",
-     "windDir": "南東",
+     "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 19
+     "temp": 20
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "くもり",
-     "windDir": "東",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 22
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 22
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 20
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北西",
      "windMin": 3,
      "windMax": 5,
      "temp": 18
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "鹿児島"
   },
   "080020": {
    "name": "南部",
    "office": "水戸地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T12:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "晴れ昼過ぎからくもり所により夜雨",
-     "wind": "北の風日中東の風",
+     "weather": "くもり所により夜雨",
+     "wind": "東の風 のち 北の風",
      "wave": "1.5メートルうねりを伴う"
     },
     {
@@ -4434,13 +4866,15 @@
      "weather": "くもり時々晴れ所により未明雨",
      "wind": "西の風 のち 南西の風海上では のち 南西の風強く",
      "wave": "1.5メートル のち 2.5メートルうねりを伴う"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "北西の風 のち 東の風",
+     "wave": "2.5メートル のち 1.5メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -4468,111 +4902,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "201",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "201",
-     "pop": "30",
-     "tmin": "8",
-     "tmax": "18"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "6",
+     "pop": "10",
+     "tmin": "7",
      "tmax": "15"
     },
     {
      "date": "2026-12-05",
      "code": "201",
      "pop": "30",
-     "tmin": "5",
-     "tmax": "18"
+     "tmin": "4",
+     "tmax": "17"
     },
     {
      "date": "2026-12-06",
      "code": "202",
      "pop": "50",
      "tmin": "6",
-     "tmax": "16"
+     "tmax": "17"
     },
     {
      "date": "2026-12-07",
      "code": "202",
      "pop": "50",
      "tmin": "10",
-     "tmax": "17"
+     "tmax": "16"
     },
     {
      "date": "2026-12-08",
      "code": "202",
      "pop": "50",
-     "tmin": "9",
+     "tmin": "10",
      "tmax": "16"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "7",
+     "tmax": "14"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 12
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 8
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 7
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 6
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 11
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "くもり",
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 16
+     "temp": 17
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -4580,7 +4966,7 @@
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 14
+     "temp": 15
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
@@ -4588,7 +4974,7 @@
      "windDir": "北",
      "windMin": 0,
      "windMax": 2,
-     "temp": 11
+     "temp": 12
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -4597,34 +4983,100 @@
      "windMin": 0,
      "windMax": 2,
      "temp": 11
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "西",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 11
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "北西",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 14
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T12:00:00+09:00",
    "hourlyPoint": "土浦"
   },
   "020010": {
    "name": "津軽",
    "office": "青森地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "くもり昼前から昼過ぎ晴れ",
+     "weather": "晴れ夕方からくもり",
      "wind": "西の風、海上では西の風やや強く",
-     "wave": "3メートル のち 1.5メートル"
+     "wave": "3メートル のち 2メートル"
     },
     {
      "date": "2026-12-03",
      "weather": "くもり昼過ぎから雨所により昼過ぎから夜のはじめ頃雷を伴う",
      "wind": "南の風 のち 北西の風やや強く、海上では北西の風強く",
-     "wave": "1メートル のち 3メートル"
+     "wave": "1.5メートル のち 3メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "くもり一時雪か雨",
+     "wind": "西の風やや強く のち 南の風",
+     "wave": "3メートル のち 2メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "10"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "10"
@@ -4652,32 +5104,25 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "101",
+     "date": "2026-12-03",
+     "code": "214",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "214",
-     "pop": "80",
-     "tmin": "1",
-     "tmax": "11"
-    },
-    {
      "date": "2026-12-04",
-     "code": "206",
+     "code": "260",
      "pop": "50",
      "tmin": "1",
-     "tmax": "7"
+     "tmax": "5"
     },
     {
      "date": "2026-12-05",
-     "code": "202",
-     "pop": "50",
+     "code": "206",
+     "pop": "60",
      "tmin": "2",
-     "tmax": "12"
+     "tmax": "10"
     },
     {
      "date": "2026-12-06",
@@ -4691,7 +5136,7 @@
      "code": "202",
      "pop": "50",
      "tmin": "3",
-     "tmax": "7"
+     "tmax": "8"
     },
     {
      "date": "2026-12-08",
@@ -4699,57 +5144,16 @@
      "pop": "50",
      "tmin": "3",
      "tmax": "7"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "206",
+     "pop": "50",
+     "tmin": "1",
+     "tmax": "6"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 7
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 5
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 4
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 5
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 4
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 6
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
@@ -4760,19 +5164,19 @@
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
-     "weather": "晴れ",
+     "weather": "くもり",
      "windDir": "西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 7
+     "temp": 8
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
-     "weather": "晴れ",
+     "weather": "くもり",
      "windDir": "南西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 5
+     "temp": 6
     },
     {
      "time": "2026-12-02T21:00:00+09:00",
@@ -4780,21 +5184,85 @@
      "windDir": "南",
      "windMin": 0,
      "windMax": 2,
+     "temp": 4
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 4
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 4
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 0,
+     "windMax": 2,
      "temp": 3
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 5
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨",
+     "windDir": "南",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 7
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 4
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "青森"
   },
   "070020": {
    "name": "浜通り",
    "office": "福島地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ夜くもり",
-     "wind": "北の風日中東の風、海上でははじめ北西の風やや強く",
+     "wind": "東の風 のち 北の風",
      "wave": "1メートル"
     },
     {
@@ -4802,13 +5270,15 @@
      "weather": "くもり昼前から夕方晴れ",
      "wind": "北の風 のち 西の風やや強く海上では のち 西の風強く",
      "wave": "1メートル のち 2メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "西の風やや強く",
+     "wave": "2.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -4836,115 +5306,67 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "111",
+     "date": "2026-12-03",
+     "code": "101",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "201",
-     "pop": "30",
-     "tmin": "8",
-     "tmax": "17"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "3",
-     "tmax": "13"
+     "pop": "10",
+     "tmin": "4",
+     "tmax": "12"
     },
     {
      "date": "2026-12-05",
      "code": "201",
      "pop": "30",
-     "tmin": "2",
-     "tmax": "15"
+     "tmin": "3",
+     "tmax": "14"
     },
     {
      "date": "2026-12-06",
      "code": "202",
-     "pop": "50",
-     "tmin": "8",
+     "pop": "60",
+     "tmin": "7",
      "tmax": "12"
     },
     {
      "date": "2026-12-07",
-     "code": "203",
+     "code": "202",
      "pop": "60",
      "tmin": "9",
-     "tmax": "14"
+     "tmax": "12"
     },
     {
      "date": "2026-12-08",
      "code": "202",
-     "pop": "50",
+     "pop": "60",
      "tmin": "8",
-     "tmax": "13"
+     "tmax": "12"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "5",
+     "tmax": "11"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 18
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 13
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 6,
-     "windMax": 9,
-     "temp": 8
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 7
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "東",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 12
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "東",
      "windMin": 3,
      "windMax": 5,
-     "temp": 14
+     "temp": 16
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
-     "weather": "くもり",
+     "weather": "晴れ",
      "windDir": "東",
      "windMin": 0,
      "windMax": 2,
@@ -4953,7 +5375,7 @@
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "くもり",
-     "windDir": "南",
+     "windDir": "北",
      "windMin": 0,
      "windMax": 2,
      "temp": 12
@@ -4961,38 +5383,104 @@
     {
      "time": "2026-12-02T21:00:00+09:00",
      "weather": "くもり",
-     "windDir": "北西",
+     "windDir": "北",
      "windMin": 0,
      "windMax": 2,
      "temp": 10
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 10
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 0,
+     "windMax": 2,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 12
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 15
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 18
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 16
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 14
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "小名浜"
   },
   "015010": {
    "name": "胆振地方",
    "office": "室蘭地方気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
-     "weather": "くもり昼前から夕方晴れ",
-     "wind": "西の風やや強く のち 北西の風、海上では西の風強く",
-     "wave": "2メートル のち 1メートル"
+     "weather": "晴れ夜くもり",
+     "wind": "西の風やや強く のち 北西の風",
+     "wave": "1.5メートル のち 1メートル"
     },
     {
      "date": "2026-12-03",
      "weather": "くもり昼前から雨か雪",
      "wind": "北の風 のち 北西の風やや強く海上では のち 北西の風強く",
      "wave": "1メートル のち 2メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "くもり時々晴れ",
+     "wind": "北の風 のち 北西の風",
+     "wave": "2メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "10"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -5020,111 +5508,63 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "201",
+     "date": "2026-12-03",
+     "code": "218",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "207",
-     "pop": "80",
-     "tmin": "2",
-     "tmax": "7"
-    },
-    {
      "date": "2026-12-04",
      "code": "201",
-     "pop": "30",
+     "pop": "20",
      "tmin": "-1",
-     "tmax": "4"
+     "tmax": "3"
     },
     {
      "date": "2026-12-05",
-     "code": "206",
+     "code": "260",
      "pop": "60",
      "tmin": "1",
-     "tmax": "8"
+     "tmax": "5"
     },
     {
      "date": "2026-12-06",
      "code": "201",
      "pop": "30",
      "tmin": "1",
-     "tmax": "5"
+     "tmax": "6"
     },
     {
      "date": "2026-12-07",
-     "code": "260",
-     "pop": "50",
+     "code": "200",
+     "pop": "40",
      "tmin": "1",
-     "tmax": "4"
+     "tmax": "5"
     },
     {
      "date": "2026-12-08",
      "code": "260",
      "pop": "50",
      "tmin": "1",
-     "tmax": "5"
+     "tmax": "4"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "260",
+     "pop": "50",
+     "tmin": "0",
+     "tmax": "4"
     }
    ],
    "hourly": [
-    {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 5
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 4
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 3
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 3
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "くもり",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 3
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 3
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
      "windDir": "西",
      "windMin": 10,
      "windMax": 14,
-     "temp": 4
+     "temp": 5
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
@@ -5132,14 +5572,14 @@
      "windDir": "西",
      "windMin": 6,
      "windMax": 9,
-     "temp": 3
+     "temp": 4
     },
     {
      "time": "2026-12-02T18:00:00+09:00",
      "weather": "くもり",
      "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
+     "windMin": 6,
+     "windMax": 9,
      "temp": 3
     },
     {
@@ -5148,35 +5588,101 @@
      "windDir": "北西",
      "windMin": 3,
      "windMax": 5,
-     "temp": 2
+     "temp": 3
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 3
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 3
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北東",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 3
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "雨または雪",
+     "windDir": "東",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 4
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "雨または雪",
+     "windDir": "北",
+     "windMin": 6,
+     "windMax": 9,
+     "temp": 3
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "雨または雪",
+     "windDir": "北",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 3
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "雨または雪",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 3
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 3
     }
    ],
-   "hourlyReport": "2026-12-01T17:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "室蘭"
   },
   "040010": {
    "name": "東部",
    "office": "仙台管区気象台",
-   "reportDatetime": "2026-12-02T05:00:00+09:00",
+   "reportDatetime": "2026-12-02T11:00:00+09:00",
    "days": [
     {
      "date": "2026-12-02",
      "weather": "晴れ夜くもり",
-     "wind": "西の風やや強く のち 南の風",
-     "wave": "1.5メートル のち 1メートル"
+     "wind": "南の風",
+     "wave": "1メートル"
     },
     {
      "date": "2026-12-03",
      "weather": "くもり昼前から夕方晴れ所により夜雨",
      "wind": "北西の風 のち 西の風やや強く海上では のち 西の風強く",
      "wave": "1メートル のち 2メートル"
+    },
+    {
+     "date": "2026-12-04",
+     "weather": "晴れ時々くもり",
+     "wind": "西の風やや強く",
+     "wave": "2.5メートル のち 1メートル"
     }
    ],
    "pops": [
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "pop": "0"
-    },
     {
      "time": "2026-12-02T12:00:00+09:00",
      "pop": "0"
@@ -5204,118 +5710,70 @@
    ],
    "week": [
     {
-     "date": "2026-12-02",
-     "code": "100",
+     "date": "2026-12-03",
+     "code": "201",
      "pop": "",
      "tmin": "",
      "tmax": ""
     },
     {
-     "date": "2026-12-03",
-     "code": "200",
-     "pop": "40",
-     "tmin": "6",
-     "tmax": "16"
-    },
-    {
      "date": "2026-12-04",
      "code": "101",
-     "pop": "20",
-     "tmin": "3",
-     "tmax": "13"
+     "pop": "10",
+     "tmin": "4",
+     "tmax": "11"
     },
     {
      "date": "2026-12-05",
      "code": "201",
      "pop": "30",
-     "tmin": "1",
-     "tmax": "15"
+     "tmin": "2",
+     "tmax": "14"
     },
     {
      "date": "2026-12-06",
      "code": "202",
-     "pop": "50",
-     "tmin": "7",
+     "pop": "60",
+     "tmin": "6",
      "tmax": "11"
     },
     {
      "date": "2026-12-07",
-     "code": "203",
+     "code": "202",
      "pop": "60",
-     "tmin": "8",
-     "tmax": "12"
+     "tmin": "7",
+     "tmax": "11"
     },
     {
      "date": "2026-12-08",
      "code": "202",
-     "pop": "50",
+     "pop": "60",
      "tmin": "6",
      "tmax": "12"
+    },
+    {
+     "date": "2026-12-09",
+     "code": "200",
+     "pop": "40",
+     "tmin": "4",
+     "tmax": "11"
     }
    ],
    "hourly": [
     {
-     "time": "2026-12-01T18:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 11
-    },
-    {
-     "time": "2026-12-01T21:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 10,
-     "windMax": 14,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T00:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 9
-    },
-    {
-     "time": "2026-12-02T03:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 8
-    },
-    {
-     "time": "2026-12-02T06:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "北西",
-     "windMin": 3,
-     "windMax": 5,
-     "temp": 7
-    },
-    {
-     "time": "2026-12-02T09:00:00+09:00",
-     "weather": "晴れ",
-     "windDir": "西",
-     "windMin": 0,
-     "windMax": 2,
-     "temp": 9
-    },
-    {
      "time": "2026-12-02T12:00:00+09:00",
      "weather": "晴れ",
-     "windDir": "北東",
+     "windDir": "東",
      "windMin": 0,
      "windMax": 2,
-     "temp": 13
+     "temp": 14
     },
     {
      "time": "2026-12-02T15:00:00+09:00",
      "weather": "晴れ",
      "windDir": "南",
-     "windMin": 0,
-     "windMax": 2,
+     "windMin": 3,
+     "windMax": 5,
      "temp": 12
     },
     {
@@ -5332,10 +5790,74 @@
      "windDir": "北西",
      "windMin": 0,
      "windMax": 2,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T00:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
      "temp": 8
+    },
+    {
+     "time": "2026-12-03T03:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 7
+    },
+    {
+     "time": "2026-12-03T06:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "北西",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 6
+    },
+    {
+     "time": "2026-12-03T09:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 9
+    },
+    {
+     "time": "2026-12-03T12:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T15:00:00+09:00",
+     "weather": "晴れ",
+     "windDir": "南",
+     "windMin": 3,
+     "windMax": 5,
+     "temp": 14
+    },
+    {
+     "time": "2026-12-03T18:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 13
+    },
+    {
+     "time": "2026-12-03T21:00:00+09:00",
+     "weather": "くもり",
+     "windDir": "西",
+     "windMin": 10,
+     "windMax": 14,
+     "temp": 14
     }
    ],
-   "hourlyReport": "2026-12-01T18:00:00+09:00",
+   "hourlyReport": "2026-12-02T11:00:00+09:00",
    "hourlyPoint": "仙台"
   }
  }
