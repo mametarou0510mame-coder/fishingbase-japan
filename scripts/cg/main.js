@@ -22314,7 +22314,50 @@ const ntVrmLoad = (async () => {
       NT_VRM[key] = wrap;
     } catch (e) { console.warn("vrm", file, e); }
   }
+  // きりたんの VRM がなければ、公式の無料 MMD モデル（zunko.jp の kiritan_pmx_1。書き出しのときに fetch_zunko.sh で取ってくる）
+  if (!NT_VRM.k) {
+    try {
+      const url = "vendor/zunko/kiritan_pmx_1/kiritan.pmx";
+      const r = await fetch(url, { method: "HEAD" });
+      if (r.ok) NT_VRM.k = await ntPmxLoad(url);
+    } catch (e) { console.warn("pmx", e); }
+  }
 })().catch((e) => console.warn("vrm", e));
+// MMD（PMX）を VRM と同じ形（bones・expr・rest）にそろえる。骨と表情は MMD の標準の名前で引く。
+// 大きさは身長 NT_PMX_H [m] に合わせる。MMDLoader の座標では +z が正面（VRM 1.0 と同じ）
+const NT_PMX_H = 1.45;
+async function ntPmxLoad(url) {
+  const { MMDLoader } = await import("three/addons/loaders/MMDLoader.js");
+  const mesh = await new MMDLoader().loadAsync(url);
+  const byName = {}; mesh.skeleton.bones.forEach((b) => { byName[b.name] = b; });
+  const map = { hips: "センター", spine: "上半身", neck: "首", head: "頭", leftUpperArm: "左腕", rightUpperArm: "右腕", leftLowerArm: "左ひじ", rightLowerArm: "右ひじ", leftHand: "左手首", rightHand: "右手首" };
+  const bones = {};
+  for (const [k, n] of Object.entries(map)) if (byName[n]) bones[k] = byName[n];
+  const dict = mesh.morphTargetDictionary || {}, expr = {};
+  for (const [k, names] of Object.entries({ aa: ["あ"], blink: ["まばたき"], happy: ["笑い", "にこり"] })) {
+    const n = names.find((x) => dict[x] != null);
+    if (n) expr[k] = [{ obj: mesh, index: dict[n], weight: 1 }];
+  }
+  mesh.castShadow = true; mesh.frustumCulled = false;
+  (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => { m.side = THREE.DoubleSide; });
+  mesh.geometry.computeBoundingBox();
+  const bb = mesh.geometry.boundingBox, h = bb.max.y - bb.min.y;
+  const inner = new THREE.Group(); inner.add(mesh); inner.scale.setScalar(NT_PMX_H / h); inner.position.y = -bb.min.y * NT_PMX_H / h;
+  const wrap = new THREE.Group(); wrap.add(inner);
+  const rest = {}; for (const [b, o] of Object.entries(bones)) rest[b] = o.quaternion.clone();
+  // 腕の傾き（MMD は少し下げた形で立っていることが多い）：肩→ひじが水平から何度下がっているか。下ろしたあと 約77° になるように
+  let armDown = 1.2;
+  if (bones.leftUpperArm && bones.leftLowerArm) {
+    mesh.updateMatrixWorld(true);
+    const a = bones.leftUpperArm.getWorldPosition(new THREE.Vector3()), e = bones.leftLowerArm.getWorldPosition(new THREE.Vector3());
+    armDown = Math.max(0.3, 1.35 - Math.atan2(a.y - e.y, Math.abs(e.x - a.x)));
+  }
+  wrap.userData = { bones, expr, rest, v1: true, pmx: true, armDown };
+  wrap.visible = false;
+  ntGrp.add(wrap);
+  window.__ntPmx = { bones: Object.keys(bones), morphs: Object.keys(dict).slice(0, 60), h };
+  return wrap;
+}
 window.ready = Promise.all([window.ready, ntVrmLoad]);
 function ntExpr(w, name, v) {
   (w.userData.expr[name] || []).forEach((b) => b.obj.traverse((m) => { if (m.isMesh && m.morphTargetInfluences && b.index < m.morphTargetInfluences.length) m.morphTargetInfluences[b.index] = Math.max(m.morphTargetInfluences[b.index] * 0, v * b.weight); }));
@@ -22331,8 +22374,10 @@ function ntVrmPose(w, u, z, T, o = {}) {
   ntBone(w, "spine", (o.bow ?? 0) + br, 0, 0);
   ntBone(w, "neck", (o.nod ?? 0) * 0.6, -(o.look ?? 0) * 0.7, 0.05 * Math.sin(T * 0.7 + sd));
   ntBone(w, "head", (o.nod ?? 0) * 0.6, -(o.look ?? 0) * 0.5, (o.talk ?? 0) * 0.06 * Math.sin(T * 5 + sd));
-  ntBone(w, "leftUpperArm", 0, 0, w.userData.v1 ? 1.2 : -1.2);
-  ntBone(w, "rightUpperArm", -(o.armUp ?? 0), 0, w.userData.v1 ? -1.2 + (o.armUp ?? 0) * 0.4 : 1.2 - (o.armUp ?? 0) * 0.4);
+  // 腕を下ろす：+z 向きのモデルは左腕が +x にあるので、z まわりに負で下がる（VRM 0.x は向きが逆なので符号も逆）
+  const sg = w.userData.v1 ? 1 : -1, ad = w.userData.armDown ?? 1.2;
+  ntBone(w, "leftUpperArm", 0, 0, -sg * ad);
+  ntBone(w, "rightUpperArm", -(o.armUp ?? 0), 0, sg * (ad - (o.armUp ?? 0) * 0.4));
   ntBone(w, "rightLowerArm", 0, (o.armUp ?? 0) * 0.6, 0);
   const tk = o.talk ?? 0;
   ntExpr(w, "aa", tk * Math.max(0, Math.sin(T * 13 + sd)) * (0.6 + 0.4 * Math.sin(T * 3.1 + sd)));
