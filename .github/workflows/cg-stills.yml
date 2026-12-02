@@ -32,6 +32,8 @@ jobs:
           pip install --quiet playwright numpy pillow
           python -m playwright install --with-deps chromium > /dev/null
       - name: Fetch model
+        env:
+          ZUNKO_KEY: ${{ secrets.ZUNKO_KEY }}
         run: bash scripts/cg/fetch_zunko.sh
       - name: MMD model check (向き・腕・テクスチャ)
         run: |

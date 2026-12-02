@@ -66,6 +66,8 @@ jobs:
           pip install --quiet playwright numpy pillow
           python -m playwright install --with-deps chromium > /dev/null
       - name: Fetch model
+        env:
+          ZUNKO_KEY: ${{ secrets.ZUNKO_KEY }}
         run: bash scripts/cg/fetch_zunko.sh
       - name: Render chunk
         run: python scripts/cg/render_cg.py ${{ github.event.inputs.slug }} --chunk ${{ matrix.chunk }}/${{ github.event.inputs.chunks }}
@@ -102,6 +104,8 @@ jobs:
           pip install --quiet playwright numpy pillow
           python -m playwright install --with-deps chromium > /dev/null
       - name: Fetch model
+        env:
+          ZUNKO_KEY: ${{ secrets.ZUNKO_KEY }}
         run: bash scripts/cg/fetch_zunko.sh
       - name: Join, audio, thumbnail, stills
         run: |
