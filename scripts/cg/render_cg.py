@@ -89,12 +89,16 @@ def serve():
     return srv.server_address[1]
 
 
+FISH2 = []  # 新しいモデル集（vendor/fishkit2）から読む魚の id。content/cg/<slug>.json の "fish2"（2026-12-02）
+
+
 def open_page(pw):
     port = serve()
     b = pw.chromium.launch(args=FLAGS)
     p = b.new_page(viewport={"width": VW, "height": VH})
     p.on("pageerror", lambda e: print("pageerror:", e, flush=True))
-    p.goto(f"http://127.0.0.1:{port}/scripts/cg/index.html" + ("?portrait" if PORTRAIT else ""))
+    q = [x for x in (["portrait"] if PORTRAIT else []) + (["fish2=" + ",".join(FISH2)] if FISH2 else [])]
+    p.goto(f"http://127.0.0.1:{port}/scripts/cg/index.html" + ("?" + "&".join(q) if q else ""))
     p.wait_for_function("window.frame && window.ready", timeout=120000)
     p.evaluate("window.ready")
     p.evaluate("document.fonts.ready")
@@ -106,6 +110,10 @@ def main():
 
     slug = sys.argv[1]
     d = f"build/video/{slug}"
+    try:
+        FISH2[:] = json.load(open(f"content/cg/{slug}.json", encoding="utf-8")).get("fish2", [])
+    except FileNotFoundError:
+        pass
     tl = json.load(open(f"{d}/timeline.json", encoding="utf-8"))
     timeline, total = build(tl)
     nframes = int(total * FPS)

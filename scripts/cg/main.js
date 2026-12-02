@@ -8493,14 +8493,24 @@ const FK = { ok: false, mod: null, pool: {} };
       .then(async (mod) => { await mod.loadFish("vendor/fishkit/fish/", ["tachiuo", "buri", "madai", "aji", "saba", "katakuchi", "sawara", "magochi", "mebaru", "kasago", "seabass", "kuchibuto", "kihada", "kurodai", "kamasu", "hiramasa", "isaki", "isaki_young", "onagagure", "shibudai"]); FK.mod = mod; FK.ok = true; })
       .catch((e) => console.warn("fishkit", e))
   );
+  // 2026-12-02 新しいモデル集（aquarium の Fish Kit、CC0。vendor/fishkit2、97種。カワハギ・ウマヅラハギ・シロギス・マハゼなど）。
+  // 今までの20種は見た目を変えないよう vendor/fishkit のまま。fishkit2 の魚は、ページの ?fish2=kawahagi,... で読む
+  // （render_cg.py が content/cg/<slug>.json の "fish2" から付ける）。three r160 で動くことを確かめた
+  const ids2 = (new URLSearchParams(location.search).get("fish2") || "").split(",").filter(Boolean);
+  if (ids2.length) pending.push(
+    import("./vendor/fishkit2/fish-kit.js")
+      .then(async (mod) => { await mod.loadFish("vendor/fishkit2/fish/", ids2); FK.mod2 = mod; FK.ids2 = new Set(ids2); })
+      .catch((e) => console.warn("fishkit2", e))
+  );
 }
-// id ごとに使い回す。i 番目のインスタンス（なければ作る）。cm：体長
+// id ごとに使い回す。i 番目のインスタンス（なければ作る）。cm：体長。fishkit2 で読んだ id はそちらから作る
 function fkGet(id, i = 0, cm) {
-  if (!FK.ok) return null;
+  const two = FK.ids2?.has(id);
+  if (!FK.ok && !two) return null;
   const key = `${id}:${i}:${cm ?? ""}`;
   let f = FK.pool[key];
   if (!f) {
-    f = FK.mod.createFish(id, cm);
+    f = (two ? FK.mod2 : FK.mod).createFish(id, cm);
     f.mesh.detail(true);
     f.setDetail("high");
     world.add(f.object);
