@@ -5,6 +5,11 @@ name: Fish Kit import
 #     海水魚 → vendor/fishkit、イカ・エビ → vendor/squidkit（squid-kit.js と shrimp-kit.js）、淡水魚 → vendor/freshkit、オブジェクト（砂・石・水草）→ vendor/objectskit
 on:
   workflow_dispatch:
+    inputs:
+      to_branch:
+        description: "空なら main に入れる。名前を書くとそのブランチに入れる（中身を見比べる下見用）"
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -37,4 +42,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A scripts/cg/vendor/fishkit scripts/cg/vendor/squidkit scripts/cg/vendor/freshkit scripts/cg/vendor/objectskit
           git commit -m "3Dモデル集（CC0）を新しいもの（aquarium）に入れ替え" || exit 0
+          if [ -n "${{ github.event.inputs.to_branch }}" ]; then git push -f origin HEAD:refs/heads/${{ github.event.inputs.to_branch }}; exit 0; fi
           for i in 1 2 3 4 5; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
