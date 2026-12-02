@@ -22328,7 +22328,11 @@ const ntVrmLoad = (async () => {
 const NT_PMX_H = 1.45;
 async function ntPmxLoad(url) {
   const { MMDLoader } = await import("three/addons/loaders/MMDLoader.js");
-  const mesh = await new MMDLoader().loadAsync(url);
+  // テクスチャは読み込みが後から終わるので、LoadingManager の onLoad（全部読み終わり）まで待つ（最大 30秒）
+  const mgr = new THREE.LoadingManager(), allDone = new Promise((r) => { mgr.onLoad = r; });
+  mgr.onError = (u) => console.warn("pmx tex", u);
+  const mesh = await new MMDLoader(mgr).loadAsync(url);
+  await Promise.race([allDone, new Promise((r) => setTimeout(r, 30000))]);
   const byName = {}; mesh.skeleton.bones.forEach((b) => { byName[b.name] = b; });
   const map = { hips: "センター", spine: "上半身", neck: "首", head: "頭", leftUpperArm: "左腕", rightUpperArm: "右腕", leftLowerArm: "左ひじ", rightLowerArm: "右ひじ", leftHand: "左手首", rightHand: "右手首" };
   const bones = {};
