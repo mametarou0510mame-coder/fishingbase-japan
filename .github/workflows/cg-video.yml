@@ -24,7 +24,7 @@ jobs:
       idx: ${{ steps.i.outputs.json }}
     services:
       voicevox:
-        image: voicevox/voicevox_engine:cpu-ubuntu20.04-latest
+        image: voicevox/voicevox_engine:cpu-latest
         ports:
           - 50021:50021
     steps:
