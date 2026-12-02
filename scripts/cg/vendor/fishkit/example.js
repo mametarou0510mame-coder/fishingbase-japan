@@ -1,16 +1,187 @@
 // The code of example.html: the gallery page, using ./fish-kit.js. three.js is loaded by the importmap in example.html. See README.md.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { FISH, MOTIONS, createFish, fishStats, loadFish } from "./fish-kit.js";
-var SQUID_LIST = [];
+import { FISH, MOTIONS, createFish, fishStats, loadFish, refreshFish } from "./fish-kit.js";
+var __defProp = Object.defineProperty;
+var __esmMin = (fn, res, err) => () => {
+	if (err) throw err[0];
+	try {
+		return fn && (res = fn(fn = 0)), res;
+	} catch (e) {
+		throw err = [e], e;
+	}
+};
+var __exportAll = (all, no_symbols) => {
+	let target = {};
+	for (var name in all) __defProp(target, name, {
+		get: all[name],
+		enumerable: true
+	});
+	if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
+	return target;
+};
+var passed_default = [
+	"aji",
+	"seabass",
+	"mebaru",
+	"kasago",
+	"saba",
+	"tachiuo",
+	"kamasu",
+	"sawara",
+	"buri",
+	"hiramasa",
+	"magochi",
+	"kihada",
+	"kurodai",
+	"madai",
+	"isaki",
+	"katakuchi",
+	"onagagure",
+	"isaki_young",
+	"kuchibuto",
+	"shibudai",
+	"shiira",
+	"bora",
+	"tatsunootoshigo",
+	"hirame",
+	"kinmedai",
+	"sanma",
+	"shimaaji",
+	"nodoguro",
+	"mahaze",
+	"kijihata",
+	"gamingchinanago",
+	"nishikianago",
+	"chinanago",
+	"plush_turq",
+	"plush_tetra",
+	"plush_blue",
+	"itoyori",
+	"ikanago",
+	"shirozake",
+	"sayori",
+	"nenbutsu",
+	"kyusen",
+	"maiwashi",
+	"royalgramma",
+	"debasuzume",
+	"amago",
+	"koi_showa",
+	"kamatsuka",
+	"shimadojou",
+	"oyanirami",
+	"koi_kohaku",
+	"nijimasu",
+	"oikawa_male",
+	"oikawa_female",
+	"ayu",
+	"medaka",
+	"motsugo",
+	"ginbuna",
+	"yamame",
+	"blackbass",
+	"oscar",
+	"cardinal",
+	"neontetra",
+	"ramynose",
+	"pandacory",
+	"urumeiwashi",
+	"kibinago",
+	"gonzui",
+	"kagokakidai",
+	"umazurahagi",
+	"kuromutsu",
+	"ishigakidai",
+	"ishidai",
+	"torafugu",
+	"suzumedai",
+	"nishin",
+	"kusafugu",
+	"amadai",
+	"suketoudara",
+	"houbou",
+	"kobudai",
+	"kuromaguro",
+	"shirogisu",
+	"kawahagi",
+	"kanpachi",
+	"katsuo",
+	"mahata",
+	"shishamo",
+	"hatahata",
+	"konoshiro",
+	"makogarei",
+	"hokke",
+	"azumanishiki",
+	"shubunkin",
+	"herabuna",
+	"oranda",
+	"bluegill",
+	"magoi",
+	"kamuruchi",
+	"kawamutsu",
+	"youkihi",
+	"koi_ogon",
+	"penguintetra",
+	"abeny",
+	"electricyellow",
+	"germanram",
+	"clownloach",
+	"sterbai",
+	"sumatra",
+	"espei",
+	"zebradanio",
+	"dwarfgourami",
+	"piranha",
+	"maanago",
+	"ainame",
+	"hatchet",
+	"pearlgourami",
+	"madara",
+	"asianarowana",
+	"guppy",
+	"neonrainbow",
+	"managatsuo",
+	"budai",
+	"akahata",
+	"kue",
+	"aigo",
+	"shiroguchi",
+	"matoudai",
+	"akanehanagoi",
+	"honsomewake",
+	"somewake",
+	"napoleon",
+	"hatatate",
+	"rurisuzume",
+	"nanyouhagi",
+	"utsubo",
+	"tsubameuo",
+	"harisenbon",
+	"fueyakko",
+	"gar",
+	"kakurekumanomi",
+	"tatejima",
+	"kiirohagi",
+	"miyuki",
+	"ranchu",
+	"ryukin",
+	"nishikigoi",
+	"dojou",
+	"comet"
+];
+var fishSourceV2 = (b) => b;
+var photoFishInfo = () => null;
+var SQUID_LIST$1 = [];
 var SQUID_MOTIONS = [];
 var SquidStage = class {};
-var SHRIMP_LIST = [];
+var SHRIMP_LIST$1 = [];
 var SHRIMP_MOTIONS = [];
 var ShrimpStage = class {};
 var shrimpLength = () => 1;
 var ObjectStage = class {};
-var OBJECTS = [];
+var OBJECTS$1 = [];
 var publicPath = (f) => f;
 var SITE_NAME = {
 	ja: "なちゃっと水族館",
@@ -119,17 +290,171 @@ function mountLangSwitch() {
 	onLang((l) => btns.forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === l))));
 	return box;
 }
-var isFishTab = (t) => t === "sea" || t === "fresh";
+var pect_motions_exports = __exportAll({
+	LAB_MOTIONS: () => LAB_MOTIONS,
+	labAfter: () => labAfter,
+	labBefore: () => labBefore,
+	labMode: () => labMode,
+	labOff: () => labOff,
+	setLab: () => setLab
+});
+var LAB_MOTIONS, labMode, setLab, labOff, labBefore, labAfter;
+var init_pect_motions = __esmMin((() => {
+	LAB_MOTIONS = [];
+	labMode = () => null;
+	setLab = () => {};
+	labOff = () => {};
+	labBefore = () => {};
+	labAfter = () => {};
+}));
+var ITEMS = (document.documentElement.dataset.items ?? "").split(/\s+/).filter(Boolean);
+var inItems = (x) => !ITEMS.length || ITEMS.includes(x.id);
+var SQUID_LIST = SQUID_LIST$1.filter(inItems);
+var SHRIMP_LIST = SHRIMP_LIST$1.filter(inItems);
+var OBJECTS = OBJECTS$1.filter(inItems);
+var FISH_TABS = [
+	"sea",
+	"reef",
+	"fresh",
+	"tropical",
+	"plush"
+];
+var isFishTab = (t) => FISH_TABS.includes(t);
 var modeOf = (t) => isFishTab(t) ? "fish" : t;
-var FRESHWATER = new Set([
-	"cardinal",
-	"discus_blue",
-	"discus_red",
-	"discus_turq",
-	"oikawa_male",
-	"oikawa_female"
-]);
-var tabOfFish = (id) => FRESHWATER.has(id) ? "fresh" : "sea";
+var with3d = (ids) => ids.flatMap((id) => [id, id + "3d"]);
+var TAB_FISH = {
+	reef: new Set([
+		"gamingchinanago",
+		"nishikianago",
+		"chinanago",
+		"hakofugu",
+		"utsubo",
+		"tsubameuo",
+		"mandarin",
+		"harisenbon",
+		"minokasago",
+		"tsunodashi",
+		"akanehanagoi",
+		"royalgramma",
+		"honsomewake",
+		"somewake",
+		"napoleon",
+		"mongara",
+		"hatatate",
+		"debasuzume",
+		"fueyakko",
+		"togecho",
+		"rurisuzume",
+		"tatejima",
+		"kiirohagi",
+		"nanyouhagi",
+		"kakurekumanomi"
+	]),
+	tropical: new Set([
+		"hatchet",
+		"apisto",
+		"pearlgourami",
+		"polypterus",
+		"asianarowana",
+		"bristlenose",
+		"swordtail",
+		"congotetra",
+		"silverarowana",
+		"angelfish",
+		"betta",
+		"guppy",
+		"neonrainbow",
+		"discus_pigeon",
+		"otocinclus",
+		"cherrybarb",
+		"akahire",
+		"penguintetra",
+		"abeny",
+		"electricyellow",
+		"germanram",
+		"oscar",
+		"clownloach",
+		"sterbai",
+		"sumatra",
+		"zebradanio",
+		"espei",
+		"dwarfgourami",
+		"blackmolly",
+		"glowlight",
+		"piranha",
+		"cardinal",
+		"discus_blue",
+		"discus_red",
+		"discus_turq",
+		...with3d([
+			"neontetra",
+			"ramynose",
+			"platy",
+			"pandacory"
+		])
+	]),
+	fresh: new Set([
+		"azumanishiki",
+		"shubunkin",
+		"miyuki",
+		"gar",
+		"garra",
+		"baratanago",
+		"herabuna",
+		"oranda",
+		"bluegill",
+		"itou",
+		"magoi",
+		"unagi",
+		"comet",
+		"demekin",
+		"ranchu",
+		"ryukin",
+		"kamuruchi",
+		"shimadojou",
+		"kamatsuka",
+		"donko",
+		"kawamutsu",
+		"ugui",
+		"amago",
+		"youkihi",
+		"koi_ogon",
+		"koi_showa",
+		"wakasagi",
+		"oyanirami",
+		"iwana",
+		"koi_kohaku",
+		"nijimasu",
+		"oikawa_male",
+		"oikawa_female",
+		...with3d([
+			"ayu",
+			"nishikigoi",
+			"medaka",
+			"motsugo",
+			"yaritanago",
+			"yoshinobori",
+			"ginbuna",
+			"wakin",
+			"yamame",
+			"blackbass",
+			"namazu",
+			"dojou"
+		])
+	]),
+	plush: new Set([
+		"plush_tetra",
+		"plush_turq",
+		"plush_blue"
+	])
+};
+var tabOfFish = (id) => [
+	"reef",
+	"fresh",
+	"tropical",
+	"plush"
+].find((t) => TAB_FISH[t].has(id)) ?? "sea";
+var PAGE = 20;
 var VIEW_KEY = "fish-gallery.view";
 var SQUID_VIEW_KEY = "fish-gallery.squid-view";
 var SHRIMP_VIEW_KEY = "fish-gallery.shrimp-view";
@@ -153,7 +478,10 @@ var lang = getLang();
 var EN = {
 	from: "From the game <a href=\"https://cda-social.github.io/fish/\">Real Fishing Simulator VR</a>",
 	tabSea: "Saltwater",
+	tabReef: "Reef",
 	tabFresh: "Freshwater",
+	tabTropical: "Tropical",
+	tabPlush: "Plush",
 	tabOther: "Others",
 	tabObjects: "Objects",
 	slow: "Slow-mo",
@@ -163,61 +491,7 @@ var EN = {
 	hDetail: "Mesh",
 	detailHigh: "Detailed",
 	detailLow: "Light (for distance)",
-	hDownload: "Download",
 	license: "<b>CC0 1.0 (public domain)</b><br />Models, textures and motion code are all free to modify, redistribute and use commercially. No permission or credit needed.<br /><span class=\"caution\">* Biological accuracy is not guaranteed. These are 3D models in the style of each species, not exact replicas.</span><br /><small>three.js is a separate library and is not covered by CC0 (MIT License, © three.js authors; it is not included in the kits, which use your own copy).</small>"
-};
-var KITS = {
-	sea: {
-		zip: "saltwater-fish-kit.zip",
-		folder: "saltwater-fish-kit",
-		name: {
-			ja: "海水魚",
-			en: "saltwater fish"
-		},
-		ask: {
-			ja: "このプロジェクトのシーンにマダイを泳がせて",
-			en: "make a red sea bream swim in this project’s scene"
-		}
-	},
-	fresh: {
-		zip: "freshwater-fish-kit.zip",
-		folder: "freshwater-fish-kit",
-		name: {
-			ja: "淡水魚",
-			en: "freshwater fish"
-		},
-		ask: {
-			ja: "このプロジェクトのシーンにカージナルテトラを泳がせて",
-			en: "make a cardinal tetra swim in this project’s scene"
-		},
-		noModel: true
-	},
-	other: {
-		zip: "other-kit.zip",
-		folder: "other-kit",
-		name: {
-			ja: "イカ・エビ",
-			en: "squid and shrimp"
-		},
-		ask: {
-			ja: "このプロジェクトの水槽の底にレッドビーシュリンプを歩かせて",
-			en: "make a red bee shrimp walk on the floor of this project’s tank"
-		},
-		noModel: true
-	},
-	objects: {
-		zip: "objects-kit.zip",
-		folder: "objects-kit",
-		name: {
-			ja: "オブジェクト",
-			en: "objects"
-		},
-		ask: {
-			ja: "このプロジェクトの水槽の底に川砂を敷いて、風山石とアマゾンソードを置いて",
-			en: "lay river sand on the floor of this project’s tank and place Fuzan stones and an Amazon sword on it"
-		},
-		noModel: true
-	}
 };
 var OBJ_GROUPS = {
 	rock: {
@@ -233,7 +507,6 @@ var OBJ_GROUPS = {
 		en: "Sand"
 	}
 };
-var kitSize = new Map();
 var JA = {};
 document.querySelectorAll("[data-i18n]").forEach((el) => JA[el.dataset.i18n] = el.innerHTML);
 var TAB_TEXT = {
@@ -247,6 +520,16 @@ var TAB_TEXT = {
 			list: "Saltwater fish"
 		}
 	},
+	reef: {
+		ja: {
+			title: "熱帯海水魚のモデル",
+			list: "熱帯海水魚"
+		},
+		en: {
+			title: "Tropical Marine Fish Models",
+			list: "Tropical marine fish"
+		}
+	},
 	fresh: {
 		ja: {
 			title: "淡水魚のモデル",
@@ -255,6 +538,26 @@ var TAB_TEXT = {
 		en: {
 			title: "Freshwater Fish Models",
 			list: "Freshwater fish"
+		}
+	},
+	tropical: {
+		ja: {
+			title: "熱帯淡水魚のモデル",
+			list: "熱帯淡水魚"
+		},
+		en: {
+			title: "Tropical Freshwater Fish Models",
+			list: "Tropical freshwater fish"
+		}
+	},
+	plush: {
+		ja: {
+			title: "ぬいぐるみのモデル",
+			list: "ぬいぐるみ"
+		},
+		en: {
+			title: "Plush Fish Models",
+			list: "Plush fish"
 		}
 	},
 	other: {
@@ -280,27 +583,80 @@ var TAB_TEXT = {
 };
 var $ = (id) => document.getElementById(id);
 var base = "/";
-var kitTab = {
-	saltwater: "sea",
-	freshwater: "fresh",
-	other: "other",
-	objects: "objects"
+var kitTabs = {
+	fish: [
+		"sea",
+		"reef",
+		"fresh",
+		"tropical",
+		"plush"
+	],
+	other: ["other"],
+	objects: ["objects"]
 }[document.documentElement.dataset.kit ?? ""];
-var local = !!kitTab;
+var checkPage = document.documentElement.dataset.check === "1";
+var publicPage = false;
+if (checkPage) {
+	JA.license = "<b>このページは開発中で未公開です。</b>";
+	EN.license = "<b>This page is under development and not public.</b>";
+	document.querySelectorAll("[data-i18n=\"license\"]").forEach((el) => el.innerHTML = JA.license);
+}
+var local = !!kitTabs;
+if (!local) refreshFish();
 var SITE = "https://cda-social.github.io/fish/";
-var inKit = (f) => !kitTab || tabOfFish(f.id) === kitTab;
-var TABS = kitTab ? [kitTab] : [
+var inKit = (f) => (!kitTabs || kitTabs.includes(tabOfFish(f.id))) && inItems(f) && (!publicPage || passed.has(f.id));
+var passed = new Set(passed_default);
+async function savePassed(add, remove) {
+	try {
+		const r = await fetch("__passed", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				add,
+				remove
+			})
+		});
+		if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+		passed.clear();
+		for (const id of await r.json()) passed.add(id);
+		return true;
+	} catch (e) {
+		console.warn("合格の印を書けませんでした", e);
+		return false;
+	}
+}
+var fishOfTab = (t) => {
+	const list = FISH.filter((f) => tabOfFish(f.id) === t && inKit(f));
+	return checkPage ? [...list.filter((f) => passed.has(f.id)), ...list.filter((f) => !passed.has(f.id))] : list;
+};
+var TABS = (kitTabs ?? [
 	"sea",
+	"reef",
 	"fresh",
+	"tropical",
+	"plush",
 	"other",
 	"objects"
-];
+]).filter((t) => !isFishTab(t) || fishOfTab(t).length > 0);
 if (local) document.body.classList.add("local");
 else {
 	mountHome();
 	mountLangSwitch();
 }
 document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("hidden", !TABS.includes(b.dataset.tab)));
+for (const row of [[
+	"sea",
+	"reef",
+	"fresh",
+	"tropical"
+], [
+	"plush",
+	"other",
+	"objects"
+]]) {
+	const shown = row.filter((t) => TABS.includes(t));
+	for (const t of shown) document.querySelector(`#tabs button[data-tab="${t}"]`).style.gridColumn = `span ${12 / shown.length}`;
+}
 if (TABS.length < 2) $("tabs").classList.add("hidden");
 var stage = $("stage");
 var renderer = new THREE.WebGLRenderer({
@@ -358,9 +714,9 @@ var fishLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({
 fishLine.frustumCulled = false;
 fishLine.visible = false;
 scene.add(fishLine);
-var squidStage = new SquidStage(renderer, local ? (f) => f : (f) => `${base}${f}`);
+var squidStage = new SquidStage(renderer, local ? (f) => f : (f) => `${base}${f}`, SQUID_LIST.map((x) => x.id));
 var shrimpStage = new ShrimpStage(renderer, local ? (f) => f : (f) => `${base}${f}`);
-var objectStage = new ObjectStage(renderer, local ? (f) => f : (f) => `${base}${publicPath(f)}`);
+var objectStage = new ObjectStage(renderer, local ? (f) => f : (f) => `${base}${publicPath(f)}`, (id) => OBJECTS.some((o) => o.id === id));
 var picked = (() => {
 	try {
 		return JSON.parse(store.get(PICK_KEY) ?? "{}");
@@ -368,23 +724,37 @@ var picked = (() => {
 		return {};
 	}
 })();
-var tabName = (t) => t === "fish" ? "sea" : t === "squid" ? "other" : t;
+var tabName = (t) => t === "fish" ? "sea" : t === "squid" ? "other" : t === "native" ? "fresh" : t;
 var hashTab = tabName(location.hash.slice(1));
 var tab = TABS.includes(hashTab) ? hashTab : TABS.includes(tabName(picked.tab)) ? tabName(picked.tab) : TABS[0];
-var fishPick = {
-	sea: FISH.some((f) => f.id === picked.fish && tabOfFish(f.id) === "sea") ? picked.fish : "seabass",
-	fresh: FISH.some((f) => f.id === picked.freshFish && tabOfFish(f.id) === "fresh") ? picked.freshFish : "cardinal"
+var FIRST_FISH = {
+	sea: "seabass",
+	reef: "kakurekumanomi",
+	fresh: "oikawa_male",
+	tropical: "cardinal",
+	plush: "plush_tetra"
 };
+var fishPick = Object.fromEntries(FISH_TABS.map((t) => {
+	const was = [
+		picked.fishPicks?.[t],
+		t === "sea" ? picked.fish : void 0,
+		picked.freshFish
+	].find((id) => id && fishOfTab(t).some((f) => f.id === id));
+	const list = fishOfTab(t);
+	return [t, was ?? (list.some((f) => f.id === FIRST_FISH[t]) ? FIRST_FISH[t] : list[0]?.id ?? FIRST_FISH[t])];
+}));
 var fishId = fishPick[isFishTab(tab) ? tab : "sea"];
+var pageOf = (t, id) => Math.max(0, Math.floor(fishOfTab(t).findIndex((f) => f.id === id) / PAGE));
+var fishPage = Object.fromEntries(FISH_TABS.map((t) => [t, pageOf(t, fishPick[t])]));
 var motion = MOTIONS.some((m) => m.id === picked.motion) ? picked.motion : "swim";
 var isShrimp = (id) => SHRIMP_LIST.some((s) => s.id === id);
 var isSquid = (id) => SQUID_LIST.some((s) => s.id === id);
-var otherId = isShrimp(picked.other ?? "") || isSquid(picked.other) ? picked.other : isSquid(picked.squid) ? picked.squid : "aori";
-var squidId = isSquid(otherId) ? otherId : isSquid(picked.squid) ? picked.squid : "aori";
+var otherId = isShrimp(picked.other ?? "") || isSquid(picked.other) ? picked.other : isSquid(picked.squid) ? picked.squid : [...SQUID_LIST, ...SHRIMP_LIST][0]?.id ?? "aori";
+var squidId = isSquid(otherId) ? otherId : isSquid(picked.squid) ? picked.squid : SQUID_LIST[0]?.id ?? "aori";
 var shrimpNow = () => isShrimp(otherId);
 var squidMotion = SQUID_MOTIONS.some((m) => m.id === picked.squidMotion) ? picked.squidMotion : "hover";
 var shrimpMotion = SHRIMP_MOTIONS.some((m) => m.id === picked.shrimpMotion) ? picked.shrimpMotion : "auto";
-var objId = OBJECTS.some((o) => o.id === picked.obj) ? picked.obj : "k1";
+var objId = OBJECTS.some((o) => o.id === picked.obj) ? picked.obj : OBJECTS[0]?.id ?? "k1";
 var detail = "high";
 var slow = false;
 var actor = null;
@@ -392,7 +762,7 @@ var keepPick = () => {
 	if (isFishTab(tab)) fishPick[tab] = fishId;
 	store.set(PICK_KEY, JSON.stringify({
 		fish: fishPick.sea,
-		freshFish: fishPick.fresh,
+		fishPicks: fishPick,
 		motion,
 		tab,
 		squid: squidId,
@@ -505,9 +875,67 @@ function buildLists() {
 		b.onclick = onclick;
 		parent.append(b);
 	};
-	if (modeOf(tab) === "fish") {
-		for (const f of FISH) if (tabOfFish(f.id) === tab && inKit(f)) item(fl, f.id, `${nameOf(f)}<small>${otherName(f)}</small>`, () => pickFish(f.id));
+	const pager = $("pager");
+	pager.innerHTML = "";
+	if (isFishTab(tab)) {
+		const all = fishOfTab(tab);
+		const pages = Math.ceil(all.length / PAGE);
+		const pg = fishPage[tab] = Math.min(fishPage[tab], Math.max(0, pages - 1));
+		for (const f of all.slice(pg * PAGE, (pg + 1) * PAGE)) {
+			const html = `${nameOf(f)}<small>${otherName(f)}</small>`;
+			if (!checkPage) {
+				item(fl, f.id, html, () => pickFish(f.id));
+				continue;
+			}
+			const box = document.createElement("div");
+			box.className = "fish-item" + (passed.has(f.id) ? " passed" : "");
+			item(box, f.id, html, () => pickFish(f.id));
+			const cb = document.createElement("input");
+			cb.type = "checkbox";
+			cb.className = "pass";
+			cb.checked = passed.has(f.id);
+			cb.disabled = true;
+			cb.title = lang === "ja" ? "合格（変えられるのは手元の開発サーバーだけ）" : "Passed (editable only on the local dev server)";
+			cb.setAttribute("aria-label", `${nameOf(f)} ${lang === "ja" ? "合格" : "passed"}`);
+			cb.onchange = async () => {
+				cb.disabled = true;
+				if (!await savePassed(cb.checked ? [f.id] : [], cb.checked ? [] : [f.id])) alert(lang === "ja" ? "合格の印を書けませんでした（このパソコンの開発サーバーで開いてください）。" : "Could not save the mark (open this page on the local dev server).");
+				buildLists();
+				showListTitle();
+			};
+			fl.append(box);
+			box.append(cb);
+		}
+		showListTitle();
+		if (pages > 1) {
+			const nav = (label, to, key, aria) => {
+				const b = document.createElement("button");
+				b.textContent = label;
+				b.dataset.page = key;
+				if (aria) b.setAttribute("aria-label", aria);
+				b.disabled = to < 0 || to >= pages;
+				b.classList.toggle("on", key === String(pg));
+				b.onclick = () => showPage(to);
+				pager.append(b);
+			};
+			nav("‹", pg - 1, "prev", lang === "ja" ? "前の 20 匹" : "Previous 20");
+			for (let i = 0; i < pages; i++) nav(String(i + 1), i, String(i));
+			nav("›", pg + 1, "next", lang === "ja" ? "次の 20 匹" : "Next 20");
+			const count = document.createElement("span");
+			count.className = "count";
+			const a = pg * PAGE + 1;
+			const z = Math.min(all.length, (pg + 1) * PAGE);
+			count.textContent = lang === "ja" ? `${all.length} 種中 ${a}〜${z}` : `${a}–${z} of ${all.length}`;
+			pager.append(count);
+		}
 		for (const m of MOTIONS) item(ml, m.id, nameOf(m), () => pickMotion(m.id));
+		if (lab) {
+			const h = document.createElement("h2");
+			h.textContent = lang === "ja" ? "胸びれの実験室の動き" : "Pectoral lab motions";
+			h.style.gridColumn = "1 / -1";
+			ml.append(h);
+			for (const m of lab.LAB_MOTIONS) item(ml, "lab-" + m.id, nameOf(m), () => pickLab(m.id));
+		}
 	} else if (tab === "other") {
 		for (const s of [...SQUID_LIST, ...SHRIMP_LIST]) item(fl, s.id, `${nameOf(s)}<small>${otherName(s)}</small>`, () => pickOther(s.id));
 		if (shrimpNow()) for (const m of SHRIMP_MOTIONS) item(ml, m.id, nameOf(m), () => pickShrimpMotion(m.id));
@@ -515,7 +943,7 @@ function buildLists() {
 	}
 	const ol = $("objList");
 	ol.innerHTML = "";
-	if (tab === "objects") for (const g of Object.keys(OBJ_GROUPS)) {
+	if (tab === "objects") for (const g of Object.keys(OBJ_GROUPS).filter((x) => OBJECTS.some((o) => o.group === x))) {
 		const h = document.createElement("h2");
 		h.textContent = OBJ_GROUPS[g][lang];
 		const grid = document.createElement("div");
@@ -525,9 +953,20 @@ function buildLists() {
 	}
 	markOn();
 }
+function showListTitle() {
+	const tt = TAB_TEXT[tab][lang];
+	if (!checkPage || !isFishTab(tab)) {
+		$("hList").textContent = tt.list;
+		return;
+	}
+	const all = fishOfTab(tab);
+	const n = all.filter((f) => passed.has(f.id)).length;
+	$("hList").textContent = `${tt.list}（${lang === "ja" ? `合格 ${n} / ${all.length}` : `${n} / ${all.length} passed`}）`;
+}
 function markOn() {
 	const one = modeOf(tab) === "fish" ? fishId : otherId;
-	const mo = modeOf(tab) === "fish" ? motion : shrimpNow() ? shrimpMotion : squidMotion;
+	const lm = lab?.labMode();
+	const mo = modeOf(tab) === "fish" ? lm ? "lab-" + lm : motion : shrimpNow() ? shrimpMotion : squidMotion;
 	document.querySelectorAll("#fishList button").forEach((b) => b.classList.toggle("on", b.dataset.key === one));
 	document.querySelectorAll("#motionList button").forEach((b) => b.classList.toggle("on", b.dataset.key === mo));
 	document.querySelectorAll("#objList button").forEach((b) => b.classList.toggle("on", b.dataset.key === objId));
@@ -535,51 +974,61 @@ function markOn() {
 	document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
 	$("slow").classList.toggle("on", slow);
 }
-function showKit() {
-	if (local) return;
-	const k = KITS[tab];
-	const a = $("dlKit");
-	a.href = `${base}kit/${k.zip}`;
-	$("dlKitLabel").textContent = lang === "ja" ? `${k.name.ja}をまとめてダウンロード` : `Download all ${k.name.en}`;
-	const size = kitSize.get(k.zip);
-	$("dlKitName").textContent = size ? `${k.zip} · ${size}` : k.zip;
-	$("howto").innerHTML = lang === "ja" ? `<b>使い方は、あなたの AI エージェントに読ませてください。</b><br />解凍したフォルダを Claude Code や Codex などに渡して、たとえば「<code>${k.folder}/README.md</code> を読んで、${k.ask.ja}」と頼めば組み込んでくれます。three.js ならそのまま動き、ほかのエンジン（Unity・Godot など）へ移すための手がかりも README に書いてあります。` : `<b>Let your AI agent read the docs.</b><br />Hand the unzipped folder to Claude Code, Codex or similar and ask, for example, “Read <code>${k.folder}/README.md</code> and ${k.ask.en}.” It runs as-is with three.js, and the README also has pointers for porting to other engines (Unity, Godot, …).`;
+function showPage(p) {
+	if (!isFishTab(tab)) return;
+	fishPage[tab] = p;
+	buildLists();
+	preloadPage();
 }
+async function preloadPage() {
+	if (!isFishTab(tab)) return;
+	const t = tab;
+	for (const f of fishOfTab(t).slice(fishPage[t] * PAGE, (fishPage[t] + 1) * PAGE)) await ensure(f.id);
+}
+var NO_MODEL = {
+	other: {
+		ja: "イカ・エビ",
+		en: "squid and shrimp"
+	},
+	objects: {
+		ja: "オブジェクト",
+		en: "objects"
+	}
+};
 function showModelNote() {
-	const k = KITS[tab];
-	$("modelNote").innerHTML = !k.noModel ? "" : lang === "ja" ? `<b>${k.name.ja}には、glb・FBX のモデルがありません。</b><br />three.js ならキットのコードでそのまま動きます。ほかのエンジンやプロジェクトでは、AI エージェントにコードを移植してもらってください。` : `<b>There are no glb / FBX models for ${k.name.en}.</b><br />With three.js, the kit’s code runs as-is. For other engines and projects, have an AI agent port the code.`;
+	const n = NO_MODEL[tab];
+	$("modelNote").innerHTML = !n || checkPage ? "" : lang === "ja" ? `<b>${n.ja}には、glb・FBX のモデルがありません。</b><br />three.js ならキットのコードでそのまま動きます。ほかのエンジンやプロジェクトでは、AI エージェントにコードを移植してもらってください。` : `<b>There are no glb / FBX models for ${n.en}.</b><br />With three.js, the kit’s code runs as-is. For other engines and projects, have an AI agent port the code.`;
 }
 function showInfo() {
 	const tt = TAB_TEXT[tab][lang];
 	$("pageTitle").textContent = tt.title;
-	$("hList").textContent = tt.list;
+	showListTitle();
 	document.title = local ? tt.title : `${tt.title}｜${SITE_NAME[lang]}`;
 	document.body.dataset.tab = tab;
 	document.body.dataset.mode = modeOf(tab);
-	$("from").classList.toggle("hidden", tab === "fresh" || tab === "objects" || tab === "other" && shrimpNow());
+	$("from").classList.toggle("hidden", isFishTab(tab) && tab !== "sea" || tab === "objects" || tab === "other" && shrimpNow());
 	showModelNote();
-	showKit();
 	if (tab === "objects") {
 		const o = OBJECTS.find((x) => x.id === objId);
 		const n = o.files.filter((f) => !f.endsWith(".stq")).length;
 		$("nowName").innerHTML = `${nameOf(o)}<small>${o.tank[lang]}</small>`;
 		const c = objectStage.current?.id === objId ? objectStage.current : null;
 		const cm = (v) => (v * 100).toFixed(0);
-		$("objStats").textContent = c ? lang === "ja" ? `${c.triangles.toLocaleString()} 三角形・写真 ${n} 枚${o.group === "sand" ? "（くり返して敷く）" : ""}・砂の上の大きさ ${cm(c.size.x)} × ${cm(c.size.y)} × ${cm(c.size.z)} cm` : `${c.triangles.toLocaleString()} tris · ${n} photos${o.group === "sand" ? " (tiled)" : ""} · ${cm(c.size.x)} × ${cm(c.size.y)} × ${cm(c.size.z)} cm above the sand` : "";
+		$("objStats").textContent = c ? lang === "ja" ? `${c.triangles.toLocaleString()} 三角形・画像 ${n} 枚${o.group === "sand" ? "（くり返して敷く）" : ""}・砂の上の大きさ ${cm(c.size.x)} × ${cm(c.size.y)} × ${cm(c.size.z)} cm` : `${c.triangles.toLocaleString()} tris · ${n} images${o.group === "sand" ? " (tiled)" : ""} · ${cm(c.size.x)} × ${cm(c.size.y)} × ${cm(c.size.z)} cm above the sand` : "";
 		return;
 	}
 	if (tab === "other" && isShrimp(otherId)) {
 		const s = SHRIMP_LIST.find((x) => x.id === otherId);
 		$("nowName").textContent = nameOf(s);
 		const a = shrimpStage.actor?.id === otherId ? shrimpStage.actor : null;
-		$("stats").textContent = a ? lang === "ja" ? `${detail === "high" ? "細かい形" : "軽い形"} ${a.triangles.toLocaleString()} 三角形・全長 ${s.lengthMm} mm・写真 2 枚を寸法から作った形に貼る` : `${detail === "high" ? "Detailed" : "Light"} ${a.triangles.toLocaleString()} tris · ${s.lengthMm} mm long · 2 photos on a shape built from measurements` : "";
+		$("stats").textContent = a ? lang === "ja" ? `${detail === "high" ? "細かい形" : "軽い形"} ${a.triangles.toLocaleString()} 三角形・全長 ${s.lengthMm} mm・画像 2 枚を寸法から作った形に貼る` : `${detail === "high" ? "Detailed" : "Light"} ${a.triangles.toLocaleString()} tris · ${s.lengthMm} mm long · 2 images on a shape built from measurements` : "";
 		return;
 	}
 	if (tab === "other") {
 		const s = SQUID_LIST.find((x) => x.id === squidId);
 		$("nowName").textContent = nameOf(s);
 		const a = squidStage.actor;
-		$("stats").textContent = a ? lang === "ja" ? `${detail === "high" ? "細かい形" : "軽い形"} ${a.triangles.toLocaleString()} 三角形・写真 3 枚（背中・お腹・横）から毎フレーム形を作る` : `${detail === "high" ? "Detailed" : "Light"} ${a.triangles.toLocaleString()} tris · built every frame from 3 photos (back, belly, side)` : "";
+		$("stats").textContent = a ? lang === "ja" ? `${detail === "high" ? "細かい形" : "軽い形"} ${a.triangles.toLocaleString()} 三角形・画像 3 枚（背中・お腹・横）から毎フレーム形を作る` : `${detail === "high" ? "Detailed" : "Light"} ${a.triangles.toLocaleString()} tris · built every frame from 3 images (back, belly, side)` : "";
 		return;
 	}
 	const f = FISH.find((x) => x.id === fishId);
@@ -597,9 +1046,10 @@ function loadFailed() {
 var loads = new Map();
 var ensure = (id) => {
 	let p = loads.get(id);
-	if (!p) loads.set(id, p = loadFish(local ? "fish/" : `${base}fish/`, [id]));
+	if (!p) loads.set(id, p = loadFish(local ? "fish/" : fishSourceV2(`${base}fish/`), [id]));
 	return p;
 };
+var MIRROR_FLAT = new Set(["makogarei"]);
 var spawnToken = 0;
 async function spawn() {
 	const token = ++spawnToken;
@@ -618,7 +1068,10 @@ async function spawn() {
 	}
 	actor.setMotion(motion);
 	actor.setDetail(detail);
+	const mirror = MIRROR_FLAT.has(id) && !!photoFishInfo(id)?.swim?.blindSide;
+	holder.rotation.y = mirror ? Math.PI / 2 : -Math.PI / 2;
 	holder.scale.setScalar(1 / actor.length);
+	if (mirror) holder.scale.x *= -1;
 	holder.add(actor.object);
 	for (let i = 0; i < 30; i++) actor.update(1 / 60);
 	showInfo();
@@ -680,18 +1133,37 @@ function pickObject(id) {
 function pickFish(id) {
 	if (id === fishId && actor) return;
 	fishId = id;
+	if (isFishTab(tab) && tabOfFish(id) === tab && pageOf(tab, id) !== fishPage[tab]) {
+		fishPage[tab] = pageOf(tab, id);
+		buildLists();
+	}
 	keepPick();
 	spawn();
 	markOn();
 	showInfo();
 }
 function pickMotion(id) {
+	lab?.labOff(actor);
 	motion = id;
 	keepPick();
 	actor?.setMotion(id);
 	markOn();
 	showInfo();
 }
+function pickLab(id) {
+	if (!lab) return;
+	motion = "swim";
+	actor?.setMotion("swim");
+	lab.setLab(id);
+	markOn();
+	showInfo();
+}
+var lab = null;
+if (checkPage || false) Promise.resolve().then(() => (init_pect_motions(), pect_motions_exports)).then((m) => {
+	lab = m;
+	buildLists();
+	markOn();
+});
 function pickOther(id) {
 	if (id === otherId && otherShown()) return;
 	saveView();
@@ -740,6 +1212,7 @@ function setTab(t) {
 	if (isFishTab(t)) {
 		if (!isFishTab(from)) applyView();
 		if (!actor || fishChanged) spawn();
+		preloadPage();
 	} else if (!otherShown()) spawnOther(true);
 	else applyView();
 }
@@ -772,11 +1245,6 @@ function applyLang(l) {
 	buildLists();
 	showInfo();
 }
-if (!local) for (const k of Object.values(KITS)) fetch(`${base}kit/${k.zip}`, { method: "HEAD" }).then((r) => {
-	const n = Number(r.headers.get("content-length"));
-	if (r.ok && n > 0) kitSize.set(k.zip, `${(n / 1024 / 1024).toFixed(1)} MB`);
-	showKit();
-}).catch(() => {});
 var mouth = new THREE.Vector3();
 var lineDir = new THREE.Vector3();
 var clock = new THREE.Clock();
@@ -805,7 +1273,9 @@ renderer.setAnimationLoop(() => {
 		return;
 	}
 	if (actor) {
+		lab?.labBefore(actor, dt);
 		actor.update(dt);
+		lab?.labAfter(actor);
 		const m = MOTIONS.find((x) => x.id === motion);
 		fishLine.visible = m.onLine;
 		if (m.onLine) {
@@ -826,8 +1296,6 @@ renderer.setAnimationLoop(() => {
 onLang(applyLang);
 if (modeOf(tab) === "fish") {
 	applyView();
-	spawn().then(async () => {
-		for (const f of FISH) if (inKit(f)) await ensure(f.id);
-	});
+	spawn().then(preloadPage);
 } else if (tab === "other") spawnOther(true);
 else spawnObject();

@@ -1,3 +1,3 @@
 saltwater-fish-kit（CC0 1.0）
-出典：https://cda-social.github.io/aquarium/models-gallery.html （https://cda-social.github.io/aquarium/kit/saltwater-fish-kit.zip）
-取り込み：2026-11-20
+出典：https://cda-social.github.io/aquarium/models-gallery.html （2026-12-02 から kit/manifest.json の一覧。新しい版は vendor/fishkit2 にも全部ある）
+取り込み：2026-11-20、2026-12-02 に新しい版へ更新（オーナー OK。20種の大きさは変わらず、アジ・カタクチイワシは v2 の新しいモデル、ひれの見た目は新しい fish-kit.js）

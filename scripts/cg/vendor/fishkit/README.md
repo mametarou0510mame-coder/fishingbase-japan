@@ -1,21 +1,21 @@
 ﻿# Fish Kit
 
-> This kit has the **saltwater fish**. The freshwater fish are in `freshwater-fish-kit.zip`.
-> この zip は**海水魚**です。淡水魚は `freshwater-fish-kit.zip` にあります。
-
-写真から作った魚の 3D モデルと、泳ぐ・暴れる・跳ねるなどの動き（three.js 用）です。CC0 1.0 で、改変・再配布・商用利用が自由です。
+魚の 3D モデルと、泳ぐ・暴れる・跳ねるなどの動き（three.js 用）です。CC0 1.0 で、改変・再配布・商用利用が自由です。
 使い方は、この README をあなたの AI エージェントに読ませて「このプロジェクトに魚を泳がせて」と頼んでください。
 
-Photo-based 3D fish models with swimming and fighting motion for three.js. CC0 1.0 (public domain).
+3D fish models with swimming and fighting motion for three.js. CC0 1.0 (public domain).
+To use it, have your AI agent (Claude Code, Codex, …) read this README and ask, for example, “make a fish swim in this project”.
 
 three.js is a separate library (MIT License, © three.js authors) and is not covered by CC0, and it is not included in this kit: `fish-kit.js` imports your own copy, and `example.html` loads it from cdn.jsdelivr.net. See `LICENSE.txt`.
 
 | | |
 |---|---|
-| `example.html`, `example.js` | The example page: every fish and motion, built with `fish-kit.js`. Open it over http (below). |
-| `fish/` | Saltwater fish: models `<name>.glb` (~5,000 triangles), `<name>_lo.glb` (~700, for distance), and head photos `<name>_head.webp` / `_cover.webp` used when the mouth and gill covers open. Freshwater fish: photos only (`<name>_body.webp`, `_bump`, `_eye`, `_mask`, and `_fins` / `_pect` for pale chub); `fish-kit.js` builds their shape in code. |
+| `example.html`, `example.js` | The example page: the fish in this download with every motion, built with `fish-kit.js`. Open it over http (below). |
+| `fish/` | Models `<name>.glb` (a few thousand triangles), `<name>_lo.glb` (lighter, for distance), and the head images `<name>_head.webp` / `_cover.webp` shown when the mouth and gill covers open (`_blind.webp`: the eyeless side of a flatfish). |
 | `fish-kit.js` | Loads the models and drives the motion (ES module, three.js r187). |
+<!--if:making-->
 | `making/` | How to make a new fish the same way. |
+<!--/if-->
 
 ## View the example / 見本を見る
 
@@ -44,8 +44,8 @@ Serve your page over http (browsers block module imports from `file://`).
   import { loadFish, createFish } from './fish-kit.js';
 
   // ...renderer, scene, camera and lights...
-  await loadFish('./fish/', ['madai']);   // omit the list to load every fish
-  const fish = createFish('madai');       // typical size; createFish('madai', 40) for 40 cm
+  await loadFish('./fish/', ['{{FIRST}}']);   // the ids of the fish you use (below)
+  const fish = createFish('{{FIRST}}');       // typical size; createFish('{{FIRST}}', 40) for 40 cm
   scene.add(fish.object);
   fish.setMotion('swim');
 
@@ -61,24 +61,37 @@ The fish faces +Z with its back up, centred on the body, in metres. `fish.object
 
 ## API
 
-- `loadFish(folder, ids?)`: loads the models.
+- `loadFish(folder, ids)`: loads the models. Pass the ids of the fish in this download.
 - `createFish(id, lengthCm?)`: returns a fish. Each call makes a new one.
 - `fish.object`: the three.js object to add to the scene.
 - `fish.update(dt)`: call every frame.
 - `fish.setMotion(id)`: changes the motion smoothly.
 - `fish.drive = { speed, turnRate }`: makes the body swim at that speed (m/s) and turn rate (rad/s). Moving `fish.object` forward by `fish.currentSpeed` is up to you.
 - `fish.getMouth()`: returns the mouth position, for attaching a line.
+- `fish.pectAuto`: `true` (default) flaps the pectoral fins like a real fish while swimming; `false` uses the simpler fin motion.
+- `FishActor.softFins`: `true` (default) draws the fins semi-transparent; set it before `createFish`.
 - `fish.dispose()`: removes the fish.
-- `FISH`: the list of fish (id, Japanese / English name, size).
+- `FISH`: the list of fish `fish-kit.js` knows (id, Japanese / English name, size). Only the fish below have their files in `fish/`.
 - `MOTIONS`: the list of motions.
 
-Fish ids (each zip has only its own fish):
+Fish in this download:
 
-- Saltwater (`saltwater-fish-kit.zip`): `aji` `seabass` `mebaru` `kasago` `saba` `tachiuo` `sawara` `kamasu` `buri` `hiramasa` `kihada` `magochi` `kurodai` `madai` `katakuchi` `isaki` `isaki_young` `onagagure` `kuchibuto` `shibudai`
-- Freshwater (`freshwater-fish-kit.zip`): `cardinal` (cardinal tetra), `discus_blue` `discus_red` `discus_turq` (discus), `oikawa_male` `oikawa_female` (pale chub)
+{{LIST}}
 
 Motions: `swim` (cruise), `power` (full speed), `turn`, `hover`, `range` (opens mouth, gills and fins), `bite` (head shakes), `hooked` (fighting), `tired` (on its side), `air` (out of the water), `landed` (flopping on the floor).
 
-## Other engines
+## Other engines (porting guide)
 
-There are no animation clips. All motion is computed in the shader inside `fish-kit.js`, which you can port. Used without the kit, the saltwater glb files are ordinary textured meshes: use alpha clip and double-sided. The freshwater fish have no glb; their shape is built in `fish-kit.js` too, so port that code.
+ほかのエンジン（Unity・Godot・Unreal など）では、AI エージェントにこの節と `fish-kit.js` を読ませて移植してください。
+
+There are no skeletons and no animation clips: the motion is code. Used as-is, a glb is an ordinary textured mesh that does not move (use alpha clip and double-sided). `fish-kit.js` is readable, unminified JavaScript; its top lists the sections (search for `// ====`).
+
+How the motion works, in three layers:
+
+| Layer in `fish-kit.js` | What it does | Port it as |
+|---|---|---|
+| `FishActor` → `update(dt)` (section “Public API”) | Each frame, decides speed, turning, roll, mouth and gill opening… for the current motion, then passes them to the mesh (`swim`, `flex`, `flutter`, `finMove`, `mouth`, `gill`, `lookAtViewer`, `lieOnFloor`). | A script / component on the fish. |
+| `SWIM_HEAD`, `SWIM_BODY` (section “Shaders”) | The vertex shader: bends the body in a wave, moves each fin and opens the jaw and gill covers, from those values. The glb's custom vertex attribute `_fin` says which fin a vertex belongs to; `extras.swim` in the glb holds the per-fish numbers. | A vertex-displacement shader (Unity Shader Graph / HLSL, Godot `vertex()`, Unreal World Position Offset). Check that your importer keeps `_fin` and the extras. |
+| Section “Preparing the mesh” (`splitAtLip`, `addGillCover`, `addJawPlate`…) | Run once after loading: cut the lips apart and add the jaw, gill-cover and fin-base data the shader needs. `_head.webp` / `_cover.webp` show the inside of the opened mouth and gill covers. | Load-time mesh processing (or bake its result once). Only needed for the mouth and gills. |
+
+Suggested order: (1) show the glb still, (2) port the body and fin parts of the shader with fixed values and compare with `example.html`, (3) port `FishActor.update` for the motions, (4) mouth and gill covers, (5) the pectoral-fin flapping (section “Pectoral fins”) and the semi-transparent fins (section “Soft fins”) if you want them.
