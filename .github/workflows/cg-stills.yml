@@ -33,6 +33,10 @@ jobs:
           python -m playwright install --with-deps chromium > /dev/null
       - name: Fetch model
         run: bash scripts/cg/fetch_zunko.sh
+      - name: MMD model check (向き・腕・テクスチャ)
+        run: |
+          mkdir -p /tmp/out/${{ github.event.inputs.slug }}
+          python scripts/cg/pmx_check.py vendor/zunko/kiritan_pmx_1/kiritan.pmx /tmp/out/${{ github.event.inputs.slug }}/pmx-kiritan.png 2>&1 | grep -v "GET " | tee /tmp/out/${{ github.event.inputs.slug }}/pmx-kiritan.txt || true
       - name: Stills
         run: |
           S=${{ github.event.inputs.slug }}

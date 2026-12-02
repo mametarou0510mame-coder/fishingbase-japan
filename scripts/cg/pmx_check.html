@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+<script type="module">
+// MMD モデルの確認用（向き・腕の回し方・テクスチャ）。pmx_check.py から使う
+import * as THREE from "three";
+import { MMDLoader } from "three/addons/loaders/MMDLoader.js";
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(900, 600); document.body.appendChild(r.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0xdddddd);
+sc.add(new THREE.AmbientLight(0xffffff, 2)); const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(0, 10, 10); sc.add(dl);
+const cam = new THREE.PerspectiveCamera(30, 1.5, 0.1, 200);
+const mgr = new THREE.LoadingManager(), done = new Promise((res) => { mgr.onLoad = res; });
+mgr.onError = (u) => console.log("TEXERR " + u);
+const mesh = await new MMDLoader(mgr).loadAsync(new URLSearchParams(location.search).get("u")); await done;
+sc.add(mesh);
+const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+console.log("MATS " + mats.map((m) => `${m.name}:${m.type}:${m.map ? (m.map.image ? m.map.image.width : "noimg") : "nomap"}`).join(" | "));
+const by = {}; mesh.skeleton.bones.forEach((b) => { by[b.name] = b; });
+window.shot = (o) => {
+  for (const n of ["左腕", "右腕"]) by[n]?.quaternion.identity();
+  for (const [n, [x, y, z]] of Object.entries(o.rot || {})) by[n]?.quaternion.setFromEuler(new THREE.Euler(x, y, z));
+  cam.position.set(...o.cam); cam.lookAt(0, 10, 0); r.render(sc, cam);
+};
+window.ok = true;
+</script></body></html>
