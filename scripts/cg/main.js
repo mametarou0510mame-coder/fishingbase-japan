@@ -22315,12 +22315,13 @@ const ntVrmLoad = (async () => {
     } catch (e) { console.warn("vrm", file, e); }
   }
   // きりたんの VRM がなければ、公式の無料 MMD モデル（zunko.jp の kiritan_pmx_1。書き出しのときに fetch_zunko.sh で取ってくる）
-  if (!NT_VRM.k) {
+  // ずんだもんも、VRM がなければ公式の MMD モデル（オーナーが用意。vendor/zunko/zundamon/zundamon.pmx と tex/）
+  for (const [key, url] of [["k", "vendor/zunko/kiritan_pmx_1/kiritan.pmx"], ["z", "vendor/zunko/zundamon/zundamon.pmx"]]) {
+    if (NT_VRM[key]) continue;
     try {
-      const url = "vendor/zunko/kiritan_pmx_1/kiritan.pmx";
       const r = await fetch(url, { method: "HEAD" });
-      if (r.ok) NT_VRM.k = await ntPmxLoad(url);
-    } catch (e) { console.warn("pmx", e); }
+      if (r.ok) NT_VRM[key] = await ntPmxLoad(url);
+    } catch (e) { console.warn("pmx", url, e); }
   }
 })().catch((e) => console.warn("vrm", e));
 // MMD（PMX）を VRM と同じ形（bones・expr・rest）にそろえる。骨と表情は MMD の標準の名前で引く。
@@ -22346,6 +22347,7 @@ async function ntPmxLoad(url) {
   (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => { m.side = THREE.DoubleSide; });
   mesh.geometry.computeBoundingBox();
   const bb = mesh.geometry.boundingBox, h = bb.max.y - bb.min.y;
+  // MMDLoader のモデルは +z が正面・左腕が +x（VRM 1.0 と同じ。静止画で確かめた）
   const inner = new THREE.Group(); inner.add(mesh); inner.scale.setScalar(NT_PMX_H / h); inner.position.y = -bb.min.y * NT_PMX_H / h;
   const wrap = new THREE.Group(); wrap.add(inner);
   const rest = {}; for (const [b, o] of Object.entries(bones)) rest[b] = o.quaternion.clone();
@@ -22367,7 +22369,7 @@ function ntExpr(w, name, v) {
   (w.userData.expr[name] || []).forEach((b) => b.obj.traverse((m) => { if (m.isMesh && m.morphTargetInfluences && b.index < m.morphTargetInfluences.length) m.morphTargetInfluences[b.index] = Math.max(m.morphTargetInfluences[b.index] * 0, v * b.weight); }));
 }
 const _ntQ = new THREE.Quaternion(), _ntE = new THREE.Euler();
-function ntBone(w, b, x, y, z) { const o = w.userData.bones[b]; if (!o) return; o.quaternion.copy(w.userData.rest[b]).multiply(_ntQ.setFromEuler(_ntE.set(x, y, z))); }
+function ntBone(w, b, x, y, z) { const o = w.userData.bones[b]; if (!o) return; const f = w.userData.fz ?? 1; o.quaternion.copy(w.userData.rest[b]).multiply(_ntQ.setFromEuler(_ntE.set(x * f, y * f, z))); }
 // VRM を立たせる（人形の代わり）。o：yaw（+x が 0）、talk（口パク 0〜1）、bow・nod・look、armUp（竿を持つ右腕）、T、seed
 function ntVrmPose(w, u, z, T, o = {}) {
   w.visible = true;
@@ -22379,7 +22381,7 @@ function ntVrmPose(w, u, z, T, o = {}) {
   ntBone(w, "neck", (o.nod ?? 0) * 0.6, -(o.look ?? 0) * 0.7, 0.05 * Math.sin(T * 0.7 + sd));
   ntBone(w, "head", (o.nod ?? 0) * 0.6, -(o.look ?? 0) * 0.5, (o.talk ?? 0) * 0.06 * Math.sin(T * 5 + sd));
   // 腕を下ろす：+z 向きのモデルは左腕が +x にあるので、z まわりに負で下がる（VRM 0.x は向きが逆なので符号も逆）
-  const sg = w.userData.v1 ? 1 : -1, ad = w.userData.armDown ?? 1.2;
+  const sg = (w.userData.v1 ? 1 : -1) * (w.userData.zs ?? 1), ad = w.userData.armDown ?? 1.2;
   ntBone(w, "leftUpperArm", 0, 0, -sg * ad);
   ntBone(w, "rightUpperArm", -(o.armUp ?? 0), 0, sg * (ad - (o.armUp ?? 0) * 0.4));
   ntBone(w, "rightLowerArm", 0, (o.armUp ?? 0) * 0.6, 0);
