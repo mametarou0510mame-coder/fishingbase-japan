@@ -22232,6 +22232,8 @@ function ntLook(p, c, fov = 40, K = 6) {
 let o_ntFocus = null;
 // 画面の部品
 const NT_NOTE_W = "人は人形。アジの群れの深さはこの日の例、魚の動きはイメージ（魚は大きく表示）";
+// 人の注記：公式3Dモデルが2人とも読めたら、その旨（腰巻きのライフジャケットを足している）
+const ntWho = () => (NT_VRM.z && NT_VRM.k ? "ずんだもん・東北きりたん：公式3Dモデル（腰巻きライフジャケットを着用）" : "人は人形（ライフジャケットを着用）");
 const NT_NOTE_K = "コマセの流れは模式図（潮・沈む速さは目安）。魚の動きはイメージ。カゴ・ハリ・魚は大きく表示";
 function ntScore(o, z, a = 1, hi = "") {
   if (a <= 0.01) return;
@@ -22327,6 +22329,26 @@ const ntVrmLoad = (async () => {
 // MMD（PMX）を VRM と同じ形（bones・expr・rest）にそろえる。骨と表情は MMD の標準の名前で引く。
 // 大きさは身長 NT_PMX_H [m] に合わせる。MMDLoader の座標では +z が正面（VRM 1.0 と同じ）
 const NT_PMX_H = 1.45;
+// 腰巻きタイプのライフジャケット（オレンジのベルトと前のポーチ）。下半身の骨に付けるので、体といっしょに動く。大きさは足の付け根の幅から
+function ntPmxVest(mesh, byName) {
+  const hip = byName["下半身"] || byName["センター"], lL = byName["左足"], rL = byName["右足"];
+  if (!hip || !lL || !rL) return;
+  mesh.updateMatrixWorld(true);
+  const loc = (b) => mesh.worldToLocal(b.getWorldPosition(new THREE.Vector3())); // モデルの中の座標（骨は回っていないので差がそのまま使える）
+  const pl = loc(lL), pr = loc(rL), ph = loc(hip);
+  const w = Math.abs(pl.x - pr.x), y = Math.max(pl.y, pr.y) + w * 0.55;
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf26b1d, roughness: 0.7, emissive: 0x5a2000 });
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(w * 1.12, w * 1.12, w * 0.42, 28, 1, true), mat);
+  belt.scale.z = 0.78; belt.material.side = THREE.DoubleSide;
+  const pouch = new THREE.Mesh(new THREE.BoxGeometry(w * 0.95, w * 0.55, w * 0.42), mat);
+  pouch.position.set(0, -w * 0.08, w * 0.98);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.98, w * 0.07, w * 0.44), new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.5 }));
+  band.position.set(0, w * 0.06, w * 0.99);
+  const g = new THREE.Group(); g.add(belt, pouch, band);
+  g.position.set(0, y - ph.y, (pl.z + pr.z) / 2 - ph.z);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  hip.add(g);
+}
 async function ntPmxLoad(url) {
   const { MMDLoader } = await import("three/addons/loaders/MMDLoader.js");
   // テクスチャは読み込みが後から終わるので、LoadingManager の onLoad（全部読み終わり）まで待つ（最大 30秒）
@@ -22348,7 +22370,9 @@ async function ntPmxLoad(url) {
   // 灰色一色になるので、拡散色を白にして emissive を弱める（きりたん kiritan_pmx_1 がこれ。ずんだもん 2025 は拡散色が白なのでそのまま）
   (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => {
     m.side = THREE.DoubleSide;
-    if (m.color && m.color.r + m.color.g + m.color.b < 0.15) { m.color.setRGB(1, 1, 1); if (m.emissive) m.emissive.multiplyScalar(0.3); }
+    if (m.color && m.color.r + m.color.g + m.color.b < 0.15) m.color.setRGB(1, 1, 1);
+    // 海の場面の青い光で肌がくすむので、テクスチャの色のまま少し自分で光らせる（色は変えない）
+    if (m.map && m.emissive) { m.emissive.setRGB(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = 0.32; m.needsUpdate = true; }
   });
   mesh.geometry.computeBoundingBox();
   const bb = mesh.geometry.boundingBox, h = bb.max.y - bb.min.y;
@@ -22356,6 +22380,7 @@ async function ntPmxLoad(url) {
   const inner = new THREE.Group(); inner.add(mesh); inner.scale.setScalar(NT_PMX_H / h); inner.position.y = -bb.min.y * NT_PMX_H / h;
   const wrap = new THREE.Group(); wrap.add(inner);
   const rest = {}; for (const [b, o] of Object.entries(bones)) rest[b] = o.quaternion.clone();
+  ntPmxVest(mesh, byName);
   // 腕の傾き（MMD は少し下げた形で立っていることが多い）：肩→ひじが水平から何度下がっているか。下ろしたあと 約77° になるように
   let armDown = 1.2;
   if (bones.leftUpperArm && bones.leftLowerArm) {
@@ -22464,7 +22489,7 @@ Object.assign(SHOTS, {
     ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", fadeIn(t, 0.6));
     if (k >= 1) { const a = fadeIn(t - (s._k1 ?? 99), 0.3); const p = project(NTp(-0.6, NT_TOP + 0.4, 0)); if (!p.behind && a > 0) html += `<div style="position:absolute;left:${p.x}px;top:${p.y + 30}px;transform:translateX(-50%);opacity:${a};background:#ffd166;color:#10345a;font-weight:900;font-size:40px;padding:4px 26px;border-radius:16px">← 2m →</div>`; }
     ntScore(lift > 0.5 ? 10 : 9, 0, fadeIn(t, 0.2), lift > 0.5 ? "o" : "");
-    ftNote("人は人形（ライフジャケットを着用）。魚の動きはイメージ");
+    ftNote(ntWho() + "。魚の動きはイメージ");
   },
   // ボクの釣り：早回し。詰める → 落とす → すぐ巻く → 大きくあおる → 詰め直す
   nt_mine(t, d, s, k) {
@@ -22480,7 +22505,7 @@ Object.assign(SHOTS, {
     html += `<div style="position:absolute;left:70px;top:130px;background:#e3412b;color:#fff;font-weight:900;font-size:34px;padding:4px 20px;border-radius:12px">▶▶ 早回し</div>`;
     ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
     ntScore(10, 0, 1);
-    ftNote("人は人形（ライフジャケットを着用）");
+    ftNote(ntWho());
   },
   // 3択：A 深さ／B 動かし方／C 立つ場所 → 最後に「全部」
   nt_quiz(t, d, s, k) {
@@ -22672,7 +22697,7 @@ Object.assign(SHOTS, {
     if (a1 > 0) { nwTag(NTp(NT_U + 3.2, NT_SURF, -4.8), "潮上", "", a1, { dy: -20, border: "#7fe3ff" }); nwTag(NTp(NT_U + 3.2, NT_SURF, 4.8), "潮下", "", a1, { dy: -20, border: "#7fe3ff" }); }
     ntName(NTp(-0.75, NT_TOP + 2, NT_ZO), "きりたん", "#d9661a", 1); ntName(NTp(-0.75, NT_TOP + 2, NT_ZZ), "ずんだもん", "#2a9d5c", 1);
     if (k >= 2) nwTag(NTp(NT_U, NT_SURF, NT_ZO + 0.3), "ボクのエサが、きりたんの前へ", "", fadeIn(t - (s._k2 ?? 99), 1.2), { dx: 0, dy: 140, bg: "rgba(160,30,20,.9)" });
-    ftNote("上から見た模式図（海の中が見えるように描いた）。潮の向き・泡・コマセの流れは模式図。人は人形");
+    ftNote("上から見た模式図（海の中が見えるように描いた）。潮の向き・泡・コマセの流れは模式図。" + (NT_VRM.z && NT_VRM.k ? "人は公式3Dモデル" : "人は人形"));
   },
   // 海の中：ずんだもんのエサが、おじさんの仕掛けの前を通る。群れはおじさんの所に集まる
   nt_flow(t, d, s, k) {
@@ -22748,7 +22773,7 @@ Object.assign(SHOTS, {
     if (k >= 1 && t - t1 < 2.4) nwTag(r.hZ.clone().add(V(0, 0.4, 0)), "「となり、失礼します」", "", fadeIn(t - t1, 0.2), { dx: -200, dy: 0 });
     if (k >= 2) { const steps = ["底まで落とす", "数えながら巻く", "小さくゆする", "待つ"]; html += `<div style="position:absolute;right:70px;top:150px;display:flex;flex-direction:column;gap:12px">${steps.map((x, i) => `<div style="background:rgba(42,157,92,.95);color:#fff;font-weight:900;font-size:36px;padding:8px 26px;border-radius:14px;opacity:${fadeIn(t - (s._k2 ?? 99), 0.2 + i * 0.7)}">${i + 1}. ${x}</div>`).join("")}</div>`; }
     ntScore(10, 0, 1);
-    ftNote("人は人形（ライフジャケットを着用）");
+    ftNote(ntWho());
   },
   // やり直し（海の中）：数える 1…5 → 煙が針のまわりに残り、帯の中でアジが反転、口の角に針（寄り）
   nt_redo(t, d, s, k) {
@@ -22790,7 +22815,7 @@ Object.assign(SHOTS, {
     ntName(r.hO.clone().add(V(0, 1.1, 0)), "きりたん", "#d9661a", 1);
     if (t > 3.4 && t < 6) nwTag(r.hO.clone().add(V(0, 0.9, 0)), "（小さく、うなずく）", "", fadeIn(t, 3.4) * (1 - fadeIn(t, 5.4)), { dx: 220, dy: 0, fs: 28 });
     ntScore(12, 3, 1, "z");
-    ftNote("人は人形（ライフジャケットを着用）。魚の動きはイメージ");
+    ftNote(ntWho() + "。魚の動きはイメージ");
   },
   // まとめ：3つの差（海の中の絵の上にカード）→ 1つだけ大きく
   nt_sum(t, d, s, k) {
@@ -22837,7 +22862,7 @@ Object.assign(SHOTS, {
     if (tap > 0.3) nwTag(r.tZ, "コツン", "", 1, { dx: 0, dy: -20, bg: "rgba(160,30,20,.9)" });
     if (lift > 0.5) nwTag(r.tZ.clone().add(V(0.2, -1.6, 0)), "…何もついていない？", "", fadeIn(lift, 0.5, 0.3), { dx: 120, dy: 0 });
     if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 1060}px;top:${PORTRAIT ? 560 : 200}px;width:760px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:56px;font-weight:900;margin-top:14px">アタリがあるのに<br><span style="color:#c2410c">掛からない</span></div></div>`;
-        ftNote("人は人形（ライフジャケットを着用）");
+        ftNote(ntWho());
   },
   // サムネイル（three.js の控え。本番は Blender）：帯の中でアジがハリをくわえる寄り。奥（上）に空振りの仕掛け
   nt_thumb(t, d, s) {
@@ -22879,7 +22904,7 @@ Object.assign(SHOTS, {
     const n = Math.floor(clamp01((t - 0.2) / Math.max(0.6, (d - 1.2) * 0.75)) * (s.say ?? "").length);
     ntShisho((s.say ?? "").slice(0, Math.max(1, n)), fadeIn(t, 0, 0.2), who === "k" ? "きりたん" : "ずんだもん");
     if (!NT_VRM[who]) ntNoteTop("人は仮の人形（公式3Dモデルに差しかえる）。魚の動きはイメージ");
-    else ntNoteTop("ずんだもん・東北きりたん：公式3Dモデル（東北ずん子・ずんだもんプロジェクト）。魚の動きはイメージ");
+    else ntNoteTop("ずんだもん・東北きりたん：公式3Dモデル（東北ずん子・ずんだもんプロジェクト）。腰巻きライフジャケットを着用。魚の動きはイメージ");
   },
   // コツ①：朝・夕は浅め、昼は底のほう（と言われる）。帯が上下する
   nt_tip1(t, d, s, k) {
