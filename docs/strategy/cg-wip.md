@@ -29,6 +29,7 @@
 - 2026-12-01 夜 オーナー「進めといて」→ 台本 v3 で JSON を作り直した（会話 nt_talk ×6、きりたんのコツ nt_tip1〜4、師匠のセリフはきりたんの言葉に）。見積もり 約8分03秒（きりたんの新しいセリフは本番の声の長さ未確認）。
 - narrate.py：話者を名前で書ける（"speaker": "東北きりたん" → エンジンの /speakers から番号を引く）。
 - main.js：scripts/cg/vendor/zunko/zundamon.vrm・kiritan.vrm があれば GLTFLoader で読み、骨と表情（口の「あ」・まばたき）を VRM の拡張から引いて動かす（ntChar・ntVrmPose）。なければ仮の人形。**VRM での見た目はまだ一度も確かめていない**（向き・腕の角度・手の位置・カメラの寄りは、届いてから合わせる）。
+- 2026-12-02 オーナーと相談：きりたんの VRM は有料（3,300円）→ **公式の無料 MMD モデル（zunko.jp の kiritan_pmx_1.zip）を使う**（オーナー選択）。モデルは公開リポジトリに入れず、書き出しのとき fetch_zunko.sh で取ってくる。MMDLoader（r160）を vendor/addons に追加し、main.js の ntPmxLoad で読む。静止画の確認は cg-stills.yml（cg-stills ブランチ）。ずんだもんの VRM は無料（pixiv ログインが要る）→ オーナーが帰ってから用意。**公開リポジトリに置けないので、置き場所を相談中**。
 - **次にやること**：オーナーが VRM を置いたら → ローカルで静止画（nt_talk・nt_pier 系）を見て直す → cg-video（chunks 20）→ cg-compress → Blender は前のコマ（frames_run=46661222966）で差しかえだけ（冒頭の章の長さが変わらないので使える）→ オーナーに送る。
 
 （作りかけ（特別制作）はなし。2026-12-01 定期タスクで立体感の絵（dp_*）の取り込みを完了：縦（ショート）の構図を直した。dp_follow・dp_hit の操作チップは縦で章名の下（DP_CHIP_P＝270）、dp_follow は縦で R 2.3・注目点を上げる、dp_hit は縦で R×1.7、名札「ネクタイ・スカートをかじる」は縦で上に。横の絵は変わらない）
