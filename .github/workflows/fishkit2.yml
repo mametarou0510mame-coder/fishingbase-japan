@@ -44,7 +44,10 @@ jobs:
           m = json.load(urllib.request.urlopen(KIT + "manifest.json"))
           json.dump(m, open("/tmp/manifest.json", "w"), ensure_ascii=False, indent=1)
           for c in m["kits"]["fish"]["common"]:
-              get(KIT + "fish/" + c, f"{OUT}/{c}")
+              if isinstance(c, dict):
+                  get(BASE + c["url"] if c.get("url") else KIT + "fish/" + c["path"], f"{OUT}/{c['path']}")
+              else:
+                  get(KIT + "fish/" + c, f"{OUT}/{c}")
           ids = []
           for k, v in m["items"].items():
               if v["kit"] != "fish" or k in SKIP: continue

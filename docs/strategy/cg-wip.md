@@ -9,6 +9,7 @@
 - [x] 台本案 docs/strategy/scripts/cg-nayami-kakaranai.md（夕方の堤防のちょい投げ・チヌ。3択は「コツンの瞬間、魚は何をしている？」答えB。原因：合わせが早い／糸ふけ／エサが長く針先が隠れる。約2,750字・見積もり約9分〜9分30秒）
 - [x] 事実：fish-knowledge.md「堤防のちょい投げ」の節（シマノ・TSURI HACK・Honda・BE-PAL）
 - [x] オーナーに全文を送り、承認か直しを頼んだ（2026-12-02）
+- [x] オーナー：「アサリで狙うカワハギ釣りにしようか」→ 案2（堤防の足元・胴付き・アサリのカワハギ。結論は「待たずに聞き上げる」）に書き直し、出典を fish-knowledge.md に。カワハギのモデルはオーナー指定の aquarium（CC0）から fishkit2 に取り込み中（fishkit2.yml）
 - **次にやること**：承認が出たら content/cg/cg-nayami-kakaranai.json・main.js の新しいショット（接頭辞 nk_、nt_* の部品を使い回す）・ちょい投げ仕掛けの ftSim（糸ふけと合わせ）・Blender の場面（チヌがエサの端をくわえる瞬間＝サムネ）。承認前は本編を作らない。
 
 （2026-12-02 cg-nayami-tonari（釣れないのだ。#1）をオーナー go で ORDER に入れて完了。公式3Dモデル：きりたん＝zunko.jp の無料 MMD を書き出しのとき取得、ずんだもん＝オーナーの MMD を暗号化（zundamon.tar.enc、鍵は Secrets の ZUNKO_KEY）。書き出し 46892883297（VOICEVOX cpu-latest）・圧縮 46910734396・Blender 差しかえ 46913439580・8分02秒・ショートなし）
