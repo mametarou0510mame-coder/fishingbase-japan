@@ -13,7 +13,11 @@ mgr.onError = (u) => console.log("TEXERR " + u);
 const mesh = await new MMDLoader(mgr).loadAsync(new URLSearchParams(location.search).get("u")); await done;
 sc.add(mesh);
 const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-console.log("MATS " + mats.map((m) => `${m.name}:${m.type}:${m.map ? (m.map.image ? m.map.image.width : "noimg") : "nomap"}`).join(" | "));
+const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+const avg = (img) => { try { cv.width = 32; cv.height = 32; cx.clearRect(0, 0, 32, 32); cx.drawImage(img, 0, 0, 32, 32); const d = cx.getImageData(0, 0, 32, 32).data; const s = [0, 0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 4; k++) s[k] += d[i + k]; return s.map((v) => Math.round(v / 1024)).join("/"); } catch (e) { return "err " + e.message; } };
+console.log("MATS " + mats.map((m) => `${m.name}:${m.type}:${m.map ? (m.map.image ? m.map.image.width + " avg " + avg(m.map.image) : "noimg") : "nomap"} col ${m.color?.getHexString()} em ${m.emissive?.getHexString()} op ${m.opacity} tr ${m.transparent} grad ${m.gradientMap ? "y" : "n"} mc ${m.matcap ? "y" : "n"}`).join(" | "));
+const uv = mesh.geometry.attributes.uv; let mn = [9, 9], mx = [-9, -9]; for (let i = 0; i < uv.count; i++) { mn[0] = Math.min(mn[0], uv.getX(i)); mn[1] = Math.min(mn[1], uv.getY(i)); mx[0] = Math.max(mx[0], uv.getX(i)); mx[1] = Math.max(mx[1], uv.getY(i)); }
+console.log("MATS uv " + mn.map((v) => v.toFixed(2)) + " .. " + mx.map((v) => v.toFixed(2)) + " groups " + mesh.geometry.groups.length);
 const by = {}; mesh.skeleton.bones.forEach((b) => { by[b.name] = b; });
 window.shot = (o) => {
   for (const n of ["左腕", "右腕"]) by[n]?.quaternion.identity();
