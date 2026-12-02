@@ -11,7 +11,7 @@
 - [x] オーナーに全文を送り、承認か直しを頼んだ（2026-12-02）
 - [x] オーナー：「アサリで狙うカワハギ釣りにしようか」→ 案2（堤防の足元・胴付き・アサリのカワハギ。結論は「待たずに聞き上げる」）に書き直し、出典を fish-knowledge.md に。カワハギのモデルはオーナー指定の aquarium（CC0）から fishkit2 に取り込み中（fishkit2.yml）
 - [x] **台本 案2（カワハギ）をオーナーが承認（2026-12-02）**。モデル：fishkit2 の kawahagi（content の "fish2": ["kawahagi"]）。今までの20種も新しい版に更新（オーナー OK。大きさは同じ、アジ・カタクチイワシが v2、ひれの見た目が変わる。前後比較はオーナーに送った）
-- **次にやること**：content/cg/cg-nayami-kakaranai.json・main.js の新しいショット（接頭辞 nk_、nt_* の部品を使い回す）・ちょい投げ仕掛けの ftSim（糸ふけと合わせ）・Blender の場面（カワハギがアサリをくわえて針先の前で止まる瞬間＝サムネ。glb は vendor/fishkit2/fish/kawahagi.glb）。胴付き2本針は sb*、聞き上げ・糸ふけは ftSim。
+- **次にやること**：content/cg/cg-nayami-kakaranai.json・main.js の新しいショット（接頭辞 nk_、nt_* の部品を使い回す）・Blender の場面（カワハギがアサリをくわえて針先の前で止まる瞬間＝サムネ。glb は vendor/fishkit2/fish/kawahagi.glb）。胴付き2本針は sb*、聞き上げ・糸ふけは ftSim。
 
 （2026-12-02 cg-nayami-tonari（釣れないのだ。#1）をオーナー go で ORDER に入れて完了。公式3Dモデル：きりたん＝zunko.jp の無料 MMD を書き出しのとき取得、ずんだもん＝オーナーの MMD を暗号化（zundamon.tar.enc、鍵は Secrets の ZUNKO_KEY）。書き出し 46892883297（VOICEVOX cpu-latest）・圧縮 46910734396・Blender 差しかえ 46913439580・8分02秒・ショートなし）
 
