@@ -12,6 +12,7 @@ const mgr = new THREE.LoadingManager(), done = new Promise((res) => { mgr.onLoad
 mgr.onError = (u) => console.log("TEXERR " + u);
 const mesh = await new MMDLoader(mgr).loadAsync(new URLSearchParams(location.search).get("u")); await done;
 sc.add(mesh);
+(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => { if (m.color && m.color.r + m.color.g + m.color.b < 0.15) { m.color.setRGB(1, 1, 1); m.emissive?.multiplyScalar(0.3); } }); // main.js と同じ直し
 const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
 const avg = (img) => { try { cv.width = 32; cv.height = 32; cx.clearRect(0, 0, 32, 32); cx.drawImage(img, 0, 0, 32, 32); const d = cx.getImageData(0, 0, 32, 32).data; const s = [0, 0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 4; k++) s[k] += d[i + k]; return s.map((v) => Math.round(v / 1024)).join("/"); } catch (e) { return "err " + e.message; } };

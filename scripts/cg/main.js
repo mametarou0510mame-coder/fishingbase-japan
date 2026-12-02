@@ -22344,7 +22344,12 @@ async function ntPmxLoad(url) {
     if (n) expr[k] = [{ obj: mesh, index: dict[n], weight: 1 }];
   }
   mesh.castShadow = true; mesh.frustumCulled = false;
-  (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => { m.side = THREE.DoubleSide; });
+  // 古い MMD モデルは「拡散色が黒・環境色が灰」で、MMD では環境色にもテクスチャが掛かる。three.js の emissive にはテクスチャが掛からず
+  // 灰色一色になるので、拡散色を白にして emissive を弱める（きりたん kiritan_pmx_1 がこれ。ずんだもん 2025 は拡散色が白なのでそのまま）
+  (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => {
+    m.side = THREE.DoubleSide;
+    if (m.color && m.color.r + m.color.g + m.color.b < 0.15) { m.color.setRGB(1, 1, 1); if (m.emissive) m.emissive.multiplyScalar(0.3); }
+  });
   mesh.geometry.computeBoundingBox();
   const bb = mesh.geometry.boundingBox, h = bb.max.y - bb.min.y;
   // MMDLoader のモデルは +z が正面・左腕が +x（VRM 1.0 と同じ。静止画で確かめた）
