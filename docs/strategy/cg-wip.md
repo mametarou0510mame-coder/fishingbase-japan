@@ -19,6 +19,12 @@
 - [ ] 書き出し（cg-video）→ 圧縮 → Blender full → オーナーに go を頼む
 - **次にやること**：cg-video を slug=cg-nayami-kakaranai で起動 → 圧縮 → cg-blender-open full（video_run＝その ID）
 
+## 台本承認待ち：cg-nayami-asamazume（釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」。2026-12-03 定期タスク）
+- [x] 台本案1 docs/strategy/scripts/cg-nayami-asamazume.md（堤防のサビキ。3択「朝まずめに釣れやすい、いちばんの理由」答えB＝明るさの変わり目。差：明るさの変わり目にいない／昼は見破られやすい／潮が止まる時間に来た。持ち帰り：潮見表で潮が動く時間を1つ調べて行く。約2,950字）
+- [x] 事実：fish-knowledge.md「朝まずめ・時合」の節
+- [ ] オーナーの承認か直し（#2 の go と一緒に送った）
+- **次にやること**：承認が出るまで本編は作らない。承認後、content/cg/cg-nayami-asamazume.json と nt_*・kh_* を使ったショット（接頭辞を決める）
+
 （2026-12-02 cg-nayami-tonari（釣れないのだ。#1）をオーナー go で ORDER に入れて完了。公式3Dモデル：きりたん＝zunko.jp の無料 MMD を書き出しのとき取得、ずんだもん＝オーナーの MMD を暗号化（zundamon.tar.enc、鍵は Secrets の ZUNKO_KEY）。書き出し 46892883297（VOICEVOX cpu-latest）・圧縮 46910734396・Blender 差しかえ 46913439580・8分02秒・ショートなし）
 
 （作りかけ（特別制作）はなし。2026-12-01 定期タスクで立体感の絵（dp_*）の取り込みを完了：縦（ショート）の構図を直した。dp_follow・dp_hit の操作チップは縦で章名の下（DP_CHIP_P＝270）、dp_follow は縦で R 2.3・注目点を上げる、dp_hit は縦で R×1.7、名札「ネクタイ・スカートをかじる」は縦で上に。横の絵は変わらない）

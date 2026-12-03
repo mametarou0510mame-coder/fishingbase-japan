@@ -534,3 +534,10 @@
 - 堤防の胴付き：「竿先にアタリが出るため、即座に掛けアワセましょう」。ハゲ掛けは「引っ掛け釣りが禁止されている釣り場もある」。 出典：TSURI HACK https://tsurihack.com/7918
 - 資料で食い違うこと：ハリ先をアサリから「少し出す」（シマノ）と「ワタに埋める」（TSURI HACK）→ 台本は「ワタに針先を入れる」とだけ言う。季節は資料によって違う → 台本で季節を言い切らない。
 - 確かめられなかったこと：聞き上げで針が掛かるしくみ（魚の口のどこに、どう刺さるか）→ 絵は「イメージ」。
+
+## 朝まずめ・時合（2026-12-03 調べ。cg-nayami-asamazume（釣れないのだ。#3）案1 用。釣り方の解説は経験則、研究は分けて書く）
+- 定義：「日の出前後、日の入り前後の時間帯のことで、釣りでは朝マズメ、夕マズメと呼ぶ」。 出典：シマノ「魚が釣れやすいタイミングを知ろう」 https://fish.shimano.com/ja-JP/content/beginners/fishing/timing/index ／幅は「夜明けから日の出までの前後1時間程度」（目安）。 出典：TSURI HACK https://tsurihack.com/7252
+- 釣りの解説（経験則）：「夜行性の魚が活動を終え、昼行性の魚が活動を開始する」「多くの魚が活発に活動し…」（シマノ同上）。潮は「満潮から干潮、干潮から満潮に変わるときは、とくに魚が釣れやすい好機と言われている」「潮が動くとプランクトンや小魚など…流されやすくなり…活性が上がりやすくなる」（シマノ同上）。時合は「15分程度で終わってしまうこともあれば半日以上続くことも」。 出典：BE-PAL https://www.bepal.net/archives/658123 ／「潮が午後から大きく動く日は、午後からの方がよく釣れる傾向」。 出典：TSURI HACK https://tsurihack.com/7311 ／昼は「ルアーや付け餌が魚から見破られやすく」。 出典：TSURI HACK https://tsurihack.com/8940 ／サビキは朝まずめ・夕まずめが狙い目、上げ潮・潮が止まる前後にもよいタイミング。 出典：TSURI HACK https://tsurihack.com/entry_sabiki
+- 研究：動物プランクトンは夜に浅い所へ上がり、日の出前に深い所へ戻る（日周鉛直移動）。 出典：NOAA Ocean Exploration https://oceanexplorer.noaa.gov/facts/vertical-migration.html ／相模湾で夜間の動物プランクトンの湿重量は日中の約1.6倍。 出典：神奈川県水産試験場 中田(1982) https://www.pref.kanagawa.jp/documents/11494/533700.pdf ／明け方は光の変化で魚の採餌が切り替わる（サンゴ礁の魚）。 出典：Rickel & Genin (2005) https://cris.huji.ac.il/en/publications/twilight-transitions-in-coral-reef-fish-the-input-of-light-induce/ ／薄明は小魚側に有利な「antipredation window」という説もある（「薄暗いと大きい魚が有利」とは言い切れない）。 出典：USGS https://pubs.usgs.gov/publication/70168485
+- 安全：夜は「ヘッドライトや懐中電灯を持っていきましょう」「常時、救命胴衣を正しく着用しましょう」「海のもしもは118」。 出典：田辺海上保安部 https://www6.kaiho.mlit.go.jp/05kanku/tanabe/info/yotsuri.pdf
+- 見つからなかったこと：「朝まずめを逃すと1日釣れない」を裏付ける出典、昼に釣れにくいことを直接示す研究。
