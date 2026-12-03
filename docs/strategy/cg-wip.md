@@ -20,7 +20,7 @@
 - [x] オーナーに確認を頼んだ（2026-12-03）
 - [x] 2026-12-03 オーナー指示（例外）：#1・#2 を 12/3・12/4 に1本ずつ投稿（go 済み）。#1 cg-nayami-tonari を long-upload force で投稿 https://youtu.be/CH6Ecfyce8s（記録に extra）。ショート short-cg-nayami-tonari（帯の深さの切り抜き）は cg-short 47088294251 で続けて投稿
 - [x] ショート content/cg/short-cg-nayami-kakaranai.json（kh_peck→kh_kiki の切り抜き、29秒）。縦の kh_peck で「かじった回数」と下の注記が重なる（main.js の縦の位置。直すなら別セッションの直しが終わってから）
-- [ ] 別のセッション（オーナーとの会話）が 12/3 にカワハギの口と針の位置を直した（e46f645）。**その直しで書き出し直し・Blender が済んだか確かめる**（long-media の cg-nayami-kakaranai.mp4 の日付、cg-wip のこの節）。済んでいなければ、直した main.js で cg-video → cg-compress を回す（Blender は冒頭なので差しかえ不要なら前のまま）
+- [ ] 別のセッション（オーナーとの会話）が 12/3 にカワハギの口と針の位置を直した（e46f645）。**その直しで書き出し直し・Blender が済んだか確かめる**（12/3 19:33 に cg-video 47087201671 が e46f645 で書き出し直し中。終わったら cg-compress を回したか確かめる）（long-media の cg-nayami-kakaranai.mp4 の日付、cg-wip のこの節）。済んでいなければ、直した main.js で cg-video → cg-compress を回す（Blender は冒頭なので差しかえ不要なら前のまま）
 - **次にやること**：12/4 の 18:17 ごろ、long-upload.yml を slug=cg-nayami-kakaranai, force=true, track=long で起動（ORDER には入れない）→ long-posts.json の記録に "extra": true → cg-short が起動したか確かめる → オーナーに URL と「収益化をオンに」。広告の切れ目は 4:01（差②の頭）。この節を消して cg-video-plan.md の「制作済み」に1行
 
 ## 台本承認待ち：cg-nayami-asamazume（釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」。2026-12-03 定期タスク）
