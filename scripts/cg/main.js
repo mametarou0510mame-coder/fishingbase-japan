@@ -23023,12 +23023,13 @@ const KH_AM = {
 const KH_SPH = new THREE.SphereGeometry(1, 16, 12);
 function khAsariBuild() {
   const g = new THREE.Group(), dara = [], maru = [];
-  for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(KH_SPH, i === 0 ? KH_AM.siph : i >= 14 ? KH_AM.wata : i % 5 >= 3 ? KH_AM.foot : KH_AM.mantle); g.add(m); dara.push(m); }
+  [KH_AM.siph, KH_AM.foot, KH_AM.wata, KH_AM.mantle].forEach((mt) => { const m = new THREE.Mesh(KH_SPH, mt); g.add(m); dara.push(m); });
+  const tube = new THREE.Mesh(new THREE.BufferGeometry(), KH_AM.mantle); g.add(tube);
   [["siph", [0.0004, -0.0034, 0], [0.0021, 0.0027, 0.0021]], ["mantle", [0.0011, -0.0076, -0.0013], [0.0046, 0.0041, 0.0036]], ["foot", [0.0026, -0.0099, 0.0003], [0.0058, 0.0049, 0.0042]], ["wata", [0.0043, -0.0062, 0.0006], [0.0035, 0.0035, 0.0033]]].forEach(([k, p, s]) => {
     const m = new THREE.Mesh(KH_SPH, KH_AM[k]); m.position.set(...p); m.scale.set(...s); m.userData.p0 = V(...p); m.userData.s0 = V(...s); g.add(m); maru.push(m);
   });
   g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-  g.userData = { dara, maru };
+  g.userData = { dara, maru, tube };
   g.visible = false;
   return g;
 }
@@ -23042,23 +23043,27 @@ function khAsariSet(un, kind, left, T) {
   g.visible = kind !== "none" && left > 0.02;
   g.userData.dara.forEach((m) => (m.visible = false));
   g.userData.maru.forEach((m) => (m.visible = false));
+  g.userData.tube.visible = false;
   if (!g.visible) return rlHookBite(un, 0);
   un.updateMatrixWorld(true);
   if (kind === "dara") {
     // 水管に針を刺して、体は下へだらんと垂れる（水の中なので少し揺れる）。かじられると下から短くなる
+    // 体はなめらかな管（TubeGeometry、毎コマ作り直す）＋ベロ（橙のふくらみ）＋先のワタ（こげ茶）
     g.parent.getWorldQuaternion(_nkQ); _nkQ.invert();
     const dn = V(0, -1, 0).applyQuaternion(_nkQ).normalize(), sd = V(0, 0, 1).applyQuaternion(_nkQ).normalize();
-    const n = g.userData.dara.length, len = 0.034, S = V(0.0006, -0.0034, 0);
-    let last = null;
-    g.userData.dara.forEach((m, i) => {
-      const f = i / (n - 1);
-      if (f > left + 0.001 && i > 0) return;
-      const p = S.clone().add(dn.clone().multiplyScalar(f * len)).add(sd.clone().multiplyScalar(0.0022 * f * Math.sin(T * 2.3 + f * 3))).add(V(0.0012 * Math.sin(f * 5), 0, 0));
-      const r = i === 0 ? 0.0026 : 0.0042 * (1 - 0.3 * f) * (1 + 0.12 * Math.sin(f * 9 + 1));
-      m.visible = true; m.position.copy(p); m.scale.set(r, r * 1.35, r * 0.8);
-      last = m;
-    });
-    return last ? last.getWorldPosition(V(0, 0, 0)) : rlHookBite(un, 0);
+    const len = 0.034, S = V(0.0006, -0.0034, 0), L = Math.max(0.06, left);
+    const at = (f) => S.clone().add(dn.clone().multiplyScalar(f * len)).add(sd.clone().multiplyScalar(0.0022 * f * Math.sin(T * 2.3 + f * 3))).add(V(0.0012 * Math.sin(f * 5), 0, 0));
+    const pts = Array.from({ length: 9 }, (_, i) => at((i / 8) * L));
+    const tb = g.userData.tube;
+    tb.geometry.dispose(); tb.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0034, 12); tb.visible = true;
+    const [sp, foot, wata, cap] = g.userData.dara;
+    sp.visible = true; sp.position.copy(pts[0]); sp.scale.set(0.0026, 0.0032, 0.0026);
+    if (L > 0.55) { foot.visible = true; foot.position.copy(at(0.42)).add(V(0.0016, 0, 0)); foot.scale.set(0.0042, 0.0068, 0.0036); }
+    const end = pts[8];
+    if (L > 0.8) { wata.visible = true; wata.position.copy(end); wata.scale.setScalar(0.0041); }
+    else { cap.visible = true; cap.position.copy(end); cap.scale.setScalar(0.0034); }
+    g.updateMatrixWorld(true);
+    return g.localToWorld(end.clone());
   }
   const k = 0.45 + 0.55 * left;
   g.userData.maru.forEach((m) => { m.visible = true; m.position.copy(m.userData.p0).multiplyScalar(1); m.scale.copy(m.userData.s0).multiplyScalar(k); });
@@ -23185,7 +23190,7 @@ function khInset(T, o = {}) {
     const r = khPeople(T, { restZ: o.rest && who === "z", liftZ: who === "z" ? o.lift ?? 0 : 0, liftK: who === "k" ? o.lift ?? 0 : 0, cZ: who === "z" ? o.tap ?? 0 : 0, cK: who === "k" ? o.tap ?? 0 : 0, lookZ: o.lookZ ?? 0, noLine: true });
     ftPend = [];
     const tip = who === "z" ? r.tZ : r.tK;
-    ntLook(tip.clone().add(V(1.6, -0.35, who === "z" ? -1.3 : 1.3)), tip.clone().add(V(-0.25, -0.45, 0)), 36, 0);
+    ntLook(tip.clone().add(V(0.9, -0.55, who === "z" ? -1.7 : 1.7)), tip.clone().add(V(0, -0.35, 0)), 32, 0);
     const x = KH_IX, y = KH_IY;
     renderer.setScissorTest(true);
     renderer.setScissor(x, H - y - KH_IH, KH_IW, KH_IH); renderer.setViewport(x, H - y - KH_IH, KH_IW, KH_IH);
@@ -23224,15 +23229,18 @@ function khHangRig(T, side, tip, drop, o = {}) {
 // 外のカメラ：横から（竿と竿先が画面に入る）。who："z"・"k"、k：0〜1 でゆっくり寄る
 function khSide(who, k = 0, o = {}) {
   const z0 = who === "z" ? NT_ZZ : NT_ZO, sg = who === "z" ? -1 : 1;
-  ntLook(NTp(o.u ?? 0.9, NT_TOP + (o.y ?? 1.5), z0 + sg * ((o.dist ?? 5.2) - 0.5 * k)), NTp(o.tu ?? 0.7, NT_TOP + (o.ty ?? 1.5), z0), o.fov ?? 40, 2);
+  ntLook(NTp(o.u ?? 2.4, NT_TOP + (o.y ?? 2.2), z0 + sg * ((o.dist ?? 5.6) - 0.4 * k)), NTp(o.tu ?? 0.5, NT_TOP + (o.ty ?? 2.3), z0), o.fov ?? 46, 2);
 }
+const khChip = (txt, col, a = 1, top) => ftChip(txt, col, a, top ?? (PORTRAIT ? 620 : 190));
+// 掛かった魚の寄り：+z の側から（rlHit の頭の向きは xy の面なので、魚の横顔が見える）
+function khHookCam(tip, dist = 0.6) { o_ntFocus = tip; ntLook(tip.clone().add(V(0.12, 0.05, dist)), tip.clone().add(V(0.05, -0.04, 0)), 40, 6); }
 function khBase(T, o = {}) { ntBase(T, o); khRigOff(); }
 // ラベル（いつも同じ見た目：白い札）
 const khTag = (p, t, sub, a = 1, o = {}) => nwTag(p, t, sub, a, { border: "#ffd166", ...o });
 const KH_NOTE = "魚の動きはイメージ。針・エサ・魚は大きく表示";
 const KH_NOTE_SIM = "仕掛けの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。ついばむ力は仮の値。魚の動きはイメージ";
 // 水の中のふつうのカメラ：2本の仕掛けを沖から
-function khLookBoth(k = 0) { ntLook(NTp(KH_U + 4.2 - 0.4 * k, 1.1, 0.0), NTp(KH_U - 0.3, 0.55, 0), 42, 3); }
+function khLookBoth(k = 0) { ntLook(NTp(KH_U + 3.4 - 0.3 * k, 0.75, 0.0), NTp(KH_U - 0.2, 0.32, 0), 44, 3); }
 // ついばみの場面の共通：side（0 きりたん／1 ずんだもん）、bait、left、tt（"peck" からの秒）、sc（魚の倍率）、vis
 function khPeckScene(T, side, tt, o = {}) {
   const z = side ? KH_ZZ : KH_ZO, sim = khSim(side && !o.taut ? "kh_slack" : "kh_taut"), ts = sim.marks.peck + Math.max(-1, Math.min(tt, 8.5));
@@ -23266,11 +23274,11 @@ Object.assign(SHOTS, {
     const R = khRig(T, 1, B, { vis: 3, bait: "dara" });
     khRoam(2311, NTp(KH_U + 0.5, 0.8, KH_ZZ + 1.4), T, { sc: 1.2 });
     const kk = ease(t / d);
-    ntLook(NTp(KH_U + 2.6 - 0.3 * kk, 0.75, KH_ZZ + 0.35), NTp(KH_U, 0.45, KH_ZZ + 0.1), 40, 3);
+    ntLook(NTp(KH_U + 1.35 - 0.15 * kk, 0.45, KH_ZZ + 0.3), NTp(KH_U, 0.3, KH_ZZ + 0.08), 40, 3);
     ftFlush();
-    khTag(R.B, "オモリ", "", fadeIn(t, 0.8), { dx: -190, dy: 20 });
+    khTag(R.B, "オモリ", "", fadeIn(t, 0.8), { dx: -230, dy: -10 });
     khTag(R.hooks[1].e, "針 2本", "", fadeIn(t, 2.2), { dx: 230, dy: -10 });
-    khTag(R.hooks[0].bait ?? R.hooks[0].e, "アサリ", "むき身", fadeIn(t, 4.6), { dx: 230, dy: 30 });
+    khTag(R.hooks[0].bait ?? R.hooks[0].e, "アサリ", "むき身", fadeIn(t, 4.6), { dx: 250, dy: -20 });
     khTag(NTp(0, 2.2, KH_ZZ - 0.6), "岸壁", "", fadeIn(t, 0.2), { dx: 0, dy: 0, border: "rgba(255,255,255,.35)" });
     ftNote("胴付き仕掛けの例（オモリ5号ほど・針2本）。針とエサは大きく表示。" + ntWho());
   },
@@ -23280,10 +23288,10 @@ Object.assign(SHOTS, {
     khBase(T);
     const R = khRigSim(T, 1, KH_ZZ, sim, ts, { vis: 3, bait: "dara" });
     const landed = ts >= sim.landed, put = ts >= sim.marks.put;
-    const fol = Math.max(R.B.y - DP.y, 0.6);
-    ntLook(NTp(KH_U + 4.0, fol + 0.5, KH_ZZ + 0.6), NTp(KH_U - 0.2, fol + 0.1, KH_ZZ), 42, 3);
+    const fol = Math.max(R.B.y - DP.y, 0.3);
+    ntLook(NTp(KH_U + 2.2, fol + 0.15, KH_ZZ + 0.4), NTp(KH_U - 0.1, fol, KH_ZZ), 42, 3);
     ftFlush();
-    ftChip(!landed ? "落とす" : !put ? "底に着いた" : "竿を置いて、待つ", landed ? "#2a9d5c" : "#10345a", 1);
+    khChip(!landed ? "落とす" : !put ? "底に着いた" : "竿を置いて、待つ", landed ? "#2a9d5c" : "#10345a", 1);
     if (landed) khTag(R.B, "着底", "", fadeIn(ts - sim.landed, 0, 0.3), { dx: -170, dy: -10 });
     khInset(T, { who: "z", rest: put, lift: put ? 0 : 0.3 - 0.3 * clamp01((ts - sim.landed) / 1), slack: put });
     ftNote(KH_NOTE_SIM.replace("ついばむ力は仮の値。", "") + "。" + ntWho());
@@ -23298,12 +23306,12 @@ Object.assign(SHOTS, {
       const taps = m === "wait" ? [1.2, 1.9, 3.0, 3.6, 4.5] : [1.0, 1.7, 2.6, 3.3];
       const cz = taps.reduce((a, tc) => a + tap(tc), 0) * 0.4;
       const lift = m === "wait" ? ease((t - 7.2) / 1.6) : 0;
-      r = khPeople(T, { restZ: lift < 0.05, cZ: cz, liftZ: lift * 0.9, lookZ: m === "yoso" ? 0.9 * ease((t - 0.4) / 0.6) : 0, hangZ: lift > 0.05 });
-      if (lift > 0.05) khHangRig(T, 1, r.tZ, lerp(5, 1.1, lift), { bait: "none" });
-      khSide("z", ease(t / d));
+      r = khPeople(T, { restZ: lift < 0.05, cZ: cz, liftZ: lift * 0.5, lookZ: m === "yoso" ? 0.9 * ease((t - 0.4) / 0.6) : 0, hangZ: lift > 0.05 });
+      if (lift > 0.05) khHangRig(T, 1, r.tZ, lerp(5, 1.3, lift), { bait: "none" });
+      khSide("z", ease(t / d), { ty: 2.3 + 0.9 * lift, dist: 5.0 });
       ftFlush();
       taps.forEach((tc) => { if (Math.abs(t - tc) < 0.35) khTag(r.tZ, "コツ", "", 1, { dx: 40, dy: -20, bg: "rgba(160,30,20,.9)" }); });
-      if (m === "wait" && t > 4.9 && t < 7.2) ftChip("…待つ。グーッは来ない", "#7a5ad0");
+      if (m === "wait" && t > 4.9 && t < 7.2) khChip("…待つ。グーッは来ない", "#7a5ad0");
       if (m === "wait" && lift > 0.6) khTag(r.tZ.clone().add(V(0.1, -1.1, 0)), "針だけ…", "", fadeIn(lift, 0.6, 0.3), { dx: 180, dy: 0, bg: "rgba(160,30,20,.9)" });
       if (m === "yoso") khTag(r.hZ.clone().add(V(0, 0.6, 0)), "よそ見", "", fadeIn(t, 0.8), { dx: -160, dy: 0 });
       ntName(r.hZ.clone().add(V(0, 0.95, 0)), "ずんだもん", "#2a9d5c", 1);
@@ -23311,12 +23319,12 @@ Object.assign(SHOTS, {
     } else {
       // きりたん：コツ（1.0秒）→ すぐ、ゆっくり持ち上げる → 重くなって竿が曲がる
       const t0 = m === "kiki" ? 1.4 : 1.0, lift = ease((t - t0 - 0.2) / 2.2), hook = clamp01((t - t0 - 1.8) / 0.4);
-      r = khPeople(T, { cK: tap(t0), liftK: lift * 0.8, bendK: 0.28 * hook * (1 + 0.15 * Math.sin(T * 9)), lookZ: -0.4 });
-      khSide("k", ease(t / d));
+      r = khPeople(T, { cK: tap(t0), liftK: lift * 0.4, bendK: 0.28 * hook * (1 + 0.15 * Math.sin(T * 9)), lookZ: -0.4 });
+      khSide("k", ease(t / d), { dist: 4.6, ty: s.shisho ? 1.4 : 2.4 });
       ftFlush();
       if (Math.abs(t - t0) < 0.4) khTag(r.tK, "コツ", "", 1, { dx: -40, dy: -20, bg: "rgba(160,30,20,.9)" });
       if (t > t0 + 0.2 && hook < 0.5) khTag(r.tK, "ゆっくり ↑", "", fadeIn(t, t0 + 0.2), { dx: 0, dy: -40, border: "#7fe3ff" });
-      if (t > t0 + 0.3 && hook < 1) ftChip(m === "kiki" ? "聞き上げる（ゆっくり持ち上げる）" : "すぐ、ゆっくり持ち上げる", "#2a9d5c", 1);
+      if (t > t0 + 0.3 && hook < 1) khChip(m === "kiki" ? "聞き上げる（ゆっくり持ち上げる）" : "すぐ、ゆっくり持ち上げる", "#2a9d5c", 1);
       if (hook > 0.5) khTag(r.tK, "重くなった", "", 1, { dx: -60, dy: -30, bg: "rgba(42,157,92,.95)" });
       ntName(r.hK.clone().add(V(0, 0.95, 0)), "きりたん", "#b0386a", 1);
       ntScore(5, 0, 1);
@@ -23349,7 +23357,7 @@ Object.assign(SHOTS, {
     khBase(T);
     const sZ = khSim("kh_slack"), sK = khSim("kh_taut");
     khRigSim(T, 1, KH_ZZ, sZ, sZ.marks.peck - 0.5, { vis: 3, bait: "dara" });
-    khRigSim(T, 0, KH_ZO, sK, sK.marks.peck - 0.5, { vis: 3, bait: "maru" });
+    khRigSim(T, 0, KH_ZO, sK, sK.marks.peck + 0.3, { vis: 3, bait: "maru" });
     khRoam(2312, NTp(KH_U + 0.4, 0.55, KH_ZZ + 0.25), T, { sc: 1.3 });
     khRoam(2313, NTp(KH_U + 0.4, 0.6, KH_ZO - 0.2), T + 7, { sc: 1.3 });
     const kd = ease(t / d);
@@ -23370,7 +23378,7 @@ Object.assign(SHOTS, {
     ftFlush();
     const ap = fadeIn(t, 0.3, 0.3);
     if (ap > 0) html += `<div class="lab ans" style="left:${PORTRAIT ? 540 : 360}px;top:${PORTRAIT ? 620 : 300}px;opacity:${ap}">B　かじり取っている</div>`;
-    if (P.f && k === 0) khTag(P.f.object.position.clone().add(V(0, 0.07, 0)), "ひれを細かく動かして、ぴたっと止まる", "", fadeIn(t, 2.2), { dx: 60, dy: -40 });
+    if (P.f && k === 0) khTag(P.f.object.position.clone().add(V(0, -0.08, 0)), "ひれを細かく動かして、ぴたっと止まる", "", fadeIn(t, 2.2), { dx: 260, dy: -170 });
     if (k >= 1) khTag(P.bait, "おちょぼ口で、少しずつ", "", fadeIn(tt, 0.2), { dx: -260, dy: 60 });
     khInset(T, { who: "z", tap: P.tap * 0.0, rest: true, slack: true });
     ftNote(KH_NOTE_SIM);
@@ -23402,8 +23410,9 @@ Object.assign(SHOTS, {
     const P = khPeckScene(T, side, tt * (m === "gone" ? 1.15 : 1), { bait: m === "maru" ? "maru" : "dara", bite: m === "maru" ? 0.06 : 0.11, taut: m === "count" ? false : undefined });
     const c = P.R.hooks[0].e.clone().add(V(0, -0.012, 0.07)), wide = m === "slack";
     o_ntFocus = c;
-    if (wide) ntLook(NTp(KH_U + 1.9, 0.95, KH_ZZ + 0.5), NTp(KH_U - 0.1, 0.55, KH_ZZ + 0.15), 40, 3);
-    else ntLook(c.clone().add(V(0.52, 0.05, m === "dara" ? -0.04 : 0.04)), c, 40, 6);
+    if (wide) ntLook(NTp(KH_U + 1.6, 0.35, KH_ZZ + 0.45), NTp(KH_U - 0.05, 0.12, KH_ZZ + 0.12), 40, 3);
+    else if (m === "dara") { o_ntFocus = P.bait; ntLook(P.bait.clone().add(V(0.3, 0.03, -0.05)), P.bait.clone().add(V(0, 0, 0.04)), 40, 8); }
+    else ntLook(c.clone().add(V(0.52, 0.05, 0.04)), c, 40, 6);
     ftFlush();
     // 小窓：竿先。たるみ（ずんだもん）は計算の張りがほぼ増えない → 竿先に出ない
     khInset(T, { who: side ? "z" : "k", tap: P.tap * 0.35, rest: side === 1, slack: side === 1 });
@@ -23420,7 +23429,7 @@ Object.assign(SHOTS, {
       khTag(P.R.top.clone().add(V(0.25, 0.3, 0.15)), "糸がたるんでいる", "", 1, { dx: 120, dy: 0, bg: "rgba(160,30,20,.9)" });
     }
     if (m === "dara") { khTag(P.bait, "垂れた所から", "", fadeIn(t, 1.2), { dx: -220, dy: 70 }); if (k >= 0 && t > 3.5) khTag(P.R.hooks[0].e, "針は、ここ", "", fadeIn(t, 3.5), { dx: -240, dy: -60, border: "#ff6b5a" }); }
-    if (m === "maru") khTag(P.R.hooks[0].e, "どこをかじっても、すぐそこに針", "", fadeIn(t, 1.4), { dx: -260, dy: -60, border: "#2ecc71" });
+    if (m === "maru") khTag(P.R.hooks[0].e, "どこをかじっても、すぐそこに針", "", fadeIn(t, 1.4), { dx: 0, dy: 200, border: "#2ecc71" });
     ftNote(wide || m === "count" || m === "gone" ? KH_NOTE_SIM : KH_NOTE_SIM + "。針とエサは実物大");
   },
   // 差は3つ（スコアと、3つの空の札）
@@ -23432,7 +23441,7 @@ Object.assign(SHOTS, {
     ftFlush();
     ntScore(5, 0, 1);
     const P = PORTRAIT;
-    ["①", "②", "③"].forEach((n, i) => { html += `<div class="card" style="left:${P ? 140 + i * 280 : 470 + i * 340}px;top:${P ? 760 : 380}px;width:${P ? 220 : 280}px;text-align:center;opacity:${fadeIn(t, 0.8 + i * 0.5)}"><b style="font-size:90px;color:#2a9d5c">${n}</b><div style="font-size:60px;font-weight:900;color:#9fb3c8">？</div></div>`; });
+    ["①", "②", "③"].forEach((n, i) => { html += `<div class="card" style="left:${P ? 120 + i * 300 : 400 + i * 400}px;top:${P ? 760 : 380}px;width:${P ? 220 : 280}px;text-align:center;opacity:${fadeIn(t, 0.8 + i * 0.5)}"><b style="font-size:90px;color:#2a9d5c">${n}</b><div style="font-size:60px;font-weight:900;color:#9fb3c8">？</div></div>`; });
   },
   // 差①：チヌ（確かめてから食い込む）とカワハギ（コツンの瞬間に、もう食べている）を並べる
   kh_vs(t, d, s, k) {
@@ -23453,12 +23462,12 @@ Object.assign(SHOTS, {
     }
     const P = khPeckScene(T, 0, (t % 4.2) - 0.2, { bait: "dara", bite: 0.18, sc: 1.4, vis: 2, gap: 0.08 });
     // 位置を右へ（きりたんの仕掛け z=+1 を使い、カメラで並べる）
-    ntLook(NTp(KH_U + 3.2, 0.85, (zC + zK) / 2), NTp(KH_U - 0.1, 0.55, (zC + zK) / 2), 44, 2);
+    ntLook(NTp(KH_U + 2.6, 0.5, (zC + zK) / 2), NTp(KH_U - 0.1, 0.35, (zC + zK) / 2), 46, 2);
     ftFlush();
     const P2 = PORTRAIT;
-    html += `<div style="position:absolute;left:${P2 ? 60 : 180}px;top:${P2 ? 560 : 150}px;background:rgba(6,22,42,.88);border:3px solid #7fe3ff;border-radius:18px;padding:8px 26px;color:#fff;font-weight:900;font-size:40px;opacity:${k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2) : 0}">チヌ<div style="font-size:26px;color:#cfe3f2">確かめてから食い込む（と言われる）</div></div>`;
-    html += `<div style="position:absolute;right:${P2 ? 60 : 180}px;top:${P2 ? 760 : 150}px;background:rgba(6,22,42,.88);border:3px solid #ffd166;border-radius:18px;padding:8px 26px;color:#fff;font-weight:900;font-size:40px;opacity:${k >= 1 ? fadeIn(t - (s._k1 ?? 99), 1.6) : 0}">カワハギ<div style="font-size:26px;color:#cfe3f2">コツンの瞬間に、もうかじっている</div></div>`;
-    if (k === 0) ftChip("差①　待ちすぎ", "#e3412b", fadeIn(t, 0.2));
+    html += `<div style="position:absolute;right:${P2 ? 60 : 180}px;top:${P2 ? 560 : 150}px;background:rgba(6,22,42,.88);border:3px solid #7fe3ff;border-radius:18px;padding:8px 26px;color:#fff;font-weight:900;font-size:40px;opacity:${k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2) : 0}">チヌ<div style="font-size:26px;color:#cfe3f2">確かめてから食い込む（と言われる）</div></div>`;
+    html += `<div style="position:absolute;left:${P2 ? 60 : 180}px;top:${P2 ? 760 : 150}px;background:rgba(6,22,42,.88);border:3px solid #ffd166;border-radius:18px;padding:8px 26px;color:#fff;font-weight:900;font-size:40px;opacity:${k >= 1 ? fadeIn(t - (s._k1 ?? 99), 1.6) : 0}">カワハギ<div style="font-size:26px;color:#cfe3f2">コツンの瞬間に、もうかじっている</div></div>`;
+    if (k === 0) khChip("差①　待ちすぎ", "#e3412b", fadeIn(t, 0.2));
     ftNote("チヌ・カワハギの動きはイメージ（魚は大きく表示）");
   },
   // 会話の窓の場面（bg：sea＝海の中のカワハギ、air＝堤防の2人、how・point・pinch＝その場面の絵）
@@ -23480,7 +23489,7 @@ Object.assign(SHOTS, {
       o_ntFocus = c;
       ntLook(c.clone().add(V(s.big ? 0.9 : 0.6, 0.12, -0.05)), c.clone().add(V(0, 0.04, 0)), 42, 5);
       ftFlush();
-      ftNote(KH_NOTE);
+      ntNoteTop(KH_NOTE);
     }
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1), who === "k" ? "きりたん" : "ずんだもん");
   },
@@ -23491,15 +23500,15 @@ Object.assign(SHOTS, {
     const lifted = ts > sim.marks.lift + 0.12;
     const R = khRigSim(T, 0, KH_ZO, sim, ts, { vis: 1, bait: "maru", left: [0.7, 1], hooked: lifted ? { 0: true } : null, real: { 0: true, 1: true } });
     let hit = null;
-    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { ang: Math.PI / 2 + 0.75 + 0.06 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
+    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { ang: Math.PI / 2 + 0.9 + 0.06 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
     else khPeckFish(2302, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.05), 0.95, T, { mouth: 0.5 });
     const c = (hit ? hit.tip : R.hooks[0].e).clone().add(V(0, 0, 0.07));
     o_ntFocus = c;
-    ntLook(c.clone().add(V(0.62, 0.08, 0.05)), c, 40, 6);
+    if (hit) khHookCam(hit.tip); else ntLook(c.clone().add(V(0.62, 0.08, 0.05)), c, 40, 6);
     ftFlush();
     const up = (sim.at(ts)[1] - sim.at(sim.marks.lift)[1]);
-    if (t > t1 - 0.2) ftChip(lifted ? "針がいっしょに上がる → 口に針先" : "竿を、ゆっくり持ち上げる", lifted ? "#2a9d5c" : "#10345a", 1);
-    if (hit && t > t1 + 1.2) khTag(hit.tip, "口に針先", "", fadeIn(t, t1 + 1.2), { dx: -220, dy: -50, border: "#2ecc71" });
+    if (t > t1 - 0.2) khChip(lifted ? "針がいっしょに上がる → 口に針先" : "竿を、ゆっくり持ち上げる", lifted ? "#2a9d5c" : "#10345a", 1);
+    if (hit && t > t1 + 1.2) khTag(hit.tip, "口に針先", "", fadeIn(t, t1 + 1.2), { dx: -60, dy: -70, border: "#2ecc71" });
     if (!lifted) khTag(R.hooks[0].bait, "アサリをくわえている", "", fadeIn(t, 0.4), { dx: -230, dy: 60 });
     khInset(T, { who: "k", lift: clamp01((ts - sim.marks.lift) / 1.4) * 0.8, tap: 0 });
     window.__khUp = up;
@@ -23519,7 +23528,7 @@ Object.assign(SHOTS, {
       if (ka < 0.98) khFishAt(f, p, dir, T, { sc: 1.4, amp: 0.06, freq: 3 });
       else khPeckFish(2303, bait, V(0, 0.005, 1).multiplyScalar(0.11), reach, T, { sc: 1.4 });
     }
-    ntLook(NTp(KH_U + 2.2, 0.75, KH_ZO + 0.5), NTp(KH_U - 0.1, 0.4, KH_ZO + 0.15), 42, 3);
+    ntLook(NTp(KH_U + 1.8, 0.3, KH_ZO + 0.5), NTp(KH_U - 0.1, -0.05, KH_ZO + 0.15), 42, 3);
     ftFlush();
     if (ts > sim.landed) khTag(R.B, "着底", "", fadeIn(ts - sim.landed, 0, 0.3), { dx: -150, dy: 0 });
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
@@ -23531,9 +23540,9 @@ Object.assign(SHOTS, {
     khBase(T);
     const R = khRigSim(T, 1, KH_ZZ, sim, ts, { vis: 2.4, bait: "dara" });
     const kk = ease(t / d);
-    ntLook(NTp(KH_U + 2.8, 1.5, KH_ZZ + 1.4 - 0.4 * kk), NTp(KH_U + 0.1, 1.0, KH_ZZ + 0.25), 42, 3);
+    ntLook(NTp(KH_U + 2.0, 0.75, KH_ZZ + 0.9 - 0.3 * kk), NTp(KH_U + 0.1, 0.55, KH_ZZ + 0.2), 42, 3);
     ftFlush();
-    if (k === 0) ftChip("差②　糸", "#e3412b", fadeIn(t, 0.2));
+    if (k === 0) khChip("差②　糸", "#e3412b", fadeIn(t, 0.2));
     if (R.sag > 0.1) khTag(R.top.clone().add(V(0.3, 0.5, 0.25)), "ふにゃっと、たるんでいる", "", fadeIn(R.sag, 0.1, 0.2), { dx: 200, dy: 0, bg: "rgba(160,30,20,.9)" });
     khInset(T, { who: "z", rest: ts > sim.marks.put, slack: ts > sim.marks.put + 0.4 });
     ftNote("糸のたるみは簡単な物理モデルの計算（竿を置いて竿先が下がった分）。糸のふくらみ方は模式図");
@@ -23545,15 +23554,15 @@ Object.assign(SHOTS, {
     const tsZ = sZ.marks.lift + tt, tsK = sK.marks.lift + tt;
     const RZ = khRigSim(T, 1, KH_ZZ, sZ, tsZ, { vis: 3, bait: "maru" });
     const RK = khRigSim(T, 0, KH_ZO, sK, tsK, { vis: 3, bait: "maru" });
-    khLookBoth(0.2);
+    ntLook(NTp(KH_U + 2.8, 0.55, 0), NTp(KH_U - 0.1, 0.45, 0), 44, 3);
     ftFlush();
     // 竿を上げた量（2人とも同じ）と、オモリが動いた量（矢印）。数値は出さない
     const lift = clamp01(tt / 1.4);
-    html += `<div style="position:absolute;left:0;right:0;top:${PORTRAIT ? 560 : 140}px;text-align:center"><span style="display:inline-block;background:rgba(6,22,42,.88);border:3px solid #7fe3ff;border-radius:16px;padding:6px 26px;color:#fff;font-weight:900;font-size:36px">2人とも、竿を同じだけ持ち上げる ${"▲".repeat(Math.round(lift * 5))}${"△".repeat(5 - Math.round(lift * 5))}</span></div>`;
+    html += `<div style="position:absolute;left:0;right:0;top:${PORTRAIT ? 560 : 120}px;text-align:center"><span style="display:inline-block;background:rgba(6,22,42,.88);border:3px solid #7fe3ff;border-radius:16px;padding:6px 26px;color:#fff;font-weight:900;font-size:36px">2人とも、竿を同じだけ持ち上げる ${"▲".repeat(Math.round(lift * 5))}${"△".repeat(5 - Math.round(lift * 5))}</span></div>`;
     const y0Z = khW(sZ.at(sZ.marks.lift), KH_ZZ), y0K = khW(sK.at(sK.marks.lift), KH_ZO);
     if (RK.B.y - y0K.y > 0.04) ntArrow(y0K.clone().add(V(0.35, 0, 0)), RK.B.clone().add(V(0.35, 0, 0)), "#2ecc71", 9, 1);
-    khTag(RZ.top.clone().add(V(0, 0.55, 0)), "たるんだ糸", RZ.B.y - y0Z.y < 0.03 ? "針は、まだ動かない" : "", 1, { dx: 0, dy: 0, bg: "rgba(160,30,20,.9)" });
-    khTag(RK.top.clone().add(V(0, 0.55, 0)), "張った糸", RK.B.y - y0K.y > 0.04 ? "針もすぐ上がる" : "", 1, { dx: 0, dy: 0, border: "#2ecc71" });
+    khTag(RZ.B, "たるんだ糸", RZ.B.y - y0Z.y < 0.03 ? "針は、まだ動かない" : "", 1, { dx: 240, dy: -40, bg: "rgba(160,30,20,.9)" });
+    khTag(RK.B, "張った糸", RK.B.y - y0K.y > 0.04 ? "針もすぐ上がる" : "", 1, { dx: -240, dy: -40, border: "#2ecc71" });
     ntName(NTp(KH_U, 0.2, KH_ZZ), "ずんだもん", "#2a9d5c", 1, 60);
     ntName(NTp(KH_U, 0.2, KH_ZO), "きりたん", "#b0386a", 1, 60);
     ftNote("簡単な物理モデルの計算（同じ仕掛け・同じ竿の動き。ちがいは、たるみがあるかどうかだけ）。針・エサは大きく表示");
@@ -23565,10 +23574,10 @@ Object.assign(SHOTS, {
     const R = khRigSim(T, 0, KH_ZO, sim, ts, { vis: 2.4, bait: "maru" });
     const tt = ts - sim.marks.peck;
     if (tt > -0.4) khPeckFish(2304, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.1), khReach(tt), T, { sc: 1.4 });
-    ntLook(NTp(KH_U + 2.8, 1.5, KH_ZO + 1.2), NTp(KH_U + 0.1, 1.0, KH_ZO + 0.2), 42, 3);
+    ntLook(NTp(KH_U + 1.8, 0.3, KH_ZO + 0.6), NTp(KH_U, -0.05, KH_ZO + 0.15), 42, 3);
     ftFlush();
     khInset(T, { who: "k", tap: khTap(sim, ts) * 0.35, slack: R.sag > 0.1 });
-    if (ts > sim.marks.take && ts < sim.marks.peck) ftChip("たるんだ分を巻く（糸ふけを取る）", "#2a9d5c", 1);
+    if (ts > sim.marks.take && ts < sim.marks.peck) khChip("たるんだ分を巻く（糸ふけを取る）", "#2a9d5c", 1);
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
     ntNoteTop("糸の張りと竿先の動きは簡単な物理モデルの計算（ついばむ力は仮の値）。魚の動きはイメージ");
   },
@@ -23581,7 +23590,7 @@ Object.assign(SHOTS, {
     o_ntFocus = c;
     ntLook(c.clone().add(V(0.17, 0.02, -0.02)), c, 38, 8);
     ftFlush();
-    if (k === 0) ftChip("差③　アサリの付け方", "#e3412b", fadeIn(t, 0.2));
+    if (k === 0) khChip("差③　アサリの付け方", "#e3412b", fadeIn(t, 0.2));
     if (k >= 1) { khTag(R.hooks[0].bait, "だらんと垂らす", "大きく目立たせたい", fadeIn(t - (s._k1 ?? 99), 0.3), { dx: -260, dy: 40 }); khTag(rlHookBite(R.hooks[0].u, 0), "針先", "", fadeIn(t - (s._k1 ?? 99), 1.2), { dx: 200, dy: -40, border: "#ff6b5a" }); }
     ftNote("付け方の例（実物大）");
   },
@@ -23610,7 +23619,7 @@ Object.assign(SHOTS, {
     ftFlush();
     const P = PORTRAIT, names = [["水管", "針を刺す"], ["ベロ", "縫うように刺す"], ["ワタ", "針先を入れる"]];
     html += `<div style="position:absolute;left:${P ? 60 : 80}px;top:${P ? 560 : 170}px;display:flex;flex-direction:column;gap:14px">${names.map(([a1, b1], i) => `<div style="background:${i === st ? "#ffd166" : i < st ? "rgba(42,157,92,.95)" : "rgba(6,22,42,.8)"};color:${i === st ? "#10345a" : "#fff"};font-weight:900;font-size:38px;padding:8px 24px;border-radius:14px">${i + 1}. ${a1}<span style="font-size:26px;margin-left:12px">${b1}</span></div>`).join("")}${st >= 3 ? `<div style="background:#2a9d5c;color:#fff;font-weight:900;font-size:40px;padding:8px 24px;border-radius:14px">小さく、丸く</div>` : ""}</div>`;
-    if (st < 3) { const m = g.children[st]; khTag(m.getWorldPosition(V(0, 0, 0)), names[st][0], "", 1, { dx: 230, dy: -20 }); }
+    if (st < 3) { g.updateMatrixWorld(true); const m = g.children[st]; khTag(m.getWorldPosition(V(0, 0, 0)), names[st][0], "", 1, { dx: -200, dy: 20 }); }
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
     ntNoteTop("付け方の模式図（アサリの形は簡単にした）。実物大");
   },
@@ -23621,10 +23630,10 @@ Object.assign(SHOTS, {
     const c = NTp(KH_U + 0.3, 1.2, KH_ZO);
     KH_PT.forEach((m, i) => { m.visible = true; m.position.copy(c).add(V(0, 0.006, (i ? 1 : -1) * 0.016)); m.rotation.set(0, -Math.PI / 2, 0); m.scale.setScalar(1); m.updateMatrixWorld(true); });
     o_ntFocus = c;
-    ntLook(c.clone().add(V(0.09, 0.004, 0)), c.clone().add(V(0, 0.004, 0)), 36, 4);
+    ntLook(c.clone().add(V(0.075, -0.004, 0)), c.clone().add(V(0, -0.006, 0)), 36, 4);
     ftFlush();
-    khTag(KH_PT[0].localToWorld(SB_TIP_W.clone()), "鋭い", "爪に当てると引っかかる", 1, { dx: -150, dy: -40, border: "#2ecc71" });
-    khTag(KH_PT[1].localToWorld(SB_TIP_W.clone()), "甘い", "爪の上で滑る → 交換", 1, { dx: 150, dy: -40, bg: "rgba(160,30,20,.9)" });
+    khTag(KH_PT[0].localToWorld(SB_TIP_W.clone()), "鋭い", "爪に当てると引っかかる", 1, { dx: 150, dy: -60, border: "#2ecc71" });
+    khTag(KH_PT[1].localToWorld(SB_TIP_W.clone()), "甘い", "爪の上で滑る → 交換", 1, { dx: -150, dy: -60, bg: "rgba(160,30,20,.9)" });
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
     ntNoteTop("針先の模式図（大きく表示）");
   },
@@ -23636,7 +23645,7 @@ Object.assign(SHOTS, {
     const hk = KH_PT[0]; hk.visible = true; hk.position.copy(c); hk.rotation.set(0, 0, 0); hk.scale.setScalar(1);
     hk.updateMatrixWorld(true);
     const bend = hk.localToWorld(V(0.0025, -0.0125, 0));
-    KH_FING.forEach((m, i) => { m.visible = true; const sg = i ? 1 : -1; m.position.copy(bend).add(V(0, 0, sg * lerp(0.05, 0.0237, kk))); m.rotation.set(Math.PI / 2, 0, 0); });
+    KH_FING.forEach((m, i) => { m.visible = true; const sg = i ? 1 : -1; m.position.copy(bend).add(V(0, 0, sg * lerp(0.05, 0.0262, kk))); m.rotation.set(Math.PI / 2, 0, 0); });
     o_ntFocus = bend;
     ntLook(bend.clone().add(V(0.085, 0.025, 0.07)), bend, 38, 4);
     ftFlush();
@@ -23664,8 +23673,8 @@ Object.assign(SHOTS, {
     const T = t + 540, sim = khSim("kh_taut"), ts = Math.min(sim.marks.peck + 0.2, 0.8 + t * 0.85);
     khBase(T);
     const R = khRigSim(T, 1, KH_ZZ, sim, ts, { vis: 3, bait: "maru" });
-    const fol = Math.max(R.B.y - DP.y, 0.6);
-    ntLook(NTp(KH_U + 3.6, fol + 0.5, KH_ZZ + 0.7), NTp(KH_U - 0.2, fol + 0.1, KH_ZZ), 42, 3);
+    const fol = Math.max(R.B.y - DP.y, 0.3);
+    ntLook(NTp(KH_U + 2.2, fol + 0.15, KH_ZZ + 0.4), NTp(KH_U - 0.1, fol, KH_ZZ), 42, 3);
     ftFlush();
     const steps = ["アサリは小さく丸く", "針先よし", "岸壁のすぐそばに落とす", "底に着いたら、糸ふけを取る"];
     const on = ts < 1.5 ? 1 : ts < sim.landed ? 2 : 3;
@@ -23681,16 +23690,16 @@ Object.assign(SHOTS, {
     const lifted = ts > sim.marks.lift + 0.15;
     const R = khRigSim(T, 1, KH_ZZ, sim, ts, { vis: 1, bait: "maru", left: [0.8, 1], hooked: lifted ? { 0: true } : null, real: { 0: true, 1: true } });
     let hit = null;
-    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2391, ang: Math.PI / 2 + 0.7 + (two ? 0.25 * Math.sin(T * 4.3) : 0.05 * Math.sin(T * 5)), amp: two ? 0.12 : 0.07, freq: two ? 4.8 : 3.6 }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
+    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2391, ang: Math.PI / 2 + 0.9 + (two ? 0.25 * Math.sin(T * 4.3) : 0.05 * Math.sin(T * 5)), amp: two ? 0.12 : 0.07, freq: two ? 4.8 : 3.6 }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
     else khPeckFish(2305, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.05), Math.max(khReach(ts - sim.marks.peck), t > 3.0 ? 0.95 : 0), T, { mouth: 0.4 });
     const c = (hit ? hit.tip : R.hooks[0].e).clone().add(V(0, 0, 0.07));
     o_ntFocus = c;
     if (hit && s.view === "mouth") { look(hit.tip.clone().add(V(0.06, 0.01, 0.02)), hit.tip, 30, 0.01); dpEnd(hit.tip, 0); return; }
-    ntLook(c.clone().add(V(two ? 0.75 : 0.6, 0.08, 0.06)), c, 40, 6);
+    if (hit) khHookCam(hit.tip, two ? 0.75 : 0.6); else ntLook(c.clone().add(V(0.6, 0.08, 0.06)), c, 40, 6);
     ftFlush();
-    if (!two) ftChip(t < 3.0 ? "…コツ。待たない" : "ゆっくり、持ち上げる…", t < 3.0 ? "#e3412b" : "#2a9d5c", 1);
-    else ftChip("乗った！ 口に針", "#e3412b", 1);
-    if (hit) khTag(hit.tip, "口に針", "", fadeIn(two ? t : t - 3.8, 0.3), { dx: -220, dy: -50, border: "#2ecc71" });
+    if (!two) khChip(t < 3.0 ? "…コツ。待たない" : "ゆっくり、持ち上げる…", t < 3.0 ? "#e3412b" : "#2a9d5c", 1);
+    else khChip("乗った！ 口に針", "#e3412b", 1);
+    if (hit) khTag(hit.tip, "口に針", "", fadeIn(two ? t : t - 3.8, 0.3), { dx: -60, dy: -70, border: "#2ecc71" });
     khInset(T, { who: "z", tap: lifted ? 0 : khTap(sim, ts) * 0.35, lift: clamp01((ts - sim.marks.lift) / 1.4) * 0.8 });
     ftNote("仕掛けの動きは簡単な物理モデルの計算。魚の動きと針が掛かる所はイメージ。針とエサは実物大");
   },
@@ -23700,11 +23709,11 @@ Object.assign(SHOTS, {
     khBase(T);
     const B = NTp(KH_U, ntFloor(KH_U, KH_ZZ) + 0.35 + 0.6 * t, KH_ZZ);
     const R = khRig(T, 1, B, { vis: 1, bait: "maru", hooked: { 0: true }, real: { 0: true, 1: true } });
-    const hit = khHitFish(R.hooks[0].u, T, { i: 2391, ang: Math.PI / 2 + 0.7 + 0.3 * Math.sin(T * 4.1), amp: 0.13, freq: 5 });
+    const hit = khHitFish(R.hooks[0].u, T, { i: 2391, ang: Math.PI / 2 + 0.9 + 0.3 * Math.sin(T * 4.1), amp: 0.13, freq: 5 });
     khAsariSet(R.hooks[0].u, "maru", 0.6, T);
     const c = (hit ? hit.tip : B).clone().add(V(0, -0.05, 0.08));
     o_ntFocus = c;
-    ntLook(c.clone().add(V(0.9, 0.12, 0.25)), c, 42, 5);
+    if (hit) khHookCam(hit.tip, 0.95); else ntLook(c.clone().add(V(0.9, 0.12, 0.25)), c, 42, 5);
     ftFlush();
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
     ntNoteTop("魚の動きはイメージ。針とエサは実物大");
@@ -23727,7 +23736,7 @@ Object.assign(SHOTS, {
     KH_NET.userData.pole.scale.set(1, len, 1);
     KH_NET.userData.pole.position.copy(dirH.clone().multiplyScalar(0.5));
     KH_NET.userData.pole.quaternion.setFromUnitVectors(V(0, 1, 0), dirH.clone().normalize());
-    ntAir(T, 0.4, { cz: 0, du: 5.6, dy: 0.2, dz: -1.6, fov: 36, tu: 1.4, ty: -0.6 });
+    ntLook(water.clone().add(V(3.4, 2.6, -2.2)), water.clone().add(V(-0.9, 0.9, 0.8)), 42, 2);
     ftFlush();
     ntName(r.hZ.clone().add(V(0, 0.95, 0)), "ずんだもん", "#2a9d5c", 1);
     ntName(r.hK.clone().add(V(0, 0.95, 0)), "きりたん", "#b0386a", 1);
@@ -23748,7 +23757,7 @@ Object.assign(SHOTS, {
     const kk = ease(t / 2.2);
     ntLook(c.clone().add(V(lerp(1.6, 0.45, kk), lerp(0.1, 0.02, kk), lerp(0.6, 0.1, kk))), c.clone().add(V(0, lerp(-0.1, -0.04, kk), 0)), 38, 4);
     ftFlush();
-    if (hit) khTag(hit.tip, "おちょぼ口に、針", "", fadeIn(t, 2.4), { dx: -230, dy: -40, border: "#2ecc71" });
+    if (hit) khTag(hit.tip, "おちょぼ口に、針", "", fadeIn(t, 2.4), { dx: -60, dy: -70, border: "#2ecc71" });
     ntScore(5, 1, fadeIn(t, 4), "z");
     ftNote("魚の動きはイメージ。針は実物大");
   },
@@ -23761,8 +23770,6 @@ Object.assign(SHOTS, {
     khHangFish(T, r.tZ);
     ntAir(T, 0.5, { cz: 0, du: 6.4, dy: 0.9, dz: -0.8, fov: 36 });
     ftFlush();
-    ntName(r.hZ.clone().add(V(0, 0.95, 0)), "ずんだもん", "#2a9d5c", 1);
-    ntName(r.hK.clone().add(V(0, 0.95, 0)), "きりたん", "#b0386a", 1);
     if (t > 2.7 && t < 5.2) khTag(r.hK.clone().add(V(0, 0.7, 0)), "（小さく、うなずく）", "", fadeIn(t, 2.7) * (1 - fadeIn(t, 4.8)), { dx: 200, dy: 0, fs: 28 });
     ntScore(6, 1, 1, "z");
     ftNote(ntWho() + "。魚の動きはイメージ");
@@ -23790,11 +23797,11 @@ Object.assign(SHOTS, {
     const lifted = ts > sim.marks.lift + 0.15;
     const R = khRigSim(T, 0, KH_ZO, sim, ts, { vis: 1, bait: "maru", hooked: lifted ? { 0: true } : null, real: { 0: true, 1: true } });
     let hit = null;
-    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2394, ang: Math.PI / 2 + 0.7 + 0.08 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
+    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2394, ang: Math.PI / 2 + 0.9 + 0.08 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
     else khPeckFish(2306, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.05), khReach(ts - sim.marks.peck), T, {});
     const c = (hit ? hit.tip : R.hooks[0].e).clone().add(V(0, 0, 0.07));
     o_ntFocus = c;
-    ntLook(c.clone().add(V(0.75, 0.12, 0.25)), c, 40, 5);
+    if (hit) khHookCam(hit.tip, 0.75); else ntLook(c.clone().add(V(0.75, 0.12, 0.25)), c, 40, 5);
     ftFlush();
     const P = PORTRAIT;
     html += `<div class="big" style="top:${P ? 560 : 150}px;left:60px;right:auto;width:1150px;text-align:left;font-size:58px;opacity:${fadeIn(t, 0.2)}">カワハギのコツンは、<span style="color:#ffd166">待たない</span><div style="font-size:40px;margin-top:8px">ゆっくり持ち上げて、掛けにいく</div></div>`;
@@ -23816,7 +23823,7 @@ Object.assign(SHOTS, {
     html += `<div style="position:absolute;right:70px;top:140px;background:rgba(6,22,42,.88);border:3px solid #ffd166;border-radius:20px;padding:8px 26px;color:#fff;font-weight:900;font-size:58px">${h}:${String(mm).padStart(2, "0")}<div style="font-size:22px;color:#cfe3f2">時計は早回し</div></div>`;
     if (!here) khTag(NTp(-0.75, NT_TOP + 1.6, NT_ZZ), "ずんだもんは、まだ寝ている…", "", fadeIn(t, 1), { dx: 0, dy: 0 });
     else khTag(NTp(-0.75, NT_TOP + 1.9, NT_ZZ), "昼から来た…", "", fadeIn(hh - 719, 0, 1), { dx: 0, dy: 0 });
-    if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 560}px;top:${PORTRAIT ? 560 : 300}px;width:800px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:56px;font-weight:900;margin-top:14px">朝まずめを逃すと、<br><span style="color:#c2410c">1日釣れない</span></div></div>`;
+    if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 110}px;top:${PORTRAIT ? 560 : 200}px;width:760px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:56px;font-weight:900;margin-top:14px">朝まずめを逃すと、<br><span style="color:#c2410c">1日釣れない</span></div></div>`;
     ftNote(ntWho());
   },
   // サムネイル（three.js の控え。本番は Blender）：アサリをくわえたカワハギが、針先のすぐ前で止まる
@@ -23835,7 +23842,7 @@ Object.assign(SHOTS, {
 // 付け方の部品（模式図）：水管・ベロ・ワタ。off＝針から離れた所、on＝針に刺さった所（針の中の座標）
 const KH_HOW = (() => {
   const g = new THREE.Group();
-  [["siph", [-0.012, -0.004, 0.006], [0.0004, -0.0034, 0], [0.0022, 0.0035, 0.0022]], ["foot", [-0.012, -0.012, 0.004], [0.0026, -0.0099, 0.0003], [0.0058, 0.0042, 0.004]], ["wata", [-0.012, -0.02, 0.004], [0.0043, -0.0062, 0.0006], [0.0035, 0.0035, 0.0033]]].forEach(([k, off, on, sc]) => {
+  [["siph", [-0.007, -0.003, 0.004], [0.0004, -0.0034, 0], [0.0022, 0.0035, 0.0022]], ["foot", [-0.008, -0.011, 0.003], [0.0026, -0.0099, 0.0003], [0.0058, 0.0042, 0.004]], ["wata", [-0.006, -0.019, 0.003], [0.0043, -0.0062, 0.0006], [0.0035, 0.0035, 0.0033]]].forEach(([k, off, on, sc]) => {
     const m = new THREE.Mesh(KH_SPH, KH_AM[k]); m.userData = { off: V(...off), on: V(...on), s: V(...sc), mat: KH_AM[k] }; m.castShadow = true; g.add(m);
   });
   g.visible = false;
@@ -23846,12 +23853,12 @@ const SB_TIP_W = (() => { const h = rlHookGeo(SB_HOOK); return h.tip.clone(); })
 const KH_PT = [0, 1].map((i) => {
   const g = new THREE.Group(), h = rlHookGeo(SB_HOOK);
   g.add(new THREE.Mesh(h.geo, rlMat({ col: 0xd2b25a, metal: 1, rough: 0.16 })));
-  if (i) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.00042, 12, 10), rlMat({ col: 0xb89a4a, metal: 1, rough: 0.45 })); b.position.copy(h.tip).add(V(0, -0.0006, 0)); g.add(b); }
+  if (i) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.0007, 12, 10), rlMat({ col: 0xb89a4a, metal: 1, rough: 0.45 })); b.position.copy(h.tip).add(V(0, -0.0006, 0)); g.add(b); }
   g.visible = false; world.add(g); extras.push(g);
   return g;
 });
 // 指（模式図）：2本のまるい棒
-const KH_FING = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.03, 6, 12), new THREE.MeshStandardMaterial({ color: 0xe2b99b, roughness: 0.7 })); m.visible = false; world.add(m); extras.push(m); return m; });
+const KH_FING = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.03, 6, 12), new THREE.MeshStandardMaterial({ color: 0xe2b99b, roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false })); m.visible = false; world.add(m); extras.push(m); return m; });
 // 玉網（柄・枠・網）
 const KH_NET = (() => {
   const g = new THREE.Group(), M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
