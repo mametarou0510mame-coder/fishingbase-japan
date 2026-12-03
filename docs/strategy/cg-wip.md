@@ -18,6 +18,7 @@
 - [x] 固定コメント data/sns/yt-comments/cg-nayami-kakaranai.txt・ASIN
 - [x] 書き出し 47016266260（9分05秒）・圧縮 47033804735・Blender full 47033819014（1コマ平均 367 秒、最小すきま 0.214m）。long-media に cg-nayami-kakaranai.mp4.part-00/01・.jpg・-chapters.txt、cg/open/cg-nayami-kakaranai-*
 - [x] オーナーに確認を頼んだ（2026-12-03）
+- [x] オーナー指摘「口の位置と針の位置がずれている」→ 頭の先の頂点を測って直した（KH_SNOUT・FK_CORNER.kawahagi、掛かったあとはアサリを外す）。書き出し直し 47087201671・圧縮 47105390316・Blender 差しかえ 47105409640（コマは 47033819014。圧縮と同時に long-media へ push してぶつかったので、失敗ジョブだけ再実行）。直した版をオーナーに送った（2026-12-03）
 - [x] 2026-12-03 オーナー指示（例外）：#1・#2 を 12/3・12/4 に1本ずつ投稿（go 済み）。#1 cg-nayami-tonari を long-upload force で投稿 https://youtu.be/CH6Ecfyce8s（記録に extra）。ショート short-cg-nayami-tonari（帯の深さの切り抜き）は cg-short 47088294251 で続けて投稿
 - [x] ショート content/cg/short-cg-nayami-kakaranai.json（kh_peck→kh_kiki の切り抜き、29秒）。縦の kh_peck で「かじった回数」と下の注記が重なる（main.js の縦の位置。直すなら別セッションの直しが終わってから）
 - [ ] 別のセッション（オーナーとの会話）が 12/3 にカワハギの口と針の位置を直した（e46f645）。**その直しで書き出し直し・Blender が済んだか確かめる**（12/3 19:33 に cg-video 47087201671 が e46f645 で書き出し直し中。終わったら cg-compress を回したか確かめる）（long-media の cg-nayami-kakaranai.mp4 の日付、cg-wip のこの節）。済んでいなければ、直した main.js で cg-video → cg-compress を回す（Blender は冒頭なので差しかえ不要なら前のまま）
