@@ -3,7 +3,7 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## 制作中（特別制作）：cg-nayami-kakaranai（釣れないのだ。#2「アタリがあるのに掛からない」。2026-12-02 定期タスク）
+## オーナーの go 待ち：cg-nayami-kakaranai（釣れないのだ。#2「アタリがあるのに掛からない」。2026-12-02〜03 定期タスク）
 - [x] 第1回は VRM（scripts/cg/vendor/zunko/）がまだ置かれていないので止まったまま → 次の回の台本に進んだ
 - [x] docs/strategy/nayami-series.md を作った（相方＝東北きりたん、題材の順、スコアの流れ）
 - [x] 台本案 docs/strategy/scripts/cg-nayami-kakaranai.md（夕方の堤防のちょい投げ・チヌ。3択は「コツンの瞬間、魚は何をしている？」答えB。原因：合わせが早い／糸ふけ／エサが長く針先が隠れる。約2,750字・見積もり約9分〜9分30秒）
@@ -16,8 +16,9 @@
 - [x] 静止画の確認と直し（--stills は一度に全部だと落ちるので --at で分けた）。魚と海底のすきま：全場面 0.31m 以上（0.8秒おき。針の枝をオモリから 0.55m・0.8m に上げた）
 - [x] Blender の場面 scenes/kawahagi.py（check_scene 0.222m）。opening.py に FISH_DIR（fishkit2）とエサ（bait）。test 47009305781 OK（サムネはアサリをくわえたカワハギの寄り＋「待つな」）。そのあと、仕掛けが上がるときカメラが針を追うように直した
 - [x] 固定コメント data/sns/yt-comments/cg-nayami-kakaranai.txt・ASIN
-- [ ] 書き出し（cg-video）→ 圧縮 → Blender full → オーナーに go を頼む
-- **次にやること**：cg-video を slug=cg-nayami-kakaranai で起動 → 圧縮 → cg-blender-open full（video_run＝その ID）
+- [x] 書き出し 47016266260（9分05秒）・圧縮 47033804735・Blender full 47033819014（1コマ平均 367 秒、最小すきま 0.214m）。long-media に cg-nayami-kakaranai.mp4.part-00/01・.jpg・-chapters.txt、cg/open/cg-nayami-kakaranai-*
+- [x] オーナーに確認を頼んだ（2026-12-03）
+- **次にやること**：オーナーの go が出たら、scripts/sns/yt_long.py の ORDER のまだ投稿していない cg-* の先頭に入れる（long-upload を force で起動しない）。この節を消して cg-video-plan.md の「制作済み」に1行。ショートは go のあと
 
 ## 台本承認待ち：cg-nayami-asamazume（釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」。2026-12-03 定期タスク）
 - [x] 台本案1 docs/strategy/scripts/cg-nayami-asamazume.md（堤防のサビキ。3択「朝まずめに釣れやすい、いちばんの理由」答えB＝明るさの変わり目。差：明るさの変わり目にいない／昼は見破られやすい／潮が止まる時間に来た。持ち帰り：潮見表で潮が動く時間を1つ調べて行く。約2,950字）
