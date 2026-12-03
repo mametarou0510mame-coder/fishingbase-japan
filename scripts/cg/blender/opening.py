@@ -36,7 +36,7 @@ OUT = arg("--out", default="build/blender/")
 SAMPLES = int(arg("--samples", default="64"))
 RES = [int(x) for x in arg("--res", 2, default=["1280", "720"])]
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-FISH = os.path.join(ROOT, f"scripts/cg/vendor/fishkit/fish/{M.FISH}.glb")
+FISH = os.path.join(ROOT, f"scripts/cg/vendor/{getattr(M, 'FISH_DIR', 'fishkit')}/fish/{M.FISH}.glb")   # 2026-12-03 FISH_DIR="fishkit2"（cg-nayami-kakaranai のカワハギ）
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -622,6 +622,48 @@ if hasattr(M, "komase"):
     _me.materials.append(mat("komase", b_komase))
 
 
+# 2026-12-03 cg-nayami-kakaranai：針に付けたエサ（アサリのむき身）。場面に N_BAIT と bait(t)（[(x, y, z, 半径x, 半径y, 半径z, 種類)]）を書いたときだけ。
+# 球を N_BAIT 個まとめた1つのメッシュ。種類（mantle・foot・wata・siph）で材質を毎コマ切りかえる
+bait_ob, BAIT_KIND = None, {"mantle": 0, "foot": 1, "wata": 2, "siph": 3}
+if hasattr(M, "bait"):
+    def _b_bait(col, ss=0.3):
+        def f(nt, n, l):
+            p = principled(nt)
+            p.inputs["Base Color"].default_value = col
+            p.inputs["Roughness"].default_value = 0.38
+            try:
+                p.inputs["Subsurface Weight"].default_value = ss
+                p.inputs["Subsurface Radius"].default_value = (0.003, 0.0015, 0.001)
+            except KeyError:
+                pass
+        return f
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0)
+    _ico = bpy.context.object
+    BAIT_IV = np.array([v.co[:] for v in _ico.data.vertices])
+    BAIT_IF = [tuple(pl.vertices) for pl in _ico.data.polygons]
+    bpy.data.objects.remove(_ico)
+    _nv, _nf = len(BAIT_IV), len(BAIT_IF)
+    _me = bpy.data.meshes.new("bait")
+    _me.from_pydata(np.zeros((M.N_BAIT * _nv, 3)).tolist(), [], [tuple(i * _nv + f for f in fc) for i in range(M.N_BAIT) for fc in BAIT_IF])
+    for pl in _me.polygons:
+        pl.use_smooth = True
+    bait_ob = bpy.data.objects.new("bait", _me)
+    sc.collection.objects.link(bait_ob)
+    for nm, col, ss in (("b_mantle", (0.86, 0.74, 0.58, 1), 0.35), ("b_foot", (0.82, 0.44, 0.2, 1), 0.3), ("b_wata", (0.13, 0.12, 0.05, 1), 0.1), ("b_siph", (0.74, 0.55, 0.34, 1), 0.3)):
+        _me.materials.append(mat(nm, _b_bait(col, ss)))
+
+
+def place_bait(t):
+    P = M.bait(t)
+    C = np.array([p[:3] for p in P], dtype=float)
+    R = np.array([p[3:6] for p in P], dtype=float)
+    Vb = C[:, None, :] + BAIT_IV[None, :, :] * R[:, None, :]
+    bait_ob.data.vertices.foreach_set("co", Vb.ravel())
+    mi = np.repeat(np.array([BAIT_KIND.get(p[6], 0) for p in P], dtype=np.int32), len(BAIT_IF))
+    bait_ob.data.polygons.foreach_set("material_index", mi)
+    bait_ob.data.update()
+
+
 def place_komase_rig(t):
     """サビキの針・カゴ・幹糸・コマセの粒を置く（cg-komase）"""
     for j, root in enumerate(sb_real):
@@ -966,6 +1008,8 @@ def place_all(t):
     elif M.LURE == "sabiki":
         sabiki.update(*M.rig(t), t, getattr(M, "LINE_DIR", None))
         place_komase_rig(t)
+        if bait_ob is not None:
+            place_bait(t)
     elif M.LURE == "none":   # 2026-11-20 仕掛けなし（魚の群れだけの場面。cg-iwashi）
         line.hide_render = True
     else:

@@ -116,3 +116,15 @@
 3. 台本は content/cg/cg-fune-mebaru.json をコピーして直す。ショートは short-cg-fune-mebaru.json。
 4. Blender：`scenes/mebaru.py` をコピーして魚（`FISH`）と動きを変える。`check_scene.py` → `cg-blender-open.yml` の test。
 5. `--stills`・`--clear` → cg-video → cg-blender-open（full）→ 投稿。
+
+## 釣れないのだ。#2（cg-nayami-kakaranai、kh_*）で足した使い回せる部品（2026-12-03）
+| 部品 | 使い方 | メモ |
+|---|---|---|
+| **竿先の小窓** | `khInset(T, { who: "z"・"k", tap, lift, rest, slack })` をショットの中で呼ぶ | 海の中の絵の右上（576×324）に、同じ時刻の堤防の上の竿先を描く（frame の `window.__inset`。dpPost で小窓だけ描く）。道糸は SVG で小窓の中だけ |
+| **竿先の高さを変えて保つ** | `FT_SEQ` に `{ tipTo: -0.6, dur: 1.2 }` | 竿を置く・聞き上げる。tipTo を使わない列は今までと同じ |
+| **胴付き2本針（堤防）** | `khRig(T, side, オモリの位置, { vis, bait: "dara"・"maru"・"none", left: [針0, 針1], hooked })`、計算から置くのは `khRigSim(T, side, z, ftRun("kh_slack"・"kh_taut"), ts)` | オモリ5号ほど（`FT_BODY.omori5`）。たるみ（L−距離）を道糸のふくらみで描く（`khLine`） |
+| **アサリのむき身** | 針の組 hk の子（sbUnits・kmkUnits2 の 0・1 番）。`khAsariSet(un, "dara"・"maru", 残り, T)` | dara＝水管から垂れる（なめらかな管＋ベロ＋ワタ、下から短くなる）、maru＝小さく丸く（針先はワタの中） |
+| **カワハギ（fishkit2）** | `khFishAt(f, 口の位置, 頭の向き, T)`、`khPeckFish`（ついばむ）、`khHitFish`（rlHit で口に針。`FK_CORNER.kawahagi`） | 掛かった魚は `khHookCam`（+z の側から横顔） |
+| **竿先のコツ（計算）** | `khTap(sim, ts)`：計算の糸の張りの増え方 | たるんでいると 0（竿先に出ない） |
+| **横からの外のカメラ** | `khSide("z"・"k", k, o)` | 竿と竿先が画面に入る |
+| Blender のエサ | 場面に `N_BAIT` と `bait(t)`（球の列と種類）→ opening.py が球のメッシュを作る。`FISH_DIR = "fishkit2"` で新しいモデル集の魚 | scenes/kawahagi.py |
