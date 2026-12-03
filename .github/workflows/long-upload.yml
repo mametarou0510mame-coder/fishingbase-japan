@@ -3,6 +3,8 @@ name: Long video upload
 # long-media ブランチに保存した長尺動画を、1日1本 YouTube に投稿する（18時台。出せなかった日は21時台にもう一度試す）。
 # 2026-11-09 オーナー：長尺は1日1本、高クオリティのものを出す（07:17 の回はやめた）。
 # 2026-11-30 オーナー：long-* はやめた。別枠（next-long）は「どこに投げる？」（yt_long.py の DOKO、水・土）を 12:17 に1本（出せなかったら 20:17・23:17）。3DCG・アカデミーの 18:17 は削らない。
+# 2026-12-03 オーナー：12/6 から週の投稿枠（docs/strategy/weekly-slots.md）。18:17（だめなら 21:17）に data/sns/weekly-slots.json の今日の slug を出し、
+#   続けてショート short-<slug> を出す（下の Post the CG short）。slot の無い日だけ ORDER の次の cg-*。12:17 の DOKO 枠は 12/6 から何も出さない（yt_long.py next-long が空を返す）。
 # 全部投稿し終わったら何もしない。キューは yt_long.py の ORDER（long-* は APPROVED にあるものだけ）。
 on:
   schedule:

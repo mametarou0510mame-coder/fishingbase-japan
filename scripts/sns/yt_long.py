@@ -144,6 +144,17 @@ def comment_text(src):
     return "\n".join(out)
 
 
+SLOTS = "data/sns/weekly-slots.json"  # 週の投稿枠 {"slots": {"YYYY-MM-DD": "<slug>"}}。書き方は docs/strategy/weekly-slots.md
+SLOTS_FROM = "2026-12-06"  # この日から週の投稿枠で出す（12/5 まではこれまでどおり ORDER・DOKO）
+
+
+def slots():
+    try:
+        return json.load(open(SLOTS, encoding="utf-8")).get("slots", {})
+    except FileNotFoundError:
+        return {}
+
+
 def posted():
     try:
         return json.load(open(REC, encoding="utf-8"))
@@ -157,8 +168,24 @@ def main():
         # 2026-11-27 オーナー：long は毎日2本。cg-* とは別の枠で出す（cg-* の数には数えない）
         from datetime import datetime, timedelta, timezone
         done = posted()
-        today = datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+        today = os.environ.get("YT_TODAY") or datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")  # YT_TODAY は確かめ用
         cg = sys.argv[1] == "next"
+        if today >= SLOTS_FROM:
+            # 2026-12-03 オーナー：12/6 から週の投稿枠（docs/strategy/weekly-slots.md）。長尺は1日1本・18:17（出せなかったら 21:17）。
+            # 今日の slot（data/sns/weekly-slots.json）を出す。slot が無い日だけ ORDER の次の cg-*（在庫の消化）。DOKO の 12:17 枠は使わない。
+            if not cg:
+                print("")
+                return
+            slot = slots().get(today, "")
+            if slot:
+                print("" if slot in done else slot)
+                return
+            if sum(v.get("at", "").startswith(today) and k.startswith("cg-") and not v.get("extra") for k, v in done.items()) >= PER_DAY and "--force" not in sys.argv:
+                print("")
+                return
+            left = [s for s in ORDER if s not in done and s not in HOLD and s.startswith("cg-") and NOT_BEFORE.get(s, "") <= today]
+            print(left[0] if left else "")
+            return
         mine = (lambda s: s.startswith("cg-") and not s.startswith("cg-doko-")) if cg else (lambda s: s.startswith("cg-doko-"))  # noqa: E731
         # "extra": true の記録（オーナーが例外として出した回）は1日の本数に数えない（2026-11-28 cg-rigan を朝6時に出し、18時の枠もいつもどおり出す）
         if sum(v.get("at", "").startswith(today) and mine(k) and not v.get("extra") for k, v in done.items()) >= (PER_DAY if cg else LONG_PER_DAY) and "--force" not in sys.argv:
