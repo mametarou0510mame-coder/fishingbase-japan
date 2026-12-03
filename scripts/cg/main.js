@@ -23694,7 +23694,7 @@ Object.assign(SHOTS, {
     else khPeckFish(2305, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.05), Math.max(khReach(ts - sim.marks.peck), t > 3.0 ? 0.95 : 0), T, { mouth: 0.4 });
     const c = (hit ? hit.tip : R.hooks[0].e).clone().add(V(0, 0, 0.07));
     o_ntFocus = c;
-    if (hit && s.view === "mouth") { look(hit.tip.clone().add(V(0.06, 0.01, 0.02)), hit.tip, 30, 0.01); dpEnd(hit.tip, 0); return; }
+    if (hit && s.view === "mouth") { look(hit.tip.clone().add(V(0.04, 0.02, 0.13)), hit.tip.clone().add(V(0.02, -0.01, 0)), 30, 0.01); dpEnd(hit.tip, 0); return; } // 口と針の拡大（確認用）
     if (hit) khHookCam(hit.tip, two ? 0.75 : 0.6); else ntLook(c.clone().add(V(0.6, 0.08, 0.06)), c, 40, 6);
     ftFlush();
     if (!two) khChip(t < 3.0 ? "…コツ。待たない" : "ゆっくり、持ち上げる…", t < 3.0 ? "#e3412b" : "#2a9d5c", 1);
