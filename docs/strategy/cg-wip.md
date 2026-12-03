@@ -3,7 +3,7 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## オーナーの go 待ち：cg-nayami-kakaranai（釣れないのだ。#2「アタリがあるのに掛からない」。2026-12-02〜03 定期タスク）
+## 12/4 投稿予定（オーナー go 済み）：cg-nayami-kakaranai（釣れないのだ。#2「アタリがあるのに掛からない」。2026-12-02〜03 定期タスク）
 - [x] 第1回は VRM（scripts/cg/vendor/zunko/）がまだ置かれていないので止まったまま → 次の回の台本に進んだ
 - [x] docs/strategy/nayami-series.md を作った（相方＝東北きりたん、題材の順、スコアの流れ）
 - [x] 台本案 docs/strategy/scripts/cg-nayami-kakaranai.md（夕方の堤防のちょい投げ・チヌ。3択は「コツンの瞬間、魚は何をしている？」答えB。原因：合わせが早い／糸ふけ／エサが長く針先が隠れる。約2,750字・見積もり約9分〜9分30秒）
@@ -18,7 +18,10 @@
 - [x] 固定コメント data/sns/yt-comments/cg-nayami-kakaranai.txt・ASIN
 - [x] 書き出し 47016266260（9分05秒）・圧縮 47033804735・Blender full 47033819014（1コマ平均 367 秒、最小すきま 0.214m）。long-media に cg-nayami-kakaranai.mp4.part-00/01・.jpg・-chapters.txt、cg/open/cg-nayami-kakaranai-*
 - [x] オーナーに確認を頼んだ（2026-12-03）
-- **次にやること**：オーナーの go が出たら、scripts/sns/yt_long.py の ORDER のまだ投稿していない cg-* の先頭に入れる（long-upload を force で起動しない）。この節を消して cg-video-plan.md の「制作済み」に1行。ショートは go のあと
+- [x] 2026-12-03 オーナー指示（例外）：#1・#2 を 12/3・12/4 に1本ずつ投稿（go 済み）。#1 cg-nayami-tonari を long-upload force で投稿 https://youtu.be/CH6Ecfyce8s（記録に extra）。ショート short-cg-nayami-tonari（帯の深さの切り抜き）は cg-short 47088294251 で続けて投稿
+- [x] ショート content/cg/short-cg-nayami-kakaranai.json（kh_peck→kh_kiki の切り抜き、29秒）。縦の kh_peck で「かじった回数」と下の注記が重なる（main.js の縦の位置。直すなら別セッションの直しが終わってから）
+- [ ] 別のセッション（オーナーとの会話）が 12/3 にカワハギの口と針の位置を直した（e46f645）。**その直しで書き出し直し・Blender が済んだか確かめる**（long-media の cg-nayami-kakaranai.mp4 の日付、cg-wip のこの節）。済んでいなければ、直した main.js で cg-video → cg-compress を回す（Blender は冒頭なので差しかえ不要なら前のまま）
+- **次にやること**：12/4 の 18:17 ごろ、long-upload.yml を slug=cg-nayami-kakaranai, force=true, track=long で起動（ORDER には入れない）→ long-posts.json の記録に "extra": true → cg-short が起動したか確かめる → オーナーに URL と「収益化をオンに」。広告の切れ目は 4:01（差②の頭）。この節を消して cg-video-plan.md の「制作済み」に1行
 
 ## 台本承認待ち：cg-nayami-asamazume（釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」。2026-12-03 定期タスク）
 - [x] 台本案1 docs/strategy/scripts/cg-nayami-asamazume.md（堤防のサビキ。3択「朝まずめに釣れやすい、いちばんの理由」答えB＝明るさの変わり目。差：明るさの変わり目にいない／昼は見破られやすい／潮が止まる時間に来た。持ち帰り：潮見表で潮が動く時間を1つ調べて行く。約2,950字）
