@@ -22978,7 +22978,7 @@ window.__ntOff = () => { ntGrp.visible = false; ntOji.visible = ntZun.visible = 
 // 外では使わない：黄色い丸と引き出し線、「水中を3Dで再現」。
 // =====================================================================
 const KH_U = 1.75, KH_ZZ = NT_ZZ, KH_ZO = NT_ZO;
-const KH_HPOS = [0.22, 0.45]; // オモリから針の枝までの長さ [m]（カワハギ用の胴付きの例）
+const KH_HPOS = [0.55, 0.8]; // オモリから針の枝までの長さ [m]（カワハギ用の胴付きの例）
 const KH_BR = 0.07;           // 枝（ハリス）の長さ [m]
 const KH_FISH = "kawahagi", KH_CM = 22;
 // カワハギの口先（体の中の座標。体長の割合 [横, 上下, 中心からの前]）。静止画で合わせた
@@ -23274,7 +23274,7 @@ Object.assign(SHOTS, {
     const R = khRig(T, 1, B, { vis: 3, bait: "dara" });
     khRoam(2311, NTp(KH_U + 0.5, 0.8, KH_ZZ + 1.4), T, { sc: 1.2 });
     const kk = ease(t / d);
-    ntLook(NTp(KH_U + 1.35 - 0.15 * kk, 0.45, KH_ZZ + 0.3), NTp(KH_U, 0.3, KH_ZZ + 0.08), 40, 3);
+    ntLook(R.B.clone().add(V(1.7 - 0.15 * kk, 0.36, 0.35)), R.B.clone().add(V(0, 0.3, 0.08)), 40, 3);
     ftFlush();
     khTag(R.B, "オモリ", "", fadeIn(t, 0.8), { dx: -230, dy: -10 });
     khTag(R.hooks[1].e, "針 2本", "", fadeIn(t, 2.2), { dx: 230, dy: -10 });
@@ -23410,7 +23410,7 @@ Object.assign(SHOTS, {
     const P = khPeckScene(T, side, tt * (m === "gone" ? 1.15 : 1), { bait: m === "maru" ? "maru" : "dara", bite: m === "maru" ? 0.06 : 0.11, taut: m === "count" ? false : undefined });
     const c = P.R.hooks[0].e.clone().add(V(0, -0.012, 0.07)), wide = m === "slack";
     o_ntFocus = c;
-    if (wide) ntLook(NTp(KH_U + 1.6, 0.35, KH_ZZ + 0.45), NTp(KH_U - 0.05, 0.12, KH_ZZ + 0.12), 40, 3);
+    if (wide) ntLook(P.R.B.clone().add(V(1.6, 0.55, 0.45)), P.R.B.clone().add(V(-0.05, 0.4, 0.12)), 40, 3);
     else if (m === "dara") { o_ntFocus = P.bait; ntLook(P.bait.clone().add(V(0.3, 0.03, -0.05)), P.bait.clone().add(V(0, 0, 0.04)), 40, 8); }
     else ntLook(c.clone().add(V(0.52, 0.05, 0.04)), c, 40, 6);
     ftFlush();
@@ -23528,7 +23528,7 @@ Object.assign(SHOTS, {
       if (ka < 0.98) khFishAt(f, p, dir, T, { sc: 1.4, amp: 0.06, freq: 3 });
       else khPeckFish(2303, bait, V(0, 0.005, 1).multiplyScalar(0.11), reach, T, { sc: 1.4 });
     }
-    ntLook(NTp(KH_U + 1.8, 0.3, KH_ZO + 0.5), NTp(KH_U - 0.1, -0.05, KH_ZO + 0.15), 42, 3);
+    ntLook(NTp(KH_U + 1.8, 0.55, KH_ZO + 0.5), NTp(KH_U - 0.1, 0.38, KH_ZO + 0.15), 42, 3);
     ftFlush();
     if (ts > sim.landed) khTag(R.B, "着底", "", fadeIn(ts - sim.landed, 0, 0.3), { dx: -150, dy: 0 });
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
@@ -23540,7 +23540,7 @@ Object.assign(SHOTS, {
     khBase(T);
     const R = khRigSim(T, 1, KH_ZZ, sim, ts, { vis: 2.4, bait: "dara" });
     const kk = ease(t / d);
-    ntLook(NTp(KH_U + 2.0, 0.75, KH_ZZ + 0.9 - 0.3 * kk), NTp(KH_U + 0.1, 0.55, KH_ZZ + 0.2), 42, 3);
+    ntLook(R.B.clone().add(V(2.0, 0.5, 0.9 - 0.3 * kk)), R.B.clone().add(V(0.1, 0.42, 0.2)), 42, 3);
     ftFlush();
     if (k === 0) khChip("差②　糸", "#e3412b", fadeIn(t, 0.2));
     if (R.sag > 0.1) khTag(R.top.clone().add(V(0.3, 0.5, 0.25)), "ふにゃっと、たるんでいる", "", fadeIn(R.sag, 0.1, 0.2), { dx: 200, dy: 0, bg: "rgba(160,30,20,.9)" });
@@ -23554,7 +23554,7 @@ Object.assign(SHOTS, {
     const tsZ = sZ.marks.lift + tt, tsK = sK.marks.lift + tt;
     const RZ = khRigSim(T, 1, KH_ZZ, sZ, tsZ, { vis: 3, bait: "maru" });
     const RK = khRigSim(T, 0, KH_ZO, sK, tsK, { vis: 3, bait: "maru" });
-    ntLook(NTp(KH_U + 2.8, 0.55, 0), NTp(KH_U - 0.1, 0.45, 0), 44, 3);
+    ntLook(NTp(KH_U + 2.8, 0.85, 0), NTp(KH_U - 0.1, 0.72, 0), 44, 3);
     ftFlush();
     // 竿を上げた量（2人とも同じ）と、オモリが動いた量（矢印）。数値は出さない
     const lift = clamp01(tt / 1.4);
@@ -23574,7 +23574,7 @@ Object.assign(SHOTS, {
     const R = khRigSim(T, 0, KH_ZO, sim, ts, { vis: 2.4, bait: "maru" });
     const tt = ts - sim.marks.peck;
     if (tt > -0.4) khPeckFish(2304, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.1), khReach(tt), T, { sc: 1.4 });
-    ntLook(NTp(KH_U + 1.8, 0.3, KH_ZO + 0.6), NTp(KH_U, -0.05, KH_ZO + 0.15), 42, 3);
+    ntLook(NTp(KH_U + 1.8, 0.6, KH_ZO + 0.6), NTp(KH_U, 0.42, KH_ZO + 0.15), 42, 3);
     ftFlush();
     khInset(T, { who: "k", tap: khTap(sim, ts) * 0.35, slack: R.sag > 0.1 });
     if (ts > sim.marks.take && ts < sim.marks.peck) khChip("たるんだ分を巻く（糸ふけを取る）", "#2a9d5c", 1);

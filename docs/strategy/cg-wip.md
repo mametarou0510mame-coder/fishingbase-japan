@@ -13,10 +13,11 @@
 - [x] **台本 案2（カワハギ）をオーナーが承認（2026-12-02）**。モデル：fishkit2 の kawahagi（content の "fish2": ["kawahagi"]）。今までの20種も新しい版に更新（オーナー OK。大きさは同じ、アジ・カタクチイワシが v2、ひれの見た目が変わる。前後比較はオーナーに送った）
 - [x] 2026-12-03 content/cg/cg-nayami-kakaranai.json（61場面。セリフは台本と1字も違わないことを確かめた）。narrate.py に読み（胴付き・水管・糸ふけ・聞き上げる・岸壁・針先・0匹・1日・朝寝坊）
 - [x] main.js に新しいショット **kh_***（nk_ は cg-nimaishio が使っているので kh＝カワハギ）。ftControl に tipTo（竿先の高さを変えて保つ）、FT_SEQ.kh_slack・kh_taut（オモリ5号、竿を置く→たるむ／糸ふけを取る→ついばみの力→聞き上げ）、frame に小窓（window.__inset：同じ時刻の竿先）、ntHang に魚の種類
-- [ ] 静止画の確認と直し（--stills は一度に全部だと落ちるので、--at で分けて描く）
-- [ ] Blender の場面 scenes/kawahagi.py（opening.py に fishkit2 の読み込み・アサリ・胴付きを足す）
-- [ ] 書き出し（cg-video）→ 圧縮 → Blender test/full → オーナーに go を頼む
-- **次にやること**：静止画を --at で数場面ずつ確かめて直す（外の場面は khSide＝横からのカメラにした。仕掛けは岸壁から KH_U=1.75m）
+- [x] 静止画の確認と直し（--stills は一度に全部だと落ちるので --at で分けた）。魚と海底のすきま：全場面 0.31m 以上（0.8秒おき。針の枝をオモリから 0.55m・0.8m に上げた）
+- [x] Blender の場面 scenes/kawahagi.py（check_scene 0.222m）。opening.py に FISH_DIR（fishkit2）とエサ（bait）。test 47009305781 OK（サムネはアサリをくわえたカワハギの寄り＋「待つな」）。そのあと、仕掛けが上がるときカメラが針を追うように直した
+- [x] 固定コメント data/sns/yt-comments/cg-nayami-kakaranai.txt・ASIN
+- [ ] 書き出し（cg-video）→ 圧縮 → Blender full → オーナーに go を頼む
+- **次にやること**：cg-video を slug=cg-nayami-kakaranai で起動 → 圧縮 → cg-blender-open full（video_run＝その ID）
 
 （2026-12-02 cg-nayami-tonari（釣れないのだ。#1）をオーナー go で ORDER に入れて完了。公式3Dモデル：きりたん＝zunko.jp の無料 MMD を書き出しのとき取得、ずんだもん＝オーナーの MMD を暗号化（zundamon.tar.enc、鍵は Secrets の ZUNKO_KEY）。書き出し 46892883297（VOICEVOX cpu-latest）・圧縮 46910734396・Blender 差しかえ 46913439580・8分02秒・ショートなし）
 

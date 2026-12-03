@@ -171,7 +171,7 @@ def cam_target(t):
         x = t + (i - 4) * 0.08
         c = hook_frame(HERO_J, x)[0].lerp(snout(x) - heading(x) * 0.08, 0.5)
         if x > T_LIFT[0]:
-            c = c.lerp(hook_frame(HERO_J, x)[0], sstep(T_LIFT[0], T_LIFT[1], x) * 0.6)
+            c = c.lerp(hook_frame(HERO_J, x)[0] + Vector((0.0, 0.0, -0.02)), sstep(T_LIFT[0], T_LIFT[1] - 0.6, x))
         acc += c
     return acc / 9 + Vector((0.0, 0.0, -0.01))
 
