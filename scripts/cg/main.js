@@ -22982,8 +22982,8 @@ const KH_HPOS = [0.55, 0.8]; // オモリから針の枝までの長さ [m]（�
 const KH_BR = 0.07;           // 枝（ハリス）の長さ [m]
 const KH_FISH = "kawahagi", KH_CM = 22;
 // カワハギの口先（体の中の座標。体長の割合 [横, 上下, 中心からの前]）。静止画で合わせた
-const KH_SNOUT = [0, -0.035, 0.5];
-FK_CORNER.kawahagi = [0.012, -0.045, 0.03, -0.035];
+const KH_SNOUT = [0, 0.003, 0.468]; // 2026-12-03 オーナー指摘で直した：頭の先の頂点を測った（__khMouthProbe：先端 z=0.469、くちびるの上下のまん中 y≈0.003）
+FK_CORNER.kawahagi = [0.004, 0.003, 0.01, 0.003]; // 口は頭の先の小さなおちょぼ口。針の刺さる所＝先端から 0.01L 奥、上下はくちびるのまん中
 FT_BODY.omori5 = { m: 0.019, ma: 0.004, W: G_W(0.019, 11.34), I: 1.5e-6, len: 0.025, r: 0.006, eye: [0, 0.015], cp: 0, ka: 0.09, kn: 0.09, kl: 0, km: 0, kw: 2e-6, kw1: 2e-6 };
 // ついばむ時刻（"peck" の印からの秒）。力は仮の値（下向き 0.06N を 0.08 秒）
 const KH_PK = [0.6, 1.45, 2.2, 3.1, 3.85, 4.7, 5.5, 6.35, 7.1, 7.95];
@@ -23378,7 +23378,7 @@ Object.assign(SHOTS, {
     ftFlush();
     const ap = fadeIn(t, 0.3, 0.3);
     if (ap > 0) html += `<div class="lab ans" style="left:${PORTRAIT ? 540 : 360}px;top:${PORTRAIT ? 620 : 300}px;opacity:${ap}">B　かじり取っている</div>`;
-    if (P.f && k === 0) khTag(P.f.object.position.clone().add(V(0, -0.08, 0)), "ひれを細かく動かして、ぴたっと止まる", "", fadeIn(t, 2.2), { dx: 260, dy: -170 });
+    if (P.f && k === 0) khTag(P.f.object.position.clone().add(V(0, -0.08, 0)), "ひれを細かく動かして、ぴたっと止まる", "", fadeIn(t, 2.2), { dx: 0, dy: 230 });
     if (k >= 1) khTag(P.bait, "おちょぼ口で、少しずつ", "", fadeIn(tt, 0.2), { dx: -260, dy: 60 });
     khInset(T, { who: "z", tap: P.tap * 0.0, rest: true, slack: true });
     ftNote(KH_NOTE_SIM);
@@ -23500,7 +23500,7 @@ Object.assign(SHOTS, {
     const lifted = ts > sim.marks.lift + 0.12;
     const R = khRigSim(T, 0, KH_ZO, sim, ts, { vis: 1, bait: "maru", left: [0.7, 1], hooked: lifted ? { 0: true } : null, real: { 0: true, 1: true } });
     let hit = null;
-    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { ang: Math.PI / 2 + 0.9 + 0.06 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
+    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { ang: Math.PI / 2 + 0.9 + 0.06 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "none", 0, T); }
     else khPeckFish(2302, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.05), 0.95, T, { mouth: 0.5 });
     const c = (hit ? hit.tip : R.hooks[0].e).clone().add(V(0, 0, 0.07));
     o_ntFocus = c;
@@ -23690,7 +23690,7 @@ Object.assign(SHOTS, {
     const lifted = ts > sim.marks.lift + 0.15;
     const R = khRigSim(T, 1, KH_ZZ, sim, ts, { vis: 1, bait: "maru", left: [0.8, 1], hooked: lifted ? { 0: true } : null, real: { 0: true, 1: true } });
     let hit = null;
-    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2391, ang: Math.PI / 2 + 0.9 + (two ? 0.25 * Math.sin(T * 4.3) : 0.05 * Math.sin(T * 5)), amp: two ? 0.12 : 0.07, freq: two ? 4.8 : 3.6 }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
+    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2391, ang: Math.PI / 2 + 0.9 + (two ? 0.25 * Math.sin(T * 4.3) : 0.05 * Math.sin(T * 5)), amp: two ? 0.12 : 0.07, freq: two ? 4.8 : 3.6 }); khAsariSet(R.hooks[0].u, "none", 0, T); }
     else khPeckFish(2305, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.05), Math.max(khReach(ts - sim.marks.peck), t > 3.0 ? 0.95 : 0), T, { mouth: 0.4 });
     const c = (hit ? hit.tip : R.hooks[0].e).clone().add(V(0, 0, 0.07));
     o_ntFocus = c;
@@ -23710,7 +23710,7 @@ Object.assign(SHOTS, {
     const B = NTp(KH_U, ntFloor(KH_U, KH_ZZ) + 0.35 + 0.6 * t, KH_ZZ);
     const R = khRig(T, 1, B, { vis: 1, bait: "maru", hooked: { 0: true }, real: { 0: true, 1: true } });
     const hit = khHitFish(R.hooks[0].u, T, { i: 2391, ang: Math.PI / 2 + 0.9 + 0.3 * Math.sin(T * 4.1), amp: 0.13, freq: 5 });
-    khAsariSet(R.hooks[0].u, "maru", 0.6, T);
+    khAsariSet(R.hooks[0].u, "none", 0, T);
     const c = (hit ? hit.tip : B).clone().add(V(0, -0.05, 0.08));
     o_ntFocus = c;
     if (hit) khHookCam(hit.tip, 0.95); else ntLook(c.clone().add(V(0.9, 0.12, 0.25)), c, 42, 5);
@@ -23752,7 +23752,7 @@ Object.assign(SHOTS, {
     const R = khRig(T, 1, B.clone().add(V(0, -0.22, 0)), { vis: 1, bait: "maru", hooked: { 0: true }, real: { 0: true, 1: true }, lineOff: true, pull: [0.05, -1] });
     ftPend.push(() => ftSeg(R.top, r.tZ, "#f4f4f4", 2));
     const hit = khHitFish(R.hooks[0].u, T, { i: 2393, ang: Math.PI / 2 + 0.15 * Math.sin(T * 3), amp: 0.06, freq: 3 });
-    khAsariSet(R.hooks[0].u, "maru", 0.3, T);
+    khAsariSet(R.hooks[0].u, "none", 0, T);
     const c = (hit ? hit.tip : B).clone();
     const kk = ease(t / 2.2);
     ntLook(c.clone().add(V(lerp(1.6, 0.45, kk), lerp(0.1, 0.02, kk), lerp(0.6, 0.1, kk))), c.clone().add(V(0, lerp(-0.1, -0.04, kk), 0)), 38, 4);
@@ -23797,7 +23797,7 @@ Object.assign(SHOTS, {
     const lifted = ts > sim.marks.lift + 0.15;
     const R = khRigSim(T, 0, KH_ZO, sim, ts, { vis: 1, bait: "maru", hooked: lifted ? { 0: true } : null, real: { 0: true, 1: true } });
     let hit = null;
-    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2394, ang: Math.PI / 2 + 0.9 + 0.08 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "maru", 0.6, T); }
+    if (lifted) { hit = khHitFish(R.hooks[0].u, T, { i: 2394, ang: Math.PI / 2 + 0.9 + 0.08 * Math.sin(T * 5) }); khAsariSet(R.hooks[0].u, "none", 0, T); }
     else khPeckFish(2306, R.hooks[0].bait, V(0, 0.01, 1).multiplyScalar(0.05), khReach(ts - sim.marks.peck), T, {});
     const c = (hit ? hit.tip : R.hooks[0].e).clone().add(V(0, 0, 0.07));
     o_ntFocus = c;
@@ -23878,6 +23878,17 @@ function khHangFish(T, tip) {
   fkPlace(f, p, Math.PI / 2, 1.3 + 0.1 * Math.sin(T * 5), T, { freq: 4, amp: 0.12, seed: 2 });
   ftPend.push(() => ftSeg(tip, p.clone().add(V(0, 0.18, 0)), "#f4f4f4", 2));
 }
+// 確認用：カワハギの口先（体の中の座標、体長の割合）。頭の先の頂点の位置を返す
+window.__khMouthProbe = () => {
+  const f = fkGet(KH_FISH, 2399, KH_CM); if (!f) return null;
+  fkPlace(f, V(0, 0, 0), 0, 0, 0, { amp: 0 });
+  f.object.updateMatrixWorld(true);
+  const inv = f.body.matrixWorld.clone().invert(), v = V(0, 0, 0), pts = [];
+  f.body.traverse((m) => { if (!m.isMesh || !m.geometry?.attributes?.position) return; const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).applyMatrix4(inv); pts.push([v.x, v.y, v.z]); } });
+  const L = f.length, zmax = Math.max(...pts.map((q) => q[2])), tip = pts.filter((q) => q[2] > zmax - (window.__khWin ?? 0.004));
+  f.object.visible = false;
+  return { L, zmax: zmax / L, ymin: Math.min(...tip.map((q) => q[1])) / L, ymax: Math.max(...tip.map((q) => q[1])) / L, xmax: Math.max(...tip.map((q) => Math.abs(q[0]))) / L, n: pts.length, scale: f.body.getWorldScale(V(0,0,0)).x };
+};
 window.__khOff = () => { KH_AS.forEach((g) => (g.visible = false)); KH_HOW.visible = false; KH_PT.forEach((m) => (m.visible = false)); KH_FING.forEach((m) => (m.visible = false)); KH_NET.visible = false; };
 
 
