@@ -3,32 +3,13 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## 12/4 投稿予定（オーナー go 済み）：cg-nayami-kakaranai（釣れないのだ。#2「アタリがあるのに掛からない」。2026-12-02〜03 定期タスク）
-- [x] 第1回は VRM（scripts/cg/vendor/zunko/）がまだ置かれていないので止まったまま → 次の回の台本に進んだ
-- [x] docs/strategy/nayami-series.md を作った（相方＝東北きりたん、題材の順、スコアの流れ）
-- [x] 台本案 docs/strategy/scripts/cg-nayami-kakaranai.md（夕方の堤防のちょい投げ・チヌ。3択は「コツンの瞬間、魚は何をしている？」答えB。原因：合わせが早い／糸ふけ／エサが長く針先が隠れる。約2,750字・見積もり約9分〜9分30秒）
-- [x] 事実：fish-knowledge.md「堤防のちょい投げ」の節（シマノ・TSURI HACK・Honda・BE-PAL）
-- [x] オーナーに全文を送り、承認か直しを頼んだ（2026-12-02）
-- [x] オーナー：「アサリで狙うカワハギ釣りにしようか」→ 案2（堤防の足元・胴付き・アサリのカワハギ。結論は「待たずに聞き上げる」）に書き直し、出典を fish-knowledge.md に。カワハギのモデルはオーナー指定の aquarium（CC0）から fishkit2 に取り込み中（fishkit2.yml）
-- [x] **台本 案2（カワハギ）をオーナーが承認（2026-12-02）**。モデル：fishkit2 の kawahagi（content の "fish2": ["kawahagi"]）。今までの20種も新しい版に更新（オーナー OK。大きさは同じ、アジ・カタクチイワシが v2、ひれの見た目が変わる。前後比較はオーナーに送った）
-- [x] 2026-12-03 content/cg/cg-nayami-kakaranai.json（61場面。セリフは台本と1字も違わないことを確かめた）。narrate.py に読み（胴付き・水管・糸ふけ・聞き上げる・岸壁・針先・0匹・1日・朝寝坊）
-- [x] main.js に新しいショット **kh_***（nk_ は cg-nimaishio が使っているので kh＝カワハギ）。ftControl に tipTo（竿先の高さを変えて保つ）、FT_SEQ.kh_slack・kh_taut（オモリ5号、竿を置く→たるむ／糸ふけを取る→ついばみの力→聞き上げ）、frame に小窓（window.__inset：同じ時刻の竿先）、ntHang に魚の種類
-- [x] 静止画の確認と直し（--stills は一度に全部だと落ちるので --at で分けた）。魚と海底のすきま：全場面 0.31m 以上（0.8秒おき。針の枝をオモリから 0.55m・0.8m に上げた）
-- [x] Blender の場面 scenes/kawahagi.py（check_scene 0.222m）。opening.py に FISH_DIR（fishkit2）とエサ（bait）。test 47009305781 OK（サムネはアサリをくわえたカワハギの寄り＋「待つな」）。そのあと、仕掛けが上がるときカメラが針を追うように直した
-- [x] 固定コメント data/sns/yt-comments/cg-nayami-kakaranai.txt・ASIN
-- [x] 書き出し 47016266260（9分05秒）・圧縮 47033804735・Blender full 47033819014（1コマ平均 367 秒、最小すきま 0.214m）。long-media に cg-nayami-kakaranai.mp4.part-00/01・.jpg・-chapters.txt、cg/open/cg-nayami-kakaranai-*
-- [x] オーナーに確認を頼んだ（2026-12-03）
-- [x] オーナー指摘「口の位置と針の位置がずれている」→ 頭の先の頂点を測って直した（KH_SNOUT・FK_CORNER.kawahagi、掛かったあとはアサリを外す）。書き出し直し 47087201671・圧縮 47105390316・Blender 差しかえ 47105409640（コマは 47033819014。圧縮と同時に long-media へ push してぶつかったので、失敗ジョブだけ再実行）。直した版をオーナーに送った（2026-12-03）
-- [x] 2026-12-03 オーナー指示（例外）：#1・#2 を 12/3・12/4 に1本ずつ投稿（go 済み）。#1 cg-nayami-tonari を long-upload force で投稿 https://youtu.be/CH6Ecfyce8s（記録に extra）。ショート short-cg-nayami-tonari（帯の深さの切り抜き）は cg-short 47088294251 で続けて投稿
-- [x] ショート content/cg/short-cg-nayami-kakaranai.json（kh_peck→kh_kiki の切り抜き、29秒）。縦の kh_peck で「かじった回数」と下の注記が重なる（main.js の縦の位置。直すなら別セッションの直しが終わってから）
-- [x] 口と針の直し（e46f645）の書き出し直し 47087201671・圧縮 47105390316・Blender 差しかえ 47105409640 がすべて成功していることを確かめた（2026-12-04 朝）。投稿は 12/4 18:25 JST にこのセッションへ届く予約で起動する
-- **次にやること**：12/4 の 18:17 ごろ、long-upload.yml を slug=cg-nayami-kakaranai, force=true, track=long で起動（ORDER には入れない）→ long-posts.json の記録に "extra": true → cg-short が起動したか確かめる → オーナーに URL と「収益化をオンに」。広告の切れ目は 4:01（差②の頭）。この節を消して cg-video-plan.md の「制作済み」に1行
-
 ## 台本承認待ち：cg-nayami-asamazume（釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」。2026-12-03 定期タスク）
 - [x] 台本案1 docs/strategy/scripts/cg-nayami-asamazume.md（堤防のサビキ。3択「朝まずめに釣れやすい、いちばんの理由」答えB＝明るさの変わり目。差：明るさの変わり目にいない／昼は見破られやすい／潮が止まる時間に来た。持ち帰り：潮見表で潮が動く時間を1つ調べて行く。約2,950字）
 - [x] 事実：fish-knowledge.md「朝まずめ・時合」の節
 - [ ] オーナーの承認か直し（#2 の go と一緒に送った）
 - **次にやること**：承認が出るまで本編は作らない。承認後、content/cg/cg-nayami-asamazume.json と nt_*・kh_* を使ったショット（接頭辞を決める）
+
+（2026-12-04 cg-nayami-kakaranai（釣れないのだ。#2）を例外の2本目として long-upload force で投稿して完了 https://youtu.be/MU8iM586k7Y（47308120010、記録に extra）。ショートは cg-short 47309608863 で続けて投稿）
 
 （2026-12-02 cg-nayami-tonari（釣れないのだ。#1）をオーナー go で ORDER に入れて完了。公式3Dモデル：きりたん＝zunko.jp の無料 MMD を書き出しのとき取得、ずんだもん＝オーナーの MMD を暗号化（zundamon.tar.enc、鍵は Secrets の ZUNKO_KEY）。書き出し 46892883297（VOICEVOX cpu-latest）・圧縮 46910734396・Blender 差しかえ 46913439580・8分02秒・ショートなし）
 
