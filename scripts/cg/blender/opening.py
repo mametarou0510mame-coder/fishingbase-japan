@@ -995,8 +995,23 @@ def place_cam(t):
     cam_d.dof.focus_distance = (M.focus(t) - P).length
 
 
+# 2026-12-05 時刻で変わる明るさ（場面に light(t, thumb) → (太陽の倍率, 空の倍率, 太陽の色)。cg-nayami-asamazume：明け方 → 昼）
+SUN_E0, BG_S0 = sun.data.energy, bg.inputs["Strength"].default_value
+LIGHT_THUMB = False
+
+
+def place_light(t):
+    if not hasattr(M, "light"):
+        return
+    ks, kb, col = M.light(t, LIGHT_THUMB)
+    sun.data.energy = SUN_E0 * ks
+    sun.data.color = col
+    bg.inputs["Strength"].default_value = BG_S0 * kb
+
+
 def place_all(t):
     GOBO_W.default_value = 0.55 * t
+    place_light(t)
     snow.location = (0.004 * t, 0.002 * t, -0.012 * t)
     place_fish(t)
     place_extra(t)
@@ -1038,7 +1053,9 @@ if THUMB:
     t = M.T_THUMB
     CAM_K = getattr(M, "THUMB_K", 1.0)
     sc.frame_set(int(t * FPS) + 1)
+    LIGHT_THUMB = True
     place_all(t)
+    LIGHT_THUMB = False
     cam_d.shift_x = getattr(M, "THUMB_SHIFT", -0.17)
     z = clearance()
     t0 = time.time()

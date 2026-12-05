@@ -7,6 +7,9 @@
 - [x] 台本案1 docs/strategy/scripts/cg-nayami-asamazume.md（堤防のサビキ。3択「朝まずめに釣れやすい、いちばんの理由」答えB＝明るさの変わり目。差：明るさの変わり目にいない／昼は見破られやすい／潮が止まる時間に来た。持ち帰り：潮見表で潮が動く時間を1つ調べて行く。約2,950字）
 - [x] 事実：fish-knowledge.md「朝まずめ・時合」の節
 - [x] オーナーの承認（2026-12-05「Ok」＝#3 と #4 の両方。12/9（水）の枠をめざす）
+- [x] Blender の冒頭 scenes/asamazume.py（tonari をもとに、明け方に食う → 早回しで昼 → 群れが離れる。opening.py に light(t, thumb) の仕組みを足した。check_scene 最小すきま 1.599m）
+- [ ] main.js の am_* ショット・content/cg/cg-nayami-asamazume.json・静止画の確認
+- [ ] 書き出し（cg-video）・圧縮・Blender test→full・ショート・固定コメント → オーナーに確認 → 12/9 の slot
 - **次にやること**：制作。content/cg/cg-nayami-asamazume.json と nt_*・kh_* を使ったショット（接頭辞を決める）
 
 ## 制作待ち（承認済み）：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。2026-12-05（土）定期タスク・12/12（土）の枠の予定）
