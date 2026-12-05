@@ -9,6 +9,14 @@
 - [ ] オーナーの承認か直し（#2 の go と一緒に送った）
 - **次にやること**：承認が出るまで本編は作らない。承認後、content/cg/cg-nayami-asamazume.json と nt_*・kh_* を使ったショット（接頭辞を決める）
 
+## 台本承認待ち：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。2026-12-05（土）定期タスク・12/12（土）の枠の予定）
+- [x] 台本案1 docs/strategy/scripts/cg-nayami-negakari.md（堤防の捨て石・胴付きでガシラ。3択「仕掛けが止まった瞬間、何が起きている？」答えB＝オモリが石のすき間に挟まる。差：ずるずる手前に引く／糸がたるんだまま落とす／掛かってからあおる。＋根から逃げると魚もいない。持ち帰り：底に着くまでの秒数を数える。広告の切れ目 約4:30）
+- [x] 事実：fish-knowledge.md「根掛かり」の節
+- [ ] オーナーの承認か直し（2026-12-05 SendUserMessage で全文を送った）
+- **次にやること**：承認が出るまで本編は作らない。承認後、content/cg/cg-nayami-negakari.json、捨て石の底・オモリがすき間に落ちる ftSim・スコアの「なくした仕掛け」の行
+
+（2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
+
 （2026-12-04 cg-nayami-kakaranai（釣れないのだ。#2）を例外の2本目として long-upload force で投稿して完了 https://youtu.be/MU8iM586k7Y（47308120010、記録に extra）。ショートは cg-short 47309608863 で続けて投稿）
 
 （2026-12-02 cg-nayami-tonari（釣れないのだ。#1）をオーナー go で ORDER に入れて完了。公式3Dモデル：きりたん＝zunko.jp の無料 MMD を書き出しのとき取得、ずんだもん＝オーナーの MMD を暗号化（zundamon.tar.enc、鍵は Secrets の ZUNKO_KEY）。書き出し 46892883297（VOICEVOX cpu-latest）・圧縮 46910734396・Blender 差しかえ 46913439580・8分02秒・ショートなし）

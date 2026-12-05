@@ -541,3 +541,11 @@
 - 研究：動物プランクトンは夜に浅い所へ上がり、日の出前に深い所へ戻る（日周鉛直移動）。 出典：NOAA Ocean Exploration https://oceanexplorer.noaa.gov/facts/vertical-migration.html ／相模湾で夜間の動物プランクトンの湿重量は日中の約1.6倍。 出典：神奈川県水産試験場 中田(1982) https://www.pref.kanagawa.jp/documents/11494/533700.pdf ／明け方は光の変化で魚の採餌が切り替わる（サンゴ礁の魚）。 出典：Rickel & Genin (2005) https://cris.huji.ac.il/en/publications/twilight-transitions-in-coral-reef-fish-the-input-of-light-induce/ ／薄明は小魚側に有利な「antipredation window」という説もある（「薄暗いと大きい魚が有利」とは言い切れない）。 出典：USGS https://pubs.usgs.gov/publication/70168485
 - 安全：夜は「ヘッドライトや懐中電灯を持っていきましょう」「常時、救命胴衣を正しく着用しましょう」「海のもしもは118」。 出典：田辺海上保安部 https://www6.kaiho.mlit.go.jp/05kanku/tanabe/info/yotsuri.pdf
 - 見つからなかったこと：「朝まずめを逃すと1日釣れない」を裏付ける出典、昼に釣れにくいことを直接示す研究。
+
+## 根掛かり：原因・防ぎ方・外し方（2026-12-05 調べ。cg-nayami-negakari（釣れないのだ。#4）案1 用。釣りの解説の経験則で、研究ではない → 「〜と言われます」）
+- 原因：フックが引っ掛かるのが最も多く、次にシンカーが岩のスリットに入り込む（ロックフィッシュ）。 出典：TSURI HACK https://tsurihack.com/4335/2 ／ラインやルアーアイが岩や倒木の隙間に挟まるケースが多い。重すぎるシンカーで頻発することがある。 出典：TSURI HACK https://tsurihack.com/3885/2 ／オモリが障害物の間に落ちる感覚をアタリと勘違いして合わせると根掛かりする。流れが強いと仕掛けが流されて増える。 出典：TSURI HACK https://tsurihack.com/9661
+- 防ぎ方：手前に引くと引っ掛かりやすくなるので、引っ掛かりそうな時はフワッと上にリフトさせる。 出典：TSURI HACK https://tsurihack.com/4335/3 ／着底までの時間を数えて予測し、着底直前に仕掛けを止める・糸のたるみを素早く取る。重すぎないオモリ。 出典：TSURI HACK https://tsurihack.com/9661
+- 外し方：竿先を5cmほど下げ、オモリの重さで外す（繰り返す）。 出典：TSURI HACK https://tsurihack.com/9661 ／むやみに竿をあおると悪化させることが多い。 出典：TSURI HACK https://tsurihack.com/3885/2 ／外れなければ逆側に移動して試す。根掛かりしたものはできるだけ回収する。 出典：シマノ https://fish.shimano.com/ja-JP/content/fishingstyle/article/footcon_bass/knowledge/kl41.html ／引っかかったら素早くテンションを抜く。100%は避けられない。 出典：TSURI HACK https://tsurihack.com/4335/3
+- 魚のいる場所：根掛かりは障害物があり、それを住処とする魚がいる可能性が高い証拠で、根掛かりが多い場所＝釣れない場所ではない。 出典：TSURI HACK https://tsurihack.com/9661 ／魚は障害物を好むことが多く、必要以上に恐れると釣りにくくなる。 出典：TSURI HACK https://tsurihack.com/3885/3 ／カサゴは日中、堤防のヘチ・消波ブロックやゴロタの隙間に隠れる（上の「冬の堤防のメバル・ガシラ」の節、Honda 釣魚図鑑）。
+- 安全：係留ロープの近くで釣りをしない（掛けると持ち主がけがをする危険）。 出典：BE-PAL https://www.bepal.net/archives/460760 。糸を手で切るときの安全（手に巻きつけない・竿を糸に向けてまっすぐ引く）は読んだ資料に書かれていない → 一般的な注意として台本に入れた（オーナー確認）。
+
