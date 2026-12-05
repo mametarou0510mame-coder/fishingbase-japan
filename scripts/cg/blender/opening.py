@@ -896,6 +896,14 @@ if NIGHT > 0:
     for nd in water.data.materials[0].node_tree.nodes:
         if nd.type == "VOLUME_ABSORPTION":
             nd.inputs["Color"].default_value = (0.10, 0.30, 0.50, 1)
+# 2026-12-05 川（カワドキ）：水の色を場面の WATER_COLOR＝（散乱, 吸収）で変える
+if getattr(M, "WATER_COLOR", None):
+    _sc, _ab = M.WATER_COLOR
+    for nd in water.data.materials[0].node_tree.nodes:
+        if nd.type == "VOLUME_SCATTER":
+            nd.inputs["Color"].default_value = (*_sc, 1)
+        if nd.type == "VOLUME_ABSORPTION":
+            nd.inputs["Color"].default_value = (*_ab, 1)
 for _lx, _ly, _lz, _le, _ldeg in getattr(M, "LAMPS", []):
     bpy.ops.object.light_add(type="SPOT", location=(_lx, _ly, _lz))
     _lp = bpy.context.object
