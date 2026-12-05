@@ -288,7 +288,8 @@ if ENV == "fad":   # 2026-11-27 浮魚礁の係留ロープ（場面に FAD_ROPE
 if ENV == "reef":
     import parts
     parts.build_reef(M.reef_h, mat)
-    kelp = parts.Kelp(parts.kelp_roots(M.reef_h, keep_out=getattr(M, "kelp_keep_out", None)), mat)
+    if not getattr(M, "NO_KELP", False):   # 2026-12-05 川（カワドキ）は海藻なし
+        kelp = parts.Kelp(parts.kelp_roots(M.reef_h, keep_out=getattr(M, "kelp_keep_out", None)), mat)
 
 # マリンスノー（漂う粒）：点に小さな球を並べる
 rng = np.random.default_rng(7)
