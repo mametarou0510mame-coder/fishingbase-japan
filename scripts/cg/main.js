@@ -23892,6 +23892,1405 @@ window.__khMouthProbe = () => {
 window.__khOff = () => { KH_AS.forEach((g) => (g.visible = false)); KH_HOW.visible = false; KH_PT.forEach((m) => (m.visible = false)); KH_FING.forEach((m) => (m.visible = false)); KH_NET.visible = false; };
 
 
+// =====================================================================
+// カワドキ（ツレドキ 川Ver.）#1 禁漁中のアマゴ（cg-kawa-amago、kd_*）2026-12-05
+// 舞台は奈良県天川村の天ノ川（模式図）。魚は Fish Kit（fishkit2）の amago / yamame。
+// セット：KDA・KDB＝川の縦断面（瀬・淵・平瀬）、KDC＝淵の底（寄り・魚の目線・産卵床）、KDE＝砂利の断面（卵）、KDV＝雪の渓谷（空撮）
+// 動きはすべて時刻 T（または t）だけで決まる（分割書き出しでつなぎ目が飛ばないように）
+// =====================================================================
+const KD_TEAL = "#13a39b";
+const KD_SEASON = {
+  summer: { sh: 0x6fd0bd, dp: 0x1a6a66, bank: 0x4f7a3a, snow: 0, leaf: 0, top: 0xbfe8f6, bot: 0x0f3a40, fog: 0x1f6f6a, sky: 0xcfeaf5 },
+  winter: { sh: 0x9ccbe2, dp: 0x173f63, bank: 0x6c6a62, snow: 0.9, leaf: 0, top: 0xe4ebf1, bot: 0x0b2236, fog: 0x1b4466, sky: 0xdfe6ec },
+  spring: { sh: 0x8fd6c6, dp: 0x1d5a6c, bank: 0x6f8a4a, snow: 0.1, leaf: 0, top: 0xf3e6d6, bot: 0x10333f, fog: 0x1f5a66, sky: 0xf1e2d2 },
+  autumn: { sh: 0x93bfa8, dp: 0x22505a, bank: 0x8a6a3a, snow: 0, leaf: 1, top: 0xf0dcc0, bot: 0x14333a, fog: 0x285a5a, sky: 0xeedcc4 },
+};
+const KD_FOG = new THREE.FogExp2(0x1b4466, 0.05);
+let kdFogHex = 0x1b4466, kdBgHex = null;
+const kdKt = (t, s, i) => t - (s[`_k${i}`] ?? 0); // そのシーンの i 行目が始まってからの秒
+const kdK = (s, k) => k + (s.kfrom || 0); // 続きのシーンでも通し番号で数える
+const kdSrc = (t) => `<div style="font-size:21px;color:#3a5a78;margin-top:12px">出典：${t}</div>`;
+function kdFogSet(hex, dens = 0.05) {
+  kdFogHex = hex;
+  U.fogColor.value.set(hex);
+  KD_FOG.color.set(hex);
+  KD_FOG.density = dens;
+  scene.fog = KD_FOG;
+}
+// 色を混ぜる（季節の切り替え用）
+const _kc1 = new THREE.Color(), _kc2 = new THREE.Color();
+function kdMix(a, b, k) { return _kc1.set(a).lerp(_kc2.set(b), k).getHex(); }
+function kdSeason(a, b = a, k = 0) {
+  const A = KD_SEASON[a], B = KD_SEASON[b], o = {};
+  for (const key in A) o[key] = typeof A[key] === "number" && key !== "snow" && key !== "leaf" ? kdMix(A[key], B[key], k) : lerp(A[key], B[key], k);
+  return o;
+}
+
+// 砂利・石の材質（インスタンスごとの色つき、水中の霧つき）
+function kdMat(color = 0xffffff, opts = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U, base: { value: new THREE.Color(color) }, rough: { value: opts.rough ?? 0.25 }, snow: { value: 0 }, caust: { value: opts.caust ?? 1 }, mud: { value: 0 } },
+    vertexShader: `varying vec3 vW; varying vec3 vN; varying vec3 vC;
+      void main(){ mat4 mm = modelMatrix; vC = vec3(1.0);
+        #ifdef USE_INSTANCING
+        mm = modelMatrix * instanceMatrix;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+        vC = instanceColor;
+        #endif
+        vec4 w = mm*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(mm)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float time; uniform vec3 base; uniform float rough; uniform float snow; uniform float caust; uniform float mud; ${FOG_GLSL} varying vec3 vW; varying vec3 vN; varying vec3 vC;
+      float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
+      float cst(vec2 p, float t){ return pow(abs(sin(p.x*1.1+sin(p.y*1.4+t))*sin(p.y*0.9+sin(p.x*0.7-t*0.8))), 6.0); }
+      void main(){
+        vec3 q = vW*9.0; vec3 fq = floor(q); vec3 u = fract(q); u = u*u*(3.0-2.0*u);
+        float n = mix(mix(mix(hash(fq),hash(fq+vec3(1,0,0)),u.x),mix(hash(fq+vec3(0,1,0)),hash(fq+vec3(1,1,0)),u.x),u.y),mix(mix(hash(fq+vec3(0,0,1)),hash(fq+vec3(1,0,1)),u.x),mix(hash(fq+vec3(0,1,1)),hash(fq+vec3(1,1,1)),u.x),u.y),u.z);
+        vec3 col = base * vC * (1.0 - rough + rough*2.0*n);
+        vec3 nn = normalize(vN);
+        float diff = clamp(dot(nn, normalize(vec3(0.35,1.,0.45))), 0.0, 1.0);
+        col *= 0.38 + 0.72*diff;
+        col = mix(col, vec3(0.93,0.95,0.98)*(0.75+0.25*diff), snow * smoothstep(0.55, 0.85, nn.y) * step(0.0, vW.y + 0.02));
+        col = mix(col, vec3(0.36,0.29,0.2)*(0.6+0.4*diff), mud * smoothstep(0.2, 0.7, nn.y));
+        if (vW.y < 0.0) col += vec3(0.8,1.,1.) * cst(vW.xz*6.0 + vW.y*1.5, time*1.3) * 0.16 * caust * max(nn.y,0.0) * (1.0-night);
+        gl_FragColor = vec4(underwater(col, vW, distance(cameraPosition, vW)), 1.0);
+      }`,
+  });
+}
+// 小石のかたち（ゆがんだ多面体）
+function kdPebbleGeo(seed) {
+  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position, r = rng(seed);
+  const k = [r() * 3, r() * 3, r() * 3];
+  for (let i = 0; i < p.count; i++) {
+    const v = V(p.getX(i), p.getY(i), p.getZ(i));
+    v.multiplyScalar(1 + 0.16 * Math.sin(v.x * 2.3 + k[0]) * Math.sin(v.y * 1.9 + k[1]) + 0.1 * Math.sin(v.z * 3.1 + k[2]));
+    v.y *= 0.62;
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+const KD_PEB_COLS = [0x8d8a82, 0x9c968a, 0x6f6c66, 0xb1aca0, 0x7d7466, 0x8a8f86, 0xa59a86, 0x5f625f, 0xc2bcb0];
+// 丸い点（粒子）の材質。col 属性＝RGBA、size 属性＝大きさ（m）
+function kdPoints(n, opts = {}) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute("col", new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+  g.setAttribute("size", new THREE.BufferAttribute(new Float32Array(n), 1));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: opts.add ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: `attribute vec4 col; attribute float size; varying vec4 vC; void main(){ vC = col; vec4 mv = modelViewMatrix*vec4(position,1.); gl_PointSize = size * 1100.0 / -mv.z; gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `varying vec4 vC; void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5,${opts.hard ? "0.38" : "0.1"},d)*vC.a; if (a < 0.01) discard; gl_FragColor = ${opts.add ? "vec4(vC.rgb*a, 1.0)" : "vec4(vC.rgb, a)"}; }`,
+  });
+  const p = new THREE.Points(g, m);
+  p.frustumCulled = false;
+  p.renderOrder = opts.order ?? 14;
+  p.userData.n = n;
+  return p;
+}
+// 点を書き込む（fn(i) が [x,y,z,r,g,b,a,size] を返す）
+function kdPtsFill(p, fn) {
+  const n = p.userData.n, pos = p.geometry.attributes.position.array, col = p.geometry.attributes.col.array, sz = p.geometry.attributes.size.array;
+  for (let i = 0; i < n; i++) {
+    const v = fn(i);
+    if (!v) { col[i * 4 + 3] = 0; sz[i] = 0; continue; }
+    pos[i * 3] = v[0]; pos[i * 3 + 1] = v[1]; pos[i * 3 + 2] = v[2];
+    col[i * 4] = v[3]; col[i * 4 + 1] = v[4]; col[i * 4 + 2] = v[5]; col[i * 4 + 3] = v[6];
+    sz[i] = v[7];
+  }
+  p.geometry.attributes.position.needsUpdate = p.geometry.attributes.col.needsUpdate = p.geometry.attributes.size.needsUpdate = true;
+  p.visible = true;
+}
+// 空（背景の球）。上下の色を季節で変える
+function kdBackdrop(o, r = 150) {
+  const u = { top: { value: new THREE.Color(0xdde6ee) }, bot: { value: new THREE.Color(0x0b2236) }, mid: { value: 0.0 } };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, uniforms: u, depthWrite: false,
+    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform vec3 top; uniform vec3 bot; uniform float mid; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = mix(bot, top, smoothstep(mid - 0.08, mid + 0.35, h)); gl_FragColor = vec4(c,1.); }`,
+  }));
+  m.position.copy(o);
+  m.renderOrder = -10;
+  m.userData.u = u;
+  return m;
+}
+// 木（円すい）の材質：雪が乗る
+const kdTreeMat = new THREE.ShaderMaterial({
+  uniforms: { snow: { value: 0 }, haze: { value: new THREE.Color(0xdfe6ec) }, hazeK: { value: 0.006 }, leaf: { value: 0 } },
+  vertexShader: `varying vec3 vW; varying vec3 vN; varying vec3 vC; void main(){ mat4 mm = modelMatrix; vC = vec3(1.0);
+    #ifdef USE_INSTANCING
+    mm = modelMatrix * instanceMatrix;
+    #endif
+    #ifdef USE_INSTANCING_COLOR
+    vC = instanceColor;
+    #endif
+    vec4 w = mm*vec4(position,1.); vW = w.xyz; vN = normalize(mat3(mm)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform float snow; uniform vec3 haze; uniform float hazeK; uniform float leaf; varying vec3 vW; varying vec3 vN; varying vec3 vC;
+    float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
+    void main(){ vec3 n = normalize(vN); float diff = clamp(dot(n, normalize(vec3(0.4,1.0,0.3))), 0.0, 1.0);
+      vec3 base = mix(vec3(0.13,0.24,0.15), vec3(0.62,0.32,0.12), leaf * step(0.5, vC.r)) * vC.g * 2.0;
+      float h = hash(floor(vW*3.0));
+      vec3 c = base * (0.45 + 0.7*diff) * (0.85 + 0.3*h);
+      float band = smoothstep(0.35, 0.65, fract(vW.y * 0.7 + h * 0.8));
+      float s = snow * 0.85 * smoothstep(0.35, 0.75, n.y + 0.35*h) * (0.45 + 0.55*band);
+      c = mix(c, vec3(0.92,0.94,0.97)*(0.7+0.3*diff), s);
+      float f = 1.0 - exp(-hazeK * distance(cameraPosition, vW));
+      gl_FragColor = vec4(mix(c, haze, f), 1.0); }`,
+});
+
+// ---------------------------------------------------------------------
+// 川の縦断面（瀬・淵・平瀬）。右＝上流の瀬、まん中＝淵（大きな石）、左＝平瀬。水は右から左（-x）へ流れる
+// ---------------------------------------------------------------------
+const KD_X0 = -7, KD_X1 = 7, KD_Z = 2;
+const kdBed = (x) => { const r = smooth01((x - 2.5) / 1.6), l = smooth01((-2.5 - x) / 1.6), p = Math.exp(-Math.pow(Math.abs(x) / 2.3, 4)); return -0.6 + 0.28 * r + 0.05 * l - 1.35 * p + 0.04 * Math.sin(x * 3.1) + 0.025 * Math.sin(x * 7.3 + 1); };
+const KD_BED_GLSL = `float kdBed(float x){ float r = smoothstep(2.5, 4.1, x), l = 1.0 - smoothstep(-4.1, -2.5, x), p = exp(-pow(abs(x)/2.3, 4.0)); return -0.6 + 0.28*r + 0.05*l - 1.35*p + 0.04*sin(x*3.1) + 0.025*sin(x*7.3+1.0); }`;
+const kdRiff = (x) => smooth01((x - 2.6) / 1.2);
+// 流れの速さ（見せ方の値）：瀬が速く、淵はゆるい
+const kdBaseV = (x) => 0.32 + 1.5 * kdRiff(x) + 0.32 * smooth01((-2.8 - x) / 1.2);
+const KD_TAU = (() => { // x=7 から左へ進むのにかかる時間の表
+  const n = 560, xs = [], ts = [0];
+  for (let i = 0; i <= n; i++) xs.push(KD_X1 - (KD_X1 - KD_X0) * i / n);
+  for (let i = 1; i <= n; i++) ts.push(ts[i - 1] + (xs[i - 1] - xs[i]) / kdBaseV((xs[i - 1] + xs[i]) / 2));
+  return { xs, ts, tot: ts[n], n };
+})();
+function kdXofTau(tau) {
+  const { xs, ts, n } = KD_TAU;
+  let lo = 0, hi = n;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ts[m] <= tau) lo = m; else hi = m; }
+  const k = (tau - ts[lo]) / Math.max(1e-6, ts[hi] - ts[lo]);
+  return lerp(xs[lo], xs[hi], k);
+}
+const KD_BIG_ROCK = { x: 0.95, r: 0.62 };
+function kdMakeRiver(o, seed) {
+  const R = { o, grp: new THREE.Group(), u: { time: U.time, sh: { value: new THREE.Color() }, dp: { value: new THREE.Color() }, foam: { value: 1 }, turb: { value: 0 } } };
+  const g = R.grp;
+  world.add(g);
+  extras.push(g);
+  R.bd = kdBackdrop(o.clone().add(V(0, 0, 0)), 90);
+  g.add(R.bd);
+  // 地面（断面）
+  // 川底の面（上）と、両端の断面（ExtrudeGeometry は三角形分割が崩れるので使わない）
+  const eg = new THREE.PlaneGeometry(KD_X1 - KD_X0, KD_Z * 2, 280, 8).rotateX(-Math.PI / 2), ep = eg.attributes.position;
+  for (let i = 0; i < ep.count; i++) ep.setY(i, kdBed(ep.getX(i)));
+  eg.computeVertexNormals();
+  R.groundMat = kdMat(0x7b6f5e, { rough: 0.45 });
+  const ground = new THREE.Mesh(eg, R.groundMat);
+  ground.position.copy(o);
+  g.add(ground);
+  [KD_X0, KD_X1].forEach((x) => {
+    const h = kdBed(x) + 3.2, e = new THREE.Mesh(new THREE.PlaneGeometry(KD_Z * 2, h), new THREE.MeshBasicMaterial({ color: 0x3a3128, side: THREE.DoubleSide }));
+    e.rotation.y = Math.PI / 2;
+    e.position.copy(o).add(V(x, -3.2 + h / 2, 0));
+    g.add(e);
+  });
+  // 断面の地層（前の面に、砂利の層の模様）
+  const strata = new THREE.Mesh(new THREE.PlaneGeometry(KD_X1 - KD_X0, 3.2, 1, 1), new THREE.ShaderMaterial({
+    uniforms: { snow: { value: 0 } },
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `${KD_BED_GLSL} varying vec2 vP; float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ float x = vP.x, y = vP.y - 1.6; float b = kdBed(x); if (y > b) discard;
+        float d = b - y; float sc = mix(16.0, 7.0, smoothstep(0.0, 1.2, d)); vec2 q = vec2(x * sc, y * sc * 1.35);
+        vec2 ci = floor(q), fq = fract(q); float f1 = 9.0, f2 = 9.0; vec2 id = vec2(0.0);
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)); vec2 pnt = o + vec2(hash(ci + o), hash(ci + o + 3.3)) * 0.8 + 0.1; float dd = length(pnt - fq); if (dd < f1) { f2 = f1; f1 = dd; id = ci + o; } else if (dd < f2) f2 = dd; }
+        float h = hash(id), edge = smoothstep(0.02, 0.14, f2 - f1);
+        vec3 top = vec3(0.56,0.52,0.45), deep = vec3(0.33,0.28,0.23);
+        vec3 col = mix(top, deep, smoothstep(0.0, 2.6, d)) * (0.75 + 0.45*h);
+        col *= mix(0.45, 1.0, edge) * (0.9 + 0.2 * (1.0 - f1));
+        col = mix(col, vec3(0.2,0.17,0.14), smoothstep(0.03, 0.0, d) * 0.6);
+        gl_FragColor = vec4(col, 1.0); }`,
+  }));
+  strata.position.copy(o).add(V(0, -1.6, KD_Z + 0.004));
+  g.add(strata);
+  // 川底の石（大きさは瀬で大きく、平瀬で小さく）
+  const r = rng(seed), N = 900, geo = kdPebbleGeo(seed + 1);
+  R.pebMat = kdMat(0xffffff, { rough: 0.3 });
+  const peb = new THREE.InstancedMesh(geo, R.pebMat, N);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < N; i++) {
+    const x = lerp(KD_X0 + 0.1, KD_X1 - 0.1, r()), z = lerp(-KD_Z, KD_Z - 0.05, r());
+    const s = (0.05 + 0.13 * r() * (0.5 + kdRiff(x))) * (1 + 0.6 * Math.exp(-Math.pow(x / 2.3, 4)) * r());
+    e.set(r() * 0.4, r() * 6.28, r() * 0.4);
+    m4.compose(o.clone().add(V(x, kdBed(x) + s * 0.15, z)), q.setFromEuler(e), V(s, s, s * (0.8 + 0.4 * r())));
+    peb.setMatrixAt(i, m4);
+    peb.setColorAt(i, new THREE.Color(KD_PEB_COLS[Math.floor(r() * KD_PEB_COLS.length)]));
+  }
+  g.add(peb);
+  // 淵の大きな石と、瀬の石
+  R.rockMat = kdMat(0x7e7a72, { rough: 0.3 });
+  const big = new THREE.Mesh(makeRock(1, seed + 3), R.rockMat);
+  big.scale.set(KD_BIG_ROCK.r * 1.25, KD_BIG_ROCK.r, KD_BIG_ROCK.r * 1.1);
+  big.position.copy(o).add(V(KD_BIG_ROCK.x, kdBed(KD_BIG_ROCK.x) + KD_BIG_ROCK.r * 0.55, -0.1));
+  g.add(big);
+  [[4.4, 0.3, 0.6], [5.6, 0.26, -0.9], [3.6, 0.22, -1.3], [6.4, 0.3, 0.9], [-4.6, 0.2, -1.1], [-6.0, 0.18, 0.7], [2.3, 0.35, -1.5]].forEach(([x, rr, z], i) => {
+    const m = new THREE.Mesh(makeRock(1, seed + 10 + i), R.rockMat);
+    m.scale.set(rr * 1.2, rr, rr);
+    m.position.copy(o).add(V(x, kdBed(x) + rr * 0.45, z));
+    g.add(m);
+  });
+  // 奥の岸（雪が乗る）
+  const bank = new THREE.PlaneGeometry(KD_X1 - KD_X0 + 6, 4, 90, 24);
+  const bp = bank.attributes.position;
+  for (let i = 0; i < bp.count; i++) {
+    const x = bp.getX(i), v = (bp.getY(i) + 2) / 4; // 0（川側）→ 1（奥）
+    const y = lerp(kdBed(Math.max(KD_X0, Math.min(KD_X1, x))) - 0.05, 1.4 + 0.5 * Math.sin(x * 0.7) + 0.2 * Math.sin(x * 2.3), smooth01(v * 1.3)) + 0.06 * Math.sin(x * 9 + v * 7);
+    bp.setXYZ(i, x, y, -KD_Z - v * 4.5);
+  }
+  bank.computeVertexNormals();
+  R.bankMat = kdMat(0x6c6a62, { rough: 0.5, caust: 0.5 });
+  const bk = new THREE.Mesh(bank, R.bankMat);
+  bk.position.copy(o);
+  g.add(bk);
+  // 奥の木
+  const tr = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), kdTreeMat, 40);
+  for (let i = 0; i < 40; i++) {
+    const x = lerp(KD_X0 - 3, KD_X1 + 3, (i + r() * 0.8) / 40), z = -KD_Z - 3.4 - r() * 2.5, h = 2.2 + r() * 2.2;
+    m4.compose(o.clone().add(V(x, 1.4 + 0.5 * Math.sin(x * 0.7) - 0.1, z)), q.identity(), V(h * 0.3, h, h * 0.3));
+    tr.setMatrixAt(i, m4);
+    tr.setColorAt(i, new THREE.Color(r() > 0.6 ? 0.9 : 0.2, 0.45 + 0.1 * r(), 0.5));
+  }
+  g.add(tr);
+  // 水の前の面（断面）
+  const wf = new THREE.Mesh(new THREE.PlaneGeometry(KD_X1 - KD_X0, 2.6, 1, 1), new THREE.ShaderMaterial({
+    uniforms: R.u, transparent: true, depthWrite: false,
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `${KD_BED_GLSL} uniform float time; uniform vec3 sh; uniform vec3 dp; uniform float turb; varying vec2 vP;
+      void main(){ float x = vP.x, y = vP.y - 1.3; float r = smoothstep(2.6, 3.8, x);
+        float surf = 0.03*sin(x*2.0 - time*1.2) + r * 0.05 * sin(x*9.0 + time*7.0) * sin(x*3.3 - time*3.0);
+        if (y > surf) discard; float b = kdBed(x); if (y < b) discard;
+        float d = clamp(-y / 2.0, 0.0, 1.0);
+        vec3 c = mix(sh, dp, d);
+        c = mix(c, vec3(0.45,0.36,0.24), turb * 0.8);
+        c += vec3(1.0) * smoothstep(0.06, 0.0, surf - y) * 0.25;
+        float sh2 = pow(max(0.0, sin(x*1.3 + y*0.6 + 0.3*sin(time*0.5))), 30.0) * 0.08;
+        gl_FragColor = vec4(c + sh2, 0.34 + 0.22*d + 0.3*turb); }`,
+  }));
+  wf.position.copy(o).add(V(0, 0, KD_Z + 0.03));
+  wf.renderOrder = 9;
+  g.add(wf);
+  // 水面（上から見える）
+  const ws = new THREE.PlaneGeometry(KD_X1 - KD_X0, KD_Z * 2, 140, 40).rotateX(-Math.PI / 2);
+  const wsm = new THREE.ShaderMaterial({
+    uniforms: R.u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `uniform float time; varying vec3 vW; varying float vR;
+      void main(){ vec3 p = position; float r = smoothstep(2.6, 3.8, p.x); vR = r;
+        p.y += 0.03*sin(p.x*2.0 - time*1.2) + r * 0.05 * sin(p.x*9.0 + time*7.0 + p.z*3.0) * sin(p.x*3.3 - time*3.0 + p.z);
+        vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float time; uniform vec3 sh; uniform float foam; uniform float turb; varying vec3 vW; varying float vR;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec2 p = vW.xz * vec2(3.0, 4.0) + vec2(time*1.6*(0.4+vR*1.6), 0.0);
+        float n = noise(p) * 0.6 + noise(p*2.3) * 0.4;
+        vec3 c = mix(sh * 1.15, vec3(1.0), 0.25 + 0.2*n);
+        c = mix(c, vec3(0.55,0.45,0.3), turb*0.7);
+        float fm = vR * foam * smoothstep(0.45, 0.75, n);
+        c = mix(c, vec3(1.0), fm);
+        gl_FragColor = vec4(c, 0.3 + 0.55*fm + 0.2*turb); }`,
+  });
+  const wsmesh = new THREE.Mesh(ws, wsm);
+  wsmesh.position.copy(o);
+  wsmesh.renderOrder = 10;
+  g.add(wsmesh);
+  // 粒：流れ・雪・虫
+  R.flow = kdPoints(520 * 5, { add: true, order: 12 });
+  R.snow = kdPoints(500, { order: 15 });
+  R.bug = kdPoints(60, { order: 15, hard: true });
+  [R.flow, R.snow, R.bug].forEach((p) => { g.add(p); });
+  return R;
+}
+const KDA = V(9000, 0, 9000), KDB = V(9015.5, 0, 9000);
+const KD_RA = kdMakeRiver(KDA, 801), KD_RB = kdMakeRiver(KDB, 811);
+const KDAp = (x, y, z = 0) => V(KDA.x + x, KDA.y + y, KDA.z + z);
+const KDBp = (x, y, z = 0) => V(KDB.x + x, KDB.y + y, KDB.z + z);
+// 季節をあてる（a→b を k で混ぜる）
+function kdRiverSeason(R, a, b = a, k = 0) {
+  const S = kdSeason(a, b, k);
+  R.u.sh.value.set(S.sh); R.u.dp.value.set(S.dp);
+  R.bankMat.uniforms.base.value.set(S.bank);
+  R.bankMat.uniforms.snow.value = S.snow;
+  R.rockMat.uniforms.snow.value = S.snow * 0.8;
+  R.groundMat.uniforms.snow.value = S.snow;
+  kdTreeMat.uniforms.snow.value = S.snow;
+  kdTreeMat.uniforms.leaf.value = S.leaf;
+  kdTreeMat.uniforms.haze.value.set(S.sky);
+  kdTreeMat.uniforms.hazeK.value = 0.01;
+  R.bd.userData.u.top.value.set(S.top); R.bd.userData.u.bot.value.set(S.bot); R.bd.userData.u.mid.value = 0.02;
+  R.S = S;
+  return S;
+}
+// 流れの粒（opts.speed：速さの倍率、alpha、turb：濁り）
+function kdRiverFlow(R, T, opts = {}) {
+  const sp = opts.speed ?? 1, A = opts.alpha ?? 1, TR = 5, L = 520;
+  kdPtsFill(R.flow, (i) => {
+    const lane = Math.floor(i / TR), j = i % TR;
+    const u = _fh(lane * 1.37 + 0.3), qd = 0.06 + 0.88 * _fh(lane * 2.71 + 0.9), z = lerp(-KD_Z + 0.1, KD_Z - 0.05, _fh(lane * 4.1 + 0.2));
+    const gq = (0.35 + 0.65 * Math.sqrt(1 - qd)) * sp;
+    const tau = ((((u * KD_TAU.tot + T * gq - j * 0.06 * sp) % KD_TAU.tot) + KD_TAU.tot) % KD_TAU.tot);
+    const x = kdXofTau(tau), b = kdBed(x);
+    const y = lerp(-0.05, b + 0.08, qd);
+    const a = A * (1 - j / TR) * smooth01((x - KD_X0) / 0.8) * smooth01((KD_X1 - x) / 0.8) * (0.45 + 0.55 * kdBaseV(x) / 1.8);
+    const p = R.o;
+    return [p.x + x, p.y + y, p.z + z, 0.55, 0.85, 1.0, a * 0.8, 0.018 + 0.012 * (1 - j / TR)];
+  });
+}
+// 雪（水面に落ちて消える）
+function kdRiverSnow(R, T, a = 1) {
+  if (a <= 0) { R.snow.visible = false; return; }
+  kdPtsFill(R.snow, (i) => {
+    const h = 4.5, ph = _fh(i * 1.9 + 0.4), x = lerp(KD_X0 - 2, KD_X1 + 2, _fh(i * 3.3 + 0.1)), z = lerp(-KD_Z - 3, KD_Z + 4, _fh(i * 5.7 + 0.6));
+    const y = h - ((T * (0.45 + 0.25 * _fh(i * 7.1)) + ph * h) % h);
+    const xx = x + 0.15 * Math.sin(T * 0.9 + i);
+    if (y < 0.02 && Math.abs(xx) < KD_X1 && Math.abs(z) < KD_Z) return null;
+    return [R.o.x + xx, R.o.y + y, R.o.z + z, 1, 1, 1, a * 0.9 * smooth01(y / 0.15 + 0.2), 0.035 + 0.02 * _fh(i * 9.1)];
+  });
+}
+// 虫（夏：水面を流れてくる）
+function kdRiverBugs(R, T, a = 1) {
+  if (a <= 0) { R.bug.visible = false; return; }
+  kdPtsFill(R.bug, (i) => {
+    const tau = (((_fh(i * 2.3) * KD_TAU.tot + T * 1.0) % KD_TAU.tot) + KD_TAU.tot) % KD_TAU.tot, x = kdXofTau(tau), z = lerp(-1.6, 1.8, _fh(i * 4.4));
+    return [R.o.x + x, R.o.y + 0.01, R.o.z + z, 0.12, 0.1, 0.06, a * smooth01((KD_X1 - x) / 0.5), 0.05];
+  });
+}
+// 断面の中の魚（Fish Kit の amago）。見やすいように実物より大きく描く（模式図）
+const KD_FISH_CM = 100;
+function kdFishAt(i, p, yaw, T, o = {}) {
+  const f = fkGet("amago", i, o.cm ?? KD_FISH_CM);
+  if (!f) return null;
+  fkPlace(f, p, yaw, o.pitch ?? 0, T, { freq: o.freq ?? 1.4, amp: o.amp ?? 0.07, seed: o.seed ?? i, roll: o.roll });
+  return f;
+}
+// 夏：瀬に出て虫を待つ（k が進むと、虫に向かって少し浮く）
+function kdSummerFish(R, T, base = 200, a = 1) {
+  const P = [[4.5, 0.25, 0.9], [3.3, -0.4, 0.3], [5.4, 0.65, -0.2], [2.4, 0.9, 0.8]];
+  P.forEach(([x, z, ph], i) => {
+    const b = kdBed(x), y = Math.min(-0.13, b + 0.2 + 0.05 * Math.sin(T * 0.8 + ph * 6));
+    const dart = Math.max(0, Math.sin(T * 0.6 + ph * 5)) ** 8;
+    kdFishAt(base + i, R.o.clone().add(V(x + 0.08 * Math.sin(T * 0.7 + ph * 3), Math.min(-0.1, y + dart * 0.08), z + 0.15 * Math.sin(T * 0.5 + ph * 4))), 0.05 * Math.sin(T * 0.6 + ph), T, { freq: 2.3, amp: 0.11, pitch: dart * 0.25, seed: i * 3 });
+  });
+}
+// 冬：淵の底、大きな石の下流側（陰）でじっとしている
+const KD_WIN_POS = [[0.05, 0.25, 0.1], [-0.35, -0.35, 0.6], [0.2, 0.75, 1.1]];
+function kdWinterFish(R, T, base = 210, opts = {}) {
+  KD_WIN_POS.forEach(([x, z, ph], i) => {
+    const b = kdBed(x);
+    kdFishAt(base + i, R.o.clone().add(V(x + 0.02 * Math.sin(T * 0.3 + ph * 4), b + 0.2 + 0.015 * Math.sin(T * 0.4 + ph), z)), 0.04 * Math.sin(T * 0.2 + ph * 2), T, { freq: 0.8, amp: 0.035, seed: i * 5 });
+  });
+}
+function kdRiverOn(R) { R.grp.visible = true; }
+// 断面の全体を見るカメラ
+function kdRiverWide(R, t = 0, d = 1, o = {}) {
+  const k = ease(t / Math.max(d, 0.01));
+  const c = R.o;
+  if (PORTRAIT) look(V(c.x + (o.cx ?? 0), c.y + 1.2, c.z + 13.5 - k * 0.6), V(c.x + (o.cx ?? 0), c.y - 0.9, c.z), 50);
+  else look(V(c.x + (o.cx ?? 0) + lerp(-0.6, 0.6, k), c.y + 1.6 + (o.dy ?? 0), c.z + (o.dist ?? 11.5) - k * 0.5), V(c.x + (o.cx ?? 0), c.y - 0.7, c.z), o.fov ?? 50);
+}
+// 名前のチップ（アマゴ先輩）
+function kdSenpai(a = 1) {
+  const P = PORTRAIT;
+  html += `<div style="position:absolute;left:${P ? 40 : 160}px;bottom:${P ? 640 : 210}px;opacity:${a};background:${KD_TEAL};color:#fff;font-weight:900;font-size:${P ? 36 : 34}px;padding:8px 26px;border-radius:999px;border:4px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35)">アマゴ先輩<span style="font-size:22px;margin-left:10px;opacity:.85">（天ノ川在住）</span></div>`;
+}
+// 温度計
+function kdThermo(x, y, val, a = 1, label = "水温") {
+  if (a <= 0) return;
+  const hpx = 300, f = clamp01((val + 2) / 26);
+  const col = val >= 14 ? "#e3412b" : val >= 9 ? "#f2b630" : "#4cc3ff";
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;opacity:${a};width:150px;text-align:center;color:#fff;font-weight:900">
+    <div style="font-size:30px;text-shadow:0 2px 8px rgba(0,0,0,.6)">${label}</div>
+    <div style="margin:8px auto 0;width:44px;height:${hpx}px;border-radius:22px;background:rgba(255,255,255,.9);position:relative;border:4px solid #10345a">
+      <div style="position:absolute;left:6px;right:6px;bottom:6px;height:${(hpx - 12) * f}px;border-radius:16px;background:${col}"></div></div>
+    <div style="font-size:64px;margin-top:6px;text-shadow:0 3px 12px rgba(0,0,0,.7)">${val.toFixed(0)}<span style="font-size:36px">℃</span></div></div>`;
+}
+
+// ---------------------------------------------------------------------
+// 淵の底（寄り・魚の目線・産卵床）。原点＝川底、水面は KDC_SURF（産卵床の場面では浅くする）
+// ---------------------------------------------------------------------
+const KDC = V(9000, -3, 9200);
+const KDCp = (x, y, z = 0) => V(KDC.x + x, KDC.y + y, KDC.z + z);
+const kdcU = { time: U.time, sky: { value: new THREE.Color(0xdfe6ec) }, deep: { value: new THREE.Color(0x173f63) }, snowK: { value: 0 }, bugK: { value: 0 }, leafK: { value: 0 }, sun: { value: 1 } };
+const kdcGrp = new THREE.Group();
+world.add(kdcGrp);
+extras.push(kdcGrp);
+const kdcH = (x, z) => 0.05 * Math.sin(x * 1.3 + z * 0.7) + 0.04 * Math.sin(x * 3.1 - z * 2.3) + 0.12 * Math.sin(x * 0.4) * Math.cos(z * 0.33);
+let KDC_PEB = null, KDC_PEB0 = [];
+const KDC_REDD = V(1.2, 0, 0.4); // 産卵床の位置（底の座標）
+{
+  kdcGrp.add(kdBackdrop(KDC, 60));
+  kdcGrp.children[0].userData.isBd = true;
+  const g = new THREE.PlaneGeometry(40, 40, 160, 160).rotateX(-Math.PI / 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, kdcH(p.getX(i), p.getZ(i)));
+  g.computeVertexNormals();
+  const fl = new THREE.Mesh(g, kdMat(0xa29680, { rough: 0.4 }));
+  fl.position.copy(KDC);
+  kdcGrp.add(fl);
+  kdcGrp.userData.floorMat = fl.material;
+  const r = rng(901), N = 5000, geo = kdPebbleGeo(902);
+  const pm = kdMat(0xffffff, { rough: 0.3 });
+  kdcGrp.userData.pebMat = pm;
+  KDC_PEB = new THREE.InstancedMesh(geo, pm, N);
+  KDC_PEB.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < N; i++) {
+    const rr = (i < 3800 ? 4.5 : 11) * Math.sqrt(r()), th = r() * 6.283, x = rr * Math.cos(th), z = rr * Math.sin(th);
+    const s = 0.02 + 0.09 * Math.pow(r(), 1.8);
+    const ry = r() * 6.28, rx = r() * 0.4;
+    KDC_PEB0.push({ x, z, s, ry, rx, sz: 0.8 + 0.4 * r() });
+    KDC_PEB.setColorAt(i, new THREE.Color(KD_PEB_COLS[Math.floor(r() * KD_PEB_COLS.length)]));
+  }
+  kdcGrp.add(KDC_PEB);
+  const rm = kdMat(0x7e7a72, { rough: 0.3 });
+  kdcGrp.userData.rockMat = rm;
+  [[-0.9, 0, -0.3, 1.25, 1.05, 1.15], [2.6, 0, -2.2, 0.8, 0.7, 0.8], [-3.2, 0, -2.5, 0.9, 0.8, 1.0], [3.4, 0, 1.8, 0.5, 0.4, 0.5], [-2.2, 0, 2.4, 0.45, 0.35, 0.5], [0.5, 0, -4.5, 1.4, 1.1, 1.2]].forEach(([x, y, z, sx, sy, sz], i) => {
+    const m = new THREE.Mesh(makeRock(1, 910 + i), rm);
+    m.scale.set(sx, sy, sz);
+    m.position.copy(KDCp(x, kdcH(x, z) + sy * 0.4, z));
+    kdcGrp.add(m);
+  });
+  // 水面（下から見る）：真上の円い窓（スネルの窓）だけ空が明るく見え、外は暗い。雪が落ちると小さな波紋
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 1, 1).rotateX(Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: kdcU, transparent: false, side: THREE.DoubleSide,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float time; uniform vec3 sky; uniform vec3 deep; uniform float snowK; uniform float bugK; uniform float leafK; uniform float sun; varying vec3 vW;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 d = normalize(vW - cameraPosition); float c = d.y;
+        vec2 p = vW.xz; float n = noise(p*1.6 + vec2(time*0.35, 0.0)) * 0.6 + noise(p*4.0 - vec2(time*0.6, time*0.2)) * 0.4;
+        float win = smoothstep(0.62, 0.70, c + 0.03*(n-0.5));
+        vec3 inside = sky * (0.62 + 0.25*n) * sun;
+        vec3 outside = deep * (0.7 + 0.5*n);
+        vec3 col = mix(outside, inside, win);
+        col += vec3(1.0) * smoothstep(0.69, 0.66, c) * smoothstep(0.6, 0.66, c) * 0.25;
+        // 雪：水面に触れた所に、白い点と小さな波紋（すぐ消える）
+        vec2 g = p * 2.6; vec2 cell = floor(g); vec2 f = fract(g) - 0.5;
+        float h = hash(cell), ph = fract(time * 0.22 + h * 7.0);
+        vec2 off = vec2(hash(cell+3.1), hash(cell+5.7)) - 0.5;
+        float r = length(f - off*0.6);
+        float flake = smoothstep(0.07, 0.02, r) * smoothstep(0.35, 0.0, ph) * step(0.35, h);
+        float ring = smoothstep(0.03, 0.0, abs(r - ph*0.45)) * (1.0 - ph) * step(0.35, h) * 0.6;
+        col = mix(col, vec3(1.0), snowK * (flake + ring) * (0.3 + 0.7*win));
+        // 虫（夏の回想）：水面に浮かぶ黒い点
+        vec2 g2 = p * 2.2 + vec2(time*0.25, 0.0); vec2 c2 = floor(g2); vec2 f2 = fract(g2) - 0.5; float h2 = hash(c2 + 1.3);
+        col = mix(col, vec3(0.08,0.06,0.04), bugK * smoothstep(0.06, 0.03, length(f2 - (vec2(hash(c2+2.2), hash(c2+4.4))-0.5)*0.6)) * step(0.55, h2));
+        // 落ち葉（秋）
+        vec2 g3 = p * 3.0 + vec2(time*0.5, 0.0); vec2 c3 = floor(g3); vec2 f3 = fract(g3) - 0.5; float h3 = hash(c3 + 8.8);
+        col = mix(col, mix(vec3(0.85,0.35,0.1), vec3(0.95,0.7,0.15), hash(c3)), leafK * smoothstep(0.12, 0.08, length((f3 - (vec2(hash(c3+2.0), hash(c3+4.0))-0.5)*0.5) * vec2(1.0, 1.8))) * step(0.5, h3));
+        gl_FragColor = vec4(col, 1.0); }`,
+  }));
+  s.position.copy(KDCp(0, 1.6, 0));
+  kdcGrp.add(s);
+  kdcGrp.userData.surf = s;
+}
+// 漂う粒・砂利の煙
+const kdcMotes = kdPoints(700, { order: 13 });
+kdcGrp.add(kdcMotes);
+const kdcPuff = kdPoints(260, { order: 13 });
+kdcGrp.add(kdcPuff);
+const kdcEggs3 = kdPoints(160, { order: 13, hard: true }); // 産卵床に産み落とされた卵（寄りの画面用の点）
+kdcGrp.add(kdcEggs3);
+// 産卵床のくぼみ：dig＝掘った深さ（0〜1）、cover＝埋め戻し（0〜1、盛り上がる）
+function kdcPebbles(dig = 0, cover = 0, step = null) {
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  KDC_PEB0.forEach((b, i) => {
+    let { x, z } = b;
+    const dx = x - KDC_REDD.x, dz = z - KDC_REDD.z, rr = Math.hypot(dx, dz);
+    let y = kdcH(x, z) + b.s * 0.2;
+    const pit = Math.exp(-(rr * rr) / 0.09);
+    y -= 0.12 * dig * pit * (1 - cover);
+    if (dig > 0 && rr < 0.55) { x -= 0.25 * dig * pit * (1 - cover); } // 掘った砂利は下流（-x）へ寄る
+    y += 0.05 * cover * Math.exp(-(rr * rr) / 0.12);
+    if (step) { const sx = x - step.x, sz = z - step.z; if (Math.abs(sx) < 0.16 && Math.abs(sz) < 0.38) y -= step.k * 0.03; }
+    e.set(b.rx, b.ry, 0);
+    m4.compose(KDCp(x, y, z), q.setFromEuler(e), V(b.s, b.s, b.s * b.sz));
+    KDC_PEB.setMatrixAt(i, m4);
+  });
+  KDC_PEB.instanceMatrix.needsUpdate = true;
+}
+kdcPebbles(0, 0);
+// KDC の季節・水面の高さ
+function kdcSet(season, opts = {}) {
+  kdcGrp.visible = true;
+  const S = kdSeason(...(Array.isArray(season) ? season : [season]));
+  const surfY = opts.surf ?? 1.6;
+  kdcGrp.userData.surf.position.y = KDC.y + surfY;
+  kdcU.sky.value.set(S.sky).multiplyScalar(opts.skyK ?? 1.0);
+  const wfog = kdMix(S.fog, S.sh, 0.42);
+  kdcU.deep.value.set(kdMix(S.fog, S.sh, 0.2)).multiplyScalar(0.8);
+  kdcU.snowK.value = opts.snow ?? S.snow;
+  kdcU.bugK.value = opts.bug ?? 0;
+  kdcU.leafK.value = opts.leaf ?? S.leaf;
+  kdcU.sun.value = opts.sun ?? 1;
+  kdcGrp.userData.floorMat.uniforms.mud.value = opts.mud ?? 0;
+  kdcGrp.userData.pebMat.uniforms.mud.value = opts.mud ?? 0;
+  const bd = kdcGrp.children[0].userData.u;
+  bd.top.value.set(wfog).multiplyScalar(1.25); bd.bot.value.set(wfog).multiplyScalar(0.6); bd.mid.value = -0.1;
+  kdFogSet(wfog, opts.fog ?? 0.16);
+  U.fogDensity.value = opts.fog ?? 0.16;
+  kdcPebbles(opts.dig ?? 0, opts.cover ?? 0, opts.step ?? null);
+  return S;
+}
+function kdcMoteFill(T, a = 1, flow = 0.12) {
+  kdPtsFill(kdcMotes, (i) => {
+    const w = 10, x = ((((_fh(i * 1.3) * w - T * flow * (0.6 + _fh(i * 2.9))) % w) + w) % w) - w / 2;
+    const y = 0.05 + 1.5 * _fh(i * 3.7) + 0.05 * Math.sin(T * 0.5 + i);
+    const z = lerp(-4, 4, _fh(i * 5.1));
+    return [KDC.x + x, KDC.y + y, KDC.z + z, 0.85, 0.95, 1, a * 0.35, 0.008 + 0.01 * _fh(i * 7.7)];
+  });
+}
+function kdcLook(pos, tgt, fov = 45) { look(KDCp(...pos), KDCp(...tgt), fov, 0.02); }
+
+// ---------------------------------------------------------------------
+// 砂利の断面（卵・仔魚）。原点＝砂利の表面の前の縁。前（+z）から見る
+// ---------------------------------------------------------------------
+const KDE = V(9000, -3, 9400);
+const KDEp = (x, y, z = 0) => V(KDE.x + x, KDE.y + y, KDE.z + z);
+const kdeGrp = new THREE.Group();
+world.add(kdeGrp);
+extras.push(kdeGrp);
+const KDE_POCKET = V(0, -0.13, -0.05), KDE_PR = 0.085;
+const KDE_EGGS = [];
+const kdeU = { time: U.time, eye: { value: 0 }, glow: { value: 0 }, sh: { value: new THREE.Color(0x9ccbe2) }, dp: { value: new THREE.Color(0x173f63) }, turb: { value: 0 } };
+let KDE_PEB = null, KDE_PEB0 = [];
+{
+  kdeGrp.add(kdBackdrop(KDE, 30));
+  const r = rng(951), N = 1500, geo = kdPebbleGeo(952);
+  const pm = kdMat(0xffffff, { rough: 0.3, caust: 0.6 });
+  kdeGrp.userData.pebMat = pm;
+  KDE_PEB = new THREE.InstancedMesh(geo, pm, N);
+  KDE_PEB.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  let n = 0, guard = 0;
+  while (n < N && guard++ < 40000) {
+    const x = lerp(-0.9, 0.9, r()), y = lerp(-0.34, -0.005, r()), z = lerp(-0.5, 0.0, r()), s = 0.012 + 0.03 * Math.pow(r(), 1.4);
+    if (V(x, y, z).distanceTo(KDE_POCKET) < KDE_PR + s * 0.9) continue;
+    KDE_PEB0.push({ x, y, z, s, ry: r() * 6.28, rx: r() * 3, sz: 0.8 + 0.4 * r(), top: y > -0.05 });
+    KDE_PEB.setColorAt(n, new THREE.Color(KD_PEB_COLS[Math.floor(r() * KD_PEB_COLS.length)]));
+    n++;
+  }
+  KDE_PEB.count = n;
+  kdeGrp.add(KDE_PEB);
+  // 奥と下の土
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.4), new THREE.MeshBasicMaterial({ color: 0x2a241d }));
+  back.position.copy(KDEp(0, -0.17, -0.52));
+  kdeGrp.add(back);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(2, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2a241d }));
+  fl.position.copy(KDEp(0, -0.35, -0.25));
+  kdeGrp.add(fl);
+  // すき間の暗さ（断面の奥行き感）
+  const pocketShade = new THREE.Mesh(new THREE.CircleGeometry(KDE_PR * 0.95, 40), new THREE.MeshBasicMaterial({ color: 0x3a3226 }));
+  pocketShade.position.copy(KDEp(KDE_POCKET.x, KDE_POCKET.y, KDE_POCKET.z - KDE_PR * 0.7));
+  pocketShade.visible = false;
+  // 卵（直径 約7mm）。eye：目の見え方、glow：光らせる（フック）
+  const eggMat = new THREE.ShaderMaterial({
+    uniforms: kdeU, transparent: true,
+    vertexShader: `varying vec3 vL; varying vec3 vN; varying vec3 vV; void main(){ vL = position; vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform float eye; uniform float glow; varying vec3 vL; varying vec3 vN; varying vec3 vV;
+      void main(){ vec3 n = normalize(vN); float fr = pow(1.0 - max(dot(n, vV), 0.0), 2.0);
+        vec3 p = normalize(vL);
+        vec3 c = mix(vec3(0.95,0.42,0.16), vec3(1.0,0.66,0.36), 0.5 + 0.5*p.y);
+        c *= 0.75 + 0.35*max(dot(n, normalize(vec3(0.3,0.8,0.5))), 0.0);
+        float e1 = smoothstep(0.24, 0.17, distance(p, normalize(vec3(0.32, 0.25, 0.9))));
+        float e2 = smoothstep(0.24, 0.17, distance(p, normalize(vec3(-0.12, 0.3, 0.95))));
+        float body = smoothstep(0.12, 0.05, abs(length(p.xz - vec2(0.05, 0.25)) - 0.55)) * smoothstep(-0.2, 0.3, p.z) * 0.35;
+        c = mix(c, vec3(0.25,0.12,0.05), body * eye);
+        c = mix(c, vec3(0.03), (e1 + e2) * eye);
+        c += vec3(1.0, 0.9, 0.7) * (fr * 0.6 + 0.1) ;
+        c += vec3(1.0,0.6,0.2) * glow * (0.5 + fr);
+        gl_FragColor = vec4(c, 0.96); }`,
+  });
+  const eg = new THREE.SphereGeometry(0.0035, 18, 14);
+  const er = rng(961);
+  let tries = 0;
+  while (KDE_EGGS.length < 90 && tries++ < 20000) {
+    const v = V(lerp(-1, 1, er()), lerp(-1, 0.5, er()), lerp(-1, 1, er())).multiplyScalar(KDE_PR * 0.9);
+    if (v.length() > KDE_PR * 0.9) continue;
+    const p = KDE_POCKET.clone().add(v);
+    if (KDE_EGGS.some((m) => m.userData.p0.distanceTo(p) < 0.0071)) continue;
+    const m = new THREE.Mesh(eg, eggMat);
+    m.userData.p0 = p;
+    m.rotation.set(er() * 6, er() * 6, er() * 6);
+    m.position.copy(KDE).add(p);
+    kdeGrp.add(m);
+    KDE_EGGS.push(m);
+  }
+  // 仔魚（お腹に大きな卵黄）。体長 約2cm
+  const alMat = new THREE.MeshStandardMaterial({ color: 0xcfd6d8, roughness: 0.4, transparent: true, opacity: 0.85 });
+  const yolkMat = new THREE.MeshStandardMaterial({ color: 0xf08a2a, roughness: 0.3, emissive: 0x401800 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
+  kdeGrp.userData.alevins = [];
+  for (let i = 0; i < 10; i++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.0016, 0.016, 4, 10).rotateZ(Math.PI / 2), alMat);
+    const yolk = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 14, 10), yolkMat);
+    yolk.position.set(0.003, -0.0022, 0);
+    yolk.scale.set(1.2, 0.85, 0.9);
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.0011, 8, 6), eyeMat);
+    e1.position.set(0.0085, 0.0008, 0.0012);
+    const e2 = e1.clone(); e2.position.z = -0.0012;
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.0022, 0.006, 6).rotateZ(Math.PI / 2), alMat);
+    tail.position.set(-0.0105, 0, 0);
+    g.add(body, yolk, e1, e2, tail);
+    g.userData = { tail, body, ph: i * 1.7 };
+    g.visible = false;
+    kdeGrp.add(g);
+    kdeGrp.userData.alevins.push(g);
+  }
+  // 水（砂利の上 0.25m）の前の面
+  const wf = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.3), new THREE.ShaderMaterial({
+    uniforms: kdeU, transparent: true, depthWrite: false,
+    vertexShader: `varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float time; uniform vec3 sh; uniform vec3 dp; uniform float turb; varying vec2 vP;
+      void main(){ float y = vP.y + 0.15; float s = 0.26 + 0.006*sin(vP.x*12.0 - time*2.0); if (y > s) discard;
+        vec3 c = mix(sh, dp, 0.25 + 0.4*(1.0 - y/0.26)); c = mix(c, vec3(0.5,0.4,0.27), turb*0.85);
+        c += smoothstep(0.012, 0.0, s - y) * 0.5;
+        gl_FragColor = vec4(c, 0.18 + 0.5*turb); }`,
+  }));
+  wf.position.copy(KDEp(0, 0.15 - 0.0, 0.03));
+  wf.renderOrder = 9;
+  kdeGrp.add(wf);
+}
+const kdeFlow = kdPoints(900, { add: true, order: 12 });
+kdeGrp.add(kdeFlow);
+const kdeSilt = kdPoints(500, { order: 13 });
+kdeGrp.add(kdeSilt);
+// 砂利を動かす（flood：増水で上の層が下流へ動く量）
+function kdePebbles(flood = 0, T = 0) {
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < KDE_PEB.count; i++) {
+    const b = KDE_PEB0[i];
+    let x = b.x, y = b.y, rx = b.rx;
+    if (flood > 0 && b.top) {
+      const mv = flood * (0.5 + 0.5 * _fh(i * 3.3));
+      x = ((((b.x - mv * T * 0.25) + 0.9) % 1.8) + 1.8) % 1.8 - 0.9;
+      y = b.y + 0.02 * mv * Math.abs(Math.sin(T * 6 + i));
+      rx = b.rx + T * 3 * mv;
+    }
+    e.set(rx, b.ry, 0);
+    m4.compose(KDEp(x, y, b.z), q.setFromEuler(e), V(b.s, b.s * 0.8, b.s * b.sz));
+    KDE_PEB.setMatrixAt(i, m4);
+  }
+  KDE_PEB.instanceMatrix.needsUpdate = true;
+}
+kdePebbles(0);
+// 砂利の断面を見る（opts：eye 目の見え方、hatch 仔魚、flood、mud、glow、season）
+function kdeSet(T, opts = {}) {
+  kdeGrp.visible = true;
+  const S = kdSeason(opts.season ?? "winter");
+  kdeU.sh.value.set(S.sh); kdeU.dp.value.set(S.dp);
+  kdeU.eye.value = opts.eye ?? 0;
+  kdeU.glow.value = opts.glow ?? 0;
+  kdeU.turb.value = opts.turb ?? 0;
+  const bd = kdeGrp.children[0].userData.u;
+  bd.top.value.set(S.sh).multiplyScalar(0.85); bd.bot.value.set(S.fog); bd.mid.value = 0.05;
+  kdFogSet(kdMix(kdMix(S.fog, S.sh, 0.35), 0x5a4630, opts.turb ?? 0), 0.3 + 2.0 * (opts.turb ?? 0));
+  U.fogDensity.value = 0.15 + 1.5 * (opts.turb ?? 0);
+  kdeGrp.userData.pebMat.uniforms.mud.value = opts.mud ?? 0;
+  kdePebbles(opts.flood ?? 0, T);
+  const hatch = opts.hatch ?? 0, lost = opts.lost ?? 0;
+  KDE_EGGS.forEach((m, i) => {
+    const gone = i < KDE_EGGS.length * hatch;
+    const wash = lost > 0 && i % 3 === 0;
+    m.visible = !gone;
+    m.position.copy(KDE).add(m.userData.p0);
+    if (wash) { const k = clamp01(lost * 1.5 - (i % 5) * 0.08); m.position.x -= k * 0.6; m.position.y += k * 0.2 + 0.01 * Math.sin(T * 5 + i); m.rotation.z = T * 4 + i; }
+  });
+  kdeGrp.userData.alevins.forEach((g, i) => {
+    const on = i < 10 * hatch;
+    g.visible = on;
+    if (!on) return;
+    const a = (i / 10) * 6.283, rr = KDE_PR * (0.35 + 0.3 * _fh(i * 2.1));
+    g.position.copy(KDE).add(KDE_POCKET).add(V(Math.cos(a) * rr, Math.sin(a) * rr * 0.6 - 0.01, 0.02 - 0.03 * _fh(i * 4.4)));
+    g.rotation.set(0, 0.3 * Math.sin(i), a * 0.2 + 0.2 * Math.sin(T * 0.7 + i));
+    g.userData.tail.rotation.y = 0.5 * Math.sin(T * 7 + g.userData.ph) * (0.4 + 0.6 * Math.max(0, Math.sin(T * 0.8 + i)));
+  });
+  // 流れ：砂利の上は左へ、砂利のすき間はゆっくり染み込む（酸素を運ぶ）
+  const sp = 1 + 5 * (opts.flood ?? 0);
+  kdPtsFill(kdeFlow, (i) => {
+    const inGravel = i % 4 === 0, w = 1.8;
+    const v = inGravel ? 0.012 : (0.08 + 0.06 * _fh(i * 3.9)) * sp;
+    const x = ((((_fh(i * 1.7) * w - T * v) % w) + w) % w) - w / 2;
+    const y = inGravel ? lerp(-0.25, -0.02, _fh(i * 2.3)) + 0.02 * Math.sin(x * 9 + i) : lerp(0.01, 0.25, _fh(i * 2.3));
+    const z = inGravel ? 0.004 : lerp(-0.5, 0.0, _fh(i * 6.1));
+    const a = (inGravel ? (opts.oxy ?? 0) * 0.9 : 0.5 * (opts.flowA ?? 1)) * smooth01((0.9 - Math.abs(x)) / 0.2);
+    return [KDE.x + x, KDE.y + y, KDE.z + z, inGravel ? 0.6 : 0.55, inGravel ? 0.95 : 0.85, 1.0, a, inGravel ? 0.0035 : 0.004];
+  });
+  // 泥（濁り・積もる）
+  const mud = opts.mud ?? 0;
+  if (mud > 0 || (opts.turb ?? 0) > 0) kdPtsFill(kdeSilt, (i) => {
+    const x = lerp(-0.9, 0.9, _fh(i * 1.1)) - ((T * 0.05 * (1 + 4 * (opts.turb ?? 0))) % 0.1);
+    const settle = _fh(i * 2.2);
+    const y = lerp(0.25, -0.005, clamp01(mud * 1.3 - settle * 0.3)) + 0.01 * Math.sin(T + i);
+    return [KDE.x + x, KDE.y + y, KDE.z + lerp(-0.4, 0.0, _fh(i * 3.3)), 0.42, 0.33, 0.22, 0.75 * Math.max(mud, (opts.turb ?? 0) * 0.6), 0.012];
+  });
+  else kdeSilt.visible = false;
+  return S;
+}
+function kdeLook(pos, tgt, fov = 35) { look(KDEp(...pos), KDEp(...tgt), fov, 0.005); }
+
+// ---------------------------------------------------------------------
+// 雪の渓谷（空撮）：V字の谷の底を川が流れる。地形・川・杉の木・雪
+// ---------------------------------------------------------------------
+const KDV = V(9000, 60, 11000);
+const kdvXc = (z) => 16 * Math.sin(z / 42) + 7 * Math.sin(z / 19 + 1);
+const kdvH = (x, z) => {
+  const dx = Math.abs(x - kdvXc(z)), v = 1 - Math.exp(-Math.pow(Math.max(dx - 9, 0) / 28, 2));
+  return v * 62 + v * (7 * Math.sin(x * 0.07 + z * 0.05) + 3.5 * Math.sin(x * 0.19 - z * 0.13) + 1.4 * Math.sin(x * 0.6 + z * 0.41)) + 0.25 * Math.sin(x * 1.3 + z * 0.9) * (1 - v);
+};
+const kdvU = { time: U.time, snow: { value: 0.9 }, haze: { value: new THREE.Color(0xdfe6ec) }, hazeK: { value: 0.006 }, flowK: { value: 1 }, sh: { value: new THREE.Color(0x3f8f8a) } };
+const kdvGrp = new THREE.Group();
+world.add(kdvGrp);
+extras.push(kdvGrp);
+{
+  const bd = kdBackdrop(KDV, 400);
+  kdvGrp.add(bd);
+  const g = new THREE.PlaneGeometry(300, 420, 150, 210).rotateX(-Math.PI / 2), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, kdvH(p.getX(i), p.getZ(i)));
+  g.computeVertexNormals();
+  const tm = new THREE.ShaderMaterial({
+    uniforms: kdvU,
+    vertexShader: `varying vec3 vW; varying vec3 vN; varying vec3 vL; void main(){ vL = position; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float snow; uniform vec3 haze; uniform float hazeK; varying vec3 vW; varying vec3 vN; varying vec3 vL;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+      void main(){ vec3 n = normalize(vN); float diff = clamp(dot(n, normalize(vec3(0.5,0.9,0.2))), 0.0, 1.0);
+        float xc = 16.0*sin(vL.z/42.0) + 7.0*sin(vL.z/19.0 + 1.0); float dx = abs(vL.x - xc);
+        float nz = noise(vL.xz*0.25)*0.6 + noise(vL.xz*1.1)*0.4;
+        vec3 forest = mix(vec3(0.1,0.19,0.12), vec3(0.2,0.27,0.16), nz);
+        vec3 gravel = mix(vec3(0.62,0.62,0.6), vec3(0.78,0.77,0.74), nz);
+        vec3 c = mix(gravel, forest, smoothstep(10.0, 14.0, dx));
+        c *= 0.45 + 0.7*diff;
+        float s = snow * smoothstep(0.55, 0.85, n.y + 0.25*(nz-0.5)) ;
+        s = max(s, snow * 0.35 * smoothstep(0.6, 0.9, nz));
+        c = mix(c, vec3(0.93,0.95,0.98)*(0.72+0.3*diff), s);
+        float f = 1.0 - exp(-hazeK * distance(cameraPosition, vW));
+        gl_FragColor = vec4(mix(c, haze, f), 1.0); }`,
+  });
+  const ter = new THREE.Mesh(g, tm);
+  ter.position.copy(KDV);
+  kdvGrp.add(ter);
+  // 川（谷の底の帯）：流れの筋と白い瀬
+  const rg = new THREE.PlaneGeometry(1, 420, 1, 420).rotateX(-Math.PI / 2), rp = rg.attributes.position;
+  for (let i = 0; i < rp.count; i++) { const z = rp.getZ(i), side = rp.getX(i) > 0 ? 1 : -1, w = 5.5 + 1.5 * Math.sin(z * 0.05); rp.setXYZ(i, kdvXc(z) + side * w, 0.32, z); }
+  const rm = new THREE.ShaderMaterial({
+    uniforms: kdvU,
+    vertexShader: `varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float time; uniform vec3 sh; uniform vec3 haze; uniform float hazeK; uniform float flowK; varying vec3 vW; varying vec2 vUv;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+      void main(){ float z = vUv.y * 420.0; vec2 p = vec2(vUv.x * 8.0, z * 0.5 - time * 3.0 * flowK);
+        float n = noise(p) * 0.6 + noise(p * 2.7) * 0.4;
+        float rap = smoothstep(0.55, 0.8, sin(z * 0.06) * 0.5 + 0.5);
+        vec3 c = mix(sh * 0.55, sh * 1.2, n);
+        c = mix(c, vec3(0.95), rap * smoothstep(0.5, 0.75, n));
+        float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        c = mix(vec3(0.7,0.75,0.75), c, edge);
+        float f = 1.0 - exp(-hazeK * distance(cameraPosition, vW));
+        gl_FragColor = vec4(mix(c, haze, f), 1.0); }`,
+  });
+  const riv = new THREE.Mesh(rg, rm);
+  riv.position.copy(KDV);
+  kdvGrp.add(riv);
+  // 杉の木
+  const r = rng(971), NT = 5200, tr = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), kdTreeMat, NT);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  let n = 0, guard = 0;
+  while (n < NT && guard++ < 90000) {
+    const x = lerp(-150, 150, r()), z = lerp(-210, 210, r()), h = kdvH(x, z), dx = Math.abs(x - kdvXc(z));
+    if (dx < 15 || h > 70 || r() < 0.15) continue;
+    const s = 6 + 6 * r();
+    m4.compose(KDV.clone().add(V(x, h - 0.5, z)), q.identity(), V(s * 0.2, s, s * 0.2));
+    tr.setMatrixAt(n, m4);
+    tr.setColorAt(n, new THREE.Color(r() > 0.75 ? 0.9 : 0.2, 0.42 + 0.12 * r(), 0.5));
+    n++;
+  }
+  tr.count = n;
+  kdvGrp.add(tr);
+  kdvGrp.userData.bd = bd;
+}
+const kdvSnow = kdPoints(1400, { order: 15 });
+kdvGrp.add(kdvSnow);
+const KDVp = (x, y, z) => V(KDV.x + x, KDV.y + y, KDV.z + z);
+const kdvRiver = (z, y = 0.4) => KDVp(kdvXc(z), y, z);
+function kdvSet(T, season = "winter", opts = {}) {
+  kdvGrp.visible = true;
+  const S = kdSeason(...(Array.isArray(season) ? season : [season]));
+  kdvU.snow.value = S.snow;
+  kdvU.haze.value.set(S.sky);
+  kdvU.hazeK.value = opts.haze ?? 0.0055;
+  kdvU.sh.value.set(S.dp).lerp(new THREE.Color(S.sh), 0.4);
+  kdTreeMat.uniforms.snow.value = S.snow;
+  kdTreeMat.uniforms.leaf.value = S.leaf;
+  kdTreeMat.uniforms.haze.value.set(S.sky);
+  kdTreeMat.uniforms.hazeK.value = opts.haze ?? 0.0055;
+  const bu = kdvGrp.userData.bd.userData.u;
+  bu.top.value.set(S.sky).multiplyScalar(0.92); bu.bot.value.set(S.sky); bu.mid.value = 0.1;
+  scene.fog = null;
+  U.under.value = 0;
+  // 雪：カメラのまわりに降らせる
+  const sa = (opts.snowFall ?? S.snow) * 0.9;
+  if (sa > 0) {
+    const c = camera.position;
+    kdPtsFill(kdvSnow, (i) => {
+      const bx = 60, by = 40;
+      const x = ((((_fh(i * 1.3) * bx + Math.sin(T * 0.4 + i) * 1.5 - c.x) % bx) + bx) % bx) - bx / 2;
+      const z = ((((_fh(i * 2.9) * bx - c.z) % bx) + bx) % bx) - bx / 2;
+      const y = ((((by - (T * (2 + _fh(i * 4.4)) + _fh(i * 3.7) * by) - c.y) % by) + by) % by) - by / 2;
+      return [c.x + x, c.y + y, c.z + z, 1, 1, 1, sa * smooth01(1 - Math.hypot(x, z) / 30), 0.25 + 0.2 * _fh(i * 5.5)];
+    });
+  } else kdvSnow.visible = false;
+  return S;
+}
+
+// 冬の禁漁カレンダー（3/1〜9/15 が釣りができる期間）
+function kdCalendar(a, nowMonth = 12, t = 9) {
+  const P = PORTRAIT, w = P ? 900 : 1300;
+  const day = (m, d) => (m - 1 + (d - 1) / 30) / 12;
+  const o0 = day(3, 1), o1 = day(9, 15), g = clamp01(t / 1.4);
+  const months = Array.from({ length: 12 }, (_, i) => `<div style="flex:1;text-align:center;font-size:${P ? 24 : 26}px;font-weight:900;color:${i + 1 === nowMonth ? "#e3412b" : "#10345a"}">${i + 1}月</div>`).join("");
+  return card(P ? 90 : 310, P ? 520 : 170, w, `<div style="font-size:${P ? 34 : 36}px;font-weight:900">天ノ川（一部の区間）の釣りができる期間</div>
+    <div style="display:flex;margin-top:18px">${months}</div>
+    <div style="position:relative;height:70px;border-radius:14px;background:#9aa6ae;margin-top:8px;overflow:hidden">
+      <div style="position:absolute;left:${o0 * 100}%;width:${(o1 - o0) * 100 * g}%;top:0;bottom:0;background:#2a9d5c"></div>
+      <div style="position:absolute;left:${o0 * 100 + 1}%;top:12px;color:#fff;font-weight:900;font-size:30px;opacity:${g}">3月1日〜9月15日 釣りOK</div>
+      <div style="position:absolute;left:${o1 * 100 + 1}%;top:12px;color:#fff;font-weight:900;font-size:30px;opacity:${g}">禁漁期</div>
+      <div style="position:absolute;left:${day(nowMonth, 10) * 100}%;top:-4px;bottom:-4px;width:6px;background:#e3412b"></div></div>
+    <div style="font-size:${P ? 26 : 26}px;font-weight:800;color:#c2410c;margin-top:12px;text-align:right">▲ 今（12月）は禁漁期</div>
+    ${kdSrc("奈良県「令和8年 あまご解禁日」。区間・年によってちがうので、漁協で確認")}`, a);
+}
+// クイズの答え（A/B/C の札）
+function kdQuizCard(title, rows, a, opts = {}) {
+  const P = PORTRAIT;
+  html += `<div style="position:absolute;left:${P ? 60 : 1220}px;top:${P ? 260 : 150}px;width:${P ? 960 : 640}px;opacity:${a}">
+    <div style="background:${KD_TEAL};color:#fff;font-weight:900;font-size:${P ? 40 : 38}px;padding:12px 26px;border-radius:20px 20px 0 0">${title}</div>
+    <div style="background:rgba(255,255,255,.95);border-radius:0 0 20px 20px;padding:10px 24px 18px">${rows.map(([n, txt], i) => `<div style="display:flex;align-items:center;gap:16px;margin-top:12px;font-size:${P ? 36 : 32}px;font-weight:900;color:#10345a;opacity:${opts.dim && opts.dim !== n ? 0.35 : 1}"><i style="font-style:normal;flex:none;width:54px;height:54px;border-radius:50%;background:${opts.ans === n ? "#2ecc71" : "#e3412b"};color:#fff;display:flex;align-items:center;justify-content:center">${n}</i>${txt}</div>`).join("")}</div></div>`;
+}
+// 夏と冬の間の仕切り（左右比較）
+function kdSplit(a = 1) {
+  html += `<div style="position:absolute;left:957px;top:0;bottom:0;width:6px;background:#fff;opacity:${a};box-shadow:0 0 18px rgba(0,0,0,.5)"></div>`;
+  html += `<div style="position:absolute;left:330px;top:130px;opacity:${a}" class="tag">夏</div><div style="position:absolute;left:1520px;top:130px;opacity:${a};background:#2f7fd1" class="tag">冬</div>`;
+}
+// 釣り人（解禁日の朝）
+const kdMen = [mannequin(0x5d6b74, true), mannequin(0x6f5d4d, true), mannequin(0x4d5f6f, true)];
+const kdRods = kdMen.map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.025, 4.2, 6).translate(0, 2.1, 0), shadedMat(0x222222)));
+kdMen.forEach((m, i) => { m.scale.setScalar(0.85); m.add(kdRods[i]); kdRods[i].position.set(0.3, 1.2, 0); kdRods[i].rotation.set(0, 0, -1.0); world.add(m); extras.push(m); });
+// 長靴（禁漁期に川を歩く人の足）
+const kdBoot = (() => {
+  const g = new THREE.Group(), m = shadedMat(0x4f8a66, { rough: 0.1 });
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.5, 14).translate(0, 0.27, 0), m);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.09, 0.3).translate(0, 0.045, 0.06), m);
+  const sole = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.31).translate(0, 0.012, 0.06), shadedMat(0x1a1a1a));
+  g.add(leg, foot, sole);
+  world.add(g);
+  extras.push(g);
+  return g;
+})();
+
+// ---------------------------------------------------------------------
+// ショット
+// ---------------------------------------------------------------------
+function kdBase() {
+  base(0);
+  wall.visible = top.visible = false;
+  if (WALL_BAR) WALL_BAR.visible = false;
+  hideSurface = true;
+  U.under.value = 1;
+  kdBgHex = null;
+}
+// 雪の渓谷を空から（t0：開始の秒、k：0〜1 の進み、tz：カメラの位置）
+function kdvAerial(T, k, opts = {}) {
+  const z = lerp(opts.z0 ?? -150, opts.z1 ?? -80, k), h = lerp(opts.h0 ?? 75, opts.h1 ?? 60, k);
+  const c = kdvRiver(z);
+  const tz = z + (opts.ahead ?? 70);
+  look(c.clone().add(V(opts.side ?? 22, h, 0)), kdvRiver(tz, 2), opts.fov ?? 55);
+}
+Object.assign(SHOTS, {
+  // つかみ：雪の渓谷 → 水の中へ → 砂利の中に光る卵
+  kd_hook(t, d, s, k) {
+    kdBase();
+    const T = t + 40, P = PORTRAIT;
+    if (t < 4.6) {
+      kdvSet(T, "winter");
+      const kk = ease(t / 4.6);
+      const z = lerp(-170, -95, kk), c = kdvRiver(z);
+      const hgt = lerp(85, 3, Math.pow(kk, 1.6));
+      look(c.clone().add(V(lerp(30, 2, kk), hgt, 0)), kdvRiver(z + lerp(80, 14, kk), 0), 55);
+      bigText(P ? 950 : 150, "釣り人ゼロ、<br>冬の川", "", fadeIn(t, 0.2, 0.5) * (1 - fadeIn(t, 3.8, 0.6)));
+      if (t > 4.1) html += `<div style="position:absolute;inset:0;background:#cfe0ea;opacity:${fadeIn(t, 4.1, 0.5)}"></div>`;
+    } else {
+      const t2 = t - 4.6;
+      kdeSet(T, { eye: 0.15, glow: 0.35 + 0.25 * Math.sin(T * 3) * fadeIn(t2, 0.5, 1) });
+      const kk = ease(t2 / 4.4);
+      kdeLook([0.0 + 0.05 * (1 - kk), lerp(0.25, -0.06, kk), lerp(0.7, 0.3, kk)], [0, lerp(-0.02, -0.12, kk), -0.05], P ? 52 : 36);
+      if (t2 < 0.5) html += `<div style="position:absolute;inset:0;background:#cfe0ea;opacity:${1 - fadeIn(t2, 0, 0.5)}"></div>`;
+      bigText(P ? 950 : 120, "砂利の下に、<br>数百の命", "", fadeIn(t2, 0.6, 0.5));
+    }
+  },
+  // 天ノ川の全景 → アマゴの寄り（朱点）→ ヤマメと比べる → 大きさ
+  kd_place(t, d, s, k) {
+    kdBase();
+    const T = t + 60, P = PORTRAIT;
+    if (k <= 1) {
+      kdvSet(T, k === 0 ? "winter" : ["winter", "summer", 0], { snowFall: k === 0 ? 0.9 : 0 });
+      if (k === 1) { kdvU.snow.value = 0; kdTreeMat.uniforms.snow.value = 0; kdvU.haze.value.set(0xcfe4ee); kdvU.sh.value.set(0x3f9a90); kdvGrp.userData.bd.userData.u.top.value.set(0xa9d3ee); kdvGrp.userData.bd.userData.u.bot.value.set(0xe8f1f6); }
+      kdvAerial(T, clamp01(t / d), { z0: -60, z1: -20, h0: 70, h1: 52, side: 30 });
+      const tag = `<div style="position:absolute;left:${P ? 60 : 90}px;top:${P ? 300 : 170}px;opacity:${fadeIn(t, 0.3)};color:#fff;font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.65)"><div style="font-size:${P ? 40 : 36}px">奈良県 天川村</div><div style="font-size:${P ? 96 : 92}px;line-height:1.1">天ノ川</div><div style="font-size:22px;margin-top:6px;opacity:.9">（3DCGで再現した模式図）</div></div>`;
+      html += tag;
+      if (k === 1) html += `<div style="position:absolute;right:${P ? 60 : 90}px;top:${P ? 300 : 170}px;background:rgba(6,22,42,.8);border-radius:18px;padding:12px 24px;color:#fff;font-weight:900;font-size:34px;opacity:${fadeIn(kdKt(t, s, 1), 0.2)}">春〜秋は釣り人でにぎわう</div>`;
+      return;
+    }
+    const S = kdcSet("summer", { surf: 1.6, fog: 0.12, snow: 0 });
+    kdcMoteFill(T, 0.8);
+    const t2 = kdKt(t, s, 2), t3 = kdKt(t, s, 3);
+    if (k === 2) {
+      const f = kdFishAt(300, KDCp(0, 0.45, 0.6), Math.PI, T, { cm: 26, freq: 1.5, amp: 0.06 });
+      const y = fkGet("yamame", 301, 26);
+      const both = t2 > 3.2;
+      if (both) fkPlace(y, KDCp(0, 0.45, 0.25), Math.PI, 0, T, { freq: 1.5, amp: 0.06, seed: 4 });
+      if (f) f.object.position.copy(KDCp(0, both ? 0.75 : 0.45, 0.6));
+      kdcLook([0.02, 0.6, 1.35], [0, both ? 0.58 : 0.45, 0.5], P ? 45 : 22);
+      label(KDCp(-0.02, both ? 0.78 : 0.48, 0.62), "朱色の点", "アマゴの目印", fadeIn(t2, 0.6), "gold", P ? 0 : 220, -120);
+      if (both) {
+        label(KDCp(0.05, 0.47, 0.27), "ヤマメ", "朱点がない", fadeIn(t2, 3.4), "", P ? 0 : -260, 140);
+        html += `<div style="position:absolute;left:${P ? 60 : 90}px;top:${P ? 300 : 200}px;color:#fff;font-weight:900;font-size:42px;text-shadow:0 3px 12px rgba(0,0,0,.7);opacity:${fadeIn(t2, 3.3)}">上：アマゴ<br>下：ヤマメ</div>`;
+      }
+      return;
+    }
+    // k3：大きさ（20〜30cm）
+    kdFishAt(300, KDCp(0, 0.45, 0.6), Math.PI, T, { cm: 26, freq: 1.5, amp: 0.06 });
+    kdcLook([0.02, 0.6, 1.35], [0, 0.45, 0.5], P ? 45 : 22);
+    const a = fadeIn(t3, 0.3);
+    lines += `<line x1="660" y1="760" x2="1260" y2="760" stroke="rgba(255,255,255,${a})" stroke-width="5"/><line x1="660" y1="735" x2="660" y2="785" stroke="rgba(255,255,255,${a})" stroke-width="5"/><line x1="1260" y1="735" x2="1260" y2="785" stroke="rgba(255,255,255,${a})" stroke-width="5"/>`;
+    html += `<div style="position:absolute;left:0;right:0;top:790px;text-align:center;color:#fff;font-weight:900;font-size:56px;text-shadow:0 3px 12px rgba(0,0,0,.7);opacity:${a}">大人でも 20〜30cm</div>`;
+  },
+  // 禁漁カレンダー → 水の中へ → アマゴ先輩
+  kd_kinryo(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 80 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    if (K <= 1) {
+      kdvSet(T, "winter");
+      const kk = K === 0 ? 0.2 * clamp01(t / d) : 0.2 + 0.55 * ease(kdKt(t, s, 1) / Math.max(1, d - (s._k1 ?? 0)));
+      const z = lerp(-60, -30, kk), c = kdvRiver(z);
+      look(c.clone().add(V(lerp(30, 1, kk), lerp(50, 1.2, Math.pow(kk, 1.4)), 0)), kdvRiver(z + lerp(70, 12, kk), 0), 55);
+      if (K === 0) { html += acDim(0.35); html += kdCalendar(fadeIn(t, 0.2), 12, t); }
+      else html += `<div style="position:absolute;left:0;right:0;top:${P ? 900 : 200}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 70 : 76}px;text-shadow:0 4px 20px rgba(0,0,0,.7);opacity:${fadeIn(kdKt(t, s, 1), 0.3) * (1 - fadeIn(kdKt(t, s, 1), 3.2))}">誰も見られない、冬の川の中へ</div>`;
+      return;
+    }
+    // K2〜3：アマゴ先輩が画面に入ってきて止まる
+    kdcSet("winter", { surf: 1.6 });
+    kdcMoteFill(T, 0.9);
+    const tin = K === 2 ? kdKt(t, s, 2) : 3 + t;
+    const kk = ease(clamp01(tin / 2.5));
+    kdFishAt(310, KDCp(lerp(-1.4, 0, kk), 0.42, 0.55), lerp(0.25, -0.35, kk), T, { cm: 26, freq: lerp(2.0, 1.0, kk), amp: lerp(0.1, 0.05, kk) });
+    kdcLook([0.45, 0.52, 1.2], [0, 0.44, 0.5], P ? 48 : 26);
+    if (K === 3) kdSenpai(fadeIn(t, 0.1));
+  },
+  // 川の3つの場所：瀬・淵・平瀬
+  kd_parts(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 120 + (s.kfrom || 0) * 10;
+    kdRiverOn(KD_RA);
+    kdRiverSeason(KD_RA, "winter");
+    kdFogSet(KD_RA.S.fog, 0.04);
+    U.fogDensity.value = 0.02;
+    kdRiverFlow(KD_RA, T);
+    kdRiverSnow(KD_RA, T, 0.8);
+    kdRiverBugs(KD_RA, T, 0);
+    kdRiverWide(KD_RA, t, d);
+    const hi = (n) => (K === n ? "gold ans" : "");
+    if (K >= 1) label(KDAp(5, 0.05, KD_Z), "瀬（せ）", "流れが速く浅い・白い泡", fadeIn(kdKt(t, s, 1), 0.2), hi(1), PORTRAIT ? 0 : 60, -170);
+    if (K >= 2) label(KDAp(0, -1.4, KD_Z), "淵（ふち）", "深く、流れがゆるい", fadeIn(kdKt(t, s, 2), 0.2), hi(2), PORTRAIT ? 0 : -60, -330);
+    if (K >= 3) label(KDAp(-5, -0.3, KD_Z), "平瀬（ひらせ）", "平らで浅い流れ", fadeIn(kdKt(t, s, 3), 0.2), hi(3), PORTRAIT ? 0 : -40, -230);
+    html += `<div style="position:absolute;left:${PORTRAIT ? 60 : 820}px;top:${PORTRAIT ? 1250 : 140}px;color:#fff;font-weight:900;font-size:30px;text-shadow:0 2px 8px rgba(0,0,0,.7);opacity:${fadeIn(t, 0.5)}">← 水の流れ（上流は右）</div>`;
+    if (K === 4) { kdWinterFish(KD_RA, T); kdSenpai(fadeIn(t, 0.1)); }
+  },
+  // 夏と冬（上下に並べて比べる。上＝夏、下＝冬。画面を上下に分けて2回描く）
+  kd_compare(t, d, s, k) {
+    kdBase();
+    const T = t + 150, P = PORTRAIT;
+    kdRiverOn(KD_RA); kdRiverOn(KD_RB);
+    kdRiverSeason(KD_RB, "winter");
+    kdRiverSeason(KD_RA, "summer");
+    kdTreeMat.uniforms.snow.value = 0.5; // 木は両方で同じ材質：中間にする
+    kdFogSet(0x1d5a6a, 0.03);
+    U.fogDensity.value = 0.02;
+    kdRiverFlow(KD_RA, T); kdRiverFlow(KD_RB, T + 7);
+    kdRiverSnow(KD_RA, T, 0); kdRiverSnow(KD_RB, T, 0.9);
+    kdRiverBugs(KD_RA, T, k >= 1 ? 1 : 0.4); kdRiverBugs(KD_RB, T, 0);
+    kdSummerFish(KD_RA, T, 200);
+    kdWinterFish(KD_RB, T, 210);
+    const halfH = P ? H / 2 : H / 2;
+    const cam = (R) => { const c = R.o, kk = ease(t / d); look(V(c.x + lerp(0.0, 0.4, kk), c.y + 0.25, c.z + 11.6 - kk * 0.4), V(c.x + 0.2, c.y - (R === KD_RB ? 1.25 : 0.95), c.z), P ? 34 : 25); };
+    const setAsp = (a) => { camera.aspect = a; camera.updateProjectionMatrix(); };
+    // 上半分の絵は本体の描画、下半分は __inset で描き足す
+    setAsp(W / halfH);
+    cam(KD_RA);
+    const lab = (v, txt, sub, a, cls, dx, dy, off) => { const q = project(v); if (q.behind || a <= 0.01) return; const x = q.x, y = q.y * 0.5 + off; const lx = x + dx, ly = y + dy; lines += `<line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="rgba(255,255,255,${0.85 * a})" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${8 * a}" fill="rgba(255,255,255,${a})"/>`; html += `<div class="lab ${cls}" style="left:${lx}px;top:${ly}px;opacity:${a}">${txt}${sub ? `<small>${sub}</small>` : ""}</div>`; };
+    if (k >= 1 && k <= 2) lab(KDAp(4.5, -0.15, KD_Z), "瀬で虫を待つ", "よく動き、よく食べる", fadeIn(kdKt(t, s, 1), 0.3), "gold", -260, -40, 0);
+    // 本体の描画は、上半分だけ（ビューポートを上に寄せる）
+    renderer.setViewport(0, H - halfH, W, halfH);
+    renderer.setScissor(0, H - halfH, W, halfH);
+    renderer.setScissorTest(true);
+    window.__inset = () => {
+      renderer.setViewport(0, 0, W, H - halfH);
+      renderer.setScissor(0, 0, W, H - halfH);
+      cam(KD_RB);
+      scene.background = new THREE.Color(kdFogHex);
+      renderer.render(scene, camera);
+      if (k === 4) lab(KDBp(0.0, -1.7, KD_Z), "流れに逆らうのは、損", "体の動きが鈍くなる", fadeIn(kdKt(t, s, 4), 0.6), "gold", -380, -60, halfH);
+      if (k >= 4) lab(KDBp(0.0, -1.75, KD_Z), "冬は淵の底でじっと", "", k === 4 ? 0 : 1, "", 0, -60, halfH);
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+      setAsp(W / H);
+    };
+    html += `<div style="position:absolute;left:0;right:0;top:${halfH - 3}px;height:6px;background:#fff;box-shadow:0 0 18px rgba(0,0,0,.5)"></div>`;
+    html += `<div class="tag" style="position:absolute;left:70px;top:${P ? 260 : 120}px">夏</div><div class="tag" style="position:absolute;left:70px;top:${halfH + 30}px;background:#2f7fd1">冬</div>`;
+    const tw = k >= 3 ? lerp(18, 6, ease(kdKt(t, s, 3) / 2.5)) : 18;
+    kdThermo(W - 200, 110, 18, k >= 2 ? fadeIn(kdKt(t, s, 2), 0.2) : 0, "夏の水温");
+    kdThermo(W - 200, halfH + 30, tw, k >= 3 ? fadeIn(kdKt(t, s, 3), 0.1) : 0, "冬の水温");
+    if (k === 3) html += `<div style="position:absolute;right:240px;top:${halfH + 360}px;background:rgba(6,22,42,.85);color:#fff;font-weight:900;font-size:26px;padding:8px 18px;border-radius:14px;opacity:${fadeIn(kdKt(t, s, 3), 1.5)}">数字はイメージ（冬は一桁まで下がる）</div>`;
+    if (k >= 5) html += acCard(`<div style="font-size:${P ? 38 : 40}px;font-weight:900">アマゴが暮らせるのは <span style="color:#1f6fd1">水温20℃以下</span> の冷たい水</div><div style="font-size:28px;color:#3a5a78;margin-top:8px">寒さには強い。でも冬は「省エネモード」</div>${kdSrc("環境省 中央環境審議会の資料（アマゴ：おおむね20℃以下）")}`, fadeIn(kdKt(t, s, 5), 0.3), P ? [60, 420, 960] : [460, 330, 1000]);
+  },
+  // クイズ：冬のアマゴは A・B・C のどこ？
+  kd_quiz1(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 200 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    kdRiverOn(KD_RA);
+    kdRiverSeason(KD_RA, "winter");
+    kdFogSet(KD_RA.S.fog, 0.04);
+    U.fogDensity.value = 0.02;
+    kdRiverFlow(KD_RA, T);
+    kdRiverSnow(KD_RA, T, 0.8);
+    kdRiverBugs(KD_RA, T, 0);
+    const pins = [KDAp(5, -0.12, KD_Z), KDAp(0.1, -1.6, KD_Z), KDAp(-5, -0.3, KD_Z)];
+    if (K === 0) {
+      kdRiverWide(KD_RA, 0, 1);
+      ["A", "B", "C"].forEach((n, i) => mapPin(pins[i], n, fadeIn(t, 0.8 + i * 0.4)));
+      kdQuizCard("冬のアマゴはどこ？", [["A", "白い泡の立つ瀬"], ["B", "淵の底、大きな石の陰"], ["C", "浅い平瀬"]], fadeIn(t, 0.4));
+      const left = Math.max(0, Math.ceil(d - t - 0.5));
+      if (t > 3) html += `<div style="position:absolute;left:${P ? 470 : 900}px;top:${P ? 1000 : 150}px;width:120px;height:120px;border-radius:50%;background:#fff;color:#e3412b;font-weight:900;font-size:80px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.4)">${Math.min(left, 5)}</div>`;
+      return;
+    }
+    // 正解 B：淵の底、石の陰
+    kdWinterFish(KD_RA, T);
+    const kk = ease(clamp01((K === 1 ? t : 9) / 3));
+    look(KDAp(lerp(0, 0.6, kk), lerp(1.6, -0.5, kk), lerp(11.5, 5.2, kk)), KDAp(lerp(0, 0.3, kk), lerp(-0.7, -1.55, kk), 0), 48);
+    if (K <= 2) mapPin(pins[1], "B", 1, "#2ecc71");
+    if (K === 1) label(KDAp(0.1, -1.55, KD_Z - 1.4), "正解はB", "淵の底、大きな石の陰", fadeIn(t, 0.3), "gold ans", P ? 0 : -260, -300);
+    if (K === 2) {
+      // 流れの弱いところ：石の陰の矢印は短く
+      label(KDAp(1.6, -1.2, KD_Z), "石の前は流れが当たる", "", fadeIn(kdKt(t, s, 2), 0.3), "", P ? 0 : 240, -260);
+      label(KDAp(-0.2, -1.65, KD_Z), "石の陰は流れが弱い", "体力を取られない", fadeIn(kdKt(t, s, 2), 1.0), "gold", P ? 0 : -300, -200);
+    }
+    if (K === 3) kdSenpai(fadeIn(t, 0.1));
+  },
+  // 海へ下るアマゴ（サツキマス）
+  kd_sea(t, d, s, k) {
+    kdBase();
+    const T = t + 260, P = PORTRAIT;
+    kdvSet(T, "spring", { snowFall: 0 });
+    kdvU.snow.value = 0; kdTreeMat.uniforms.snow.value = 0;
+    kdvAerial(T, 0.4 + 0.6 * clamp01(t / d), { z0: 60, z1: 140, h0: 110, h1: 120, side: 10, ahead: 120, fov: 60 });
+    html += acDim(0.4);
+    const a0 = fadeIn(t, 0.2);
+    // 川→海の模式図
+    const w = P ? 940 : 1400, x0 = P ? 70 : 260, y0 = P ? 380 : 140;
+    const prog = clamp01(t / 4);
+    html += `<div class="card" style="left:${x0}px;top:${y0}px;width:${w}px;opacity:${a0};padding:24px 30px">
+      <div style="font-size:${P ? 36 : 38}px;font-weight:900">川を下って、海へ出るアマゴもいる</div>
+      <svg viewBox="0 0 1000 220" width="100%" style="margin-top:10px">
+        <path d="M20 60 C 200 60, 260 150, 470 150 S 760 120, 800 130" stroke="#3f8fb0" stroke-width="26" fill="none" stroke-linecap="round"/>
+        <rect x="790" y="40" width="200" height="170" rx="18" fill="#1f5f9a"/>
+        <text x="890" y="135" font-size="40" font-weight="900" fill="#fff" text-anchor="middle">海</text>
+        <text x="30" y="35" font-size="30" font-weight="900" fill="#10345a">上流（渓流）</text>
+        <circle cx="${20 + 770 * prog}" cy="${60 + 75 * Math.sin(Math.PI * prog * 0.9)}" r="14" fill="#e3412b"/>
+        ${k >= 2 ? `<path d="M840 190 C 700 210, 520 190, 330 120" stroke="#e3412b" stroke-width="6" fill="none" stroke-dasharray="14 10" marker-end="url(#kdah)"/><defs><marker id="kdah" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e3412b"/></marker></defs><text x="520" y="215" font-size="28" font-weight="900" fill="#c2410c">4〜5月ごろ 川へ戻る</text>` : ""}
+      </svg>${k >= 1 ? `<div style="display:flex;gap:30px;margin-top:10px;align-items:center;opacity:${fadeIn(kdKt(t, s, 1), 0.2)}">
+        <div style="flex:1;border-radius:18px;background:linear-gradient(180deg,#eef3f6,#b9c8d2);padding:14px 20px"><b style="font-size:34px">サツキマス</b><div style="font-size:28px">海で育つ・体は銀色・<b>25〜50cm</b></div></div>
+        <div style="flex:1;border-radius:18px;background:#f6efe6;padding:14px 20px"><b style="font-size:34px">アマゴ</b><div style="font-size:28px">川で育つ・朱点・<b>20〜30cm</b></div></div></div>` : ""}
+      ${k >= 2 ? `<div style="font-size:30px;font-weight:900;margin-top:14px;opacity:${fadeIn(kdKt(t, s, 2), 0.2)}">海で <span style="color:#1f6fd1">1〜2年</span> → <span style="color:#c2410c">4〜5月ごろ</span> 川へ戻る</div>` : ""}
+      ${k >= 3 ? `<div style="font-size:34px;font-weight:900;margin-top:14px;color:#c62828;opacity:${fadeIn(kdKt(t, s, 3), 0.2)}">環境省レッドリスト：準絶滅危惧</div>` : ""}
+      ${kdSrc(k >= 3 ? "釣具のHONDA 魚図鑑「アマゴ／サツキマス」、環境省レッドリスト" : "釣具のHONDA 魚図鑑「アマゴ／サツキマス」")}</div>`;
+  },
+  // 秋の産卵：浅い砂利底でメスが掘る → 卵 → 埋め戻す
+  kd_redd(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 300 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    const tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    if (K <= 1) {
+      // 時間を戻す：冬の谷 → 秋の谷
+      const kk = K === 0 ? 0 : ease(tk(1) / 3);
+      kdvSet(T, ["winter", "autumn", kk], { snowFall: 1 - kk });
+      kdvU.snow.value = 0.9 * (1 - kk); kdTreeMat.uniforms.snow.value = 0.9 * (1 - kk);
+      kdvAerial(T, clamp01(t / d), { z0: 120, z1: 160, h0: 50, h1: 40, side: -26 });
+      if (K === 1) html += `<div style="position:absolute;left:0;right:0;top:${P ? 900 : 380}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 90 : 96}px;text-shadow:0 4px 20px rgba(0,0,0,.7);opacity:${fadeIn(tk(1), 0.2)}">◀◀ 秋の天ノ川へ</div>`;
+      return;
+    }
+    // K2〜：浅い砂利底（水深 約0.25m）
+    let dig = 0, cover = 0, eggs = 0;
+    if (K === 3) dig = clamp01(tk(3) / 4);
+    if (K >= 4) { dig = 1; eggs = clamp01(tk(4) / 1.5); cover = K === 4 ? clamp01((tk(4) - 3.5) / 2.5) : 1; }
+    const R = KDC_REDD;
+    kdcSet("autumn", { surf: kdcH(R.x, R.z) + 0.25, fog: 0.22, dig, cover, leaf: 1, snow: 0 });
+    kdcMoteFill(T, 0.8, 0.15);
+    // メス：掘るときは体を横に倒して尾を強く振る
+    const digging = K === 3 && Math.sin(tk(3) * 2.2) > -0.2;
+    const roll = digging ? 1.25 : 0;
+    kdFishAt(320, KDCp(R.x + 0.06, kdcH(R.x + 0.06, R.z) + (digging ? 0.07 : 0.09), R.z), 0, T, { cm: 28, freq: digging ? 4.5 : 1.2, amp: digging ? 0.22 : 0.05, roll });
+    // オス（少し下流で待つ・産卵の時は並ぶ）
+    const side = K >= 4 && cover < 0.3;
+    kdFishAt(321, KDCp(R.x + (side ? 0.04 : -0.45), kdcH(R.x + (side ? 0.04 : -0.45), R.z + (side ? 0.12 : 0.35)) + 0.09, R.z + (side ? 0.12 : 0.35)), side ? 0 : 0.2, T, { cm: 30, freq: 1.4, amp: 0.06, seed: 9 });
+    // 砂利の煙（掘るたび）
+    const puffK = K === 3 ? Math.max(0, Math.sin(tk(3) * 2.2)) : K === 4 && cover > 0 && cover < 1 ? 0.8 : 0;
+    kdPtsFill(kdcPuff, (i) => {
+      const ph = (T * 0.8 + _fh(i * 1.9)) % 1, a = puffK * (1 - ph);
+      if (a < 0.02) return null;
+      return [KDC.x + R.x - ph * 0.6 + 0.08 * Math.sin(i), KDC.y + 0.03 + ph * 0.15 * _fh(i * 3.1), KDC.z + R.z + (_fh(i * 2.7) - 0.5) * 0.4, 0.55, 0.5, 0.42, a * 0.6, 0.02 + 0.03 * ph];
+    });
+    // 卵（オレンジの点）
+    if (eggs > 0 && cover < 1) kdPtsFill(kdcEggs3, (i) => {
+      if (i > 160 * eggs) return null;
+      const a = _fh(i * 1.3) * 6.283, rr = 0.09 * Math.sqrt(_fh(i * 2.7));
+      return [KDC.x + R.x + Math.cos(a) * rr, KDC.y - 0.09 + 0.02 * _fh(i * 3.9), KDC.z + R.z + Math.sin(a) * rr, 1.0, 0.55, 0.15, 1 - cover, 0.007];
+    });
+    else kdcEggs3.visible = false;
+    const gy = kdcH(R.x, R.z), cam = K === 2 ? [[R.x - 0.2, gy + 0.17, R.z + 1.5], [R.x, gy + 0.06, R.z]] : [[R.x - 0.25, gy + 0.2, R.z + 0.95], [R.x, gy + 0.03, R.z]];
+    kdcLook(cam[0], cam[1], P ? 55 : 42);
+    if (K === 2) {
+      // 水深の物差し
+      label(KDCp(R.x - 0.3, gy + 0.2, R.z + 0.3), "水深 10〜30cm", "流れのゆるやかな砂利底", fadeIn(tk(2), 0.6), "gold", P ? 0 : 260, -120);
+    }
+    if (K === 3) label(KDCp(R.x - 0.1, gy + 0.05, R.z), "メスが尾びれで砂利を掘る", "", fadeIn(tk(3), 0.4), "gold", P ? 0 : -300, -200);
+    if (K === 4) label(KDCp(R.x, gy - 0.02, R.z), cover < 0.2 ? "卵を産み、オスが精子をかける" : "砂利をかぶせる＝産卵床", "", fadeIn(tk(4), 0.4), "gold ans", P ? 0 : 280, -220);
+    if (K === 5) html += acCard(`<div style="font-size:${P ? 36 : 38}px;font-weight:900">2歳のメス 21匹から 約9300粒</div><div style="font-size:${P ? 54 : 60}px;font-weight:900;color:#c2410c;margin-top:8px">1匹あたり 約440粒<span style="font-size:26px;color:#3a5a78">（割り算した目安）</span></div>${kdSrc("愛知県水産試験場研究報告 17（2012）鈴木ほか：2歳のメス21尾・卵9,328粒")}`, fadeIn(tk(5), 0.3), P ? [60, 420, 960] : [460, 140, 1000]);
+    if (K === 6) {
+      const t6 = tk(6);
+      html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">産卵床の流れは <span style="color:#2a9d5c">秒速15cmほど</span></div>
+        <div style="display:flex;gap:18px;margin-top:14px;font-size:${P ? 26 : 28}px;font-weight:900;text-align:center">
+          <div style="flex:1;background:#fde8e4;border-radius:14px;padding:10px">速すぎる<br><span style="color:#c62828">卵が流される</span></div>
+          <div style="flex:1;background:#e3f5ea;border-radius:14px;padding:10px">ちょうどいい<br><span style="color:#2a9d5c">水が通って酸素が届く</span></div>
+          <div style="flex:1;background:#f1ece4;border-radius:14px;padding:10px">遅すぎる<br><span style="color:#7a5a2a">泥がたまる</span></div></div>${kdSrc("環境省 中央環境審議会の資料（アマゴの産卵床：流速15cm/s・水深10〜30cm）")}`, fadeIn(t6, 0.3), P ? [60, 420, 960] : [460, 120, 1000]);
+    }
+    if (K >= 7) kdSenpai(fadeIn(t, 0.1));
+  },
+  // 砂利の中の卵：積算水温 → 発眼卵 → 日数 → ふ化 → 仔魚 → 稚魚
+  kd_egg(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 360 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    const tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    if (K === 10) {
+      // 春：岸近くの浅い所で稚魚がミジンコやユスリカの幼虫を食べる
+      kdcSet("spring", { surf: 0.35, fog: 0.15, snow: 0, sun: 1.2 });
+      kdcMoteFill(T, 1, 0.06);
+      for (let i = 0; i < 6; i++) kdFishAt(330 + i, KDCp(-0.3 + 0.13 * i + 0.03 * Math.sin(T + i), 0.12 + 0.03 * Math.sin(T * 1.3 + i * 2), 0.2 * Math.sin(i * 2.3)), 0.2 * Math.sin(T * 0.7 + i), T, { cm: 4, freq: 3, amp: 0.08, seed: i });
+      kdcLook([0.1, 0.17, 0.5], [0.1, 0.12, 0], P ? 55 : 38);
+      label(KDCp(0.05, 0.14, 0), "春に砂利から出てきた稚魚", "", fadeIn(tk(10), 0.3), "gold", P ? 0 : -260, -200);
+      return;
+    }
+    let eye = 0, hatch = 0;
+    const acc = K <= 1 ? 0 : K === 2 ? lerp(0, 370, ease(tk(2) / 4.5)) : K === 3 ? 250 : K <= 6 ? 330 : 370;
+    eye = clamp01((acc - 200) / 60);
+    if (K >= 7) eye = 1;
+    if (K >= 8) hatch = K === 8 ? clamp01(tk(8) / 2.5) : 1;
+    if (K === 6) eye = 0.85;
+    kdeSet(T, { eye, hatch, oxy: K === 0 ? 0.8 : 0.4 });
+    const close = K === 3 || K === 6;
+    if (close) kdeLook([0.01, -0.11, 0.12], [0, -0.125, -0.05], P ? 48 : 30);
+    else kdeLook([0.03 * Math.sin(T * 0.1), -0.07, 0.36], [0, -0.12, -0.05], P ? 52 : 34);
+    if (K === 0) label(KDEp(0.08, -0.09, 0), "水がゆっくり染み込み、卵に酸素を運ぶ", "", fadeIn(t, 1.0), "", P ? 0 : 330, -260);
+    if (K >= 1 && K <= 3) {
+      // 積算水温のメーター
+      const f = clamp01(acc / 400);
+      html += `<div class="card" style="left:${P ? 60 : 70}px;top:${P ? 300 : 150}px;width:${P ? 940 : 560}px;padding:20px 26px;opacity:${fadeIn(tk(1), 0.2)}">
+        <div style="font-size:32px;font-weight:900">積算水温＝毎日の水温の足し算</div>
+        <div style="font-size:26px;color:#3a5a78;margin-top:6px">例：8℃ の日が 10日 → 80℃</div>
+        <div style="position:relative;height:46px;background:#e3e9ee;border-radius:12px;margin-top:16px;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:${f * 100}%;background:linear-gradient(90deg,#4cc3ff,#f2b630)"></div>
+          <div style="position:absolute;left:${(250 / 400) * 100}%;top:0;bottom:0;width:4px;background:#10345a"></div><div style="position:absolute;left:${(370 / 400) * 100}%;top:0;bottom:0;width:4px;background:#c62828"></div></div>
+        <div style="position:relative;height:70px;font-size:24px;font-weight:900"><span style="position:absolute;left:${(250 / 400) * 100 - 9}%;top:6px">250℃<br>目が見える</span><span style="position:absolute;left:${(370 / 400) * 100 - 9}%;top:6px;color:#c62828">370℃<br>ふ化</span></div>
+        <div style="font-size:56px;font-weight:900;color:#10345a;text-align:right">${Math.round(acc)}℃</div>${kdSrc("愛知県水産試験場研究報告 17（2012）：発眼 247℃・ふ化直前 373℃")}</div>`;
+    }
+    if (K === 3) label(KDEp(0.004, -0.122, -0.02), "発眼卵", "目が黒く見える卵", fadeIn(tk(3), 0.4), "gold ans", P ? 0 : 340, -160);
+    if (K === 4) {
+      const t4 = tk(4), g = clamp01(t4 / 2.5);
+      html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">ふ化まで（370℃ ÷ 水温）</div>
+        ${[["水温 8℃", 47, "#f2b630"], ["水温 5℃", 75, "#4cc3ff"]].map(([lb, n, c]) => `<div style="display:flex;align-items:center;gap:16px;margin-top:16px"><b style="width:160px;font-size:32px">${lb}</b><div style="flex:1;height:54px;background:#eef2f5;border-radius:12px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${(n / 80) * 100 * g}%;background:${c};border-radius:12px"></div></div><b style="width:170px;text-align:right;font-size:40px">約${Math.round(n * g)}日</b></div>`).join("")}
+        <div style="font-size:24px;color:#3a5a78;margin-top:10px">計算した目安（水温はずっと同じと仮定）</div>${kdSrc("愛知県水産試験場の報告をもとに計算")}`, fadeIn(t4, 0.3), P ? [60, 420, 960] : [460, 120, 1000]);
+    }
+    if (K === 5) {
+      const t5 = tk(5), g = clamp01(t5 / 3);
+      const day = Math.round(75 * g), dt = new Date(2026, 10, 1 + day);
+      html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">11月1日に産まれた卵（水温5℃が続くと）</div>
+        <div style="display:flex;align-items:center;gap:20px;margin-top:16px"><div style="font-size:36px;font-weight:900">11/1</div>
+        <div style="flex:1;height:22px;background:#eef2f5;border-radius:11px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${g * 100}%;background:#4cc3ff;border-radius:11px"></div></div>
+        <div style="font-size:${P ? 44 : 52}px;font-weight:900;color:#c2410c;width:220px;text-align:right">${dt.getMonth() + 1}/${dt.getDate()}</div></div>
+        <div style="font-size:${P ? 36 : 40}px;font-weight:900;margin-top:12px;opacity:${clamp01(t5 - 3)}">→ ふ化は <span style="color:#c2410c">1月の半ばごろ</span></div>`, fadeIn(t5, 0.3), P ? [60, 420, 960] : [460, 140, 1000]);
+    }
+    if (K === 6) html += `<div style="position:absolute;left:${P ? 60 : 90}px;top:${P ? 300 : 170}px;background:rgba(6,22,42,.85);border-radius:18px;padding:14px 26px;color:#fff;font-weight:900;font-size:36px;opacity:${fadeIn(tk(6), 0.2)}">今（12月）の砂利の中<div style="font-size:26px;color:#ffd166;margin-top:4px">目ができ始めているころかも</div></div>`;
+    if (K === 7) {
+      html += `<div style="position:absolute;left:${P ? 60 : 90}px;top:${P ? 300 : 170}px;background:rgba(6,22,42,.85);border-radius:18px;padding:14px 26px;color:#fff;font-weight:900;font-size:34px;opacity:${fadeIn(tk(7), 0.2)}">寒い川ほど、ゆっくり育つ</div>`;
+    }
+    if (K === 8 && hatch > 0.4) label(KDEp(0.02, -0.14, 0.02), "ふ化した仔魚", "お腹に栄養（卵黄）", fadeIn(tk(8), 1.5), "gold", P ? 0 : 320, -180);
+    if (K === 9) {
+      label(KDEp(0.02, -0.14, 0.02), "砂利のすき間で春を待つ", "およそ4か月", fadeIn(tk(9), 0.3), "gold ans", P ? 0 : 320, -200);
+      html += `<div style="position:absolute;right:${P ? 60 : 90}px;top:${P ? 300 : 170}px;background:rgba(255,255,255,.95);border-radius:18px;padding:12px 22px;color:#10345a;font-weight:800;font-size:22px;opacity:${fadeIn(tk(9), 0.6)}">出典：釣具のHONDA 魚図鑑「アマゴ／サツキマス」</div>`;
+    }
+  },
+  // 冬の川の危険：増水・泥・長靴
+  kd_danger(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 420 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    const tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    if (K <= 1) {
+      const t1 = tk(1);
+      const flood = K === 1 ? clamp01(t1 / 1.5) * (1 - clamp01((t1 - 3.4) / 0.8)) : 0;
+      const mud = K === 1 ? clamp01((t1 - 3.8) / 2.5) : 0;
+      kdeSet(T, { eye: 0.8, flood, turb: Math.max(flood, mud * 0.4), mud, lost: K === 1 ? clamp01(t1 / 3.4) : 0 });
+      kdeLook([0, -0.05, 0.45], [0, -0.1, -0.05], P ? 55 : 38);
+      if (K === 1 && flood > 0.2) label(KDEp(-0.3, 0.05, 0), "増水で砂利が動く → 卵が流される", "", flood, "red", P ? 0 : -200, -260);
+      if (K === 1 && mud > 0.1) label(KDEp(0.2, 0.0, 0), "泥が積もる → 卵が息をできない", "", mud, "red", P ? 0 : 260, -240);
+      if (K === 0) html += `<div style="position:absolute;left:0;right:0;top:${P ? 900 : 160}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 70 : 76}px;text-shadow:0 4px 20px rgba(0,0,0,.7);opacity:${fadeIn(t, 0.3)}">冬の川も、安全じゃない</div>`;
+      return;
+    }
+    if (K === 2) {
+      // 長靴が浅い砂利底を踏む（産卵床かもしれない）
+      const t2 = tk(2), down = ease(clamp01((t2 - 1.2) / 1.6));
+      const R = KDC_REDD;
+      kdcSet("winter", { surf: 0.3, fog: 0.18, cover: 1, dig: 1, step: { x: R.x, z: R.z + 0.05, k: down } });
+      kdcMoteFill(T, 0.8, 0.12);
+      kdBoot.visible = true;
+      kdBoot.position.copy(KDCp(R.x, kdcH(R.x, R.z) + lerp(0.55, 0.04, down), R.z));
+      kdBoot.rotation.set(0, 0.2, 0);
+      kdcLook([R.x - 0.45, kdcH(R.x, R.z) + 0.16, R.z + 1.1], [R.x, kdcH(R.x, R.z) + 0.12, R.z], P ? 55 : 44);
+      label(KDCp(R.x + 0.15, 0.04, R.z + 0.1), "浅い砂利底は、産卵床かもしれない", "禁漁期は踏まないように", fadeIn(t2, 0.8), "red", P ? 0 : 300, -240);
+      return;
+    }
+    if (K === 3) {
+      kdvSet(T, "winter");
+      kdvAerial(T, 0.3 + 0.2 * clamp01(t / d), { z0: -20, z1: 10, h0: 18, h1: 14, side: 12, ahead: 40 });
+      html += acDim(0.35);
+      html += acCard(`<div style="font-size:${P ? 44 : 50}px;font-weight:900;color:#c62828;text-align:center">冬の川は一人で入らない</div><div style="font-size:${P ? 30 : 32}px;font-weight:800;margin-top:14px;text-align:center">水が冷たく、足をすべらせると危険です</div>`, fadeIn(tk(3), 0.3), P ? [60, 600, 960] : [460, 300, 1000]);
+      return;
+    }
+    // K4〜5：守られている卵
+    kdeSet(T, { eye: 0.85, glow: 0.15 });
+    kdeLook([0.02, -0.08, 0.3], [0, -0.12, -0.05], P ? 52 : 34);
+    if (K === 4) bigText(P ? 950 : 140, "禁漁期は<br>次の世代を守る期間", "", fadeIn(tk(4), 0.4));
+    if (K === 5) kdSenpai(fadeIn(t, 0.1));
+  },
+  // アマゴ先輩の目線：淵の底から雪の水面を見上げる
+  kd_pov(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 480 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    const tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    const summer = K === 6 ? Math.min(fadeIn(tk(6), 0.2, 0.8), 1 - fadeIn(tk(6), 4.0, 0.8)) : 0;
+    kdcSet(summer > 0.5 ? "summer" : "winter", { surf: 1.6, fog: 0.14, snow: summer > 0.5 ? 0 : 1, bug: summer > 0.5 ? 1 : 0, sun: 1 + 0.2 * summer });
+    kdcMoteFill(T, 0.9, 0.08);
+    // 仲間（じっとしている）
+    kdFishAt(341, KDCp(-0.25, 0.35, 0.9), 0.1, T, { cm: 25, freq: 0.8, amp: 0.035, seed: 3 });
+    kdFishAt(342, KDCp(0.5, 0.3, -0.55), -0.15, T, { cm: 23, freq: 0.7, amp: 0.03, seed: 7 });
+    const eye = [0.15, 0.34, 0.2];
+    if (K === 0) {
+      // 先輩の後ろから → 目の位置へ
+      const kk = ease(clamp01(t / Math.max(2, d - 0.5)));
+      kdFishAt(340, KDCp(eye[0], eye[1] - 0.02, eye[2]), 0, T, { cm: 26, freq: 0.9, amp: 0.04 });
+      kdcLook([lerp(-0.6, eye[0] + 0.05, kk), lerp(0.5, eye[1] + 0.02, kk), lerp(0.9, eye[2], kk)], [1.2, lerp(0.3, 0.45, kk), 0.1], 50);
+      return;
+    }
+    let up = 0;
+    if (K === 5 || K === 6) up = ease(clamp01(tk(5 <= K ? K : 5) / 2.5));
+    if (K === 7) up = 1 - ease(clamp01(tk(7) / 2.5));
+    if (K === 6) up = 1;
+    const tgt = [lerp(1.5, 0.8, up), lerp(0.45, 3.2, up), lerp(0.05 + 0.1 * Math.sin(T * 0.1), 0.0, up)];
+    kdcLook([eye[0] + 0.02 * Math.sin(T * 0.3), eye[1] + 0.01 * Math.sin(T * 0.4), eye[2]], tgt, 62);
+    html += `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,12,30,.65) 100%)"></div>`;
+    if (summer > 0) html += `<div style="position:absolute;inset:0;background:rgba(255,200,120,${0.18 * summer})"></div><div style="position:absolute;left:${P ? 60 : 90}px;top:${P ? 300 : 170}px;color:#fff;font-weight:900;font-size:40px;opacity:${summer};text-shadow:0 3px 12px rgba(0,0,0,.7)">夏の思い出</div>`;
+    kdSenpai(1);
+    html += `<div style="position:absolute;right:${P ? 40 : 70}px;top:${P ? 300 : 140}px;background:rgba(6,22,42,.75);color:#fff;font-weight:900;font-size:28px;padding:8px 20px;border-radius:999px">アマゴ先輩の目線</div>`;
+  },
+  // 解禁日の朝：どこに投げる？（答えは次の回）
+  kd_quiz2(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 540 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    const tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    kdRiverOn(KD_RA);
+    kdRiverSeason(KD_RA, "spring");
+    kdFogSet(KD_RA.S.fog, 0.04);
+    U.fogDensity.value = 0.02;
+    kdRiverFlow(KD_RA, T);
+    kdRiverSnow(KD_RA, T, 0);
+    kdRiverBugs(KD_RA, T, 0);
+    // 朝もや・釣り人
+    [[-2.6, -3.3, 0.4], [2.4, -3.0, -0.3], [5.8, -3.4, -0.6]].forEach(([x, z, yaw], i) => {
+      const m = kdMen[i];
+      m.visible = true;
+      const y = 1.0 + 0.4 * Math.sin(x * 0.7) + 0.1;
+      m.position.copy(KDAp(x, y, z));
+      m.rotation.set(0, yaw + Math.PI, 0);
+    });
+    html += `<div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(255,236,214,.35), rgba(255,236,214,0) 45%)"></div>`;
+    if (K <= 1) {
+      kdRiverWide(KD_RA, t, d, { dy: 1.2, dist: 12.5 });
+      html += `<div style="position:absolute;left:${P ? 60 : 90}px;top:${P ? 300 : 170}px;background:#fff;border-radius:18px;padding:10px 26px;color:#10345a;font-weight:900;opacity:${fadeIn(t, 0.2)}"><div style="font-size:26px;color:#c62828">解禁日</div><div style="font-size:64px;line-height:1.1">3月1日</div><div style="font-size:22px">（2026年の天ノ川）</div></div>`;
+      if (K === 1) label(KDAp(5, -0.15, KD_Z), "魚の体は、まだ冬のまま", "", fadeIn(tk(1), 0.8), "gold", P ? 0 : 0, -280);
+      return;
+    }
+    kdRiverWide(KD_RA, 0, 1, { dy: 0.8 });
+    const pins = [KDAp(0.1, -1.6, KD_Z), KDAp(2.9, -0.45, KD_Z - 0.6), KDAp(5.2, -0.15, KD_Z)];
+    ["A", "B", "C"].forEach((n, i) => mapPin(pins[i], n, K >= 3 ? fadeIn(tk(3), 0.3 + i * 0.9) : 0));
+    kdQuizCard("解禁日の朝、アマゴはどこ？", [["A", "まだ淵の底"], ["B", "淵から出た、流れのゆるい瀬の脇"], ["C", "浅い瀬の真ん中"]], K >= 2 ? fadeIn(tk(2), 0.3) : 0);
+    if (K === 4) kdSenpai(fadeIn(t, 0.1));
+    if (K >= 5) html += `<div style="position:absolute;left:${P ? 60 : 260}px;top:${P ? 1100 : 760}px;background:#e3412b;color:#fff;font-weight:900;font-size:${P ? 44 : 46}px;padding:16px 34px;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:${fadeIn(tk(5), 0.2)}">答えはコメント欄へ！<div style="font-size:28px;margin-top:4px">正解は、解禁直前の回で発表</div></div>`;
+  },
+  // まとめ：冬の断面（淵の親と砂利の中の卵）
+  kd_sum(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 600 + (s.kfrom || 0) * 10, P = PORTRAIT;
+    const tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    kdRiverOn(KD_RA);
+    kdRiverSeason(KD_RA, "winter");
+    kdFogSet(KD_RA.S.fog, 0.04);
+    U.fogDensity.value = 0.02;
+    kdRiverFlow(KD_RA, T);
+    kdRiverSnow(KD_RA, T, 0.8);
+    kdRiverBugs(KD_RA, T, 0);
+    kdWinterFish(KD_RA, T);
+    kdRiverWide(KD_RA, t, d, { dist: 12 });
+    // 平瀬の砂利の中の卵（光る点）
+    kdPtsFill(KD_RA.bug, (i) => {
+      if (i >= 40) return null;
+      const x = -4.6 + 0.5 * _fh(i * 1.3), z = KD_Z - 0.05, y = kdBed(-4.4) - 0.08 - 0.08 * _fh(i * 2.1);
+      return [KDA.x + x, KDA.y + y, KDA.z + z, 1.0, 0.6, 0.2, (0.7 + 0.3 * Math.sin(T * 3 + i)) * fadeIn(t, 1.0), 0.05];
+    });
+    if (K <= 2) {
+      label(KDAp(0.1, -1.6, KD_Z), "親は淵の底で耐える", "", K >= 1 ? fadeIn(tk(1), 0.2) : 0, "gold", P ? 0 : -60, -330);
+      label(KDAp(-4.4, kdBed(-4.4) - 0.1, KD_Z), "砂利の中で次の世代が育つ", "", K >= 1 ? fadeIn(tk(1), 1.2) : 0, "gold", P ? 0 : 60, -260);
+    }
+    if (K === 0) bigText(P ? 950 : 140, "冬の渓流は、空っぽじゃない", "", fadeIn(t, 0.3));
+    if (K === 3) html += acCard(`<div style="font-size:${P ? 38 : 42}px;font-weight:900">春に釣りに行くときは</div><div style="font-size:${P ? 34 : 36}px;font-weight:900;margin-top:14px">① <span style="color:#c2410c">遊漁券</span>を買う<br>② 解禁日・区間を<span style="color:#c2410c">漁協</span>で確認する</div>`, fadeIn(tk(3), 0.3), P ? [60, 420, 960] : [460, 160, 1000]);
+    if (K === 4) html += acCard(`<div style="text-align:center"><div style="font-size:${P ? 56 : 64}px;font-weight:900;color:${KD_TEAL}">カワドキ</div><div style="font-size:${P ? 32 : 34}px;font-weight:900;margin-top:10px">川の中を3DCGで見える化</div><div style="margin-top:20px"><span style="background:#e3412b;color:#fff;font-size:${P ? 40 : 44}px;font-weight:900;padding:12px 40px;border-radius:999px">チャンネル登録</span></div></div>`, fadeIn(tk(4), 0.3), P ? [140, 420, 800] : [560, 160, 800]);
+    if (K >= 5) bigText(P ? 950 : 160, "春の解禁日に、<br>また天ノ川で", "", fadeIn(tk(5), 0.3));
+    if (K === 6) kdSenpai(fadeIn(t, 0.1));
+  },
+  // エンド画面（YouTube の終了画面の要素を置く余白を空ける）
+  kd_end(t, d, s) {
+    kdBase();
+    const T = t + 660, P = PORTRAIT;
+    kdvSet(T, "winter");
+    kdvAerial(T, clamp01(t / d), { z0: 0, z1: 40, h0: 60, h1: 70, side: -30, ahead: 90 });
+    html += acDim(0.35);
+    const a = fadeIn(t, 0.3);
+    html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 90}px;text-align:center;color:#fff;font-weight:900;opacity:${a};text-shadow:0 4px 20px rgba(0,0,0,.6)"><div style="font-size:${P ? 100 : 110}px">カワドキ</div><div style="font-size:${P ? 40 : 40}px;margin-top:6px">ツレドキ 川Ver.｜川の中を3DCGで見える化</div></div>`;
+    html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">${"VOICEVOX:冥鳴ひまり、VOICEVOX:玄野武宏"}／魚の3Dモデル：Fish Kit（CC0）</div>`;
+  },
+  // サムネイル（three.js の控え。本番は Blender）：雪の淵の底で、石に寄り添うアマゴ
+  kd_thumb(t, d, s) {
+    kdBase();
+    const T = s.T ?? 12.3;
+    kdcSet("winter", { surf: 1.6, fog: 0.12, snow: 1 });
+    kdcMoteFill(T, 1);
+    kdFishAt(350, KDCp(0.25, 0.3, 0.55), Math.PI * 0.92, T, { cm: 26, freq: 0.8, amp: 0.04 });
+    kdcLook([0.75, 0.42, 1.25], [0.15, 0.4, 0.4], 34);
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.75),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:70px;top:230px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px;background:${KD_TEAL}">${s.tag ?? ""}</span><div style="font-size:170px;line-height:1.1;margin-top:30px;-webkit-text-stroke:3px #06213a">${s.l1 ?? ""}<br><span style="color:#ffd166">${s.l2 ?? ""}</span></div></div>`;
+  },
+});
+// フレームの後片付け（kd_* 以外のショットで、動かした物を元に戻す）
+window.__kdOff = () => { kdMen.forEach((m) => (m.visible = false)); kdBoot.visible = false; };
+
+
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
@@ -23913,20 +25312,21 @@ window.frame = function (o) {
   plankton.visible = U.night.value > 0.3;
   if (U.night.value < 0.3) plankton.material.uniforms.glow.value = 0;
   // 水中の色（夜は暗く）
+  const KDM = /^kd_/.test(o.shot); // カワドキ（川Ver.）：水の色・ロゴ・帯の色を変える
   const fc = new THREE.Color(0x0d4a6e).lerp(new THREE.Color(0x020a16), U.night.value);
-  scene.background = U.under.value > 0.5 ? fc : null;
-  U.fogColor.value.copy(new THREE.Color(0x0d4a6e));
+  scene.background = KDM ? new THREE.Color(kdFogHex) : U.under.value > 0.5 ? fc : null;
+  if (!KDM) U.fogColor.value.copy(new THREE.Color(0x0d4a6e));
   if (dpOn) dpPost.render(); // 立体感のショット（dp_*）：被写界深度つき
   else if (POST) POST.render();
   else renderer.render(scene, camera);
   if (window.__inset) { const f = window.__inset; window.__inset = null; f(); } // 2026-12-03 小窓（khInset）
   drawBar(o.s);
   if (o.s && o.s.pr) prBadge();
-  if (o.chapter && !(PORTRAIT && o.s && o.s.bar)) html += `<div class="chapter"><b>${o.chapterNo ?? ""}</b><span>${o.chapter}</span></div>`;
-  html += `<div class="logo">ツレドキ<i>関西</i></div>`;
+  if (o.chapter && !(PORTRAIT && o.s && o.s.bar)) html += `<div class="chapter"><b${KDM ? ` style="background:${KD_TEAL}"` : ""}>${o.chapterNo ?? ""}</b><span>${o.chapter}</span></div>`;
+  html += KDM ? `<div class="logo">カワドキ<i>ツレドキ 川Ver.</i></div>` : `<div class="logo">ツレドキ<i>関西</i></div>`;
   if (o.cap) html += `<div class="cap">${o.cap.replace(/\[\[(.+?)\]\]/g, '<em>$1</em>')}</div>`;
   if (o.dim > 0) html += `<div style="position:absolute;inset:0;background:#000;opacity:${o.dim}"></div>`;
-  html += `<div style="position:absolute;left:0;bottom:0;height:8px;width:${(o.progress ?? 0) * 100}%;background:#f2b630"></div>`;
+  html += `<div style="position:absolute;left:0;bottom:0;height:8px;width:${(o.progress ?? 0) * 100}%;background:${KDM ? "#5fd3c6" : "#f2b630"}"></div>`;
   layer.innerHTML = html;
   svg.innerHTML = lines;
   lastShot = o.shot;
