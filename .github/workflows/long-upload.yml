@@ -7,14 +7,17 @@ name: Long video upload
 #   続けてショート short-<slug> を出す（下の Post the CG short）。slot の無い日だけ ORDER の次の cg-*。12:17 の DOKO 枠は 12/6 から何も出さない（yt_long.py next-long が空を返す）。
 # 2026-12-05 オーナー：12/6 から、長尺は 18:17 → 出ていなければ 20:17 → それでも出ていなければ 21:17（3回）。今日の長尺が long-posts.json にあれば何もしない。
 #   ショートは 21:17 にまとめて出す（長尺が 21:17 に出た日は、そのあと続けて）。20:17 の cron（17 11）は 12/5 までは DOKO の再試行、12/6 からは長尺の再試行。
+# 2026-12-05 オーナー：カワドキ（ツレドキ川Ver.）も同じ自動投稿で出す。12/6 から 12:17（出せなかったら 23:17）は data/sns/kawa-slots.json の今日の slug（水・土）。
+#   カワドキの長尺が出たら、そのショートを Instagram リール（グリッドに出さない）に続けて出し、翌日 12:17 に YouTube ショートとして出す。
+#   カワドキ（cg-kawa-*）は本家の「1日1本・18:17」の数に入れない（yt_long.py の is_kawa）。
 # 全部投稿し終わったら何もしない。キューは yt_long.py の ORDER（long-* は APPROVED にあるものだけ）。
 on:
   schedule:
     - cron: "17 9 * * *" # 18:17 JST
     - cron: "17 12 * * *" # 21:17 JST（18時に出せなかった日だけ）
-    - cron: "17 3 * * *" # 12:17 JST どこに投げる？（DOKO・水・土）
+    - cron: "17 3 * * *" # 12:17 JST 12/5 まではどこに投げる？（DOKO・水・土）。12/6 からはカワドキ（水・土）と、前日のカワドキのショート（YouTube）
     - cron: "17 11 * * *" # 20:17 JST 12/5 までは どこに投げる？の再試行。12/6 からは長尺の再試行（18時に出せなかった日だけ）
-    - cron: "17 14 * * *" # 23:17 JST どこに投げる？（出せなかった日だけ）
+    - cron: "17 14 * * *" # 23:17 JST どこに投げる？／12/6 からはカワドキ（12:17 に出せなかった日だけ）
   workflow_dispatch:
     inputs:
       force:
@@ -69,6 +72,8 @@ jobs:
             case "${{ github.event.schedule }}" in "17 3 * * *"|"17 11 * * *"|"17 14 * * *") N=next-long ;; esac
             # 12/6 から 20:17 は長尺（next）の再試行。next は今日の長尺がもう出ていれば空を返す（二重に出さない）
             [ "${{ github.event.schedule }}" = "17 11 * * *" ] && [ "$(TZ=Asia/Tokyo date +%F)" \> "2026-12-05" ] && N=next
+            # 12/6 から 12:17・23:17 はカワドキ（kawa-slots.json の今日の slot。今日のカワドキがもう出ていれば空）
+            case "${{ github.event.schedule }}" in "17 3 * * *"|"17 14 * * *") [ "$(TZ=Asia/Tokyo date +%F)" \> "2026-12-05" ] && N=next-kawa ;; esac
             [ "${{ github.event.inputs.track }}" = "long" ] && N=next-long
             S=$(python scripts/sns/yt_long.py $N $F)
           fi
@@ -106,6 +111,32 @@ jobs:
           python3 -c "import json,sys;sys.exit(1 if any(p.get('key')==sys.argv[1] for p in json.load(open('data/sns/reels-log.json'))['posts']) else 0)" "$SH" || { echo "::notice::$SH は投稿済みです"; exit 0; }
           gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true
           echo "::notice::$SH の投稿を起動しました"
+      - name: Post the カワドキ reel (Instagram)
+        # 2026-12-05 オーナー：カワドキの長尺が出たら、ショートを Instagram リールに続けて出す（グリッドには出さない）。YouTube ショートは翌日 12:17。
+        if: startsWith(steps.up.outputs.slug, 'cg-kawa-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SH="short-${{ steps.up.outputs.slug }}"
+          [ -f "content/cg/$SH.json" ] || { echo "::notice::$SH はありません"; exit 0; }
+          git pull -q origin main || true
+          python3 -c "import json,sys;sys.exit(1 if any(p.get('key')==sys.argv[1] and p.get('instagram') for p in json.load(open('data/sns/reels-log.json'))['posts']) else 0)" "$SH" || { echo "::notice::$SH は Instagram に投稿済みです"; exit 0; }
+          gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true -f platforms=instagram
+          echo "::notice::$SH の Instagram リールを起動しました"
+      - name: Post yesterday's カワドキ shorts on YouTube (12:17)
+        # 2026-12-05 オーナー：カワドキのショートは、長尺の翌日（木・日）12:17 に YouTube ショートとして出す。
+        # 前日の Instagram リールでサイトに置いた動画を使う（skip_render）。
+        if: github.event.schedule == '17 3 * * *'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=$(TZ=Asia/Tokyo date +%F)
+          [ "$T" \> "2026-12-05" ] || exit 0
+          git pull -q origin main || true
+          for SH in $(python3 scripts/sns/yt_long.py kawa-shorts-yt "$T"); do
+            gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true -f platforms=youtube -f skip_render=true
+            echo "::notice::$SH の YouTube ショートを起動しました"
+          done
       - name: Post today's CG shorts (21:17)
         # 2026-12-05 オーナー：12/6 から、ショートは 21:17。今日 long-posts.json に記録された cg-* の長尺それぞれについて、
         # short-<slug> があり、まだ出していなければ cg-short.yml を起動する（21:17 に長尺が出た日は、上の投稿のあと続けて）。

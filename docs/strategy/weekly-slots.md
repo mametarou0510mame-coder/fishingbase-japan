@@ -39,3 +39,17 @@
 - ショートは 21:17：`yt_long.py shorts-today <日付>` が、今日記録された cg-* の長尺のうち short-<slug> があってまだ出していない（reels-log.json にない）ものを返し、cg-short.yml で出す。cg-short が動いている最中は出さない。手で起動した長尺（例外の回）だけは、これまでどおり長尺のすぐあとにショートを出す。
 - 確かめ方：`YT_TODAY=2026-12-09 python scripts/sns/yt_long.py next` で、その日に選ばれる slug が出る。
 - 例外としてオーナーが出す回（long-upload を slug・force で起動）は、long-posts.json の記録に `"extra": true` を付けると1日の本数に数えない。
+
+## カワドキ（ツレドキ川Ver.）の枠（2026-12-05 オーナー決定）
+本家と同じ自動投稿で出す。本家の長尺（18:17）・ショート（21:17）とぶつからない時刻にしてある。
+
+| 出すもの | 日時 | 仕組み |
+|---|---|---|
+| 長尺（8分以上） | 水・土 12:17（出せなかったら 23:17） | `yt_long.py next-kawa` が data/sns/kawa-slots.json の今日の slot を出す |
+| Instagram リール | 長尺のすぐあと | long-upload.yml が cg-short.yml を platforms=instagram で起動。**プロフィールのグリッドには出さない**（share_to_feed=false） |
+| YouTube ショート | 長尺の翌日（木・日）12:17 | `yt_long.py kawa-shorts-yt <日付>` → cg-short.yml を platforms=youtube・skip_render=true で起動 |
+
+- slug は **cg-kawa-<短い英字>**（ショートは short-cg-kawa-<…>）。cg-kawa-* は本家の「1日1本」の数にも 21:17 のショートにも入らない（yt_long.py の is_kawa）。
+- data/sns/kawa-slots.json の書き方：`{"playlist": "<再生リストID>", "slots": {"2026-12-19": "cg-kawa-amago-fuyu"}}`。動画ができてオーナーの go が出たら、水か土の slot に slug を入れて push（git pull --rebase してから。weekly-slots.json には入れない）。
+- playlist に「カワドキ｜川シリーズ」の再生リストIDを入れると、長尺を出したときに自動で追加する（できなかったときは警告だけ出して、投稿は成功扱い）。
+- タイトルの末尾は「｜カワドキ」、概要欄のハッシュタグとタグは「カワドキ・川釣り」入りに切りかわる。
