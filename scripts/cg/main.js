@@ -13025,6 +13025,7 @@ const hmFinD = (u, m) => lerp(0.03 * hmSmooth(0.12, 0.3, u), 0.055 * hmSmooth(0.
 const hmFinV = (u, m) => lerp(0.026 * hmSmooth(0.42, 0.6, u), 0.05 * hmSmooth(0.28, 0.37, u) * (1 - hmSmooth(0.92, 1.0, u)), m);
 const hmWave = (x, ph, amp) => { const s = clamp01(0.5 - x), A = 0.1 + 0.9 * s * s; return amp * A * Math.sin(2 * Math.PI * (s / 1.05 - ph)); };
 const HM_FRAG_N = `
+    uniform float blk; uniform float nat; uniform float wht;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
     vec3 hmCol(vec3 r, float pig, float fin){
@@ -13037,13 +13038,23 @@ const HM_FRAG_N = `
       brown = mix(brown, vec3(0.86,0.84,0.76), step(0.9, hash(ci+11.0))*(1.0 - smoothstep(0.05, 0.08, dd)));
       vec3 white = vec3(0.95,0.94,0.90);
       vec3 adult = mix(white, brown, max(left, fin*0.7));
+      // 2026-12-05 cg-houryu：裏（右側）の黒いしみ（blk＝人が育てた魚の模式図、nat＝天然魚に出る胸びれのつけ根・尾びれ）、表（左側）の白いしみ（wht）
+      float right = 1.0 - left;
+      float bn = noise(r.xy*7.0 + 3.0)*0.6 + noise(r.xy*19.0 + 1.7)*0.4;
+      float relM = smoothstep(0.64, 0.68, bn) * blk;
+      float pec = (1.0 - smoothstep(0.07, 0.12, length((r.xy - vec2(0.27, -0.02))*vec2(0.9, 1.2)))) * smoothstep(0.2, 0.35, noise(r.xy*20.0) + 0.25);
+      float tl = smoothstep(-0.16, -0.24, r.x) * smoothstep(0.3, 0.45, noise(r.xy*14.0) + 0.2);
+      float natM = max(pec, tl) * nat;
+      adult = mix(adult, vec3(0.13, 0.12, 0.11), right * max(relM, natM) * 0.93);
+      float wn = noise(r.xy*6.0 + 11.0)*0.7 + noise(r.xy*17.0)*0.3;
+      adult = mix(adult, vec3(0.93, 0.92, 0.88), left * smoothstep(0.66, 0.71, wn) * wht);
       vec2 qm = r.xy*34.0; vec2 cm = floor(qm); float dm = length(fract(qm) - vec2(hash(cm+1.0), hash(cm+2.0)));
       vec3 larva = vec3(0.86,0.90,0.86);
       larva = mix(larva, vec3(0.25,0.22,0.2), step(0.9, hash(cm+5.0))*(1.0 - smoothstep(0.12, 0.2, dm)));
       return mix(larva, adult, pig);
     }`;
 const hmMatBody = () => new THREE.ShaderMaterial({
-  uniforms: { pig: { value: 1 } }, side: THREE.DoubleSide,
+  uniforms: { pig: { value: 1 }, blk: { value: 0 }, nat: { value: 0 }, wht: { value: 0 } }, side: THREE.DoubleSide,
   vertexShader: `attribute vec3 rest; varying vec3 vN; varying vec3 vW; varying vec3 vR; void main(){ vR = rest; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `uniform float pig; varying vec3 vN; varying vec3 vW; varying vec3 vR; ${HM_FRAG_N}
     void main(){ vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); if (dot(N, Vd) < 0.0) N = -N;
@@ -13053,7 +13064,7 @@ const hmMatBody = () => new THREE.ShaderMaterial({
       gl_FragColor = vec4(c*(0.55+0.6*diff) + vec3(1.0)*sp*mix(0.35, 0.18, pig), 1.0); }`,
 });
 const hmMatFin = () => new THREE.ShaderMaterial({
-  uniforms: { pig: { value: 1 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+  uniforms: { pig: { value: 1 }, blk: { value: 0 }, nat: { value: 0 }, wht: { value: 0 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
   vertexShader: `attribute vec3 rest; attribute float edge; varying vec3 vR; varying float vE; void main(){ vR = rest; vE = edge; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `uniform float pig; varying vec3 vR; varying float vE; ${HM_FRAG_N}
     void main(){ vec3 c = hmCol(vR, pig, 1.0); float ray = 0.5 + 0.5*sin(vR.x*260.0);
@@ -13128,6 +13139,7 @@ function hmPut(F, o) {
   F.roll.rotation.x = (mirror ? -1 : 1) * tilt * Math.PI / 2;
   F.body.material.uniforms.pig.value = pig;
   F.fins.material.uniforms.pig.value = pig;
+  for (const m of [F.body.material, F.fins.material]) { m.uniforms.blk.value = o.blk ?? 0; m.uniforms.nat.value = o.nat ?? 0; m.uniforms.wht.value = o.wht ?? 0; }
   // 体
   const P = F.body.geometry.attributes.position.array, R = F.body.geometry.attributes.rest.array;
   for (let i = 0; i <= HM_NU; i++) {
@@ -13429,6 +13441,418 @@ Object.assign(SHOTS, {
     rows.forEach(([a1, b1, c1, col], i) => {
       const a = fadeIn(t, 0.4 + i * 0.45);
       html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1300}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 26 : 30}px;padding:10px 0;width:${P ? 220 : 260}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 30 : 38}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+    academyBadge();
+  },
+});
+
+// =====================================================================
+// アカデミー R18 釣れたヒラメは放流魚？ 裏側の「黒いしみ」とマダイの鼻の穴（cg-houryu、hr_*）2026-12-05
+// 事実は docs/research/fish-knowledge.md「放流魚の見分け方」だけ（2026-12-05 に3つの原典の本文をもう一度確かめた）：
+//   和歌山県 加藤・小林「栽培漁業推進」：マダイの鼻孔隔皮欠損 和歌山市放流群（平均尾叉長98.1mm・31尾）64.5%、田辺市放流群（48.9mm・28尾）53.4%（2017年）。
+//     ヒラメの無眼側の体色異常 日高町放流群（平均全長82.5mm・24尾）66.7%。原因は餌の栄養条件や飼育水温条件等と推察、発生率は飼育条件で変動。
+//     市場のヒラメ（2016年9月〜2017年8月の活魚）：湯浅湾漁協本所38.7%（597尾）、比井崎漁協41.2%（1,023尾）、紀州日高漁協南部町支所4.9%（6,108尾）。
+//     湯浅湾・比井崎は概ね10%以上、近年20%超が多い。南部町は平均漁獲尾数が約5倍で放流尾数が相対的に少ないため。マダイ 2017年度：加太の2歳魚73尾・雑賀崎の0歳魚99尾で0%。
+//   京都府 竹野（2010）：1990〜2000年に放流した人工種苗の体色異常（白化または黒化）100%（未発表）。久美浜湾の天然魚の無眼側の胸鰭基部や尾鰭に約7割の黒化。
+//     部位とパターンを肉眼で見て識別。1993年以降毎年約10〜70万尾、全国は1994年以降毎年2千万尾超（魚類で最多）。1995年から全長25cm未満の再放流（漁業者の自主的な取り組み）。
+//     阿蘇海・久美浜湾 1989・1990年に全長6〜7cmで放流した種苗の湾内での再捕率 阿蘇海2.50%・0.26%、久美浜湾1.24%・0.24%。
+//   水産研究・教育機構 松岡「人工種苗…における鼻孔隔皮欠損の出現状況」水産技術1(2)：前鼻孔と後鼻孔の間の隔皮が短縮し両鼻孔が連続する、人工魚に特有、天然魚ではほとんど認められない。
+// 使わないこと：「黒化があれば放流魚」。マダイ天然魚の欠損率。湾内の再捕率と市場の混入率を同じものとして扱うこと。放流でヒラメが増えた、という話。
+// ヒラメは hmMake の模式図（裏の黒いしみ blk・天然のしみ nat・表の白いしみ wht を足した）。マダイは Fish Kit。鼻の穴は SVG の模式図（hrNose）
+// 使い回せる部品：hrFlat（ヒラメを水中で裏返して見せる）、hrNose（鼻の穴の模式図）、hrMadai
+// =====================================================================
+const hrSrcW = "和歌山県「栽培漁業推進」（加藤・小林）";
+const hrSrcK = "京都府農林水産技術センター 海洋センター（2010）";
+const hrSrcF = "水産研究・教育機構「水産技術」1巻2号（松岡）";
+const hrNote = (txt = "ヒラメは模式図（3DCG で作った形）。しみの形は模式図。動きはイメージ") => ftNote(txt);
+// 水中のヒラメ。flip：0＝目のある側（茶色）が上 → 1＝裏（白い側）が上。体の中心の高さ y（砂の面から）
+function hrFlat(i, x, h, z, yaw, T, o = {}) {
+  const L = o.L ?? 0.6, fl = o.flip ?? 0, tilt = Math.cos(Math.PI * fl);
+  const F = hmPut(hmGet(i), { p: HMp(x, hmFloorY + h, z), L, yaw, pitch: o.pitch ?? 0, m: 1, e: 1, tilt, pig: 1, T, freq: o.freq ?? 0.7, amp: o.amp ?? 0.015, blk: o.blk, nat: o.nat, wht: o.wht });
+  F.eyes.forEach((e) => (e.visible = true));
+  rfClear(h - hmLow(L, 1, Math.abs(tilt), o.amp ?? 0.015) - L * 0.31 * Math.sin(Math.PI * fl));
+  return F;
+}
+// 体の中の点（ローカル：+x 口、+y 背、z 横）をワールドへ
+const hrLoc = (F, x, y, z) => { F.g.updateMatrixWorld(true); return F.inner.localToWorld(V(x, y, z)); };
+// マダイ（Fish Kit）
+function hrMadai(i, x, h, z, yaw, T, o = {}) {
+  const f = fkGet("madai", i, o.cm ?? 50);
+  if (!f) return null;
+  fkPlace(f, HMp(x, hmFloorY + h, z), yaw, o.pitch ?? 0, T, { freq: o.freq ?? 1.2, amp: o.amp ?? 0.05, seed: i });
+  rfClear(h - f.length * 0.25);
+  return f;
+}
+// マダイの鼻の穴のあたり（ワールド）。ローカル：+z 頭、+y 背、x 横（side：カメラ側）
+function hrNosePos(f, side = 1) {
+  const L = f.length;
+  f.object.updateMatrixWorld(true);
+  return f.object.localToWorld(V(side * 0.05 * L, 0.04 * L, L * (0.47 - 0.06)).applyQuaternion(f.body.quaternion));
+}
+// 鼻の穴の模式図（横から見た目の前）。c：0＝前と後ろの穴が皮で仕切られている → 1＝つながって1つ
+function hrNose(c, sz = 360, a = 1, lab = true) {
+  if (a <= 0.01) return "";
+  const W2 = sz, H2 = sz * 0.62, ey = H2 * 0.55;
+  const ex = W2 * 0.78, er = H2 * 0.3;
+  const fx = W2 * 0.18, bx = W2 * 0.43, ny = H2 * 0.42, fr = H2 * 0.085, br = H2 * 0.12;
+  const gapW = lerp(W2 * 0.09, 0, c); // 仕切りの皮の幅
+  let g = `<svg width="${W2}" height="${H2 + 50}" style="opacity:${a};overflow:visible">`;
+  g += `<rect x="0" y="0" width="${W2}" height="${H2}" rx="${H2 * 0.18}" fill="#e8a39b" stroke="#10345a" stroke-width="4"/>`;
+  g += `<circle cx="${ex}" cy="${ey}" r="${er}" fill="#d9b25a" stroke="#10345a" stroke-width="4"/><circle cx="${ex}" cy="${ey}" r="${er * 0.55}" fill="#111"/>`;
+  // 2つの穴（c が大きくなると、間の皮が細くなって1つにつながる）
+  const lx0 = fx - fr * 1.2, rx0 = bx + br * 1.3;
+  if (c < 0.98) {
+    g += `<ellipse cx="${fx}" cy="${ny}" rx="${fr * 1.2 + (bx - fx - gapW) * 0.5 * c}" ry="${fr}" fill="#2a1414"/>`;
+    g += `<ellipse cx="${bx}" cy="${ny}" rx="${br * 1.3 + (bx - fx - gapW) * 0.5 * c}" ry="${br}" fill="#2a1414"/>`;
+    g += `<rect x="${(fx + bx) / 2 - gapW / 2}" y="${ny - br * 1.1}" width="${gapW}" height="${br * 2.2}" rx="${gapW * 0.4}" fill="#e8a39b"/>`;
+  } else {
+    g += `<path d="M ${lx0} ${ny} Q ${lx0} ${ny - fr} ${fx} ${ny - fr} L ${bx} ${ny - br} Q ${rx0} ${ny - br} ${rx0} ${ny} Q ${rx0} ${ny + br} ${bx} ${ny + br} L ${fx} ${ny + fr} Q ${lx0} ${ny + fr} ${lx0} ${ny} Z" fill="#2a1414"/>`;
+  }
+  if (lab) {
+    g += `<text x="${fx}" y="${H2 + 40}" text-anchor="middle" font-size="${sz * 0.075}" font-weight="900" fill="#10345a">前の穴</text>`;
+    g += `<text x="${bx + 10}" y="${H2 + 40}" text-anchor="middle" font-size="${sz * 0.075}" font-weight="900" fill="#10345a">後ろの穴</text>`;
+    g += `<text x="${ex}" y="${H2 + 40}" text-anchor="middle" font-size="${sz * 0.075}" font-weight="900" fill="#3a5a78">目</text>`;
+    if (c < 0.5) g += `<text x="${(fx + bx) / 2}" y="${ny - br * 1.6}" text-anchor="middle" font-size="${sz * 0.07}" font-weight="900" fill="#c2410c">仕切りの皮</text>`;
+    else g += `<text x="${(fx + bx) / 2}" y="${ny - br * 1.6}" text-anchor="middle" font-size="${sz * 0.07}" font-weight="900" fill="#c2410c">つながっている</text>`;
+  }
+  return g + `</svg>`;
+}
+function hrBar(rows, max, w = 400, lw = 300) {
+  return rows.map(([lb, v, col, sub, al]) => `<div style="opacity:${al ?? 1};display:flex;align-items:center;gap:16px;margin-top:12px"><b style="width:${lw}px;font-size:27px;flex:none">${lb}</b><div style="height:34px;width:${Math.max(8, (w * v) / max)}px;background:${col};border-radius:10px;flex:none"></div><b style="font-size:29px;color:${col};white-space:nowrap">${sub}</b></div>`).join("");
+}
+const hrQuiz = (P, q, opts, t, s, k, ansI, posL = "left:70px;top:190px;width:820px", posP = "left:60px;right:60px;top:380px") => {
+  const t2 = s._k2 ?? 99, ans = t > t2 + 0.3;
+  html += `<div class="card" style="${P ? posP : posL};padding:22px 30px"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">クイズ</b><div style="font-size:${P ? 44 : 42}px;font-weight:900;margin:14px 0 4px">${q}</div>${k < 1 ? "" : opts.map(([n, o], i) => `<div class="opt" style="opacity:${fadeIn(t - (s._k1 ?? 99), 0.2 + i * 0.35)};${ans && i === ansI ? "background:#2ecc71;color:#fff" : ans ? "opacity:.45" : ""}"><i>${n}</i>${o}</div>`).join("")}</div>`;
+  return ans;
+};
+const hrK = (s, k, n) => fadeIn(0, 0) * 0 + Math.min(k, n);
+const hrA = (t, s, k, n) => fadeIn(t - (s[`_k${Math.min(k, n)}`] ?? 0), 0.3);
+
+Object.assign(SHOTS, {
+  // サムネイル（本番は Blender）：裏返したヒラメの黒いしみ
+  hr_thumb(t, d, s) {
+    hmBase();
+    hrFlat(0, 0.15, 0.7, 0, Math.PI - 0.3, 2, { L: 0.7, flip: 1, blk: 1, pitch: 0.12 });
+    hmCam(t, HMp(0.15, hmFloorY + 0.7, 0), { dist: 1.2, up: 0.55, ang: -0.15, lx: -0.5, ly: 0.02 });
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ：表（茶色）→ くるりと裏返すと、白い裏に黒いしみ（本番は Blender の冒頭）
+  hr_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 2;
+    hmBase();
+    const fl = ease(clamp01((t - 2.0) / 2.2));
+    const F = hrFlat(0, P ? 0 : 0.35, 0.8, 0, Math.PI - 0.25, T, { L: 0.6, flip: fl, blk: 1 });
+    hmCam(t, HMp(P ? 0 : 0.35, hmFloorY + 0.8, 0), { dist: P ? 1.25 : 1.3, up: 0.6, lx: P ? 0 : -0.25, ly: P ? 0.1 : 0.15 });
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.55),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 100, "釣れたヒラメは<br>放流された魚？", "水産の研究機関の資料から", P ? 1 : clamp01(t / 0.25));
+    if (!P && fl > 0.95) label(hrLoc(F, 0.05, -0.05, 0.03), "裏側の黒いしみ", "", fadeIn(t, 4.6), "ans", 170, -60);
+    academyBadge();
+    hrNote();
+  },
+  // 放流ってどれくらい？ k0 全国2千万尾 → k1 魚でいちばん多い → k2 京都 10〜70万尾 → k3 放流魚もたくさんとれる → k4 見分けられる？
+  hr_intro(t, d, s, k) {
+    const P = PORTRAIT, T = t + 20;
+    hmBase();
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const ph = (i * 0.37) % 1, fall = (T * 0.05 + ph) % 1;
+      const x = (P ? 0 : 0.75) + ((i * 0.61) % 1 - 0.5) * (P ? 1.0 : 1.5), z = -0.6 * ((i * 0.43) % 1);
+      hrFlat(1 + i, x, lerp(1.6, 0.45, fall), z, 0.6 * Math.sin(i * 2.1) + 0.2 * Math.sin(T * 0.3 + i), T + i, { L: 0.24, flip: 0, amp: 0.03, freq: 1.6, pitch: -0.15 });
+    }
+    hmCam(t, HMp(P ? 0 : 0.75, hmFloorY + 0.9, -0.3), { dist: P ? 2.0 : 1.45, up: 0.25, lx: P ? 0 : -0.6, ly: P ? 0.45 : 0.05 });
+    const kk = Math.min(k, 4);
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">ヒラメの放流は、全国で</b><div style="font-size:${P ? 80 : 84}px;font-weight:900;color:#c2410c;line-height:1.1">毎年2千万尾<span style="font-size:40px">以上</span></div><div style="font-size:26px;font-weight:900;color:#3a5a78">1994年から</div>`,
+      `<b style="font-size:${P ? 34 : 36}px">放流される尾数は<br><span style="color:#c2410c">魚の中でいちばん多い</span></b>`,
+      `<b style="font-size:${P ? 34 : 36}px">京都府では1993年以降</b><div style="font-size:${P ? 66 : 70}px;font-weight:900;color:#1f6fd1;line-height:1.15">毎年 約10〜70万尾</div>`,
+      `<b style="font-size:${P ? 34 : 36}px">海では、<span style="color:#1f6fd1">放流された魚</span>も<br>たくさんとれている</b>`,
+      `<b style="font-size:${P ? 36 : 40}px">釣れたヒラメが<br><span style="color:#c2410c">放流魚かどうか</span>、<br>見た目でわかる？</b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(hrSrcK);
+    academyBadge();
+    hrNote("ヒラメは模式図。放流のようすはイメージ（稚魚は大きく表示）");
+  },
+  // クイズ1：目印はどこ？ 答え B 裏側の黒いしみ
+  hr_quiz1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 40, t2 = s._k2 ?? 99;
+    hmBase();
+    const fl = ease(clamp01((t - t2 - 0.3) / 1.6));
+    hrFlat(0, P ? 0 : 0.55, 0.75, 0, Math.PI - 0.2, T, { L: 0.6, flip: fl, blk: 1 });
+    hmCam(t, HMp(P ? 0 : 0.55, hmFloorY + 0.75, 0), { dist: P ? 1.6 : 1.15, up: 0.55, lx: P ? 0 : -0.42, ly: P ? 0.12 : 0.0 });
+    const ans = hrQuiz(P, `放流されたヒラメの<br><span style="color:#c2410c">目印</span>になるのは、どこ？`, [["A", "目の色"], ["B", "裏側の黒いしみ"], ["C", "尾びれの長さ"]], t, s, k, 1);
+    iwSrc(ans ? hrSrcW : "");
+    academyBadge();
+    hrNote();
+  },
+  // 裏側の黒いしみ：k0 表は茶色・裏は白い → k1 裏に黒いしみ → k2 裏は砂に接する側 → k3 表に白いしみ → k4 京都 100% → k5 和歌山 66.7%
+  hr_ura(t, d, s, k) {
+    const P = PORTRAIT, T = t + 60, kk = Math.min(k, 5);
+    hmBase();
+    const t1 = s._k1 ?? -99, t3 = s._k3 ?? 99, t4 = s._k4 ?? -99;
+    // k0 は表 → 裏（白）を見せる。k1 から黒いしみ。k3 は表に戻して白いしみ。k4 から裏
+    let fl = kk === 0 ? ease(clamp01((t - 3) / 2)) : kk <= 2 ? 1 : kk === 3 ? 1 - ease(clamp01((t - t3) / 1.5)) : ease(clamp01((t - t4) / 1.5));
+    const blk = kk === 0 ? 0 : kk <= 2 ? ease(clamp01((t - t1) / 1.5)) : 1;
+    const F = hrFlat(0, P ? 0 : 0.55, 0.75, 0, Math.PI - 0.2, T, { L: 0.62, flip: fl, blk, wht: kk >= 3 ? 1 : 0 });
+    hmCam(t, HMp(P ? 0 : 0.55, hmFloorY + 0.75, 0), { dist: P ? 1.6 : 1.15, up: 0.6, lx: P ? 0 : -0.42, ly: P ? 0.12 : 0.0 });
+    if (!P && kk === 1) label(hrLoc(F, 0.05, -0.04, 0.03), "黒いしみ", "", fadeIn(t - t1, 1.2), "ans", 160, -70);
+    if (!P && kk === 3 && fl < 0.1) label(hrLoc(F, 0.1, 0.05, -0.03), "白いしみ", "", fadeIn(t - t3, 1.6), "ans", 160, -80);
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px">目のある側（表）は<span style="color:#8a5a2b">茶色</span><br>下になる裏側は<span style="color:#1f6fd1">白い</span></b>`,
+      `<b style="font-size:${P ? 36 : 38}px">人が育てた魚は、白いはずの<br>裏側に<span style="color:#c2410c">黒いしみ</span>が出ることがある</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">裏は<span style="color:#1f6fd1">砂に接する側</span>。<br>ひっくり返さないと見えない</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">反対に、表側に<br><span style="color:#1f6fd1">色の抜けた白いしみ</span>が出ることも</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">若狭湾西部で1990〜2000年に<br>放流された稚魚は</b><div style="font-size:${P ? 76 : 80}px;font-weight:900;color:#c2410c;line-height:1.1">100%</div><div style="font-size:${P ? 28 : 28}px;font-weight:900">に、色の異常（白いしみ・黒いしみ）</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">京都府の未発表の調べとして書かれた数字</div>`,
+      `<b style="font-size:${P ? 34 : 36}px">和歌山県 2017年 日高町で放流した群れ</b><div style="font-size:26px;font-weight:900;color:#3a5a78">平均全長82.5mm・24尾</div>${hmBar([["裏の黒いしみ", 66.7, "#c2410c", "66.7%"]], 100, P ? 520 : 400)}`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 5), [70, 190, 780], [40, 330, 1000]);
+    iwSrc(kk >= 5 ? hrSrcW : kk >= 4 ? hrSrcK : kk >= 1 ? hrSrcK : "");
+    academyBadge();
+    hrNote();
+  },
+  // なぜしみが出る？ k0 えさの栄養・水温 → k1 割合は育て方で変わる → k2 必ず出るわけではない → k3 しみのない魚は見分けにくい
+  hr_why(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, kk = Math.min(k, 3);
+    hmBase();
+    // 稚魚3尾（裏を上）：しみがある2尾・ない1尾
+    const xs = P ? [-0.36, 0, 0.36] : [0.2, 0.62, 1.04];
+    xs.forEach((x, i) => hrFlat(1 + i, x, 0.6 + 0.05 * Math.sin(i * 2), -0.1 * i, Math.PI - 0.15, T + i, { L: P ? 0.3 : 0.36, flip: 1, blk: i === 2 ? 0 : 1 }));
+    hmCam(t, HMp(P ? 0 : 0.62, hmFloorY + 0.6, -0.1), { dist: P ? 1.6 : 1.3, up: 0.75, lx: P ? 0 : -0.5, ly: P ? 0.12 : 0.0 });
+    if (kk >= 2 && !P) {
+      const p = project(HMp(xs[2], hmFloorY + 0.6, -0.2));
+      if (!p.behind) html += `<div style="position:absolute;left:${p.x}px;top:${p.y + 70}px;transform:translateX(-50%);background:#1f6fd1;color:#fff;font-weight:900;font-size:30px;padding:8px 22px;border-radius:999px;white-space:nowrap;opacity:${fadeIn(t - (s._k2 ?? 99), 0.5)}">しみがない</div>`;
+    }
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">しみが出るのは、育てるときの<br><span style="color:#c2410c">えさの栄養</span>や<span style="color:#c2410c">水の温度</span>などの<br>条件のためと考えられている</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">しみが出る割合は、<br>稚魚を育てる条件のちがいで<br><span style="color:#1f6fd1">変わる</span>と考えられている</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">日高町の群れでも、しみは<span style="color:#c2410c">3分の2</span>ほど。<br>放流魚に<span style="color:#1f6fd1">必ず出るわけではない</span></b>`,
+      `<b style="font-size:${P ? 34 : 36}px">しみのない放流魚は、<br>見た目だけでは<br>天然の魚と<span style="color:#1f6fd1">見分けにくい</span></b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 3), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(hrSrcW);
+    academyBadge();
+    hrNote("ヒラメは模式図（稚魚を裏返して表示）。しみの形は模式図");
+  },
+  // クイズ2：黒いしみ＝必ず放流魚？ 答え ✕
+  hr_quiz2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110;
+    hmBase();
+    hrFlat(0, P ? 0 : 0.55, 0.75, 0, Math.PI - 0.2, T, { L: 0.6, flip: 1, nat: 1 });
+    hmCam(t, HMp(P ? 0 : 0.55, hmFloorY + 0.75, 0), { dist: P ? 1.6 : 1.15, up: 0.6, lx: P ? 0 : -0.42, ly: P ? 0.12 : 0.0 });
+    const ans = hrQuiz(P, `裏に黒いしみがあれば、<br><span style="color:#c2410c">必ず放流魚</span>？`, [["◯", "必ず放流魚"], ["✕", "そうとは限らない"]], t, s, k, 1);
+    iwSrc(ans ? hrSrcK : "");
+    academyBadge();
+    hrNote();
+  },
+  // 天然にも：k0 久美浜湾の天然魚 約7割 → k1 胸びれのつけ根・尾びれ → k2 場所と模様で区別 → k3 調べから外した → k4 言い切れない
+  hr_tennen(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130, kk = Math.min(k, 4);
+    hmBase();
+    const F = hrFlat(0, P ? 0 : 0.55, 0.75, 0, Math.PI - 0.2, T, { L: 0.62, flip: 1, nat: 1 });
+    hmCam(t, HMp(P ? 0 : 0.55, hmFloorY + 0.75, 0), { dist: P ? 1.6 : 1.15, up: 0.6, lx: P ? 0 : -0.42, ly: P ? 0.12 : 0.0 });
+    if (kk >= 1 && kk <= 2) {
+      label(hrLoc(F, 0.29, -0.015, 0.04), "胸びれのつけ根", "", fadeIn(t - (s._k1 ?? 99), 0.4), "ans", P ? -40 : -40, -120);
+      label(hrLoc(F, -0.33, 0.0, 0.0), "尾びれ", "", fadeIn(t - (s._k1 ?? 99), 0.9), "ans", P ? 40 : 60, -110);
+    }
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">京都・久美浜湾の<span style="color:#1d8a3a">天然</span>のヒラメ</b>${hmBar([["裏の黒いしみ", 70, "#1d8a3a", "約7割"]], 100, P ? 520 : 400)}`,
+      `<b style="font-size:${P ? 34 : 36}px">出る場所は、裏側の<br><span style="color:#1d8a3a">胸びれのつけ根</span>や<span style="color:#1d8a3a">尾びれ</span></b>`,
+      `<b style="font-size:${P ? 34 : 36}px">研究では、しみが<span style="color:#c2410c">どこに</span>、<br><span style="color:#c2410c">どんな模様</span>で出ているかまで<br>目で見て区別した</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">人が育てた魚と判断した個体は<br><span style="color:#1f6fd1">天然の魚の調べから外して</span><br>育ち方や暮らす場所を研究</b>`,
+      `<b style="font-size:${P ? 38 : 42}px">「黒い＝放流魚」とは<br><span style="color:#c2410c">言い切れない</span></b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(hrSrcK);
+    academyBadge();
+    hrNote("ヒラメは模式図。天然のしみの場所は資料の部位をもとにした模式図");
+  },
+  // ヒラメの章のまとめと「だから釣りでは」（このあと広告の切れ目）
+  hr_mid(t, d, s, k) {
+    const P = PORTRAIT, T = t + 160, kk = Math.min(k, 3);
+    hmBase();
+    hrFlat(0, P ? -0.3 : 0.25, 0.75, 0, Math.PI - 0.2, T, { L: 0.5, flip: 1, blk: 1 });
+    hrFlat(1, P ? 0.3 : 0.95, 0.75, -0.1, Math.PI - 0.2, T + 1, { L: 0.5, flip: 1, nat: 1 });
+    hmCam(t, HMp(P ? 0 : 0.6, hmFloorY + 0.75, 0), { dist: P ? 2.0 : 1.45, up: 0.65, lx: P ? 0 : -0.45, ly: P ? 0.45 : 0.0 });
+    const tag = (x, txt, col) => { const p = project(HMp(x, hmFloorY + 0.75, 0.15)); if (!p.behind) html += `<div style="position:absolute;left:${p.x}px;top:${p.y + (P ? 110 : 110)}px;transform:translateX(-50%);background:${col};color:#fff;font-weight:900;font-size:${P ? 28 : 30}px;padding:8px 20px;border-radius:999px;white-space:nowrap">${txt}</div>`; };
+    tag(P ? -0.3 : 0.25, "人が育てた魚の例", "#c2410c");
+    tag(P ? 0.3 : 0.95, "天然の魚の例", "#1d8a3a");
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">ヒラメの放流魚の目印は<br><span style="color:#c2410c">裏の黒いしみ</span>と<span style="color:#1f6fd1">表の白いしみ</span></b>`,
+      `<b style="font-size:${P ? 34 : 36}px">ただし<span style="color:#1d8a3a">天然</span>にも出る。<br>研究では<span style="color:#c2410c">場所と模様</span>で見分けた</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">だから釣りでは：<br>釣れたヒラメの<span style="color:#c2410c">裏側</span>を見てみる</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">しみが<span style="color:#c2410c">どこに</span>、<br><span style="color:#c2410c">どんな形</span>で出ているか</b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 3), [70, 190, 700], [40, 330, 1000]);
+    iwSrc(kk >= 1 ? hrSrcK : hrSrcW);
+    academyBadge();
+    hrNote("ヒラメは模式図。しみの形は模式図（個体によってちがう）");
+  },
+  // クイズ3：マダイの目印は？ 答え A 鼻の穴
+  hr_quiz3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 180;
+    hmBase();
+    hrMadai(0, P ? 0 : 0.6, 0.85, 0, Math.PI, T, { cm: 50 });
+    hmCam(t, HMp(P ? 0 : 0.6, hmFloorY + 0.85, 0), { dist: P ? 1.5 : 1.0, up: 0.1, lx: P ? 0 : -0.4, ly: P ? 0.38 : 0.0 });
+    const ans = hrQuiz(P, `放流された<span style="color:#c2410c">マダイ</span>の<br>目印は、どこ？`, [["A", "鼻の穴"], ["B", "うろこの数"], ["C", "歯の形"]], t, s, k, 0);
+    iwSrc(ans ? hrSrcW : "");
+    academyBadge();
+    hrNote("マダイは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // 鼻の穴：k0 前と後ろの2つ・皮が仕切る → k1 人が育てた魚ではつながる → k2 天然ではほとんど見られない → k3 目印に使う
+  hr_hana(t, d, s, k) {
+    const P = PORTRAIT, T = t + 200, kk = Math.min(k, 3);
+    hmBase();
+    const f = hrMadai(0, P ? 0 : 0.5, 0.85, 0, Math.PI, T, { cm: 50, amp: 0.02, freq: 0.8 });
+    const hx = (P ? 0 : 0.5) - 0.2; // 頭のあたり
+    hmCam(t, HMp(hx, hmFloorY + 0.88, 0), { dist: P ? 0.75 : 0.5, up: 0.05, ang: 0.15, lx: P ? 0 : -0.16, ly: P ? 0.17 : 0.0 });
+    if (f && !P) label(hrNosePos(f, 1), "鼻の穴", "", fadeIn(t, 0.6), "ans", 0, -120);
+    const c = kk === 0 ? 0 : kk === 1 ? ease(clamp01((t - (s._k1 ?? 99) - 1.5) / 2)) : 1;
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">魚の鼻の穴は<span style="color:#1f6fd1">前と後ろの2つ</span>。<br>間を<span style="color:#c2410c">皮</span>が仕切っている</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">人が育てた魚では、仕切りの皮が<br>短くなり、<span style="color:#c2410c">2つがつながる</span>ことがある</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">人が育てた魚に特有の形。<br>天然の魚では<span style="color:#1d8a3a">ほとんど見られない</span></b>`,
+      `<b style="font-size:${P ? 34 : 36}px">一部の地域では、マダイの放流の<br>調べの<span style="color:#c2410c">目印</span>に使われている</b>`,
+    ];
+    html += ftCard(P, msg[kk] + `<div style="margin-top:22px">${hrNose(c, P ? 560 : 560, 1)}</div><div style="font-size:21px;color:#3a5a78;margin-top:4px">鼻の穴を横から見た模式図</div>`, hrA(t, s, k, 3), [70, 170, 760], [40, 300, 1000]);
+    iwSrc(hrSrcF);
+    academyBadge();
+    hrNote("マダイは3Dモデル（Fish Kit）。鼻の穴の形は模式図");
+  },
+  // 和歌山県 2017年：64.5% / 53.4%
+  hr_hana2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230, kk = Math.min(k, 3);
+    hmBase();
+    for (let i = 0; i < 5; i++) hrMadai(1 + i, (P ? 0 : 0.85) + (i - 2) * 0.22, 0.7 + 0.15 * Math.sin(i * 1.7), -0.3 * (i % 2), Math.PI + 0.15 * Math.sin(i), T + i, { cm: 18, amp: 0.07, freq: 2 });
+    hmCam(t, HMp(P ? 0 : 0.85, hmFloorY + 0.75, -0.15), { dist: P ? 1.4 : 0.95, up: 0.15, lx: P ? 0 : -0.55, ly: P ? 0.4 : 0.0 });
+    const a1 = kk >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2) : 0;
+    const bars = hrBar([["和歌山市の群れ", 64.5, "#c2410c", "64.5%（31尾）"], ["田辺市の群れ", 53.4, "#e08a00", "53.4%（28尾）", a1]], 100, P ? 360 : 330, 210);
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">鼻の穴がつながる目印があった割合</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">鼻の穴がつながる目印があった割合</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">調べたときの体の長さの平均</b><div style="font-size:30px;font-weight:900;margin-top:6px">和歌山市 <span style="color:#c2410c">98.1mm</span>　田辺市 <span style="color:#e08a00">48.9mm</span></div>`,
+      `<b style="font-size:${P ? 34 : 36}px">放流魚の<span style="color:#1f6fd1">全部に出るわけではない</span></b>`,
+    ];
+    html += ftCard(P, msg[kk] + (kk === 2 ? "" : bars) + `<div style="font-size:21px;color:#3a5a78;margin-top:8px">和歌山県 2017年に放流したマダイの稚魚</div>`, fadeIn(t, 0.3), [70, 190, 800], [40, 330, 1000]);
+    iwSrc(hrSrcW);
+    academyBadge();
+    hrNote("マダイは3Dモデル（Fish Kit。稚魚は小さめの大きさで表示）。動きはイメージ");
+  },
+  // だから釣りでは（マダイ）
+  hr_mtsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250, kk = Math.min(k, 2);
+    hmBase();
+    const f = hrMadai(0, P ? 0 : 0.5, 0.85, 0, Math.PI, T, { cm: 50, amp: 0.02, freq: 0.8 });
+    hmCam(t, HMp((P ? 0 : 0.5) - 0.2, hmFloorY + 0.88, 0), { dist: P ? 0.75 : 0.5, up: 0.05, ang: 0.15, lx: P ? 0 : -0.16, ly: P ? 0.17 : 0.0 });
+    if (f && !P) label(hrNosePos(f, 1), "鼻の穴", "", fadeIn(t, 0.6), "ans", 0, -120);
+    const c = kk === 1 ? (Math.sin(t * 1.2) > 0 ? 0 : 1) : 0;
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px">だから釣りでは：マダイが釣れたら<br><span style="color:#c2410c">目の前の鼻の穴</span>を見てみる</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">前と後ろの穴が<span style="color:#1d8a3a">仕切られている</span>か<br><span style="color:#c2410c">つながっている</span>か</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">つながっていなくても、<br><span style="color:#1f6fd1">放流魚のこともある</span></b>`,
+    ];
+    html += ftCard(P, msg[kk] + (kk === 1 ? `<div style="margin-top:22px">${hrNose(c, P ? 520 : 460, 1)}</div>` : ""), hrA(t, s, k, 2), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(kk >= 2 ? hrSrcW : hrSrcF);
+    academyBadge();
+    hrNote("マダイは3Dモデル（Fish Kit）。鼻の穴の形は模式図");
+  },
+  // 市場で調べると（ヒラメ）
+  hr_ichiba(t, d, s, k) {
+    const P = PORTRAIT, T = t + 270, kk = Math.min(k, 4);
+    hmBase();
+    // 海の底のヒラメ10尾のうち4尾（約4割）が放流魚の模式図
+    for (let i = 0; i < 10; i++) {
+      const col = i % 5, row = Math.floor(i / 5);
+      hmPut(hmGet(1 + i), { p: HMp((P ? 0 : 0.8) + (col - 2) * (P ? 0.28 : 0.3), hmFloorY + 0.75 + row * 0.32, -0.1 * row), L: P ? 0.24 : 0.26, yaw: Math.PI, pitch: 0, m: 1, e: 1, tilt: -1, pig: 1, T: T + i, freq: 0.7, amp: 0.012, blk: [0, 3, 6, 8].includes(i) ? 1 : 0 });
+    }
+    rfClear(0.75 - 0.1);
+    hmCam(t, HMp(P ? 0 : 0.8, hmFloorY + 0.9, 0), { dist: P ? 1.9 : 1.35, up: 0.55, lx: P ? 0 : -0.55, ly: P ? 0.45 : 0.0 });
+    const a1 = kk >= 2 ? fadeIn(t - (s._k3 ?? 99), 0.2) : 0;
+    const bars = hrBar([["湯浅湾漁協 本所", 38.7, "#c2410c", "38.7%（597尾）"], ["比井崎漁協", 41.2, "#c2410c", "41.2%（1,023尾）"], ["紀州日高漁協 南部町支所", 4.9, "#1f6fd1", "4.9%（6,108尾）", kk >= 3 ? 1 : 0]], 100, P ? 300 : 280, 330);
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">市場に水揚げされたヒラメに<br><span style="color:#c2410c">放流魚がまじる割合</span>を調べた</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">放流魚がまじっていた割合</b>${bars}`,
+      `<b style="font-size:${P ? 32 : 34}px">この2つは、おおむね<span style="color:#c2410c">10%以上</span>、<br>近年は<span style="color:#c2410c">20%超</span>が多い</b>${bars}`,
+      `<b style="font-size:${P ? 32 : 34}px">放流魚がまじっていた割合</b>${bars}`,
+      `<b style="font-size:${P ? 32 : 34}px">南部町支所は、とれる数がほかの<span style="color:#1f6fd1">約5倍</span>。<br>放流の数が<span style="color:#1f6fd1">相対的に少ない</span>ためと<br>考えられる</b>${bars}`,
+    ];
+    void a1;
+    html += ftCard(P, msg[kk] + `<div style="font-size:21px;color:#3a5a78;margin-top:8px">和歌山県 2016年9月〜2017年8月に水揚げされたヒラメ（活魚）</div>`, fadeIn(t, 0.3), [70, 170, 900], [40, 300, 1000]);
+    iwSrc(hrSrcW);
+    academyBadge();
+    hrNote("ヒラメは模式図（裏返して表示。黒いしみの数は割合のイメージ）");
+  },
+  // マダイの市場調査：0%
+  hr_madai0(t, d, s, k) {
+    const P = PORTRAIT, T = t + 300, kk = Math.min(k, 2);
+    hmBase();
+    for (let i = 0; i < 4; i++) hrMadai(1 + i, (P ? 0 : 0.85) + (i - 1.5) * 0.4, 0.75 + 0.2 * Math.sin(i * 2.3), -0.5 * (i % 2), Math.PI + 0.1 * Math.sin(i * 3), T + i, { cm: 35, amp: 0.05, freq: 1.4 });
+    hmCam(t, HMp(P ? 0 : 0.85, hmFloorY + 0.8, -0.2), { dist: P ? 2.1 : 1.5, up: 0.15, lx: P ? 0 : -0.6, ly: P ? 0.12 : 0.0 });
+    const tbl = `<div style="font-size:${P ? 30 : 30}px;font-weight:900;margin-top:12px;line-height:1.6">加太漁協 2歳魚 73尾 → <span style="color:#1f6fd1;font-size:42px">0%</span><br>雑賀崎漁協 0歳魚 99尾 → <span style="color:#1f6fd1;font-size:42px">0%</span></div>`;
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">マダイも市場で調べた（2017年度）</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">鼻の穴の目印がある魚は<span style="color:#1f6fd1">まじっていなかった</span></b>`,
+      `<b style="font-size:${P ? 34 : 36}px">2つの漁協・この数を調べた<br>ときの結果</b>`,
+    ];
+    html += ftCard(P, msg[kk] + tbl, fadeIn(t, 0.3), [70, 190, 800], [40, 330, 1000]);
+    iwSrc(hrSrcW);
+    academyBadge();
+    hrNote("マダイは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // 放した湾の中でもう一度とれた割合（京都府）
+  hr_saiho(t, d, s, k) {
+    const P = PORTRAIT, T = t + 320, kk = Math.min(k, 3);
+    hmBase();
+    for (let i = 0; i < 8; i++) hmAdult(1 + i, (P ? 0 : 0.8) + ((i * 0.37) % 1 - 0.5) * (P ? 0.9 : 1.3), 0.3, -0.5 * ((i * 0.61) % 1), Math.PI * 2 * ((i * 0.29) % 1), T + i, { L: 0.14 });
+    hmCam(t, HMp(P ? 0 : 0.8, hmFloorY + 0.3, -0.25), { dist: P ? 1.6 : 1.15, up: 0.7, lx: P ? 0 : -0.5, ly: P ? 0.4 : 0.0 });
+    const a1 = kk >= 2 ? 1 : 0;
+    const bars = hrBar([["阿蘇海", 2.5, "#c2410c", "2.50%・0.26%"], ["久美浜湾", 1.24, "#1f6fd1", "1.24%・0.24%", a1]], 4, P ? 320 : 300, 150);
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">1989・1990年、阿蘇海と久美浜湾で<br>全長<span style="color:#c2410c">6〜7cm</span>の稚魚を放流</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">放した湾の中で、<br>もう一度とれた割合</b>${bars}`,
+      `<b style="font-size:${P ? 34 : 36}px">放した湾の中で、<br>もう一度とれた割合</b>${bars}`,
+      `<b style="font-size:${P ? 34 : 36}px">これは湾の中でとれた割合。<br>市場にまじる割合とは<span style="color:#1f6fd1">別の数字</span></b>`,
+    ];
+    html += ftCard(P, msg[kk] + `<div style="font-size:21px;color:#3a5a78;margin-top:8px">${kk >= 1 ? "2回の放流それぞれの値（棒は大きいほうの値）" : "京都府の研究"}</div>`, fadeIn(t, 0.3), [70, 190, 780], [40, 330, 1000]);
+    iwSrc(hrSrcK);
+    academyBadge();
+    hrNote("ヒラメは模式図（稚魚は大きく表示）。動きはイメージ");
+  },
+  // だから釣りでは
+  hr_tsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 350, kk = Math.min(k, 3);
+    hmBase();
+    if (kk <= 1) {
+      hrFlat(0, P ? -0.3 : 0.3, 0.8, 0, Math.PI - 0.2, T, { L: 0.45, flip: 1, blk: 1 });
+      hrMadai(0, P ? 0.3 : 1.0, 0.85, -0.1, Math.PI, T, { cm: 45, amp: 0.04 });
+      hmCam(t, HMp(P ? 0 : 0.65, hmFloorY + 0.82, 0), { dist: P ? 2.0 : 1.45, up: 0.4, lx: P ? 0 : -0.5, ly: P ? 0.45 : 0.0 });
+    } else {
+      hmAdult(0, P ? 0 : 0.7, 0.34, 0, Math.PI - 0.3 + 0.2 * Math.sin(T * 0.1), T, { L: 0.3 });
+      hmCam(t, HMp(P ? 0 : 0.7, hmFloorY + 0.34, 0), { dist: P ? 1.3 : 0.95, up: 0.7, lx: P ? 0 : -0.45, ly: P ? 0.35 : 0.02 });
+    }
+    const msg = [
+      [`<b style="font-size:${P ? 34 : 36}px">だから釣りでは：場所によっては<br>釣れるヒラメに<span style="color:#c2410c">放流魚</span>がまじる</b><div style="font-size:${P ? 28 : 28}px;font-weight:900;margin-top:8px">市場の調べで<span style="color:#c2410c">4割ほど</span>の漁協も</div>`, hrSrcW],
+      [`<b style="font-size:${P ? 34 : 36}px">目印から、魚の<span style="color:#1f6fd1">生い立ち</span>を想像できる</b><div style="font-size:${P ? 27 : 27}px;font-weight:900;margin-top:8px;line-height:1.5">ただし、目印がなくても放流魚のことがあり<br>しみがあっても<span style="color:#1d8a3a">天然</span>のこともある</div>`, hrSrcK],
+      [`<b style="font-size:${P ? 34 : 36}px">京都府では1995年から、<br>全長<span style="color:#c2410c">25cm未満</span>のヒラメは<br><span style="color:#1d8a3a">海に戻す</span>取り組み</b><div style="font-size:24px;font-weight:900;margin-top:6px;color:#3a5a78">漁業者の自主的な取り組み</div>`, hrSrcK],
+      [`<b style="font-size:${P ? 36 : 38}px">大きく育てば、<br>また誰かの<span style="color:#1d8a3a">1匹</span>に</b>`, ""],
+    ][kk];
+    html += ftCard(P, msg[0], hrA(t, s, k, 3), [70, 190, 780], [40, 330, 1000]);
+    iwSrc(msg[1]);
+    academyBadge();
+    hrNote(kk <= 1 ? "ヒラメは模式図、マダイは3Dモデル（Fish Kit）。動きはイメージ" : "ヒラメは模式図。動きはイメージ");
+  },
+  hr_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 380;
+    hmBase();
+    hrFlat(0, -0.1, 0.8, 0, Math.PI - 0.3, T, { L: 0.5, flip: 1, blk: 1 });
+    hrMadai(0, 0.6, 0.9, -0.3, Math.PI, T, { cm: 45, amp: 0.04 });
+    hmCam(t, HMp(0.25, hmFloorY + 0.85, 0), { dist: P ? 2.2 : 1.7, up: 0.4, ly: 0.05 });
+    html += acDim(0.45);
+    const rows = [["ヒラメ", "裏側の黒いしみ（表の白いしみ）。天然にも出る", "和歌山県・京都府", "#c2410c"], ["マダイ", "鼻の前と後ろの穴がつながる。天然ではほとんどない", "水産研究・教育機構・和歌山県", "#e08a00"], ["どちらも", "放流魚の全部に出るわけではない", "和歌山県の調べ", "#1f6fd1"]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 58 : 60}px;opacity:${fadeIn(t, 0.1)}">放流魚の目印 まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1300}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 26 : 30}px;padding:10px 0;width:${P ? 200 : 240}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 30 : 38}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
     });
     academyBadge();
   },
