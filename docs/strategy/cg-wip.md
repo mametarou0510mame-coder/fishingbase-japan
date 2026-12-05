@@ -7,12 +7,12 @@
 - 題材：堤防の内側と外側、どっち？（候補3）。8分以上の型の1本目。A＝内側／B＝外側の足元の捨て石（正解）／C＝外側の沖（遠投）。ヒント：波の立ち方・泡の動き・水の色。条件：波が高い日→内側の堤防のそば（チヌ）／澄んだナギの昼→底の捨て石／夜→常夜灯の明暗の境目。失敗：遠投してすぐ巻く・石をさける・船のそば
 - [x] 事実：fish-knowledge.md「堤防の内側（港内）と外側（外向き）」の節
 - [x] 台本 content/cg/cg-doko-uchisoto.json（silent 7分10秒前後、広告の切れ目＝du_wave の頭 silent 3:23 → 本番 約4:05）
-- [ ] main.js の du_* ショットと du_thumb
-- [ ] ショート short-cg-doko-uchisoto.json
-- [ ] 静止画の確認（横・縦・サムネ・--clear）
+- [x] main.js の du_* ショットと du_thumb（漁港の回の dgTop の水の色 ov は du で隠し、dgTopBase で戻す）
+- [x] ショート short-cg-doko-uchisoto.json（silent 24.8秒）
+- [x] 静止画の確認（横・縦・サムネ）・--clear 全ショット OK（最小 0.34m）・口に針（距離 0）
 - [ ] 書き出し（cg-video）・圧縮 → 8分以上を確認 → weekly-slots.json の slot
 - [ ] 固定コメント data/sns/yt-comments/cg-doko-uchisoto.txt
-- **次にやること**：main.js の du_* を作る
+- **次にやること**：書き出し（cg-video chunks=12）→ 圧縮 → 尺8分以上を確認 → slot
 - 2本目（12月11日（金）の枠）：まだ。題材の候補4「夜の常夜灯」の予定（土曜以外は作りかけの続きだけなので、この節に「2本目」として続けてよい）
 
 ## 制作中：cg-nayami-asamazume（釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」。2026-12-03 定期タスク）

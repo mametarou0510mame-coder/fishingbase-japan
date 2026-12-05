@@ -20611,6 +20611,7 @@ function dgTopBase(o = {}) {
   U.night.value = nt * 0.8;
   lamp.visible = false;
   show(lpier, dgTop, dgRopeG);
+  dgTop.children[0].visible = true; // du_* が隠すので戻す
   dgBoats.forEach((b) => (b.visible = true));
   tetras.visible = rocks.visible = weeds.visible = false;
   dgTopU.op.value = o.op ?? 0.75; dgTopU.h1.value = o.h1 ?? 0; dgTopU.h2.value = o.h2 ?? 0; dgTopU.nt.value = nt;
@@ -24338,6 +24339,795 @@ Object.assign(SHOTS, {
     ntLook(c.clone().add(V(-0.1, 0.12, 0.62)), c.clone().add(V(-0.22, 0.12, 0)), 40, 9);
     ftFlush();
     html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7)"><span class="tag" style="font-size:54px">${s.tag ?? ""}</span><div style="font-size:170px;line-height:1.1;margin-top:30px;color:#ffd166">${s.l1 ?? ""}</div></div>`;
+  },
+});
+
+
+// =====================================================================
+// 【どこに投げる？】堤防の内側と外側（cg-doko-uchisoto、du_*）2026-12-05 「どこに投げる？」シリーズ 8分以上の型の1本目（docs/strategy/dokoni-nageru.md）
+// 上空（L字の堤防 lpier の腕2＝港を守る堤防。内側＝港の中、外側＝沖）→ ヒント3つ（波の立ち方・泡の動き・水の色と足元の黒い帯）
+// → 堤防を内側から外側まで横に切った断面（内＝浅い砂地、外＝捨て石と深み・ガシラ・チヌ・アジ）→ A・B・C の真下 → 答え合わせ・通し方（ftSim・口に針）
+// → 広告の切れ目 → 条件（波が高い日＝内側の堤防のそば／風のない澄んだ昼＝底の捨て石／夜＝常夜灯の明暗の境目）→ 失敗3つ → まとめ
+// 事実は docs/research/fish-knowledge.md「堤防の内側（港内）と外側（外向き）」の節と、そこに書いた既存の節だけ。
+// 使わないこと：「外側が必ず釣れる」の断定、水深・距離の数値（絵は模式図）、消波ブロックの上に乗る場面、実在の釣り場の名前。
+// 部品：lpier・dgTop（右の短い堤防・常夜灯。dgTop の水の色の重ね ov は隠す）・dgBoats・dgRopeG・dmTag・dmHintRing・dmHintBadge・dmDive・dmRockList・makeSection
+// =====================================================================
+const DU_LEG = [["#4cc3ff", "流れ"], ["#ffd166", "ヒント"], ["#2ecc71", "魚のいる所"], ["#e3412b", "まちがい・危険"]];
+const DU_X = 12; // 断面を切る線（上空の x）
+const DU_PINS = { A: V(15, 0.4, 9.5), B: V(DU_X, 0.4, 26.8), C: V(DU_X, 0.4, 47) };
+const duTopU = { op: { value: 0.8 }, wav: { value: 0.5 }, storm: { value: 0 }, clr: { value: 0 }, nt: { value: 0 }, rk: { value: 0 }, time: U.time };
+const duTop = new THREE.Group();
+{
+  const ov = new THREE.Mesh(new THREE.PlaneGeometry(200, 140, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: duTopU, transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float op; uniform float wav; uniform float storm; uniform float clr; uniform float nt; uniform float rk; uniform float time; varying vec3 vW;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+      void main(){ vec2 p = vW.xz; if (p.y < 0.15) discard;
+        if (p.x > -2.2 && p.x < 2.2 && p.y < 24.2) discard; if (p.x > -2.2 && p.x < 26.2 && p.y > 19.8 && p.y < 24.2) discard; if (p.x > 35.8 && p.x < 40.2 && p.y < 12.2) discard;
+        float inner = (1.0 - smoothstep(20.0, 21.5, p.y)) * smoothstep(2.0, 2.6, p.x) * (1.0 - smoothstep(35.0, 36.2, p.x));
+        // 外側の面からの距離（腕2の沖側 z=24、腕1の左 x=-2）
+        float r2 = (p.x > -2.0 && p.x < 26.0) ? p.y - 24.0 : length(vec2(max(0.0, max(-2.0 - p.x, p.x - 26.0)), p.y - 24.0));
+        float r1 = (p.y < 24.0) ? -2.0 - p.x : 99.0;
+        float rr = max(0.0, min(r2 < 0.0 ? 99.0 : r2, r1 < 0.0 ? 99.0 : r1));
+        float outer = 1.0 - inner;
+        // 深さの色：外は岸から少し離れると濃い。内は明るい
+        float deep = smoothstep(1.5, 7.0, rr) * outer;
+        vec3 c = mix(vec3(0.30,0.68,0.68), vec3(0.03,0.15,0.30), max(deep, outer*0.55));
+        c = mix(c, mix(c, vec3(0.22,0.62,0.70), 0.6), clr*outer);
+        // 足元の捨て石（黒っぽい帯）
+        float n = noise(p*1.6) * 0.6 + noise(p*4.0) * 0.4;
+        float band = (1.0 - smoothstep(2.4, 3.6, rr)) * outer * smoothstep(0.35, 0.55, n + 0.25);
+        float zone = (1.0 - smoothstep(2.6, 3.8, rr)) * outer;
+        c = mix(c, vec3(1.0,0.84,0.25), rk * zone * (0.28 + 0.1*sin(time*4.0)));
+        c = mix(c, vec3(0.04,0.06,0.06), band * (0.7 + 0.2*clr));
+        float a = op;
+        // 波：沖から来る白い筋（外側だけ）＋堤防に当たる白い水
+        float sw = mix(1.0, 1.9, storm);
+        float crest = pow(0.5 + 0.5*sin(p.y*0.9*sw/1.3 + time*2.4 + 0.25*sin(p.x*0.21)), mix(14.0, 6.0, storm)) * smoothstep(1.2, 4.0, rr);
+        float splash = (1.0 - smoothstep(0.0, mix(1.4, 3.2, storm), rr)) * (0.55 + 0.45*sin(time*3.3 + p.x*0.9 + 2.0*n));
+        float w = wav * outer * (crest * (0.45 + 0.4*n) + splash * 0.9) * mix(1.0, 1.4, storm);
+        c = mix(c, vec3(0.95,0.98,1.0), clamp(w, 0.0, 0.92));
+        // 内側：鏡のような照り返し
+        float mirror = inner * (0.10 + 0.05*sin(p.x*0.6 + time*0.3)*sin(p.y*0.5 - time*0.2)) * (1.0 - nt);
+        c += vec3(mirror);
+        // 夜：暗くして、常夜灯の明るい輪（内側）
+        float L = length(p - vec2(${DG_LAMP.cx.toFixed(1)}, ${DG_LAMP.cz.toFixed(1)}));
+        float lit = 1.0 - smoothstep(${(DG_LAMP.r - 0.8).toFixed(1)}, ${(DG_LAMP.r + 0.6).toFixed(1)}, L);
+        c = mix(c, c*0.16 + vec3(0.02,0.03,0.06), nt);
+        c = mix(c, vec3(0.95,0.86,0.55), nt*lit*0.7);
+        a = mix(a, max(a, 0.93), nt);
+        gl_FragColor = vec4(c, max(a, w*0.95)); }`,
+  }));
+  ov.position.set(20, 0.5, 40);
+  ov.renderOrder = 6;
+  duTop.add(ov);
+}
+world.add(duTop);
+extras.push(duTop);
+// 泡（外側：堤防にそって流れる。内側：ほとんど動かない）
+const DU_FOAM_N = 240, DU_FOAM_IN = 40;
+const duFoam = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), DU_FOAM_N + DU_FOAM_IN);
+duFoam.renderOrder = 7;
+duFoam.frustumCulled = false;
+world.add(duFoam);
+extras.push(duFoam);
+function duFoamSet(T, a = 1, dir = 1) {
+  duFoam.visible = a > 0.01;
+  duFoam.material.opacity = 0.9 * a;
+  for (let i = 0; i < DU_FOAM_N + DU_FOAM_IN; i++) {
+    const h1 = _fh(i * 1.7 + 0.3), h2 = _fh(i * 2.9 + 1.1), h3 = _fh(i * 5.3 + 2.2);
+    let x, z, r;
+    if (i < DU_FOAM_N) {
+      const s = (h1 + T * 0.035) % 1, sd = dir > 0 ? s : 1 - s;
+      x = lerp(-10, 42, sd); z = 25.2 + h2 * 2.6 + 0.25 * Math.sin(T * 0.8 + i) + (x < -2 ? 0 : 0);
+      if (x < -2) { z = lerp(4, 25, h2) ; x = -2.8 - h3 * 2.2 + 0.0 * s; x += 0; }
+      r = (0.1 + 0.18 * h3) * Math.min(1, s / 0.06, (1 - s) / 0.1);
+    } else {
+      x = lerp(5, 32, h1) + 0.15 * Math.sin(T * 0.2 + i); z = lerp(3, 18, h2) + 0.1 * Math.cos(T * 0.15 + i);
+      r = 0.1 + 0.14 * h3;
+    }
+    _p.set(x, 0.62, z);
+    _s.setScalar(Math.max(0.001, r));
+    _m.compose(_p, _q.identity(), _s);
+    duFoam.setMatrixAt(i, _m);
+  }
+  duFoam.instanceMatrix.needsUpdate = true;
+}
+// 流れ（模式図）：外側は堤防ぞいに右へ（dir=-1 で左へ）、内側はほとんど動かない
+FIELDS.duOut = (dir = 1) => (x, z) => {
+  const inner = z < 20 && x > 2 && x < 36;
+  if (inner) return [0.04 * dir, 0.02 * Math.sin(x * 0.3)];
+  let vx = 1.0 * dir, vz = 0;
+  if (z > 24) vx += 0.45 * dir * Math.exp(-(z - 24) / 4);
+  if (x < -2 && z < 24) { vx = 0.2 * dir; vz = dir > 0 ? 0.9 : -0.6; }
+  return [vx, vz];
+};
+const duFlow = (T, a = 0.35, dir = 1) => { FIELD = FIELDS.duOut(dir); updateFlow(T, { x0: -30, x1: 60, z0: 1, z1: 70, solid: dgSolid, alpha: a, speed: 2.4 }); };
+function duTopBase(o = {}) {
+  const nt = o.nt ?? 0;
+  base(0);
+  sky.visible = true;
+  U.under.value = 0;
+  U.night.value = nt * 0.8;
+  lamp.visible = false;
+  show(lpier, dgTop, duTop);
+  dgTop.children[0].visible = false; // 漁港の回の水の色（ミオ筋）は使わない
+  dgBoats.forEach((b) => (b.visible = !!o.boats));
+  dgRopeG.visible = !!o.boats;
+  tetras.visible = rocks.visible = weeds.visible = false;
+  duTopU.op.value = o.op ?? 0.8; duTopU.wav.value = o.wav ?? 0.55; duTopU.storm.value = o.storm ?? 0; duTopU.clr.value = o.clr ?? 0; duTopU.nt.value = nt; duTopU.rk.value = o.rk ?? 0;
+  WALL_BAR && (WALL_BAR.visible = true);
+}
+// 全体を斜め上から（A・B・C が入る）
+const duWhole = (t = 0, d = 1) => { const k = ease(t / Math.max(d, 0.01)); if (PORTRAIT) look(V(13 - k * 2, 70, 66), V(13, 0, 28), 48); else look(V(15 - k * 3, 58, 64), V(14, 0, 29), 48); };
+const duSide = (t = 0) => (PORTRAIT ? look(V(14, 44, 54), V(13, 0, 22), 48) : look(V(17 + Math.sin(t * 0.1), 40, 52), V(13, 0, 21), 48));
+// 上空の場面の大きな文字（横は画面の下寄り：左上のヒントの札・章の名前と重ねない）
+const duBig = (main, sub, a = 1) => bigText(PORTRAIT ? 1180 : 730, main, sub, a);
+// 考える時間（問いのあと）：3・2・1
+function duThink(t, s) {
+  if (s.think_at == null || t < s.think_at) return;
+  const u = t - s.think_at, n = Math.max(1, 3 - Math.floor(u / 1.3));
+  const P = PORTRAIT;
+  html += `<div style="position:absolute;${P ? "left:0;right:0;top:1120px" : "right:90px;top:430px"};text-align:center;opacity:${fadeIn(u, 0, 0.3)};z-index:5"><div style="display:inline-block;background:rgba(6,22,42,.88);border:5px solid #ffd166;border-radius:28px;padding:14px 40px;color:#fff;font-weight:900"><div style="font-size:${P ? 40 : 36}px;color:#ffd166">予想してみて</div><div style="font-size:${P ? 130 : 120}px;line-height:1.05">${n}</div></div></div>`;
+}
+// 全体図（左上）：上から見た堤防と、切る線
+function duMini(a = 1, hi) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, S = P ? 250 : 250;
+  const X = (x) => 22 + x * 1.7, Y = (z) => 4 + z * 1.15;
+  const ring = (p, col) => `<circle cx="${X(p.x)}" cy="${Y(p.z)}" r="6" fill="none" stroke="${col}" stroke-width="3"/>`;
+  html += `<div style="position:absolute;left:${P ? 40 : 70}px;top:${P ? 250 : 190}px;width:${S}px;opacity:${a};background:rgba(255,255,255,.93);border-radius:22px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:4">
+    <div style="font-size:${P ? 24 : 22}px;font-weight:900;color:#10345a;margin:0 0 4px 6px">上から見ると</div>
+    <svg viewBox="0 0 100 72" width="100%"><rect x="0" y="0" width="100" height="72" fill="#0f3d62"/><rect x="${X(2)}" y="${Y(0)}" width="${X(36) - X(2)}" height="${Y(20) - Y(0)}" fill="#4f9ea6"/>
+    <rect x="0" y="0" width="100" height="${Y(0)}" fill="#9aa59a"/><rect x="${X(-2)}" y="${Y(0)}" width="${X(2) - X(-2)}" height="${Y(24) - Y(0)}" fill="#c9ced2"/><rect x="${X(-2)}" y="${Y(20)}" width="${X(26) - X(-2)}" height="${Y(24) - Y(20)}" fill="#c9ced2"/><rect x="${X(36)}" y="${Y(0)}" width="${X(40) - X(36)}" height="${Y(12) - Y(0)}" fill="#c9ced2"/>
+    <text x="${X(14)}" y="${Y(10)}" font-size="7" fill="#06213a" font-weight="900" text-anchor="middle">内側</text><text x="${X(14)}" y="${Y(34)}" font-size="7" fill="#fff" font-weight="900" text-anchor="middle">外側</text>
+    <line x1="${X(DU_X)}" y1="${Y(4)}" x2="${X(DU_X)}" y2="${Y(52)}" stroke="#ffd166" stroke-width="3" stroke-dasharray="5 3"/>
+    ${hi ? hi.map(([p, c]) => ring(p, c)).join("") : ""}</svg></div>`;
+}
+
+// ---- 断面：堤防を内側から外側まで横に切る（u＝外側の壁からの距離。-4〜0 が堤防、u<-4 が内側、u>0 が外側）----
+const DU = V(-3000, 0, -19600), DU_LZ = 1.5, DU_W = 4;
+const duBed = (u) => (u < -DU_W ? -3.0 - 0.015 * (-DU_W - u) : u < 0 ? 3.1 : u < 6 ? -6.0 : -6.0 - 0.9 * smooth01((u - 6) / 14));
+const duSec = makeSection({ origin: DU, bed: duBed, kind: (u) => (u >= -DU_W - 0.05 && u < 0.2 ? 3 : 0), u0: -40, u1: 90, depth: 10, water0: -40 });
+const DUp = duSec.P;
+const DU_ROCKS = dmRockList(9733, -2.4, -6.0, 5.2, [DU_LZ - 0.8, DU_LZ - 1.7, DU_LZ - 2.6, DU_LZ - 3.5, DU_LZ + 0.8]);
+dmRockMesh(duSec, DU_ROCKS, 59);
+const duRockTop = rockTopOf(DU_ROCKS);
+const duFloor = (u, z = DU_LZ) => (u >= -DU_W && u < 0 ? 3.1 : Math.max(duBed(u), duRockTop(u, z)));
+const duMan = secAngler(duSec, -1.4, 3.1, DU_LZ - 0.3);
+function duBase(nt = 0) { secBase(duSec, nt); duMan.man.visible = true; duMan.man.rotation.y = Math.PI / 2; duMan.rod.visible = false; duSec.uni.lamp.value.set(0, 0, 1, 0); }
+// 断面のカメラ：底が字幕より上（横）・画面の下から 15%（縦）
+function duLook(cu, w, t = 0, cy = null) {
+  if (PORTRAIT) w = Math.min(w, 9);
+  const H = 0.56 * w, c = cy ?? (PORTRAIT ? 0.49 * w - 9.2 : 0.27 * H - 6.6);
+  dmSecLook(DUp, cu, c, w, t);
+}
+// 上から見た水の色の帯（断面の上の細い帯）：内側は明るい、外側は濃い
+function duSkyStrip(a = 1, u0 = -16, u1 = 26) {
+  if (a <= 0.01 || PORTRAIT) return;
+  for (let u = u0; u <= u1; u += 0.5) {
+    if (u >= -DU_W - 0.25 && u < 0) continue;
+    const k = u < 0 ? 0.05 : 0.55 + 0.45 * smooth01((u - 1.5) / 5), q = project(DUp(u, 0.15, DU_LZ)), r = project(DUp(u + 0.5, 0.15, DU_LZ)), top = project(DUp(u, 0.75, DU_LZ));
+    const col = `rgb(${Math.round(lerp(77, 8, k))},${Math.round(lerp(172, 40, k))},${Math.round(lerp(172, 76, k))})`;
+    html += `<div style="position:absolute;left:${q.x}px;top:${top.y}px;width:${Math.max(1, r.x - q.x + 1)}px;height:${Math.abs(q.y - top.y)}px;background:${col};opacity:${a}"></div>`;
+  }
+}
+// 魚：外側のアジ（流れにのって回遊）、捨て石のガシラ・チヌ、内側のチヌ（荒れた日）、夜の小魚・メバル
+function duAji(T, o = {}) { fkSchool("aji", T, { at: DUp, floor: duFloor, gap: 0.34, cx: o.cx ?? 9.5, sx: o.sx ?? 3.0, h0: 1.4, h1: 3.0, n: o.n ?? 12, cm: 20, sc: o.sc ?? 2.4, zc: DU_LZ - 0.9, sz: 0.6, face: 1, i0: 3400, freq: 1.8, amp: 0.05 }); }
+const DU_KASA = [[2.3, 0.15], [3.6, 0.1]]; // [u, 石の上からの高さ]
+function duKasago(T, o = {}) {
+  return DU_KASA.slice(0, o.n ?? 2).map(([u, h], i) => fkPut("kasago", 3420 + i, u + 0.08 * Math.sin(T * 0.3 + i), duFloor(u + 0.3, DU_LZ + 0.8) + h + 0.3, i ? Math.PI - 0.15 : 0.12, T, { at: DUp, floor: duFloor, gap: 0.34, z: DU_LZ + 0.8, cm: 24, sc: o.sc ?? 2.2, freq: 0.6, amp: 0.02 }));
+}
+function duChinu(T, o = {}) {
+  const cx = o.cx ?? 2.6, x = cx + (o.sx ?? 1.2) * Math.sin(T * 0.18), dir = Math.cos(T * 0.18) > 0 ? 1 : -1;
+  const y = o.y ?? (duFloor(x) + (o.h ?? 1.0));
+  return fkPut("kurodai", o.i ?? 3430, x, y + 0.1 * Math.sin(T * 0.5), dir > 0 ? 0.05 : Math.PI - 0.08, T, { at: DUp, floor: duFloor, gap: 0.34, z: DU_LZ - 0.4, cm: 40, sc: o.sc ?? 1.9, freq: 1.2, amp: 0.05 });
+}
+// 断面の荒れた波（外側の壁にしぶき）
+function duSplash(T, a = 1) {
+  if (a <= 0.01) return;
+  for (let i = 0; i < 9; i++) {
+    const ph = (T * 0.7 + i * 0.37) % 1, u = 0.2 + 1.6 * _fh(i * 3.1), y = 0.3 + ph * 4.2 * (0.6 + 0.4 * _fh(i + 0.7));
+    const p = project(DUp(u, y, DU_LZ + 0.5)), q = project(DUp(u + 0.5, y, DU_LZ + 0.5)), r = Math.abs(q.x - p.x) * (0.6 + 0.6 * _fh(i * 1.9));
+    lines += `<ellipse cx="${p.x}" cy="${p.y}" rx="${r.toFixed(1)}" ry="${(r * 0.7).toFixed(1)}" fill="#f4fbff" opacity="${(a * 0.85 * (1 - ph)).toFixed(2)}"/>`;
+  }
+}
+
+// ---- 通し方：捨て石の少し先へ投げて底まで → 持ち上げては落として、捨て石にそって手前へ → ガシラ（dmWorm を使い回す。計算は tpWorm）----
+const DU_TIP = [0.55, 4.9];
+const DU_CAST = 7.2;
+const DU_OPT = { x0: DU_CAST - DU_TIP[0], y0: -0.05, th0: -0.4, tip0: DU_TIP[1], top: -0.1, fric: 0.996, botf: (x) => duFloor(x + DU_TIP[0]) };
+const DU_NLIFT = 6;
+const DU_LIFT = [{ reel: 0.5, dur: 0.8, lin: 1 }, { free: 2.0 }];
+Object.assign(FT_SEQ, {
+  du_hit: { body: "tpWorm", opt: DU_OPT, seq: [{ free: 9, thumb: 0.02 }, { mark: "land" }, { wait: 0.6 }, { mark: "go" }, ...FT_REP(DU_NLIFT, DU_LIFT), { mark: "bite" }, { wait: 0.4, fish: [-0.05, -0.5] }, { mark: "hook" }, { jerk: 1.2, up: 0.3, down: 0.6, fish: [-0.05, -0.35] }, { mark: "reel" }, { reel: 3 * tpK, dur: 1.5, lin: 1, fish: [0, -0.25] }, { mark: "free" }, { wait: 1.5, fish: [0, -0.3] }] },
+});
+if (typeof window !== "undefined") window.__du = { FT_SEQ, ftRun, duFloor, DU_ROCKS };
+function duTip(lift = 0) { const tip = DUp(DU_TIP[0], DU_TIP[1] + lift, DU_LZ); ftRodSet(duMan.rod, DUp(-0.95, 4.05, DU_LZ - 0.3), tip); return tip; }
+function duRig(T, sim, ts, o = {}) {
+  const a = sim.at(ts), u = a[0] + DU_TIP[0], y = a[1], th = a[2], vis = o.vis ?? 5, c0 = sim.ctl(ts);
+  const tip = duTip(a[4]);
+  dmWorm.visible = true;
+  dmWorm.children[1].visible = true;
+  dmWorm.position.copy(DUp(u, y, DU_LZ));
+  dmWorm.rotation.set(0, 0, th);
+  dmWorm.scale.setScalar(vis);
+  dmWorm.updateMatrixWorld(true);
+  const eye = DUp(u + Math.cos(th) * 0.035 * vis, y + Math.sin(th) * 0.035 * vis, DU_LZ);
+  ftPend.push(() => ftSeg(tip, eye, "#ffb45e", o.lw ?? 4, a[3] < 0.02 && !c0.free ? "10 12" : ""));
+  return { u, y, th, c0, tip, hookW: dmWorm.localToWorld(DM_HOOK_LOCAL.clone()) };
+}
+const duGreen = { bg: "#1d8a4c", border: "#fff", subColor: "#dcffe9" };
+const duRed = { bg: "#e3412b", border: "#fff", subColor: "#ffe2dc" };
+const duYel = { bg: "#ffd166", color: "#06213a", border: "#fff", subColor: "#10345a" };
+const duNote = (txt = "地形・断面は模式図。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+// 断面の上の「内側／外側」の札
+function duSides(a = 1) {
+  dmTag(DUp(-9, 1.2, DU_LZ), "内側（港の中）", "", a, { dy: -10, fs: PORTRAIT ? 28 : 30, bg: "rgba(20,110,120,.9)" });
+  dmTag(DUp(9, 1.2, DU_LZ), "外側（沖）", "", a, { dy: -10, fs: PORTRAIT ? 28 : 30, bg: "rgba(4,24,52,.9)" });
+}
+// 右側の説明カード（断面の寄りで名札が字幕・上の端にかからないように）
+function duCard(title, sub, i, a = 1) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  html += `<div class="card" style="${P ? `left:60px;right:60px;top:${430 + i * 170}px` : `right:70px;width:560px;top:${190 + i * 170}px`};opacity:${a};border-left:14px solid #2ecc71;padding:12px 22px;z-index:4"><div style="font-size:40px;font-weight:900;color:#1d8a4c">${title}</div><div style="font-size:${P ? 28 : 28}px;font-weight:800;color:#10345a">${sub}</div></div>`;
+}
+// 断面の上に描く線（u, y の点列）
+const duPath = (pts, col, a, w = 7, dash = "") => { if (a > 0.01) pathLine(pts.map(([u, y]) => DUp(u, y, DU_LZ)), col, a, w, dash); };
+
+Object.assign(SHOTS, {
+  // サムネ：上空から見た堤防の内と外＋光る流れ＋C（沖の遠投先）の赤い輪。文字は2行
+  du_thumb(t, d, s) {
+    const T = 40;
+    duTopBase({ op: 0.85, wav: 0.6 });
+    duFlow(T, 0.45);
+    duFoamSet(T, 0.8);
+    look(V(24, 34, 62), V(14, 0, 30), 50);
+    dmHintRing(DU_PINS.C, 4.2, 1, 0, "#e3412b");
+    if (s.clean) return;
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.84),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:60px;top:46px;background:#ffd166;color:#06213a;font-weight:900;font-size:66px;padding:6px 30px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)">どこに投げる？</div>`;
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:150px;line-height:1.12;-webkit-text-stroke:3px #06213a;white-space:nowrap">${s.l1}<br><span style="color:#ff5a44">${s.l2}</span></div></div>`;
+  },
+  // つかみ：0秒から上空の堤防・A・B・C と問い → 予想
+  du_hook(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30;
+    duTopBase();
+    duFlow(T);
+    duFoamSet(T, 0.7);
+    duWhole(t, d);
+    ["A", "B", "C"].forEach((n) => mapPin(DU_PINS[n], n, 1));
+    if (k >= 1 || P) {
+      const a = P ? 1 : fadeIn(t - (s._k1 ?? 0), 0, 0.4);
+      dmTag(DU_PINS.A, "内側", "", a, { dy: -60, fs: 30 });
+      dmTag(DU_PINS.B, "外側の足元", "", a, { dy: -60, fs: 30 });
+      dmTag(DU_PINS.C, "外側の沖", "", a, { dy: -60, fs: 30 });
+    }
+    if (P) bigText(1420, s.q1 ?? "この堤防、<br>魚はどこ？", s.q2 ?? "", 1);
+    else if (k === 0) html += `<div style="position:absolute;left:60px;top:600px;width:900px;color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:90px;line-height:1.15;white-space:nowrap">この堤防、<br>投げるならどこ？</div><div style="font-size:50px;color:#ffd166;margin-top:16px">内側？ 外側？</div></div>`;
+    if (!P) legend(DU_LEG.slice(0, 1));
+    if (!P) duThink(t, { think_at: s._k2 != null ? s._k2 + 2.2 : null });
+  },
+  // よくある間違い：k0 C へ遠投 → k1 C の真下（断面）＝平らな砂地 → k2 ヒントを3つ探す
+  du_miss(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    if (k === 1) {
+      duBase();
+      duLook(20, 14, t1);
+      ftFlush();
+      dmDive(0.6 + Math.max(0, t1), null, null, 0.6);
+      duPath([[13, -6.55], [27, -6.95]], "#e3412b", fadeIn(t1, 0.6, 1.2), 9);
+      dmTag(DUp(20, -6.6, DU_LZ), "Cの真下：平らな砂地がずっと続く", "変化のない所には、魚が居つきにくい", fadeIn(t1, 1.0), { ...duRed, dy: P ? -260 : -150 });
+      duNote();
+      return;
+    }
+    duTopBase();
+    duFlow(T, 0.25);
+    duFoamSet(T, 0.6);
+    if (k === 0) {
+      if (P) look(V(10, 52, 72), V(10, 0, 35), 48); else look(V(18, 46, 72), V(12, 0, 37), 48);
+      mapPin(DU_PINS.C, "C", 1, "#e3412b");
+      const pts = []; const p0 = V(DU_X, 3.4, 22), p1 = DU_PINS.C.clone().setY(0.6);
+      for (let i = 0; i <= 20; i++) { const f = i / 20; const q = p0.clone().lerp(p1, f); q.y += Math.sin(f * Math.PI) * 9; pts.push(q); }
+      pathLine(pts, "#ff8a7a", fadeIn(t, 0.6, 1.4), 7, "14 10");
+      placeMan(man, DU_X, 22.5, Math.PI);
+      dmTag(DU_PINS.C, "遠くまで投げるほど釣れる？", "", fadeIn(t, 1.6), { dy: -70, bg: "rgba(120,20,10,.88)" });
+    } else {
+      duWhole(t2, d - t2);
+      ["A", "B", "C"].forEach((n) => mapPin(DU_PINS[n], n, 1, n === "C" ? "#8a96a3" : "#e3412b"));
+      if (P) bigText(1180, "上から見える", "3つのヒントを探そう", fadeIn(t2, 0.3));
+      else html += `<div style="position:absolute;left:60px;top:600px;width:760px;opacity:${fadeIn(t2, 0.3)};color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:92px;line-height:1.15">上から見える</div><div style="font-size:60px;color:#ffd166;margin-top:10px">3つのヒントを探そう</div></div>`;
+    }
+  },
+  // ヒント①：波の立ち方。k0 → k1 外は白い波・内は静か → k2 堤防は波をさえぎる
+  du_h1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    duTopBase({ wav: 0.8 });
+    duFlow(T, 0.1);
+    duSide(t);
+    dmHintBadge(1, "波の立ち方", fadeIn(t, 0.1));
+    if (k >= 1) {
+      dmHintRing(V(14, 0.5, 30), 5.5, fadeIn(t1, 0.2), T);
+      dmTag(V(14, 0.5, 30), "外側：白く立つ波", "", fadeIn(t1, 0.5), { dy: -60, ...duYel });
+      dmHintRing(V(16, 0.5, 11), 5.5, fadeIn(t1, 1.8), T);
+      dmTag(V(16, 0.5, 11), "内側：鏡のように静か", "", fadeIn(t1, 2.1), { dy: -60, bg: "rgba(20,110,120,.92)" });
+    }
+    if (k >= 2) duBig("堤防は、沖からの波を", "さえぎるために造られている", fadeIn(t2, 0.3));
+  },
+  // ヒント②：泡の動き。k0 → k1 外の泡は右へ（潮が動く面）→ k2 内の泡は動かない（港内は潮がゆるやか）
+  du_h2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    duTopBase({ wav: 0.35 });
+    duFoamSet(T * 2.2, 1);
+    duFlow(T, k >= 1 ? 0.45 : 0.15);
+    if (P) look(V(16, 30, 46), V(14, 0, 22), 48); else look(V(17, 22, 44), V(14, 0, 22), 48);
+    dmHintBadge(2, "泡やゴミの動き", fadeIn(t, 0.1));
+    if (k >= 1) {
+      const a = fadeIn(t1, 0.3);
+      pathLine([V(2, 1.0, 27), V(10, 1.0, 27), V(18, 1.0, 27), V(26, 1.0, 27)], "#4cc3ff", a, 12);
+      const q = project(V(26, 1.0, 27)), q0 = project(V(24.5, 1.0, 27));
+      const ang = Math.atan2(q.y - q0.y, q.x - q0.x);
+      lines += `<polygon points="${q.x + Math.cos(ang) * 34},${q.y + Math.sin(ang) * 34} ${q.x + Math.cos(ang + 2.4) * 30},${q.y + Math.sin(ang + 2.4) * 30} ${q.x + Math.cos(ang - 2.4) * 30},${q.y + Math.sin(ang - 2.4) * 30}" fill="#4cc3ff" opacity="${a}"/>`;
+      dmTag(V(14, 0.5, 28.5), "外側の泡は、堤防にそって右へ", "潮が動いている面", fadeIn(t1, 0.6), { dy: P ? -80 : -70, ...duYel });
+    }
+    if (k >= 2) {
+      dmHintRing(V(18, 0.5, 11), 5, fadeIn(t2, 0.2), T);
+      dmTag(V(18, 0.5, 11), "内側の泡は、ほとんど動かない", "港の中は、潮の動きがゆるやか", fadeIn(t2, 0.5), { dy: P ? 170 : 150, bg: "rgba(20,110,120,.92)" });
+    }
+    if (!P) legend(DU_LEG.slice(0, 2));
+  },
+  // ヒント③：水の色。k0 → k1 外は濃い（深い）・内は明るい（浅め）→ k2 外側の足元の黒っぽい帯
+  du_h3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    duTopBase({ wav: 0.2, op: 0.9, rk: k >= 2 ? fadeIn(t2, 0.3, 0.8) : 0 });
+    duFlow(T, 0.08);
+    if (k >= 2) { if (P) look(V(16, 24, 40), V(13, 0, 25), 48); else look(V(18, 22, 40), V(13, 0, 25), 48); } else duSide(t);
+    dmHintBadge(3, "水の色", fadeIn(t, 0.1));
+    if (k === 1) {
+      dmTag(V(14, 0.5, 36), "外側：濃い色＝深い", "と言われます", fadeIn(t1, 0.3), { dy: -30, bg: "rgba(4,24,52,.94)" });
+      dmTag(V(16, 0.5, 11), "内側：明るい色＝浅め", "", fadeIn(t1, 1.4), { dy: -30, bg: "rgba(20,110,120,.92)" });
+    }
+    if (k >= 2) dmTag(V(12, 0.6, 25.6), "外側の足元に、黒っぽい影の帯", "", fadeIn(t2, 0.6), { dy: P ? -120 : -90, ...duYel });
+  },
+  // 断面：上空から B の真下へ潜る → k0 横に切る → k1 黒い影の真下＝捨て石 → k2 外は深く潮が通る・アジ → k3 ガシラ・チヌ → k4 内側は浅い砂地
+  du_sec(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130;
+    const tc = s.dive ?? 1.6;
+    if (t < tc) {
+      duTopBase({ wav: 0.4 });
+      duFlow(T, 0.2);
+      dmDive(t, [V(18, 26, 46), V(13, 0, 24)], [V(DU_X + 3, 1.6, 30), V(DU_X, -4, 25.5)], tc);
+      return;
+    }
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    duBase();
+    duAji(T, { n: k >= 2 ? 12 : 0 });
+    if (k >= 3) { duKasago(T); duChinu(T); }
+    // カメラ：全体 → 捨て石 → 外側 → 捨て石 → 内側
+    const views = [[4, 34, -1.5], [2.5, 12, -4.6], [7, 18, -3.0], [2.6, 10, -4.9], [-8, 15, -1.6]];
+    const kk = Math.min(k, 4), pk = Math.max(0, kk - 1), e = kk === 0 ? 1 : ease(clamp01(tk(kk) / 1.4));
+    const [cu, w, cy] = views[kk].map((v, i) => lerp(views[pk][i], v, e));
+    duLook(cu, w, t, P ? null : cy);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    duSkyStrip(1);
+    if (k === 0) { bigText(P ? 1180 : 150, "堤防を、横に切ると", "", fadeIn(t, tc + 0.2)); duSides(fadeIn(t, tc + 0.6)); }
+    if (k === 1) {
+      dmDownLine(DUp, 2.2, 0.9, -3.0, "ヒント③の真下", fadeIn(tk(1), 0.4), "#ffd166");
+      dmTag(DUp(2.6, -5.2, DU_LZ), "積み上げられた捨て石", "堤防は捨て石の上に造られていることが多い", fadeIn(tk(1), 1.2), { ...duYel, dy: P ? -420 : 190 });
+    }
+    if (k === 2) {
+      dmDownLine(DUp, 8, 0.9, -6.2, "ヒント①②の真下", fadeIn(tk(2), 0.3), "#ffd166");
+      for (let i = 0; i < 3; i++) { const y = -1.2 - i * 1.6; duPath([[3.5, y], [12, y]], "#4cc3ff", fadeIn(tk(2), 0.5 + i * 0.2), 6, "18 10"); }
+      dmTag(DUp(10.5, -2.0, DU_LZ), "深く、潮が通る", "流れにのってアジが回遊すると言われる", fadeIn(tk(2), 1.2), { ...duGreen, dy: P ? -200 : -150 });
+    }
+    if (k === 3) {
+      dmGlow(DUp, 2.6, -4.2, 2.6, 1.4, fadeIn(tk(3), 0.3));
+      dmTag(DUp(2.3, -4.4, DU_LZ + 0.8), "石のすき間にガシラ", "", fadeIn(tk(3), 0.6), { ...duGreen, dy: P ? 240 : 170, dx: P ? -40 : -160 });
+      dmTag(DUp(3.4, -3.0, DU_LZ), "石のまわりにチヌ", "", fadeIn(tk(3), 1.6), { ...duGreen, dy: P ? -230 : -170, dx: P ? 40 : 160 });
+    }
+    if (k >= 4) {
+      dmTag(DUp(-9, -3.0, DU_LZ), "内側：浅い砂地", "潮があまり利かず、昼は魚が少なめ", fadeIn(tk(4), 0.4), { bg: "rgba(20,110,120,.94)", dy: P ? -260 : -200 });
+      duSides(fadeIn(tk(4), 0.8));
+    }
+    duMini(1, [[DU_PINS.B, "#ffd166"]]);
+    duNote();
+  },
+  // A・B・C の真下：断面を内側→捨て石→沖へ。k0 全体 → k1 A → k2 B → k3 C → k4 全体
+  du_abc(t, d, s, k) {
+    const P = PORTRAIT, T = t + 160;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    duBase();
+    duAji(T, { n: 10 });
+    duKasago(T); duChinu(T);
+    const views = [[4, 34, -1.5], [-10, 12, -1.7], [2.6, 11, -4.6], [20, 14, -4.6], [4, 34, -1.5]];
+    const kk = Math.min(k, 4), pk = Math.max(0, kk - 1), e = kk === 0 ? 1 : ease(clamp01(tk(kk) / 1.5));
+    const [cu, w, cy] = views[kk].map((v, i) => lerp(views[pk][i], v, e));
+    duLook(cu, w, t, P ? null : cy);
+    ftFlush();
+    duSkyStrip(1);
+    const pins = { A: [-10, -3.1], B: [2.4, -2.2], C: [20, -6.6] };
+    const lab = { A: ["Aの真下", "浅い砂地。水もあまり動かない"], B: ["Bの真下", "捨て石。すき間がたくさん"], C: ["Cの真下", "深いけれど、平らな砂地が続く"] };
+    ["A", "B", "C"].forEach((n, i) => {
+      const [u, y] = pins[n], on = k === i + 1;
+      dmDownLine(DUp, u, 0.9, y, n, k === 0 || k >= 4 || on ? 1 : 0.35, n === "B" ? "#2ecc71" : "#ffd166");
+      if (on) dmTag(DUp(u, y - 0.4, DU_LZ), lab[n][0], lab[n][1], fadeIn(tk(i + 1), 0.8), { ...(n === "B" ? duGreen : duYel), dy: P ? 240 : n === "B" ? 170 : -280 });
+    });
+    if (k >= 4) bigText(P ? 1180 : 120, "同じ堤防でも", "真下の景色はこんなにちがう", fadeIn(tk(4), 0.4));
+    duMini(1, [[DU_PINS.A, "#ffd166"], [DU_PINS.B, "#2ecc71"], [DU_PINS.C, "#ffd166"]]);
+    duNote();
+  },
+  // 捨て石を近くで：k0 寄る → k1 ガシラ（昼はすき間にかくれる）→ k2 チヌ（貝・カニ・エビ）
+  du_ishi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 190;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    duBase();
+    duKasago(T, { sc: 2.0 });
+    duChinu(T, { cx: 2.8, sx: 0.9, h: 1.2, sc: 1.7 });
+    const e = ease(clamp01(t / 2));
+    duLook(lerp(3, 2.2, e), lerp(12, 8.5, e), t, PORTRAIT ? null : lerp(-4.4, -4.9, e));
+    ftFlush();
+    // 石についた貝（黒い粒は使わない：明るい輪郭の小さな貝の札だけ）
+    if (k >= 1) {
+      dmGlow(DUp, 2.3, -4.5, 0.9, 0.5, fadeIn(tk(1), 0.3));
+      duCard("ガシラ", "昼は石のすき間にかくれる。夜は活発にエサを追うと言われる", 0, fadeIn(tk(1), 0.6));
+    }
+    if (k >= 2) duCard("チヌ", "石や壁の貝、カニ・エビをねらって寄りつくと言われる", 1, fadeIn(tk(2), 0.4));
+    duMini(1, [[DU_PINS.B, "#2ecc71"]]);
+    duNote();
+  },
+  // 上と下を重ねる：左に上空（小さな絵）、右に断面。k1 波 → k2 泡 → k3 色と影
+  du_match(t, d, s, k) {
+    const P = PORTRAIT, T = t + 210;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    duBase();
+    duAji(T, { n: 10 }); duKasago(T); duChinu(T);
+    duLook(4, 30, t, P ? null : -2.6);
+    ftFlush();
+    duSkyStrip(1);
+    const rows = [["①", "白く立つ波", "沖に開けて、波も潮も届く", [8, 0.9, -1.0]], ["②", "流れる泡", "その下を潮が通る", [8, -1.5, -4.5]], ["③", "濃い色と黒い影", "その下に、深みと捨て石", [2.4, 0.9, -3.0]]];
+    rows.forEach(([n, a1, b1, [u, y0, y1]], i) => {
+      if (k < i + 1) return;
+      const a = fadeIn(tk(i + 1), 0.2), on = k === i + 1;
+      if (on) dmDownLine(DUp, u, y0, y1, "", a, "#ffd166");
+      if (on && i === 1) for (let j = 0; j < 3; j++) duPath([[3.5, -1.2 - j * 1.6], [12, -1.2 - j * 1.6]], "#4cc3ff", a, 6, "18 10");
+      if (on && i === 2) dmGlow(DUp, 2.6, -4.2, 2.6, 1.4, a, "255,209,102");
+      html += `<div class="card" style="${P ? `left:60px;right:60px;top:${330 + i * 150}px` : `left:70px;width:560px;top:${190 + i * 150}px`};opacity:${on ? a : 0.55};display:flex;align-items:center;gap:18px;padding:12px 22px;z-index:4"><b style="background:#ffd166;color:#06213a;font-size:36px;padding:2px 16px;border-radius:12px">${n}</b><div><div style="font-size:${P ? 36 : 36}px;font-weight:900">${a1}</div><div style="font-size:${P ? 26 : 26}px;color:#1d6b3e;font-weight:800">→ ${b1}</div></div></div>`;
+    });
+    if (k === 0) bigText(P ? 1180 : 120, "上のヒントと", "海の中を重ねる", fadeIn(t, 0.2));
+    duNote();
+  },
+  // 答え合わせ（上空）：k0 正解は B → k1 潮・深さ・すみか → k2 C は砂地、A は潮が利かない → k3 まず足元
+  du_ans(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    duTopBase({ rk: 0.6 });
+    duFlow(T, 0.3);
+    duFoamSet(T, 0.6);
+    duWhole(t, d);
+    target(DU_PINS.B.x, DU_PINS.B.z, 2.6, fadeIn(t, 0.3), T);
+    mapPin(DU_PINS.B, "B", 1, "#2ecc71");
+    if (k <= 1) bigText(P ? 1180 : 40, "正解は B", k >= 1 ? "潮が通る・深い・石のすみか" : "外側の足元の捨て石", 1);
+    if (k >= 2) {
+      mapPin(DU_PINS.C, "C", 1, "#e3412b"); mapPin(DU_PINS.A, "A", 1, "#e3412b");
+      dmTag(DU_PINS.C, "C：平らな砂地", "", fadeIn(tk(2), 0.2), { ...duRed, dy: -60 });
+      dmTag(DU_PINS.A, "A：潮があまり利かない", "", fadeIn(tk(2), 0.9), { ...duRed, dy: -60 });
+    } else { mapPin(DU_PINS.C, "C", 1, "#8a96a3"); mapPin(DU_PINS.A, "A", 1, "#8a96a3"); }
+    if (k >= 3) bigText(P ? 1180 : 40, "遠くより、まず足元", "", fadeIn(tk(3), 0.2));
+    if (!P) legend(DU_LEG.slice(2, 4));
+  },
+  // 通し方 B（断面）：k0 捨て石の少し先へ投げて底まで → k1 持ち上げては落として捨て石にそって → k2 向きをずらす → k3 ガシラ！
+  du_toshi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250;
+    const sim = ftRun("du_hit"), mk = sim.marks;
+    const t1 = s._k1 ?? 99, t3 = s._k3 ?? d;
+    let ts = k === 0 ? Math.min(t * (mk.go / Math.max(2, t1 - 0.3)), mk.go) : Math.min(mk.go + (t - t1) * ((mk.bite - mk.go + 0.6) / Math.max(2, t3 - t1)), mk.free + 1);
+    if (s.ts0 != null) ts = Math.max(ts, s.ts0);
+    if (s.rate) ts = Math.min(s.ts0 + Math.max(0, t - (s._k1 ?? 0)) * s.rate, mk.free + 1); // ショート：決めた所から決めた速さで
+    duBase();
+    const st = duRig(T, sim, ts, { vis: 5 });
+    const on = ts >= mk.bite;
+    dmWorm.children[1].visible = !on;
+    let fishInfo = null;
+    duChinu(T, { cx: 1.4, sx: 0.6, h: 1.4 });
+    if (on) {
+      const f = fkGet("kasago", 3440, 24);
+      if (f) { f.object.scale.setScalar(2.4); fkHookAt(f, st.hookW, Math.PI - 0.5 + 0.12 * Math.sin(T * 7), T, { freq: 3, amp: 0.12 }); fishInfo = f; }
+    } else if (ts > mk.bite - 1.0) {
+      const l = ease((ts - (mk.bite - 1.0)) / 1.0);
+      fkPut("kasago", 3440, lerp(st.u - 1.0, st.u - 0.05, l), Math.max(st.y - 0.0, duFloor(st.u - 0.6) + 0.5), 0.3, T, { at: DUp, floor: duFloor, gap: 0.34, z: DU_LZ, cm: 24, sc: 2.4, freq: 2.2, amp: 0.05 });
+    } else {
+      fkPut("kasago", 3440, 2.2 + 0.05 * Math.sin(T * 0.4), duFloor(2.5, DU_LZ) + 0.45, 0.1, T, { at: DUp, floor: duFloor, gap: 0.34, z: DU_LZ, cm: 24, sc: 2.4, freq: 0.6, amp: 0.02 });
+    }
+    if (s.zoom) look(st.hookW.clone().add(V(0, 0.05, 1.2)), st.hookW, 30, 0.01);
+    else if (k === 0) duLook(4.2, 13, t, P ? null : -4.0);
+    else duLook(Math.max(2.8, Math.min(6.5, st.u + 0.3)), 9, t, P ? null : Math.min(-3.4, st.y + 0.4));
+    ftFlush();
+    if (k === 0) dmChip(ts < mk.land ? "捨て石の少し先へ投げて、底まで沈める" : "底まで沈める", "#1f6fd1");
+    else if (!on) dmChip(k >= 2 ? "アタリがなければ、向きを少しずつずらして" : "持ち上げては落として、捨て石にそって手前へ", "#10345a");
+    else dmChip("ガシラ！すぐ巻いて、石から引き離す", "#c2410c");
+    if (typeof window !== "undefined" && fishInfo) window.__duMouth = fkMouthAt(fishInfo).distanceTo(st.hookW);
+    if (typeof window !== "undefined") window.__duW = [st.u, st.y, ts, mk.bite];
+    duMini(1, [[DU_PINS.B, "#2ecc71"]]);
+    ftNote("ワームの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。ワームと魚は大きく表示。魚の動きはイメージ");
+  },
+  // 基本のまとめ（広告の切れ目の前）：上空に B と3つのヒントの札。最後に少し間
+  du_break(t, d, s, k) {
+    const P = PORTRAIT, T = t + 270;
+    duTopBase({ rk: 0.4 });
+    duFlow(T, 0.3);
+    duFoamSet(T, 0.6);
+    duWhole(0, 1);
+    target(DU_PINS.B.x, DU_PINS.B.z, 2.6, 1, T);
+    mapPin(DU_PINS.B, "B", 1, "#2ecc71");
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.35 * clamp01(t / 0.4)})"></div>`;
+    html += `<div class="big" style="top:${P ? 330 : 70}px;font-size:${P ? 66 : 58}px">基本の答え：<span style="color:#2ecc71">外側の足元</span></div>`;
+    [["①", "波の立ち方"], ["②", "泡の動き"], ["③", "水の色"]].forEach(([n, a1], i) => {
+      html += `<div class="card" style="${P ? `left:${60 + i * 330}px;width:300px;top:560px` : `left:${330 + i * 430}px;width:400px;top:200px`};opacity:${clamp01((t - 0.4 - i * 0.3) / 0.3)};text-align:center;padding:12px 10px"><b style="background:#ffd166;color:#06213a;font-size:34px;padding:2px 14px;border-radius:12px">${n}</b><div style="font-size:${P ? 34 : 38}px;font-weight:900;margin-top:8px">${a1}</div></div>`;
+    });
+  },
+  // 条件（上空で問い → 断面で答え）。s.mode："q" 問い／"a" 答え
+  // 条件① 波が高い日：A 外側の足元・B 内側の堤防のそば（正解）・C 内側の真ん中
+  du_wave(t, d, s, k) {
+    const P = PORTRAIT, T = t + 300;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const pins = { A: DU_PINS.B, B: V(DU_X + 2, 0.4, 18.0), C: V(16, 0.4, 8) };
+    if (s.mode === "q") {
+      duTopBase({ wav: 1, storm: 1 });
+      duFlow(T, 0.25);
+      duFoamSet(T * 1.6, 0.8);
+      duSide(t);
+      if (k === 0) duBig("条件① 波が高い日", "", fadeIn(t, 0.2));
+      if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(pins[n], ["外側の足元", "内側の堤防のそば", "内側の真ん中"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: [110, -50, -50][i], dx: [0, 190, 0][i], fs: 28 }); });
+      duThink(t, s);
+      return;
+    }
+    // 答え：k0 上空（外は白い波・内は静か）→ k1 断面（内側の堤防のそばにチヌ）→ k2 外側に立たない → k3 1.5倍の波
+    if (k === 0 || k >= 2) {
+      duTopBase({ wav: 1, storm: 1 });
+      duFoamSet(T * 1.6, 0.8);
+      duSide(t);
+      if (k === 0) {
+        dmTag(V(14, 0.5, 31), "外側：白い波", "", fadeIn(t, 0.4), { dy: -50, ...duYel });
+        dmTag(V(16, 0.5, 11), "内側：堤防に守られて静か", "", fadeIn(t, 1.4), { dy: -50, bg: "rgba(20,110,120,.92)" });
+      } else {
+        // 外側の堤防の上を赤く
+        const c = [V(-2, 3.4, 24), V(26, 3.4, 24), V(26, 3.4, 21.7), V(-2, 3.4, 21.7)].map(project);
+        lines += `<polygon points="${c.map((q) => `${q.x},${q.y}`).join(" ")}" fill="#e3412b" opacity="${(0.45 * fadeIn(tk(2), 0.2)).toFixed(2)}" stroke="#e3412b" stroke-width="5"/>`;
+        noMark(V(DU_X, 3.6, 23), "荒れた日は外側に立たない", fadeIn(tk(2), 0.5));
+        if (k >= 3) duBig("100回に1回ほど、1.5倍くらいの波", "ライフジャケットは必ず", fadeIn(tk(3), 0.2));
+      }
+      return;
+    }
+    const t1 = tk(1), tc = 1.2;
+    if (t1 < tc) {
+      duTopBase({ wav: 1, storm: 1 });
+      dmDive(t1, [V(18, 22, 44), V(13, 0, 22)], [V(pins.B.x + 2, 1.6, 15), V(pins.B.x, -4, 19)], tc);
+      return;
+    }
+    duBase();
+    duMan.man.rotation.y = -Math.PI / 2;
+    duChinu(T, { cx: -5.6, sx: 0.9, y: -1.9, i: 3450 });
+    duChinu(T + 7, { cx: -6.4, sx: 0.7, y: -2.3, i: 3451, sc: 1.7 });
+    duLook(-3.5, 18, t, P ? null : -0.9);
+    ftFlush();
+    dmDive(t1, null, null, tc);
+    duSplash(T, 1);
+    duSkyStrip(1, -16, 8);
+    dmGlow(DUp, -5.8, -2.0, 1.8, 0.9, fadeIn(t1, tc + 0.3));
+    mapPin(DUp(-5.8, 0.6, DU_LZ), "B", 1, "#2ecc71");
+    dmTag(DUp(-6, -2.4, DU_LZ), "答え B：内側の堤防のそばにチヌ", "やや荒れた日は、内側でチヌをねらうのもよいと言われる", fadeIn(t1, tc + 0.6), { ...duGreen, dy: P ? 260 : -190, dx: P ? 0 : -60 });
+    dmTag(DUp(1.5, 3.0, DU_LZ), "外側：高い波", "", fadeIn(t1, tc + 0.3), { ...duRed, dy: -40 });
+    duMini(1, [[pins.B, "#2ecc71"]]);
+    duNote();
+  },
+  // 条件② 風のない、澄んだ昼：外側の足元の深さ A 水面の近く・B まん中・C 底の捨て石（正解）
+  du_nagi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 340;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const dep = { A: [3.0, -0.8], B: [3.4, -2.6], C: [2.3, -4.6] };
+    if (s.mode === "q" && k === 0) {
+      duTopBase({ wav: 0.03, clr: 1, op: 0.7 });
+      duFlow(T, 0.12);
+      duSide(t);
+      duBig("条件② 風のない、澄んだ昼", "水面は鏡のよう・底まで見える", fadeIn(t, 0.2));
+      dmHintRing(V(12, 0.6, 26), 3.5, fadeIn(t, 1.0), T);
+      return;
+    }
+    duBase();
+    duKasago(T);
+    const ans = s.mode === "a";
+    duChinu(T, { cx: 2.8, sx: 0.8, h: 0.75 });
+    duLook(3, 12, t, P ? null : -3.0);
+    ftFlush();
+    const tq = s.mode === "q" ? tk(1) : 9;
+    ["A", "B", "C"].forEach((n, i) => {
+      const [u, y] = dep[n], good = ans && n === "C";
+      mapPin(DUp(u, y, DU_LZ + 1), n, fadeIn(tq, 0.2 + i * 0.5, 0.3), good ? "#2ecc71" : ans ? "#8a96a3" : "#e3412b");
+      if (!ans) dmTag(DUp(u, y, DU_LZ + 1), ["水面の近く", "まん中", "底の捨て石"][i], "", fadeIn(tq, 0.3 + i * 0.5), { dy: -50, dx: 150, fs: 28 });
+    });
+    if (s.mode === "q") { duThink(t, s); duNote(); return; }
+    // 答え：k0 警戒心が強く食いが渋る → k1 答え C → k2 少し風・にごりは好条件
+    if (k === 0) dmTag(DUp(5.5, -1.0, DU_LZ), "澄んだナギの日は", "魚の警戒心が強く、食いが渋ることがあると言われる", fadeIn(t, 0.3), { ...duYel, dy: -60 });
+    if (k >= 1) {
+      dmGlow(DUp, 2.5, -4.6, 1.8, 0.8, fadeIn(tk(1), 0.2));
+      dmTag(DUp(2.5, -5.0, DU_LZ), "答え C：底の捨て石のまわり", "チヌも浮きにくく、底に落ちるエサを拾うと言われる", fadeIn(tk(1), 0.4), { ...duGreen, dy: P ? 250 : -60, dx: P ? 0 : 420 });
+    }
+    if (k >= 2) dmChip("少し風が出る・少しにごる日は、かえって好条件", "#10345a", fadeIn(tk(2), 0.3));
+    duMini(1, [[DU_PINS.B, "#2ecc71"]]);
+    duNote();
+  },
+  // 条件③ 夜：A 光の真ん中・B 明暗の境目（正解）・C 外側の沖
+  du_night(t, d, s, k) {
+    const P = PORTRAIT, T = t + 380;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const pins = { A: V(DG_LAMP.cx, 0.5, DG_LAMP.cz), B: V(DG_LAMP.cx + 3.5, 0.5, DG_LAMP.cz - 3.0), C: V(DU_X, 0.5, 40) };
+    const topN = () => { duTopBase({ nt: 1, wav: 0.3 }); if (P) look(V(11, 54, 38), V(11, 0, 16), 48); else look(V(12, 44, 34), V(12, 0, 16), 48); };
+    if (s.mode === "q") {
+      topN();
+      if (k === 0) duBig("条件③ 夜", "常夜灯がついた", fadeIn(t, 0.2));
+      if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(pins[n], ["光の真ん中", "明暗の境目", "外側の沖"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: -60, dx: [-140, 150, 0][i], fs: 28 }); });
+      duThink(t, s);
+      return;
+    }
+    // 答え：k0 明かりにプランクトン・小魚 → k1 上空の明るい輪 → k2 断面：小魚は明るい所、大きな魚は暗い側 → 答え B → k3 1日の中でも答えは動く
+    if (k === 1) {
+      topN();
+      dmHintRing(pins.A, DG_LAMP.r, fadeIn(tk(1), 0.2), T);
+      dmTag(pins.A, "内側の水面に、明るい輪", "", fadeIn(tk(1), 0.5), { dy: -70, ...duYel });
+      return;
+    }
+    if (k >= 3) {
+      duTopBase({ wav: 0.5 }); duWhole(0, 1);
+      const a = fadeIn(tk(3), 0.2);
+      target(DU_PINS.B.x, DU_PINS.B.z, 2.6, a, T);
+      target2(pins.B.x, pins.B.z, 2.4, a, T);
+      dmTag(DU_PINS.B, "明るいうちは：外側の足元", "", a, { ...duGreen, dy: -60 });
+      dmTag(pins.B, "夜は：常夜灯の明暗の境目", "", fadeIn(tk(3), 0.8), { ...duGreen, dy: P ? 140 : 120 });
+      duBig("1日の中でも、答えは動く", "", fadeIn(tk(3), 1.2));
+      return;
+    }
+    duBase(1);
+    duSec.uni.lamp.value.set(-7.2, 1.0, 4.2, 1.0);
+    duMan.man.rotation.y = -Math.PI / 2;
+    fkSchool("katakuchi", T, { at: DUp, floor: duFloor, gap: 0.34, cx: -7.4, sx: 1.6, h0: 1.4, h1: 2.4, n: 14, cm: 9, sc: 2.4, zc: DU_LZ - 0.6, sz: 0.6, face: 0, i0: 3460, freq: 3, amp: 0.06 });
+    fkSchool("mebaru", T, { at: DUp, floor: duFloor, gap: 0.34, cx: -12.3, sx: 0.5, h0: 0.9, h1: 1.7, n: 3, cm: 20, sc: 2.1, zc: DU_LZ - 0.8, sz: 0.4, face: 1, i0: 3480, freq: 1.1, amp: 0.04 });
+    duLook(-8.5, 14, t, P ? null : -1.4);
+    ftFlush();
+    // 常夜灯の光の筋（上から内側の水へ）
+    const l0 = project(DUp(-2.6, 7.2, DU_LZ)), l1 = project(DUp(-11.2, -0.1, DU_LZ)), l2 = project(DUp(-3.6, -0.1, DU_LZ));
+    lines += `<polygon points="${l0.x},${l0.y} ${l1.x},${l1.y} ${l2.x},${l2.y}" fill="#fff2b0" opacity="0.18"/>`;
+    if (k === 0) dmTag(DUp(-7.4, -0.6, DU_LZ), "明かりに、プランクトンや小魚", "集まりやすいと言われる", fadeIn(t, 0.4), { ...duYel, dy: -40 });
+    if (k >= 2) {
+      dmDownLine(DUp, -11.4, 0.9, -2.9, "", fadeIn(tk(2), 0.3), "#2ecc71");
+      mapPin(DUp(-11.4, 0.9, DU_LZ), "B", 1, "#2ecc71");
+      dmTag(DUp(-10.5, -1.8, DU_LZ), "暗い側に、大きな魚がひそむ", "答え B：明暗の境目と言われる", fadeIn(tk(2), 0.5), { ...duGreen, dy: P ? 230 : 210, dx: P ? 60 : 160 });
+    }
+    duMini(1, [[pins.B, "#2ecc71"]]);
+    duNote("地形・断面は模式図。夜は見やすく明るめに表示。魚の動きはイメージ");
+  },
+  // 失敗① 遠投してすぐ巻く：k0 見出し → k1 赤い線（砂地から斜めに上がって、捨て石の上を通りすぎる）→ k2 足元から少しずつ遠くへ → k3 捨て石は沖へ張り出す
+  du_fail1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 420;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (k === 0) {
+      duTopBase(); duFlow(T, 0.2); duWhole(0, 1);
+      html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,.5)"></div>`;
+      bigText(P ? 700 : 300, "よくある失敗と", "直し方", fadeIn(t, 0.2));
+      return;
+    }
+    duBase();
+    duKasago(T); duChinu(T); duAji(T, { n: 8 });
+    duLook(k >= 3 ? 4 : 9, k >= 3 ? 13 : 30, t);
+    ftFlush();
+    if (k === 1) {
+      const pts = []; for (let i = 0; i <= 30; i++) { const f = i / 30; pts.push([lerp(24, 0.6, f), lerp(-6.5, -0.4, Math.pow(f, 0.7))]); }
+      duPath(pts, "#e3412b", fadeIn(tk(1), 0.4, 2.2), 8, "14 10");
+      dmTag(DUp(18, -4.8, DU_LZ), "すぐ巻くと、砂地から斜めに上がる", "捨て石のまわりを通らない", fadeIn(tk(1), 1.4), { ...duRed, dy: -60 });
+    }
+    if (k >= 2) {
+      [[3.0, -3.9], [5.0, -5.0], [7.0, -5.7], [10, -5.9]].forEach(([u, y], i) => {
+        const a = fadeIn(tk(2), 0.3 + i * 0.6, 0.5);
+        const q = []; for (let v = u; v >= u - 1.6; v -= 0.2) q.push([v, Math.max(duBed(v), duRockTop(v, DU_LZ - 0.8)) + 0.35]); duPath(q, "#2ecc71", a, 7);
+        mapPin(DUp(u, y + 0.2, DU_LZ), String(i + 1), a, "#1d8a4c");
+      });
+      if (k === 2) dmChip("足元から、少しずつ遠くへ", "#1d8a4c");
+    }
+    if (k >= 3) {
+      const pts = []; for (let u = 0.2; u <= 5.6; u += 0.2) pts.push([u, Math.max(duBed(u), duRockTop(u, DU_LZ - 0.8)) + 0.1]);
+      duPath(pts, "#ffd166", fadeIn(tk(3), 0.3, 1.0), 9);
+      dmTag(DUp(4.6, -4.0, DU_LZ), "捨て石は、沖へ少し張り出す", "足元のすぐ先から、ていねいに", fadeIn(tk(3), 0.8), { ...duYel, dy: P ? -240 : -170 });
+    }
+    duNote();
+  },
+  // 失敗② 根掛かりがこわくて石をさける：k0 赤い線（石の上を浮かせて通す）→ k1 根掛かりする所＝魚のすみか → k2 底の前で止める・たるみを取る・ふわっと上へ → k3 掛かったら竿先を下げる
+  du_fail2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 460;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    duBase();
+    duKasago(T); duChinu(T, { cx: 2.8, sx: 0.8, h: 1.0 });
+    duLook(3.2, 11, t, P ? null : -4.2);
+    ftFlush();
+    if (k === 0) {
+      duPath([[8, -3.0], [5, -2.8], [2, -2.2], [0.8, -1.2]], "#e3412b", fadeIn(t, 0.6, 1.2), 8, "14 10");
+      dmTag(DUp(5, -1.6, DU_LZ), "石の上を、浮かせて通すだけ", "", fadeIn(t, 1.2), { ...duRed, dy: -60 });
+    }
+    if (k >= 1) {
+      dmGlow(DUp, 2.6, -4.3, 2.4, 1.2, fadeIn(tk(1), 0.3));
+      if (k === 1) dmTag(DUp(2.6, -4.6, DU_LZ), "根掛かりする所＝石がある所", "そこをすみかにする魚がいる証拠と言われる", fadeIn(tk(1), 0.6), { ...duGreen, dy: P ? 250 : 190 });
+    }
+    if (k >= 2) {
+      const a = fadeIn(tk(2), 0.3);
+      const f5 = duFloor(5.2, DU_LZ - 0.8);
+      duPath([[5.2, -2.4], [5.2, f5 + 0.5]], "#2ecc71", a, 7);
+      mapPin(DUp(5.2, f5 + 0.5, DU_LZ), "止", a, "#1d8a4c");
+      dmTag(DUp(5.2, -2.4, DU_LZ), "底に着く前に止める", "糸のたるみをすぐ取る", a, { ...duGreen, dy: -20, dx: 170 });
+      const b = fadeIn(tk(2), 2.5), f3 = duFloor(3.6, DU_LZ - 0.8);
+      duPath([[4.2, f3 - 0.1], [3.6, f3 + 1.3], [3.0, duFloor(3.0, DU_LZ - 0.8) + 0.3]], "#ffd166", b, 7);
+      dmTag(DUp(3.6, f3 + 1.4, DU_LZ), "引っかかりそうなら、ふわっと上へ", "手前に引かない", b, { ...duYel, dy: -30, dx: -200 });
+    }
+    if (k >= 3) dmChip("掛かったら、あおらずに竿先を少し下げて、オモリの重さで外す", "#10345a", fadeIn(tk(3), 0.3));
+    duNote();
+  },
+  // 失敗③ 船のそば（内側の上空）：k0 船のそばへの投げる線 → k1 ロープを赤く → k2 離れた所から → k3 明るいうちにロープ・石を見ておく
+  du_fail3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 500;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    duTopBase({ boats: true, nt: k >= 3 ? 0.5 * fadeIn(tk(3), 0.2, 1.0) : 0 });
+    duFlow(T, 0.12);
+    if (P) look(V(12, 34, 34), V(10, 0, 10), 48); else look(V(14, 26, 34), V(10, 0, 10), 48);
+    placeMan(man, 7.5, 21.2, Math.PI * 1.0);
+    const A = V(8.2, 0.4, 5.8);
+    if (k <= 1) {
+      const pts = []; const p0 = V(7.5, 4.6, 21.0), p1 = A.clone().setY(0.6);
+      for (let i = 0; i <= 20; i++) { const f = i / 20; const q = p0.clone().lerp(p1, f); q.y += Math.sin(f * Math.PI) * 4; pts.push(q); }
+      pathLine(pts, "#ff8a7a", fadeIn(t, 0.4, 1.2), 7, "14 10");
+      mapPin(A, "×", 1, "#e3412b");
+    }
+    if (k >= 1 && k <= 2) {
+      const a = fadeIn(tk(1), 0.2);
+      DG_ROPES.forEach(([p0, p1]) => { const q0 = project(p0), q1 = project(p1); lines += `<line x1="${q0.x}" y1="${q0.y}" x2="${q1.x}" y2="${q1.y}" stroke="#e3412b" stroke-width="9" opacity="${a.toFixed(2)}"/>`; });
+      if (k === 1) dmTag(A, "船・ロープの近くは釣りを控える", "仕掛けがかかると、持ち主がけがのおそれ", fadeIn(tk(1), 0.6), { ...duRed, dy: P ? 260 : 200, dx: P ? 40 : 120 });
+    }
+    if (k >= 2) {
+      const B = V(16, 0.4, 13), pts = []; const p0 = V(7.5, 4.6, 21.0), p1 = B.clone().setY(0.6);
+      for (let i = 0; i <= 20; i++) { const f = i / 20; const q = p0.clone().lerp(p1, f); q.y += Math.sin(f * Math.PI) * 4; pts.push(q); }
+      pathLine(pts, "#2ecc71", fadeIn(tk(2), 0.3, 1.0), 7);
+      target(B.x, B.z, 1.8, fadeIn(tk(2), 1.0), T);
+      if (k === 2) dmTag(B, "船やロープから離れた所へ", "", fadeIn(tk(2), 1.0), { ...duGreen, dy: -60 });
+    }
+    if (k >= 3) {
+      DG_ROPES.forEach(([p0, p1]) => { const q0 = project(p0), q1 = project(p1); lines += `<line x1="${q0.x}" y1="${q0.y}" x2="${q1.x}" y2="${q1.y}" stroke="#ffd166" stroke-width="8" opacity="${fadeIn(tk(3), 0.6).toFixed(2)}"/>`; });
+      bigText(P ? 1180 : 40, "明るいうちに", "ロープや石の位置を見ておく", fadeIn(tk(3), 0.2));
+    }
+  },
+  // まとめ：上空に答えの印と、ヒント・条件のカード
+  du_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 540;
+    duTopBase({ rk: 0.4 });
+    duFlow(T, 0.2);
+    duWhole(0, 1);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.5 * clamp01(t / 0.4)})"></div>`;
+    html += `<div class="big" style="top:${P ? 300 : 50}px;font-size:${P ? 64 : 56}px">堤防の<span style="color:#ffd166">内側と外側</span></div>`;
+    const rows = [["上から", "波の立ち方・泡の動き・水の色"], ["ふだんの昼", "外側の足元の捨て石"], ["波が高い日", "内側の堤防のそば"], ["澄んだナギ", "底の捨て石のまわり"], ["夜", "常夜灯の明暗の境目"]];
+    rows.forEach(([a1, b1], i) => {
+      const a = clamp01((t - 0.4 - i * 0.5) / 0.3);
+      html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${(P ? 520 : 150) + i * (P ? 150 : 108)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:10px 24px"><b style="background:${i ? "#2ecc71" : "#ffd166"};color:#06213a;font-size:${P ? 30 : 32}px;padding:4px 16px;border-radius:14px;white-space:nowrap">${a1}</b><div style="font-size:${P ? 34 : 38}px;font-weight:900">${b1}</div></div>`;
+    });
+    if (k >= 2) html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${P ? 1300 : 700}px;border-left:16px solid #e3412b;padding:12px 24px;opacity:${fadeIn(t - (s._k2 ?? 0), 0.3)}"><b style="font-size:${P ? 30 : 30}px;color:#c62828">⚠ ライフジャケット・荒れた日は外側に立たない・立入禁止に入らない</b></div>`;
+  },
+  // ショートの最後：答えの上空
+  du_back(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    duTopBase({ rk: 0.5 });
+    duFlow(T);
+    duFoamSet(T, 0.6);
+    duWhole(0, 1);
+    target(DU_PINS.B.x, DU_PINS.B.z, 2.6, 1, T);
+    ["A", "B", "C"].forEach((n) => mapPin(DU_PINS[n], n, 1, n === "B" ? "#2ecc71" : "#8a96a3"));
+    bigText(P ? 1420 : 60, "答えは B", "外側の足元の捨て石", 1);
   },
 });
 
