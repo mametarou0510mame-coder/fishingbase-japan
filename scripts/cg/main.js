@@ -13803,7 +13803,7 @@ Object.assign(SHOTS, {
   hr_saiho(t, d, s, k) {
     const P = PORTRAIT, T = t + 320, kk = Math.min(k, 3);
     hmBase();
-    for (let i = 0; i < 8; i++) hmAdult(1 + i, (P ? 0 : 0.8) + ((i * 0.37) % 1 - 0.5) * (P ? 0.9 : 1.3), 0.3, -0.5 * ((i * 0.61) % 1), Math.PI * 2 * ((i * 0.29) % 1), T + i, { L: 0.14 });
+    for (let i = 0; i < 8; i++) hmAdult(1 + i, (P ? 0 : 0.8) + ((i * 0.37) % 1 - 0.5) * (P ? 0.9 : 1.3), 0.36, -0.5 * ((i * 0.61) % 1), Math.PI * 2 * ((i * 0.29) % 1), T + i, { L: 0.14 });
     hmCam(t, HMp(P ? 0 : 0.8, hmFloorY + 0.3, -0.25), { dist: P ? 1.6 : 1.15, up: 0.7, lx: P ? 0 : -0.5, ly: P ? 0.4 : 0.0 });
     const a1 = kk >= 2 ? 1 : 0;
     const bars = hrBar([["阿蘇海", 2.5, "#c2410c", "2.50%・0.26%"], ["久美浜湾", 1.24, "#1f6fd1", "1.24%・0.24%", a1]], 4, P ? 320 : 300, 150);

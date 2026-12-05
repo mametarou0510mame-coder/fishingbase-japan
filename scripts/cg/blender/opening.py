@@ -339,6 +339,7 @@ def _strip_vec2(src):
 
 if getattr(M, "PROC_FISH", None) == "hirame":   # 2026-11-30 Fish Kit にない魚は、ここで形を作る（hirame_mesh.py。cg-hirame-me）
     import hirame_mesh
+    hirame_mesh.STAIN = getattr(M, "HIRAME_STAIN", 0.0)   # 2026-12-05 cg-houryu：裏の黒いしみ
     fish = hirame_mesh.build(M.FISH_LEN or 0.45)
 else:
     bpy.ops.import_scene.gltf(filepath=_strip_vec2(FISH))

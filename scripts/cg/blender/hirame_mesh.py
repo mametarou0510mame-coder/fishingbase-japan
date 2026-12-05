@@ -6,6 +6,7 @@ import math
 import bpy
 
 NU, NV = 72, 32
+STAIN = 0.0   # 2026-12-05 cg-houryu：裏（目のない側）の黒いしみ（人が育てた魚の模式図）。opening.py が場面の HIRAME_STAIN を入れる
 
 
 def sm(a, b, x):
@@ -77,7 +78,32 @@ def material(fin=False):
         e = cr.elements.new(pos)
         e.color = col
     l.new(vt.outputs[0], ramp.inputs[0])
-    l.new(ramp.outputs[0], p.inputs["Base Color"])
+    if STAIN > 0 and not fin:
+        # 裏の黒いしみ：大きめのノイズのしきい値 × 裏（1 - top）× STAIN
+        n2 = n.new("ShaderNodeTexNoise")
+        n2.inputs["Scale"].default_value = 7.0
+        n2.inputs["Detail"].default_value = 3.0
+        n2.inputs["Distortion"].default_value = 0.3
+        l.new(tc.outputs["Object"], n2.inputs["Vector"])
+        st = n.new("ShaderNodeMapRange")
+        st.inputs[1].default_value, st.inputs[2].default_value = 0.56, 0.6
+        l.new(n2.outputs["Fac"], st.inputs[0])
+        inv = n.new("ShaderNodeMath"); inv.operation = "SUBTRACT"
+        inv.inputs[0].default_value = 1.0
+        l.new(top.outputs[0], inv.inputs[1])
+        m1 = n.new("ShaderNodeMath"); m1.operation = "MULTIPLY"
+        l.new(st.outputs[0], m1.inputs[0])
+        l.new(inv.outputs[0], m1.inputs[1])
+        m2 = n.new("ShaderNodeMath"); m2.operation = "MULTIPLY"
+        l.new(m1.outputs[0], m2.inputs[0])
+        m2.inputs[1].default_value = 0.93 * STAIN
+        mix = n.new("ShaderNodeMix"); mix.data_type = "RGBA"
+        l.new(m2.outputs[0], mix.inputs["Factor"])
+        l.new(ramp.outputs[0], mix.inputs[6])
+        mix.inputs[7].default_value = (0.03, 0.025, 0.02, 1)
+        l.new(mix.outputs[2], p.inputs["Base Color"])
+    else:
+        l.new(ramp.outputs[0], p.inputs["Base Color"])
     return mt
 
 
