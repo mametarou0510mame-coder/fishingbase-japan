@@ -11,9 +11,10 @@
 - [x] main.js の am_* ショット（amBase・amClock・AM_PL・amChip）・content/cg/cg-nayami-asamazume.json（silent 7分10秒、差③の頭＝広告の切れ目 本番で約4:40）・静止画1回目の確認と直し
 - [x] ショート short-cg-nayami-asamazume.json（am_sea 止まる→動く→am_hit）・固定コメント data/sns/yt-comments/cg-nayami-asamazume.txt（ASIN は affiliate.py の確認済みのもの）
 - [x] --clear（すきま）全ショット OK（最小 1.003m）・直したあとの静止画
-- [ ] 口と針の拡大（am_hit part2 view=mouth）
+- [x] 口と針の拡大（am_hit part2 view=mouth）：口の角に針
 - [ ] 書き出し 47458266730（commit 8c25b06。am_rush のカメラ・am_next のオモリの直し 92540e5 は入っていない → 書き出し後に見て、出し直すか決める）
-- [ ] Blender test 47461411824（video_run=47458266730）→ full
+- [x] Blender test 47461411824（明け方→昼・群れが離れる・サムネ「昼でも、ある」を確認。最小すきま 1.603m）
+- [ ] Blender full 47463905082（samples 64。apply は long-media の動画が要るので、圧縮の前に終わったら frames_run=47463905082 で差しかえだけ再実行）
 - [ ] 書き出し（cg-video）・圧縮・Blender test→full・ショート・固定コメント → オーナーに確認 → 12/9 の slot
 - **次にやること**：制作。content/cg/cg-nayami-asamazume.json と nt_*・kh_* を使ったショット（接頭辞を決める）
 
