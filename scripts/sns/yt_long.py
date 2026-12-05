@@ -162,7 +162,24 @@ def posted():
         return {}
 
 
+def shorts_today(today):
+    """21:17 に出すショート：今日記録された cg-* の長尺のうち、short-<slug> があってまだ出していないもの（2026-12-05 オーナー）"""
+    try:
+        reels = {p.get("key") for p in json.load(open("data/sns/reels-log.json", encoding="utf-8"))["posts"]}
+    except FileNotFoundError:
+        reels = set()
+    out = []
+    for k, v in posted().items():
+        sh = f"short-{k}"
+        if k.startswith("cg-") and v.get("at", "").startswith(today) and os.path.exists(f"content/cg/{sh}.json") and sh not in reels:
+            out.append(sh)
+    return out
+
+
 def main():
+    if sys.argv[1] == "shorts-today":
+        print(" ".join(shorts_today(sys.argv[2])))
+        return
     if sys.argv[1] in ("next", "next-long"):  # まだ投稿していない次の動画の slug を出す（その日の上限を超えていれば空）
         # next：3DCG・アカデミー（ORDER の cg-*）を1日 PER_DAY 本（18:17）。next-long：「どこに投げる？」（DOKO の cg-doko-*）を1日 LONG_PER_DAY 本（12:17）。
         # 2026-11-27 オーナー：long は毎日2本。cg-* とは別の枠で出す（cg-* の数には数えない）
@@ -174,6 +191,10 @@ def main():
             # 2026-12-03 オーナー：12/6 から週の投稿枠（docs/strategy/weekly-slots.md）。長尺は1日1本・18:17（出せなかったら 21:17）。
             # 今日の slot（data/sns/weekly-slots.json）を出す。slot が無い日だけ ORDER の次の cg-*（在庫の消化）。DOKO の 12:17 枠は使わない。
             if not cg:
+                print("")
+                return
+            # 2026-12-05 オーナー：再試行（20:17・21:17）で二重に出さない。今日の長尺（extra を除く）がもう記録にあれば何も出さない
+            if sum(v.get("at", "").startswith(today) and not v.get("extra") for v in done.values()) >= PER_DAY and "--force" not in sys.argv:
                 print("")
                 return
             slot = slots().get(today, "")
