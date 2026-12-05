@@ -24266,7 +24266,7 @@ Object.assign(SHOTS, {
     const nod = win && t > 2.6 && t < 4.2 ? 0.25 * Math.max(0, Math.sin((t - 2.6) * Math.PI / 0.7)) : 0;
     const r = ntPeople(T, { liftZ: lift, cZ: win ? 0 : 0.2 * (1 - lift) + 0.1, lookO: win ? -0.55 * ease((t - 1.8) / 0.6) : -0.3, nod, talkK: s.talkK && t < d - 0.9 ? 1 : 0 });
     ntHang(r.tZ, 3, T, 1770, lift);
-    ntAir(T, 0.5, { cz: -0.2, du: 9.4, dy: 1.8, dz: -0.6, fov: 38, ty: 1.1 });
+    ntAir(T, 0.5, { cz: -0.2, du: 10.2, dy: 2.2, dz: -0.6, fov: 40, ty: 1.6 });
     ftFlush();
     ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
     ntName(r.hO.clone().add(V(0, 1.1, 0)), "きりたん", "#b0386a", 1);
@@ -24315,10 +24315,10 @@ Object.assign(SHOTS, {
     const stone = NT_STONES.find((q) => q[0] > 0.6 && Math.abs(q[2] - NT_ZZ) < 0.6) ?? [0.8, 0.3, NT_ZZ, 0.2];
     const fall = ease(t / 2.2), y = lerp(NT_BAND + 1.5, stone[1] + stone[3] * 0.35, fall);
     const B = NTp(stone[0] + 0.12, y, stone[2] + 0.08);
-    const sk = ntSinks[0]; sk.visible = true; sk.position.copy(B).add(V(0, 0.05, 0)); sk.scale.setScalar(3); sk.rotation.set(0, 0, fall >= 1 ? 0.5 : 0);
+    const sk = ntSinks[0]; sk.visible = true; sk.position.copy(B).add(V(0, 0.05, 0)); sk.scale.setScalar(6); sk.rotation.set(0, 0, fall >= 1 ? 0.5 : 0);
     const tug = fall >= 1 ? 0.04 * Math.sin(T * 9) * clamp01(t - 2.6) : 0;
     ftPend.push(() => ftSeg(B.clone().add(V(0, 0.1, 0)), B.clone().add(V(-0.4 + tug, 8, 0)), "#ffb45e", 3));
-    ntLook(B.clone().add(V(0.9, 0.35, 0.55)), B.clone().add(V(0, 0.08, 0)), 42, 4);
+    ntLook(B.clone().add(V(0.8, 0.55, -0.6)), B.clone().add(V(0, 0.08, 0)), 42, 4);
     ftFlush();
     if (fall >= 1) nwTag(B, "…動かないのだ", "", fadeIn(t, 2.6), { dx: 200, dy: -40, bg: "rgba(160,30,20,.9)" });
     if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 1060}px;top:${PORTRAIT ? 560 : 200}px;width:760px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:56px;font-weight:900;margin-top:14px">根掛かり<br><span style="color:#c2410c">ばかりする</span></div></div>`;
