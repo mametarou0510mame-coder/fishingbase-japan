@@ -74,7 +74,11 @@ try:
             if day in days:
                 continue  # 同じ日の作り直し（新しい方が先に来る）は1つだけ
             days.add(day)
-            txt = http("GET", rp["downloadUrl"], None, H, raw=True).read().decode("utf-8")
+            # http(raw=True) は with を抜けたあとの閉じた応答を返す（read() が空になる）ので、ここで直接読む
+            import gzip, urllib.request
+            with urllib.request.urlopen(urllib.request.Request(rp["downloadUrl"], headers=H), timeout=300) as r_:
+                b_ = r_.read()
+            txt = (gzip.decompress(b_) if b_[:2] == b"\x1f\x8b" else b_).decode("utf-8")
             rows = [l.split(",") for l in txt.strip().splitlines()]
             if not rows:
                 continue  # 中身のない日のレポート（その日のインプレッションなし）は飛ばす
