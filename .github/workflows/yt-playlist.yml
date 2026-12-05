@@ -1,0 +1,37 @@
+name: YouTube playlist (カワドキ)
+
+# カワドキの再生リスト「カワドキ｜川シリーズ」を作り、data/sns/kawa-slots.json の playlist に ID を入れる（手動実行のみ）。
+# 同じ名前の再生リストがあれば作らずにその ID を使う。dry=true は確認だけ。2026-12-05 オーナー依頼。
+on:
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "true で確認だけ"
+        required: true
+        default: "true"
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          if [ "${{ github.event.inputs.dry }}" = "true" ]; then python scripts/sns/yt_playlist.py --dry; exit 0; fi
+          python scripts/sns/yt_playlist.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/sns/kawa-slots.json
+          git commit -qm "カワドキの再生リストIDを設定" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done
+          exit 1
