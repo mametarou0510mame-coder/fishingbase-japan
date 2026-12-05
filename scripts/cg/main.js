@@ -24672,9 +24672,14 @@ Object.assign(SHOTS, {
       lines += `<polygon points="${q.x + Math.cos(ang) * 34},${q.y + Math.sin(ang) * 34} ${q.x + Math.cos(ang + 2.4) * 30},${q.y + Math.sin(ang + 2.4) * 30} ${q.x + Math.cos(ang - 2.4) * 30},${q.y + Math.sin(ang - 2.4) * 30}" fill="#4cc3ff" opacity="${a}"/>`;
       dmTag(V(14, 0.5, 28.5), "外側の泡は、堤防にそって右へ", "潮が動いている面", fadeIn(t1, 0.6), { dy: P ? -80 : -70, ...duYel });
     }
-    if (k >= 2) {
-      dmHintRing(V(18, 0.5, 11), 5, fadeIn(t2, 0.2), T);
-      dmTag(V(18, 0.5, 11), "内側の泡は、ほとんど動かない", "港の中は、潮の動きがゆるやか", fadeIn(t2, 0.5), { dy: P ? 170 : 150, bg: "rgba(20,110,120,.92)" });
+    if (k === 2) {
+      dmHintRing(V(16, 0.5, 26.4), 4.5, fadeIn(t2, 0.2), T, "#4cc3ff");
+      duBig("泡やゴミがたまる筋＝潮目", "エサもたまりやすいと言われる", fadeIn(t2, 0.4));
+    }
+    if (k >= 3) {
+      const t3 = t - (s._k3 ?? 99);
+      dmHintRing(V(18, 0.5, 11), 5, fadeIn(t3, 0.2), T);
+      dmTag(V(18, 0.5, 11), "内側の泡は、ほとんど動かない", "港の中は、潮の動きがゆるやか", fadeIn(t3, 0.5), { dy: P ? 170 : 150, bg: "rgba(20,110,120,.92)" });
     }
     if (!P) legend(DU_LEG.slice(0, 2));
   },
