@@ -51,7 +51,7 @@ def main():
     rec = {"slot": "cg-short", "key": slug, "id": vid, "at": reels.now().isoformat(timespec="minutes")}
     failed = False
     try:
-        ig = reels.ig_reel(url, cover, cap, trial=bool(src.get("trial"))) if "instagram" in plats else None
+        ig = reels.ig_reel(url, cover, cap, trial=bool(src.get("trial")), feed=not yt_long.is_kawa(slug)) if "instagram" in plats else None
         if ig:
             rec["instagram"] = ig
             print(f"::notice::instagram ok {ig}")

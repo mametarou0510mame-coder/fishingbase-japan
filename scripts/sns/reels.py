@@ -446,12 +446,13 @@ def wait_url(url, minutes=15):
     return False
 
 
-def ig_reel(video_url, cover_url, caption, trial=False):
+def ig_reel(video_url, cover_url, caption, trial=False, feed=True):
     uid, token = clean(os.environ.get("IG_USER_ID")), clean(os.environ.get("IG_TOKEN"))
     if not uid or not token:
         return None
     api = "https://graph.facebook.com/v21.0"
-    body = {"media_type": "REELS", "video_url": video_url, "cover_url": cover_url, "caption": cap_tags(caption), "share_to_feed": "true", "access_token": token}
+    body = {"media_type": "REELS", "video_url": video_url, "cover_url": cover_url, "caption": cap_tags(caption), "share_to_feed": "true" if feed else "false", "access_token": token}
+    # feed=False：プロフィールのグリッドに出さず、リールのタブだけに並べる（カワドキ。2026-12-05 オーナー）
     if trial:  # 試験的なリール：まずフォロワー以外に見せ、反応がよければ自動でフォロワーにも（Meta の trial reels）
         body["trial_params"] = json.dumps({"graduation_strategy": "SS_PERFORMANCE"})
     c = http("POST", f"{api}/{uid}/media", body)

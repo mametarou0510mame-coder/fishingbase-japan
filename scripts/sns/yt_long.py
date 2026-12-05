@@ -148,6 +148,33 @@ SLOTS = "data/sns/weekly-slots.json"  # 週の投稿枠 {"slots": {"YYYY-MM-DD":
 SLOTS_FROM = "2026-12-06"  # この日から週の投稿枠で出す（12/5 まではこれまでどおり ORDER・DOKO）
 
 
+KAWA = "data/sns/kawa-slots.json"  # カワドキ（川Ver.）の投稿枠 {"playlist": "<再生リストID>", "slots": {"YYYY-MM-DD": "cg-kawa-<名前>"}}。水・土 12:17
+
+
+def is_kawa(k):
+    """カワドキ（川Ver.）の回か（2026-12-05 オーナー：本家と同じ自動投稿で、本家の長尺 18:17 とは別枠で出す）"""
+    return k.startswith("cg-kawa-") or k.startswith("short-cg-kawa-")
+
+
+def kawa():
+    try:
+        return json.load(open(KAWA, encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def kawa_shorts_yt(today):
+    """12:17 に YouTube ショートとして出すカワドキのショート：昨日記録されたカワドキの長尺のうち、short-<slug> があり YouTube にまだ出していないもの"""
+    from datetime import date, timedelta
+    y = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+    try:
+        yt = {p.get("key") for p in json.load(open("data/sns/reels-log.json", encoding="utf-8"))["posts"] if p.get("youtube")}
+    except FileNotFoundError:
+        yt = set()
+    return [f"short-{k}" for k, v in posted().items()
+            if is_kawa(k) and v.get("at", "").startswith(y) and os.path.exists(f"content/cg/short-{k}.json") and f"short-{k}" not in yt]
+
+
 def slots():
     try:
         return json.load(open(SLOTS, encoding="utf-8")).get("slots", {})
@@ -171,7 +198,7 @@ def shorts_today(today):
     out = []
     for k, v in posted().items():
         sh = f"short-{k}"
-        if k.startswith("cg-") and v.get("at", "").startswith(today) and os.path.exists(f"content/cg/{sh}.json") and sh not in reels:
+        if k.startswith("cg-") and not is_kawa(k) and v.get("at", "").startswith(today) and os.path.exists(f"content/cg/{sh}.json") and sh not in reels:
             out.append(sh)
     return out
 
@@ -179,6 +206,19 @@ def shorts_today(today):
 def main():
     if sys.argv[1] == "shorts-today":
         print(" ".join(shorts_today(sys.argv[2])))
+        return
+    if sys.argv[1] == "kawa-shorts-yt":
+        print(" ".join(kawa_shorts_yt(sys.argv[2])))
+        return
+    if sys.argv[1] == "next-kawa":  # カワドキ：今日の枠（kawa-slots.json）の長尺。今日のカワドキがもう出ていれば空（二重に出さない）
+        from datetime import datetime, timedelta, timezone
+        done = posted()
+        today = os.environ.get("YT_TODAY") or datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+        if any(is_kawa(k) and v.get("at", "").startswith(today) for k, v in done.items()) and "--force" not in sys.argv:
+            print("")
+            return
+        slot = kawa().get("slots", {}).get(today, "")
+        print("" if not slot or slot in done else slot)
         return
     if sys.argv[1] in ("next", "next-long"):  # まだ投稿していない次の動画の slug を出す（その日の上限を超えていれば空）
         # next：3DCG・アカデミー（ORDER の cg-*）を1日 PER_DAY 本（18:17）。next-long：「どこに投げる？」（DOKO の cg-doko-*）を1日 LONG_PER_DAY 本（12:17）。
@@ -194,17 +234,17 @@ def main():
                 print("")
                 return
             # 2026-12-05 オーナー：再試行（20:17・21:17）で二重に出さない。今日の長尺（extra を除く）がもう記録にあれば何も出さない
-            if sum(v.get("at", "").startswith(today) and not v.get("extra") for v in done.values()) >= PER_DAY and "--force" not in sys.argv:
+            if sum(v.get("at", "").startswith(today) and not v.get("extra") and not is_kawa(k) for k, v in done.items()) >= PER_DAY and "--force" not in sys.argv:
                 print("")
                 return
             slot = slots().get(today, "")
             if slot:
                 print("" if slot in done else slot)
                 return
-            if sum(v.get("at", "").startswith(today) and k.startswith("cg-") and not v.get("extra") for k, v in done.items()) >= PER_DAY and "--force" not in sys.argv:
+            if sum(v.get("at", "").startswith(today) and k.startswith("cg-") and not v.get("extra") and not is_kawa(k) for k, v in done.items()) >= PER_DAY and "--force" not in sys.argv:
                 print("")
                 return
-            left = [s for s in ORDER if s not in done and s not in HOLD and s.startswith("cg-") and NOT_BEFORE.get(s, "") <= today]
+            left = [s for s in ORDER if s not in done and s not in HOLD and s.startswith("cg-") and not is_kawa(s) and NOT_BEFORE.get(s, "") <= today]
             print(left[0] if left else "")
             return
         mine = (lambda s: s.startswith("cg-") and not s.startswith("cg-doko-")) if cg else (lambda s: s.startswith("cg-doko-"))  # noqa: E731
@@ -248,8 +288,10 @@ def main():
     if slug in discuss.LONG:
         desc += discuss.caption(discuss.LONG[slug])
     desc += ["", "※このチャンネルはアフィリエイト広告（楽天アフィリエイト・Amazonアソシエイト）を掲載しています。Amazonのアソシエイトとして、当チャンネルは適格販売により収入を得ています。"]
-    desc += ["", voice_credit.credit(slug), "", "#釣り #釣り初心者 #関西釣り #堤防釣り #ツレドキ関西", "", "▼目次", chapters]
-    tags = ["釣り", "釣り初心者", "関西 釣り", "堤防釣り", "釣り方", "ツレドキ関西"] + [t for g in gs for t in g["targets"][:2]] + src.get("tags", [])
+    tagline = "#カワドキ #川釣り #釣り #関西釣り #ツレドキ関西" if is_kawa(slug) else "#釣り #釣り初心者 #関西釣り #堤防釣り #ツレドキ関西"
+    desc += ["", voice_credit.credit(slug), "", tagline, "", "▼目次", chapters]
+    base_tags = ["カワドキ", "川釣り", "釣り", "関西 釣り", "ツレドキ", "ツレドキ関西"] if is_kawa(slug) else ["釣り", "釣り初心者", "関西 釣り", "堤防釣り", "釣り方", "ツレドキ関西"]
+    tags = base_tags + [t for g in gs for t in g["targets"][:2]] + src.get("tags", [])
     meta = {
         "snippet": {"title": yt_title(src["title"])[:100], "description": desc_fit(desc), "tags": tags[:25], "categoryId": "26", "defaultLanguage": "ja", "defaultAudioLanguage": "ja"},
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False},
@@ -296,6 +338,17 @@ def main():
     rec = posted()
     from datetime import datetime, timedelta, timezone
     rec[slug] = {"youtube": vid, "at": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="minutes")}
+    if is_kawa(slug):
+        rec[slug]["kawa"] = True
+        pl = kawa().get("playlist", "")
+        if pl:  # 再生リスト「カワドキ｜川シリーズ」に足す（できなくても投稿は成功扱い）
+            try:
+                http("POST", "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet",
+                     json.dumps({"snippet": {"playlistId": pl, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).encode(),
+                     {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"})
+                print("::notice::カワドキの再生リストに追加しました")
+            except Exception as e:
+                print(f"::warning::再生リストに追加できませんでした（Studio で手で追加してください）: {str(e)[:200]}")
     if pub_at:
         rec[slug]["publish_at"] = pub_at
     os.makedirs(os.path.dirname(REC), exist_ok=True)
