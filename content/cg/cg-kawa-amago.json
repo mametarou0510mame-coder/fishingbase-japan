@@ -393,5 +393,88 @@
    "冬の間どこで何をしている？"
   ],
   "sub": "奈良・天ノ川を3DCGで見える化（模式図）"
- }
+ },
+ "dict": [
+  {
+   "surface": "天ノ川",
+   "pron": "テンノカワ",
+   "accent": 0
+  },
+  {
+   "surface": "天川村",
+   "pron": "テンカワムラ",
+   "accent": 0
+  },
+  {
+   "surface": "カワドキ",
+   "pron": "カワドキ",
+   "accent": 0
+  },
+  {
+   "surface": "産卵床",
+   "pron": "サンランショウ",
+   "accent": 0,
+   "type": "COMMON_NOUN"
+  },
+  {
+   "surface": "漁協",
+   "pron": "ギョキョウ",
+   "accent": 0,
+   "type": "COMMON_NOUN"
+  },
+  {
+   "surface": "砂利底",
+   "pron": "ジャリゾコ",
+   "accent": 0,
+   "type": "COMMON_NOUN"
+  },
+  {
+   "surface": "禁漁",
+   "pron": "キンリョウ",
+   "accent": 0,
+   "type": "COMMON_NOUN"
+  },
+  {
+   "surface": "九月十五日",
+   "pron": "クガツジュウゴニチ",
+   "accent": 7,
+   "type": "COMMON_NOUN",
+   "priority": 9
+  },
+  {
+   "surface": "三月一日",
+   "pron": "サンガツツイタチ",
+   "accent": 4,
+   "type": "COMMON_NOUN",
+   "priority": 9
+  },
+  {
+   "surface": "十一月一日",
+   "pron": "ジュウイチガツツイタチ",
+   "accent": 6,
+   "type": "COMMON_NOUN",
+   "priority": 9
+  },
+  {
+   "surface": "秒速",
+   "pron": "ビョウソク",
+   "accent": 0,
+   "type": "COMMON_NOUN",
+   "priority": 9
+  },
+  {
+   "surface": "十五センチ",
+   "pron": "ジュウゴセンチ",
+   "accent": 3,
+   "type": "COMMON_NOUN",
+   "priority": 9
+  },
+  {
+   "surface": "発眼卵",
+   "pron": "ハツガンラン",
+   "accent": 0,
+   "type": "COMMON_NOUN",
+   "priority": 9
+  }
+ ]
 }
