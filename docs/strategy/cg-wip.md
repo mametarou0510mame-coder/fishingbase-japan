@@ -4,17 +4,18 @@
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
 ## 作りかけ（アカデミー）cg-houryu（12月7日（月）の枠。2026-12-05 定期タスク）
-A-2 の1番「釣れたヒラメは放流魚？ 裏側の『黒いしみ』とマダイの鼻の穴」（R18）。8分以上・広告の切れ目は「黒い＝放流魚？」の章の終わり → 「マダイは？」の問い。
+A-2 の1番「釣れたヒラメは放流魚？ 裏側の『黒いしみ』とマダイの鼻の穴」（R18）。8分以上・広告の切れ目は「だから釣りでは（ヒラメ）」の終わり → 「マダイは鼻の穴」の章の頭（見積もり 3:36）。
 - [x] 原典をもう一度確かめた（和歌山県・京都府・水産研究・教育機構の鼻孔隔皮欠損）。fish-knowledge.md の「放流魚の見分け方」に追記
-- [ ] 台本 content/cg/cg-houryu.json（narrate --silent で7分10秒以上）・narrate.py の読み
-- [ ] main.js のショット hr_*（hmMake のヒラメに裏の黒いしみ・表の白いしみ、Fish Kit のマダイ＋鼻の穴の模式図）と hr_thumb
-- [ ] 静止画の確認（--stills・--thumb）・すきま 0.3m 以上
-- [ ] ショート content/cg/short-cg-houryu.json（--portrait --stills）
-- [ ] Blender の場面（scenes/hirame.py を使う or 新しい場面）・blender_open
-- [ ] cg-video → cg-compress（8分以上・chapters）
+- [x] 台本 content/cg/cg-houryu.json（見積もり 7分33秒）・narrate.py の読み（地名・漁協・〇尾・白化・黒化）
+- [x] main.js の hr_*（hmMake のヒラメに blk・nat・wht のしみ、Fish Kit のマダイ、鼻の穴の模式図 hrNose）と hr_thumb
+- [x] 静止画の確認・--clear（hr_saiho を 0.36 に上げて 0.3m 以上）
+- [x] ショート content/cg/short-cg-houryu.json（hook→クイズ→裏の黒いしみ→天然にも約7割、約34秒）・縦の静止画
+- [x] Blender の場面 scenes/houryu.py（下から見上げる白い裏と黒いしみ。hirame_mesh.STAIN）check_scene 0.829m
+- [x] 固定コメント data/sns/yt-comments/cg-houryu.txt
+- [ ] cg-video 47481115817 → cg-compress（8分以上・広告の切れ目 4:00 以降か chapters で確かめる）
 - [ ] Blender test → full
-- [ ] weekly-slots.json の 2026-12-07 に cg-houryu・固定コメント・cg-video-plan.md の制作済み
-- **次にやること**：台本を書く
+- [ ] weekly-slots.json の 2026-12-07 に cg-houryu・cg-video-plan.md の制作済み
+- **次にやること**：cg-video 47481115817 の完了を待って cg-compress（run_id, slug）
 
 ## 作りかけ（どこに投げる）2本目（12月11日（金）の枠）
 - 題材：候補5「満潮と干潮、同じ堤防のどこが変わる？」（候補4「夜の常夜灯」は cg-doko-uchisoto の条件③と重なるので後回し）。cg-michihiki と重ならない：投げる場所の答えを主役に
