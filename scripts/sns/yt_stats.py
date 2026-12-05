@@ -76,12 +76,16 @@ try:
             days.add(day)
             txt = http("GET", rp["downloadUrl"], None, H, raw=True).read().decode("utf-8")
             rows = [l.split(",") for l in txt.strip().splitlines()]
+            if not rows:
+                continue  # 中身のない日のレポート（その日のインプレッションなし）は飛ばす
             hd = rows[0]
             iv, ii, ic = (hd.index(k) if k in hd else -1 for k in ("video_id", "video_thumbnail_impressions", "video_thumbnail_impressions_ctr"))
             if min(iv, ii, ic) < 0:
                 print(f"::warning::reach columns={hd}")
                 break
             for row in rows[1:]:
+                if len(row) <= max(iv, ii, ic):
+                    continue
                 a = agg.setdefault(row[iv], {"imp": 0.0, "clk": 0.0, "days": set()})
                 im = float(row[ii] or 0)
                 a["imp"] += im; a["clk"] += im * float(row[ic] or 0); a["days"].add(day)
