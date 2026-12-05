@@ -23892,6 +23892,456 @@ window.__khMouthProbe = () => {
 window.__khOff = () => { KH_AS.forEach((g) => (g.visible = false)); KH_HOW.visible = false; KH_PT.forEach((m) => (m.visible = false)); KH_FING.forEach((m) => (m.visible = false)); KH_NET.visible = false; };
 
 
+// =====================================================================
+// 釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」（cg-nayami-asamazume、am_*）2026-12-05（台本 docs/strategy/scripts/cg-nayami-asamazume.md）
+// 第1回（nt_*）の堤防・2人（公式3Dモデル）・サビキ（上カゴ）・コマセ・アジの群れ・スコア・会話の窓をそのまま使う。釣り場は「どこにでもある堤防」（模式図）。
+// 新しい部品：時刻（分）で変わる明るさ amLight（夜 → 明け方 → 昼。暗くしすぎない）、時計 amClock、
+//   夜に浅く・明け方に沈む小さな粒（プランクトンの模式図）AM_PL、潮の動き（コマセの流れの速さを場面ごとに変える。模式図）。
+// アジの群れの動き・深さはイメージ／この日の例。潮の時刻・満潮は「この日の例」。
+// =====================================================================
+const AM_NOTE = "アジの群れの深さと動きはイメージ（この日の例）。明るさ・プランクトンの上下・潮の流れは模式図。カゴ・ハリ・魚は大きく表示";
+const amHM = (m) => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
+// 時刻 m（0時からの分）→ 明るさ。k：0＝夜、1＝昼。dawn：明け方の色の強さ
+function amSky(m) {
+  const k = ease((m - 270) / 270), dawn = Math.max(0, 1 - Math.abs(m - 360) / 75);
+  return { k, dawn };
+}
+function amBase(T, m, o = {}) {
+  ntBase(T, o);
+  const { k, dawn } = amSky(m);
+  if (o.air) {
+    const c = new THREE.Color(0x2d3f66).lerp(new THREE.Color(0xcfe3ee), k).lerp(new THREE.Color(0xeaa47e), dawn * 0.75);
+    DP_FOGC.copy(c); DP_FOG.color.copy(c);
+    dpHemi.intensity = lerp(0.95, 1.6, k); dpSun.intensity = lerp(0.7, 2.8, k);
+    dpSky.material.uniforms.nt.value = 0.75 * (1 - ease((m - 285) / 90));
+  } else {
+    const c = new THREE.Color(0x173c66).lerp(new THREE.Color(0x2a7d9c), k).lerp(new THREE.Color(0x3a5a96), dawn * 0.6);
+    DP_FOGC.copy(c); DP_FOG.color.copy(c);
+    dpHemi.intensity = lerp(1.05, 2.0, k); dpSun.intensity = lerp(0.6, 2.9, k);
+    dpRays.visible = k > 0.4;
+  }
+}
+// 時計（右上。毎回同じ位置・見た目）
+function amClock(m, sub = "時計は早回し（この日の例）", a = 1, top) {
+  if (a <= 0.01) return;
+  const { k, dawn } = amSky(m), P = PORTRAIT;
+  const sun = m < 300 ? "#9fb6ff" : dawn > 0.3 ? "#ff9e5e" : "#ffd166";
+  html += `<div style="position:absolute;right:${P ? 50 : 70}px;top:${top ?? (P ? 330 : 140)}px;opacity:${a};background:rgba(6,22,42,.88);border:3px solid #ffd166;border-radius:20px;padding:8px 26px;color:#fff;font-weight:900;font-size:58px;text-align:center"><span style="display:inline-block;width:34px;height:34px;border-radius:50%;background:${sun};margin-right:14px;vertical-align:middle;box-shadow:0 0 18px ${sun}"></span>${amHM(m)}<div style="font-size:22px;color:#cfe3f2">${sub}</div></div>`;
+}
+// プランクトン（模式図）：夜は浅い所、明け方に深い所へ戻る。m：時刻（分）
+const AM_PL = (() => {
+  const n = 520, g = new THREE.BufferGeometry(), r = rng(3303), q = [];
+  for (let i = 0; i < n; i++) q.push([0.4 + r() * 7, (r() - 0.5) * 14, r(), r() * 6.28]);
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xe8f6ff, size: 0.07, transparent: true, opacity: 0.9, depthWrite: false }));
+  p.userData.q = q; p.visible = false; p.frustumCulled = false;
+  world.add(p); extras.push(p);
+  return p;
+})();
+function amPlankton(T, m, a = 1) {
+  const q = AM_PL.userData.q, pos = AM_PL.geometry.attributes.position;
+  const down = ease((m - 285) / 110); // 夜明け前から沈みはじめる
+  for (let i = 0; i < q.length; i++) {
+    const [u, z, h, ph] = q[i], yUp = NT_SURF - 0.4 - h * 1.6, yDn = 0.25 + h * 0.9;
+    const w = NTp(u + 0.08 * Math.sin(T * 0.3 + ph), lerp(yUp, yDn, ease(down * 1.1 - h * 0.1)) + 0.05 * Math.sin(T * 0.7 + ph), z);
+    pos.setXYZ(i, w.x, w.y, w.z);
+  }
+  pos.needsUpdate = true;
+  AM_PL.visible = a > 0.01; AM_PL.material.opacity = 0.9 * a;
+}
+// きりたんの釣果（時刻 m で何匹か。夜明け前後に集中。この日の例）
+const amKiri = (m) => Math.round(15 * ease((m - 325) / 125));
+// 群れのまん中：daylight 0〜1（明るいほど仕掛けから離れて沖・下へ）
+const amSchoolC = (z, k) => NTp(NT_U + 0.2 + 2.6 * k, NT_BAND - 0.6 * k, z + 0.4);
+function amCard(txt, sub, a, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  html += `<div class="card" style="left:${o.left ?? (P ? 90 : 360)}px;width:${o.w ?? (P ? 900 : 1200)}px;top:${o.top ?? (P ? 700 : 240)}px;padding:14px 30px;opacity:${a};display:flex;align-items:center;gap:26px;${o.hi ? "box-shadow:0 0 0 8px #ffd166;transform:scale(1.04)" : ""}">${o.n ? `<b style="background:#2a9d5c;color:#fff;font-size:44px;width:80px;height:80px;line-height:80px;text-align:center;border-radius:50%">${o.n}</b>` : ""}<div><div style="font-size:50px;font-weight:900">${txt}</div>${sub ? `<div style="font-size:30px;color:#3a5a78">${sub}</div>` : ""}</div></div>`;
+}
+window.__amOff = () => { AM_PL.visible = false; };
+const amChip = (txt, col, a = 1) => ftChip(txt, col, a, PORTRAIT ? 620 : 190); // スコア・注記と重ならない高さ
+
+Object.assign(SHOTS, {
+  // つかみ（Blender の冒頭に差しかわる。控え）：明け方の海の中、きりたんのサビキのまわりを回る群れ → 早回しで昼、群れが離れる
+  am_open(t, d, s) {
+    const T = t + 1000, m = 345 + Math.max(0, t - 3) * 40;
+    amBase(T, m);
+    const O = ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO));
+    ntKomase("amA", T, O.top, [0, 1.2, 2.4, 3.6, 4.8], { cur: 0.05 });
+    const kL = ease((m - 420) / 120);
+    ntSchool(T, amSchoolC(NT_ZO, kL), { sz: 2.4, yaw: lerp(-Math.PI / 2, 0.2, kL) });
+    ntLook(NTp(NT_U + 6.0 - 0.8 * ease(t / d), NT_BAND + 0.9, 0.6), NTp(NT_U + 0.6 * kL, NT_BAND + 0.3, NT_ZO), 40, 4);
+    ftFlush();
+    amClock(m, "時計は早回し", fadeIn(t, 0.4));
+    ftNote(AM_NOTE);
+  },
+  // ボクの釣り（外・昼）：詰める → 落とす → 待つ。竿先は動かない
+  am_mine(t, d, s, k) {
+    const T = t + 1030, ff = 2.5, u = (t * ff) % 10, m = 780;
+    amBase(T, m, { air: true });
+    const step = u < 2 ? 0 : u < 4 ? 1 : 2;
+    const r = ntPeople(T, { elZ: step === 0 ? 1.1 : 0.62, liftZ: step === 0 ? 0.6 : 0, fidget: 1, lookZ: k >= 1 ? 0.5 : 0 });
+    ntAir(T, 0.4, { cz: NT_ZZ, du: 4.6, dy: 0.4, dz: -2.6, fov: 34, tu: 0.9 });
+    ftFlush();
+    const steps = ["カゴにエサを詰める", "落とす", "待つ"];
+    html += `<div style="position:absolute;right:70px;top:150px;display:flex;flex-direction:column;gap:12px">${steps.map((x, i) => `<div style="background:${i === step ? "#ffd166" : "rgba(6,22,42,.75)"};color:${i === step ? "#10345a" : "#fff"};font-weight:900;font-size:34px;padding:8px 26px;border-radius:14px">${i + 1}. ${x}</div>`).join("")}</div>`;
+    html += `<div style="position:absolute;left:70px;top:130px;background:#e3412b;color:#fff;font-weight:900;font-size:34px;padding:4px 20px;border-radius:12px">▶▶ 早回し</div>`;
+    ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
+    if (k >= 1) nwTag(r.tZ, "竿先は、ぴくりとも動かない", "", fadeIn(t - (s._k1 ?? 99), 0.3), { dx: -120, dy: 60, bg: "rgba(160,30,20,.9)" });
+    ntScore(15, 0, 1);
+    ftNote(ntWho());
+  },
+  // 時計の早回し（海の中）：4:30 → 13:00。明るさが変わり、群れはきりたんの仕掛けのまわり → 日が高くなると離れる。きりたんの釣果が朝に集中
+  am_clock(t, d, s, k) {
+    const T = t + 1060, m = 270 + 510 * clamp01(t / Math.max(1, d - 1.2));
+    amBase(T, m);
+    const O = ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO));
+    if (m >= 660) ntRig(T, 1, NTp(NT_U, NT_BAND - 0.75, NT_ZZ));
+    ntKomase("amC", T, O.top, [T - 9, T - 6, T - 3], { cur: 0.05, n: 24 });
+    const kL = ease((m - 450) / 110);
+    ntSchool(T, amSchoolC(NT_ZO, kL), { sz: 2.4, n: 18, yaw: lerp(-Math.PI / 2, 0.2, kL) });
+    ntLook(NTp(NT_U + 6.8, NT_BAND + 1.0, 0.0), NTp(NT_U + 0.8, NT_BAND + 0.2, 0.0), 44, 3);
+    ftFlush();
+    amClock(m);
+    ntName(O.top, "きりたん", "#b0386a", 1);
+    if (m >= 660) ntName(NTp(NT_U, NT_BAND + 0.9, NT_ZZ), "ずんだもん（昼から）", "#2a9d5c", fadeIn(m, 660, 20));
+    ntScore(amKiri(m), 0, 1, m > 330 && m < 450 ? "o" : "");
+    if (m > 330 && m < 470) amChip("朝の短い時間に、釣れる", "#d9661a", fadeIn(m, 330, 15) * (1 - fadeIn(m, 455, 15)));
+    ftNote(AM_NOTE);
+  },
+  // 3択
+  am_quiz(t, d, s, k) {
+    const T = t + 1090;
+    amBase(T, 780, { air: true });
+    ntPeople(T, {});
+    ntAir(T, 0.2 + 0.1 * ease(t / d));
+    ftFlush();
+    html += acDim(0.45);
+    const P = PORTRAIT;
+    html += `<div class="big" style="top:${P ? 500 : 110}px;font-size:${P ? 54 : 58}px;opacity:${fadeIn(t, 0.1)}">朝まずめに釣れやすいと言われる、<br>いちばんの理由は？</div>`;
+    [["A", "魚がお腹をすかせて起きてくる"], ["B", "明るさが大きく変わって、魚の動きが切り替わる"], ["C", "朝は水温がいちばん高い"]].forEach(([a1, b1], i) => {
+      const a = k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.25 + i * 2.0) : 0;
+      html += `<div class="card" style="left:${P ? 60 : 300}px;width:${P ? 960 : 1320}px;top:${(P ? 760 : 330) + i * (P ? 200 : 160)}px;padding:14px 30px;opacity:${a};display:flex;align-items:center;gap:26px"><b style="background:#10345a;color:#fff;font-size:54px;width:86px;height:86px;line-height:86px;text-align:center;border-radius:50%;flex:none">${a1}</b><span style="font-size:${P ? 40 : 46}px;font-weight:900">${b1}</span></div>`;
+    });
+    if (k >= 2) {
+      const tk = t - (s._k2 ?? 99) - 3.2, n = Math.max(1, 5 - Math.floor(Math.max(0, tk)));
+      html += `<div class="big" style="top:${P ? 1340 : 830}px;font-size:44px;color:#ffd166">答えを決めてから、先へ${tk > 0 ? `<span style="display:inline-block;margin-left:30px;background:#ffd166;color:#10345a;border-radius:50%;width:84px;height:84px;line-height:84px;font-size:56px">${n}</span>` : ""}</div>`;
+    }
+  },
+  // 海の中へ：時計を夜明け前に戻す（13:00 → 4:30）
+  am_dive(t, d, s, k) {
+    const T = t + 1120, back = ease(t / Math.min(2.6, d * 0.6)), m = lerp(780, 270, back);
+    amBase(T, m);
+    const O = ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO));
+    const kL = ease((m - 450) / 110);
+    ntSchool(T, amSchoolC(NT_ZO, kL), { sz: 2.4, n: 18, yaw: lerp(-Math.PI / 2, 0.2, kL) });
+    amPlankton(T, m, 1 - ease((m - 330) / 120));
+    const kd = ease(t / d);
+    ntLook(NTp(NT_U + 6.5, lerp(NT_SURF - 0.3, NT_BAND + 0.8, kd), 0.6), NTp(NT_U, lerp(NT_SURF - 0.8, NT_BAND + 0.2, kd), 0.3), 44, 3);
+    ftFlush();
+    amClock(m, back < 1 ? "◀◀ 時計を戻す" : "夜明け前（この日の例）");
+    ntName(O.top, "きりたん", "#b0386a", fadeIn(t, 1));
+    ftNote(AM_NOTE);
+  },
+  // 答え B：明るさが大きく変わる（4:45 → 7:00）。k1：暗い時間の生き物と明るい時間の生き物が入れかわる（と言われる）
+  am_ans(t, d, s, k) {
+    const T = t + 1140, m = 285 + 135 * clamp01(t / d);
+    amBase(T, m);
+    const O = ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO));
+    ntKomase("amAn", T, O.top, [T - 8, T - 5, T - 2], { cur: 0.05, n: 24 });
+    ntSchool(T, amSchoolC(NT_ZO, 0), { sz: 2.4, n: 18 });
+    amPlankton(T, m, 1);
+    ntLook(NTp(NT_U + 6.6, NT_BAND + 1.3, 0.5), NTp(NT_U + 0.6, NT_BAND + 0.6, 0.2), 46, 3);
+    ftFlush();
+    amClock(m, "日の出の前後（この日の例）");
+    const ap = fadeIn(t, 0.3, 0.3);
+    if (ap > 0) html += `<div class="lab ans" style="left:${PORTRAIT ? 540 : 330}px;top:${PORTRAIT ? 620 : 290}px;opacity:${ap}">B　明るさが大きく変わる</div>`;
+    if (k >= 1) html += `<div style="position:absolute;left:${PORTRAIT ? 90 : 70}px;top:${PORTRAIT ? 760 : 400}px;opacity:${fadeIn(t - (s._k1 ?? 99), 0.3)};background:rgba(6,28,48,.85);border:3px solid #ffd166;border-radius:16px;padding:10px 26px;color:#fff;font-weight:900;font-size:40px">夜の生き物 ⇄ 昼の生き物<div style="font-size:28px;color:#cfe6ff">入れかわる時間（と言われる）</div></div>`;
+    ftNote(AM_NOTE);
+  },
+  // 明け方の食べ方：群れがコマセに次々と突っ込む（イメージ）
+  am_feed(t, d, s, k) {
+    const T = t + 1170, m = 350 + 20 * clamp01(t / d);
+    amBase(T, m);
+    const sh = ntShake(t + 0.3);
+    const O = ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75 + sh, NT_ZO));
+    ntKomase("amFd", t, O.top.clone().add(V(0, -sh, 0)), Array.from({ length: 20 }, (_, i) => -14 + i * 1.1), { n: 26, cur: 0.05, spread: 0.12, k: 1.6, haze: 0.3 });
+    ntSchool(T, NTp(NT_U + 0.1, NT_BAND, NT_ZO + 0.3), { sz: 1.3, su: 0.6, n: 18, i0: 1720, freq: 3.4, wander: 1.8 });
+    ntLook(NTp(NT_U + 3.8, NT_BAND + 0.4, NT_ZO + 1.6), NTp(NT_U, NT_BAND - 0.05, NT_ZO), 42, 4);
+    ftFlush();
+    amClock(m, "明け方（この日の例）");
+    if (!s.bgOnly) ftChip("明るさの変わり目で、食べ方が変わる", "#2a9d5c", fadeIn(t, 0.4));
+    ftNote(AM_NOTE);
+  },
+  // 差は3つ（スコアと3つの札）
+  am_three(t, d, s, k) {
+    const T = t + 1190;
+    amBase(T, 360);
+    ntSchool(T, amSchoolC(NT_ZO, 0), { sz: 2.4, n: 18 });
+    ntLook(NTp(NT_U + 6.5, NT_BAND + 0.8, 0.6), NTp(NT_U, NT_BAND + 0.2, 0.3), 46, 3);
+    ftFlush();
+    ntScore(15, 0, 1);
+    const P = PORTRAIT;
+    ["①", "②", "③"].forEach((n, i) => { html += `<div class="card" style="left:${P ? 120 + i * 300 : 400 + i * 400}px;top:${P ? 760 : 380}px;width:${P ? 220 : 280}px;text-align:center;opacity:${fadeIn(t, 0.8 + i * 0.5)}"><b style="font-size:90px;color:#2a9d5c">${n}</b><div style="font-size:60px;font-weight:900;color:#9fb3c8">？</div></div>`; });
+  },
+  // 差①：夜は浅い所にいたプランクトンが、夜明け前に深い所へ戻る（模式図）。小魚とアジの動きも変わる
+  am_plank(t, d, s, k) {
+    const T = t + 1210, m = k === 0 ? 300 : k === 1 ? lerp(240, 380, clamp01((t - (s._k1 ?? 0)) / Math.max(2, d - (s._k1 ?? 0) - 1))) : lerp(330, 400, clamp01((t - (s._k2 ?? 0)) / 6));
+    amBase(T, m);
+    amPlankton(T, m, 1);
+    const kA = ease((m - 320) / 60);
+    ntSchool(T, NTp(NT_U + 1.4 - 0.9 * kA, lerp(NT_SURF - 1.4, NT_BAND, kA), NT_ZO + 0.4), { sz: 2.6, n: 18, freq: lerp(1.6, 3.0, kA) });
+    ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO));
+    ntLook(NTp(NT_U + 7.4, 3.2, 0.4), NTp(NT_U + 1.0, 2.8, 0.2), 48, 2);
+    ftFlush();
+    amClock(m);
+    if (k === 0) amChip("差①　明るさの変わり目に、いなかった", "#e3412b", fadeIn(t, 0.2));
+    const up = m < 300;
+    html += `<div style="position:absolute;left:${PORTRAIT ? 90 : 70}px;top:${PORTRAIT ? 760 : (up ? 200 : 460)}px;opacity:${k >= 1 ? 1 : fadeIn(t, 1.2)};background:rgba(6,28,48,.85);border:3px solid #7fe3ff;border-radius:16px;padding:10px 26px;color:#fff;font-weight:900;font-size:36px">白い粒＝小さなプランクトン<div style="font-size:28px;color:#cfe6ff">${up ? "夜は浅い所へ" : "夜明け前に、深い所へ戻る"}（模式図）</div></div>`;
+    if (k >= 2) amChip("空が白くなるころ、アジの動きも変わる", "#2a9d5c", fadeIn(t - (s._k2 ?? 99), 0.3));
+    ftNote("プランクトンの上下は模式図（NOAA などの調べ）。粒は大きく表示。" + AM_NOTE.replace("明るさ・プランクトンの上下・潮の流れは模式図。", ""));
+  },
+  // 外・明け方：きりたんだけが釣っている。ずんだもんは、まだ寝ている
+  am_alarm(t, d, s, k) {
+    const T = t + 1240, m = 340 + 25 * clamp01(t / d);
+    amBase(T, m, { air: true });
+    const lift = ease((t - 0.8) / 1.8) * (1 - ease((t - 5.5) / 1.2));
+    const r = ntPeople(T, { cO: 0.4 * ease(t / 0.6) * (1 - ease((t - 2.6) / 0.6)) + 0.1 * lift, liftO: lift });
+    if (NT_VRM.z) NT_VRM.z.visible = false; ntZun.visible = false; ntRods[1].visible = false;
+    ntHang(r.tO, 3, T, 1760, lift);
+    ntAir(T, 0.5, { du: 7.6, dy: 1.2, dz: -1.2, fov: 38, ty: 0.3 });
+    ftFlush();
+    amClock(m, "日の出のころ（この日の例）");
+    nwTag(NTp(-0.75, NT_TOP + 1.6, NT_ZZ), "ずんだもんは、まだ寝ている…", "", fadeIn(t, 0.8), { dx: 0, dy: 0 });
+    ntScore(amKiri(m), 0, 1);
+    ftNote(ntWho());
+  },
+  // 差②：昼。海の中はすみずみまで明るい。アジはサビキのまわりまで来て、すっと離れる（くり返し。イメージ）
+  am_noon(t, d, s, k) {
+    const T = t + 1270, m = 790;
+    amBase(T, m);
+    const Z = ntRig(T, 1, NTp(NT_U, NT_BAND - 0.75, NT_ZZ), { vis: 3 });
+    ntKomase("amNo", T, Z.top, [T - 9, T - 6, T - 3], { cur: 0.01, n: 24, spread: 0.08 });
+    const cyc = ((t + 1.5) % 7) / 7, near = Math.sin(Math.PI * clamp01(cyc * 1.25));
+    ntSchool(T, NTp(NT_U + lerp(2.4, 0.5, near), NT_BAND - 0.1, NT_ZZ + 0.4), { sz: 1.6, su: 0.7, n: 14, i0: 1740, yaw: cyc > 0.45 ? 0.3 : -Math.PI / 2 - 0.6 });
+    ntLook(NTp(NT_U + 4.6, NT_BAND + 0.5, NT_ZZ + 1.6), NTp(NT_U + 0.6, NT_BAND - 0.1, NT_ZZ + 0.2), 42, 3);
+    ftFlush();
+    amClock(m, "昼すぎ（この日の例）");
+    ntName(Z.top, "ずんだもん", "#2a9d5c", 1);
+    if (k === 0) amChip("差②　昼は、見破られやすい", "#e3412b", fadeIn(t, 0.2));
+    if (k === 1 && !s.bgOnly) amChip("海の中は、すみずみまで明るい", "#2a6fb0", fadeIn(t - (s._k1 ?? 99), 0.2));
+    if (k >= 2 && !s.bgOnly) nwTag(Z.mid, near > 0.6 ? "サビキのまわりまで来る…" : "…すっと離れていく", "", 1, { dx: 260, dy: -20, bg: near > 0.6 ? "rgba(6,28,48,.82)" : "rgba(160,30,20,.9)" });
+    if (k >= 3 && !s.bgOnly) amChip("エサや仕掛けを見破られやすい（と言われる）", "#7a5ad0", fadeIn(t - (s._k3 ?? 99), 0.3));
+    ftNote(AM_NOTE);
+  },
+  // 差③：上から見た潮。mode：slack（止まっている）／flow（動いている）
+  am_tide(t, d, s, k) {
+    const T = t + 1300, flow = s.mode === "flow", m = s.m ?? 780;
+    amBase(T, m, { air: true, seaOp: 0.35 });
+    ntPeople(T, {});
+    mkCloud(flow ? "amFoamF" : "amFoamS", T, { at: (x, y, zz) => NTp(NT_U + 1.5 + zz, NT_SURF + 0.03, x), z: 0, src: [-9, NT_SURF], shots: Array.from({ length: 40 }, (_, i) => T - 40 + i), n: 10, cur: flow ? 0.45 : 0.03, sink: [0, 0], spread: flow ? 0.5 : 0.25, life: 40, size: 0.05, col: 0xffffff, op: 0.7 });
+    ntLook(NTp(NT_U + 8.5, NT_TOP + 9.5, -0.5), NTp(NT_U - 0.4, NT_SURF, 0), 44, 1);
+    ftFlush();
+    if (flow) [-3.2, 0, 3.2].forEach((zc) => ntArrow(NTp(NT_U + 3.2, NT_SURF + 0.05, zc - 1.3), NTp(NT_U + 3.2, NT_SURF + 0.05, zc + 1.3), "#7fe3ff", 12, 1));
+    else nwTag(NTp(NT_U + 3.2, NT_SURF, 0), "潮が止まっている", "満潮・干潮のころ", 1, { dy: -20, border: "#7fe3ff" });
+    amClock(m, "この日の例");
+    if (k === 0 && s.chip) amChip(s.chip, "#e3412b", fadeIn(t, 0.2));
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), s.who === "z" ? "ずんだもん" : "きりたん");
+    ntNoteTop("上から見た模式図。潮の流れ・泡は模式図、時刻はこの日の例");
+  },
+  // 海の中：潮が止まっている（コマセがその場でぼんやり。群れは遠い）／動きだす（コマセが流れ、群れが追って寄ってくる）
+  am_sea(t, d, s, k) {
+    const flow = s.mode === "flow", T = t + (flow ? 1350 : 1320), m = flow ? 870 : 790;
+    amBase(T, m);
+    const sh = ntShake(t + 0.3);
+    const Z = ntRig(T, 1, NTp(NT_U, NT_BAND - 0.75 + sh, NT_ZZ), { vis: 3, cur: flow ? 0.9 : 0.5 });
+    ntKomase(flow ? "amSf" : "amSs", t + 20, Z.top.clone().add(V(0, -sh, 0)), Array.from({ length: 24 }, (_, i) => -14 + i * 1.2), { n: 26, cur: flow ? 0.14 : 0.006, spread: flow ? 0.14 : 0.07, k: 1.6, haze: 0.3 });
+    const kf = flow ? ease(t / Math.max(3, d * 0.7)) : 0;
+    ntSchool(T, NTp(NT_U + lerp(3.4, 0.4, kf), NT_BAND - 0.2, NT_ZZ + lerp(4.5, 0.8, kf)), { sz: lerp(1.4, 1.6, kf), su: 0.7, n: 16, i0: 1700, yaw: -Math.PI / 2 - 0.4 * (1 - kf) });
+    ntLook(NTp(NT_U + 5.2, NT_BAND + 0.7, NT_ZZ + 2.4), NTp(NT_U + 0.8, NT_BAND - 0.1, NT_ZZ + 1.6), 46, 3);
+    ftFlush();
+    amClock(m, "この日の例");
+    ntName(Z.top, "ずんだもん", "#2a9d5c", 1);
+    if (flow) { ntArrow(NTp(NT_U + 0.6, NT_BAND + 0.95, NT_ZZ + 0.6), NTp(NT_U + 0.6, NT_BAND + 0.95, NT_ZZ + 3.2), "#7fe3ff", 10, 1); nwTag(NTp(NT_U + 0.6, NT_BAND + 0.95, NT_ZZ + 3.2), "潮が動きだす", "", 1, { dx: 0, dy: 80, border: "#7fe3ff" }); }
+    if (!s.bgOnly) {
+      if (!flow) { if (!s.bar) amChip("差③　潮が止まっている時間に来た", "#e3412b", k === 0 ? fadeIn(t, 0.2) : 0); if (k >= 1) nwTag(Z.top.clone().add(V(0, -0.5, 0.5)), "コマセは、その場でぼんやり", "", fadeIn(t - (s._k1 ?? 99), 0.3), { dx: 260, dy: 40 }); }
+      else if (kf > 0.5) nwTag(NTp(NT_U + 0.6, NT_BAND - 0.3, NT_ZZ + 1.2), "コマセを追って、群れが寄ってくる", "", fadeIn(kf, 0.5, 0.2), { dx: 0, dy: 180, border: "#2ecc71" });
+    }
+    ftNote(AM_NOTE);
+  },
+  // 会話の窓の場面（bg：feed＝明け方の海、noon＝昼の海、slack・flow＝潮の海、clock＝時計の海、air＝堤防の2人（m）、tide＝上から）
+  am_say(t, d, s, k) {
+    const bg = s.bg ?? "feed", who = s.who ?? "k", o = { ...s, shisho: "", bgOnly: true };
+    if (bg === "air") {
+      const T = t + 1400 + (s.T0 ?? 0), m = s.m ?? 780;
+      amBase(T, m, { air: true });
+      ntPeople(T, { talkK: who === "k" && t < d - 0.9 ? 1 : 0, talkZ: who === "z" && t < d - 0.9 ? 1 : 0, lookZ: 0.3, lookO: -0.3 });
+      ntAir(T, 0.5, { du: 5.6, dy: 0.4, dz: -0.6, fov: 34, ty: 0.3 });
+      ftFlush();
+      if (s.score) ntScore(s.score[0], s.score[1], 1);
+      if (s.clock) amClock(m, "この日の例");
+    } else if (bg === "noon") SHOTS.am_noon(t + 20, d + 20, o, 1);
+    else if (bg === "slack") SHOTS.am_sea(t + 20, d + 20, { ...o, mode: "slack" }, 0);
+    else if (bg === "flow") SHOTS.am_sea(t + 20, d + 20, { ...o, mode: "flow" }, 0);
+    else if (bg === "clock") SHOTS.am_ans(t + 20, d + 20, { ...o, _k1: 99 }, 0);
+    else SHOTS.am_feed(t + 10, d + 10, o, 0);
+    if (bg !== "air") html = html.replace(/<div class="lab ans"[^]*?<\/div>/, "");
+    if (s.big) html += acDim(0.25);
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), who === "z" ? "ずんだもん" : "きりたん");
+  },
+  // 3つを並べる
+  am_sum(t, d, s, k) {
+    const T = t + 1450;
+    amBase(T, 420);
+    ntSchool(T, amSchoolC(NT_ZO, 0), { sz: 2.4, n: 18 });
+    ntLook(NTp(NT_U + 6.5, NT_BAND + 0.8, 0.6), NTp(NT_U, NT_BAND + 0.2, 0.3), 46, 3);
+    ftFlush();
+    html += acDim(0.5);
+    const P = PORTRAIT;
+    [["朝まずめは、明るさの変わり目", "夜明け前から、海の中は動きだす"], ["昼は、見破られやすい", "と言われる"], ["昼でも、潮が動く時間がある", "時合は、朝まずめだけじゃない"]].forEach(([a1, b1], i) => amCard(a1, b1, k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2 + i * 2.0) : 0, { n: ["①", "②", "③"][i], top: (P ? 700 : 170) + i * (P ? 210 : 175) }));
+    if (k >= 2) html += `<div class="big" style="top:${P ? 1340 : 720}px;font-size:58px;color:#ffd166;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}">寝坊しても、あきらめなくていい</div>`;
+  },
+  // 潮の時計：今日の満潮（この日の例）。夕方の少し前に満潮 → そこから潮が動きだす（時計の文字盤で）
+  am_card(t, d, s, k) {
+    const T = t + 1470;
+    amBase(T, 800, { air: true });
+    ntPeople(T, { lookZ: -0.3 });
+    ntAir(T, 0.5, { cz: NT_ZZ, du: 4.4, dy: 0.5, dz: -2.4, fov: 32, tu: 0.5 });
+    ftFlush();
+    html += acDim(0.35);
+    const P = PORTRAIT, cx = 200, cy = 200, R = 160, ang = (hh) => ((hh % 12) / 12) * 2 * Math.PI - Math.PI / 2;
+    const pt = (hh, r) => `${(cx + r * Math.cos(ang(hh))).toFixed(1)},${(cy + r * Math.sin(ang(hh))).toFixed(1)}`;
+    const arc = (h0, h1, r) => `M ${pt(h0, r)} A ${r} ${r} 0 0 1 ${pt(h1, r)}`;
+    const now = lerp(13, 14.5, ease(t / d)), aHi = fadeIn(t, 1.0), aMv = fadeIn(t, 3.4);
+    const ticks = Array.from({ length: 12 }, (_, i) => `<text x="${pt(i || 12, 128).split(",")[0]}" y="${(+pt(i || 12, 128).split(",")[1] + 12).toFixed(1)}" font-size="34" font-weight="900" text-anchor="middle" fill="#10345a">${i || 12}</text>`).join("");
+    html += `<div class="card" style="left:${P ? 140 : 610}px;top:${P ? 560 : 130}px;width:700px;text-align:center;padding:18px"><div style="font-size:42px;font-weight:900">今日の潮（この日の例）</div>
+      <svg viewBox="0 0 400 400" width="${P ? 600 : 520}"><circle cx="200" cy="200" r="${R}" fill="#f4f8fb" stroke="#10345a" stroke-width="8"/>${ticks}
+      <path d="${arc(15, 17.5, R - 22)}" stroke="#2ecc71" stroke-width="26" fill="none" opacity="${aMv}" stroke-linecap="round"/>
+      <circle cx="${pt(15, R - 22).split(",")[0]}" cy="${pt(15, R - 22).split(",")[1]}" r="16" fill="#2a6fb0" opacity="${aHi}"/>
+      <line x1="200" y1="200" x2="${pt(now, 100).split(",")[0]}" y2="${pt(now, 100).split(",")[1]}" stroke="#10345a" stroke-width="10" stroke-linecap="round"/><circle cx="200" cy="200" r="12" fill="#10345a"/></svg>
+      <div style="font-size:34px;font-weight:900;color:#2a6fb0;opacity:${aHi}">● 満潮　夕方の少し前</div><div style="font-size:34px;font-weight:900;color:#1d8a4e;opacity:${aMv}">━ そこから潮が動きだす</div></div>`;
+    ntScore(15, 0, 1);
+  },
+  // 待つ（外・昼すぎ）：仕掛けとエサを準備して、休んでおく
+  am_ready(t, d, s, k) {
+    const T = t + 1500, m = lerp(810, 880, clamp01(t / d));
+    amBase(T, m, { air: true });
+    const r = ntPeople(T, { elZ: 1.0, fidget: 0.4, lookZ: -0.2 });
+    ntAir(T, 0.5, { cz: NT_ZZ, du: 4.6, dy: 0.5, dz: -2.4, fov: 34, tu: 0.6 });
+    ftFlush();
+    const steps = ["仕掛けとエサを準備", "休んでおく"];
+    html += `<div style="position:absolute;left:70px;top:${PORTRAIT ? 560 : 200}px;display:flex;flex-direction:column;gap:12px">${steps.map((x, i) => `<div style="background:rgba(42,157,92,.95);color:#fff;font-weight:900;font-size:36px;padding:8px 26px;border-radius:14px;opacity:${fadeIn(t, 0.3 + i * 1.8)}">✓ ${x}</div>`).join("")}</div>`;
+    amClock(m, "満潮を待つ（この日の例）");
+    ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
+    ntScore(15, 0, 1);
+    ftNote(ntWho());
+  },
+  // ヒット（海の中）：part 1＝潮が動きだし、コマセが流れ、群れが来る。part 2＝2匹、3匹（口の角に針）
+  am_hit(t, d, s, k) {
+    const two = s.part === 2, T = t + (two ? 1540 : 1520), m = 905 + t * 0.5;
+    amBase(T, m);
+    const hk = two ? { 1: true, 3: true, 4: true } : null;
+    const up = two ? 1.2 * ease((t - 3.4) / 3) : 0, sh = two ? 0 : ntShake(t);
+    const Z = ntRig(T, 1, NTp(NT_U, NT_BAND - 0.75 + sh + up, NT_ZZ), { hooked: hk, real: hk, yaw: two ? 0 : -Math.PI / 2, vis: two ? 1 : 3, cageVis: two ? 2 : 3, cur: 0.9 });
+    ntKomase("amHt", t + (two ? 9 : 0), Z.top.clone().add(V(0, -sh - up, 0)), Array.from({ length: 22 }, (_, i) => -12 + i * 1.1), { n: 26, cur: 0.12, spread: 0.13, k: 1.6, haze: 0.3 });
+    const kf = two ? 1 : ease(t / Math.max(2, d * 0.6));
+    ntSchool(T, NTp(NT_U + lerp(2.6, 0.4, kf), NT_BAND - 0.15, NT_ZZ + lerp(3.6, 0.9, kf)), { sz: 1.6, su: 0.7, n: 16, i0: 1700 });
+    const hits = [];
+    if (two) [[1, 1795], [3, 1796], [4, 1797]].forEach(([j, i], n) => { if (t > 0.3 + n * 1.0) { const h = ntHit(kmkUnits2, j, T, { i, mouth: 0.9, amp: 0.14, freq: 4.4 + n * 0.4, ang: Math.PI / 2 + 0.6 + 0.12 * Math.sin(T * 7 + n) }); if (h) hits.push(h); } });
+    if (two && s.view === "mouth" && hits[0]) { look(hits[0].tip.clone().add(V(0.03, 0.01, 0.14)), hits[0].tip, 24, 0.01); dpEnd(hits[0].tip, 0); return; }
+    if (two) { const c = Z.mid.clone(); o_ntFocus = c; ntLook(c.clone().add(V(1.5, 0.15, 1.2)), c.clone().add(V(0.1, -0.1, 0.1)), 42, 4); }
+    else ntLook(NTp(NT_U + 4.4, NT_BAND + 0.5, NT_ZZ + 2.2), NTp(NT_U + 0.8, NT_BAND - 0.1, NT_ZZ + 1.4), 44, 3);
+    ftFlush();
+    amClock(m, "潮が動きだす（この日の例）");
+    amChip(two ? `きた！ ${Math.min(3, hits.length) || 1}匹、口の角にハリ` : "潮が動きだした → 竿先がふるえる", two ? "#e3412b" : "#2a9d5c");
+    if (hits[0]) nwTag(hits[0].tip, "口の角にハリ", "", fadeIn(t, 0.6), { dx: 230, dy: -60, border: "#ffd166" });
+    ntScore(15, two ? Math.min(3, hits.length) : 0, 1, two ? "z" : "");
+    ftNote(AM_NOTE);
+  },
+  // 外：アジが3匹ついて上がる。手返しよく（スコアが増える）。part：win＝静かになって、6匹。きりたんが小さくうなずく
+  am_rush(t, d, s, k) {
+    const win = s.part === "win", T = t + (win ? 1600 : 1570), cyc = win ? 9 : t % 4.2;
+    amBase(T, win ? 960 : 930, { air: true });
+    const lift = win ? ease(t / 1.6) * 0 + 0.0 : ease(cyc / 1.2) * (1 - ease((cyc - 3.2) / 0.8));
+    const nod = win && t > 2.6 && t < 4.2 ? 0.25 * Math.max(0, Math.sin((t - 2.6) * Math.PI / 0.7)) : 0;
+    const r = ntPeople(T, { liftZ: lift, cZ: win ? 0 : 0.2 * (1 - lift) + 0.1, lookO: win ? -0.55 * ease((t - 1.8) / 0.6) : -0.3, nod, talkK: s.talkK && t < d - 0.9 ? 1 : 0 });
+    ntHang(r.tZ, 3, T, 1770, lift);
+    ntAir(T, 0.5, { cz: -0.2, du: 9.4, dy: 1.8, dz: -0.6, fov: 38, ty: 1.1 });
+    ftFlush();
+    ntName(r.hZ.clone().add(V(0, 1.1, 0)), "ずんだもん", "#2a9d5c", 1);
+    ntName(r.hO.clone().add(V(0, 1.1, 0)), "きりたん", "#b0386a", 1);
+    const z = win ? 6 : Math.min(6, 3 + Math.floor(t / 4.2) + (cyc > 1.2 ? 1 : 0));
+    if (win && t > 2.7 && t < 5.2) nwTag(r.hO.clone().add(V(0, 0.7, 0)), "（小さく、うなずく）", "", fadeIn(t, 2.7) * (1 - fadeIn(t, 4.8)), { dx: 200, dy: 0, fs: 28 });
+    if (win && k >= 1) amChip("早起きはできなかったけど、潮には間に合った", "#2a9d5c", fadeIn(t - (s._k1 ?? 99), 0.3));
+    ntScore(15, z, 1, "z");
+    amClock(win ? 960 : 930, win ? "潮が落ちついた（この日の例）" : "時合（この日の例）");
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1));
+    ftNote(ntWho() + "。魚の動きはイメージ");
+  },
+  // まとめ：朝まずめは有利と言われる。でも、それを逃しても1日終わりじゃない
+  am_sum2(t, d, s, k) {
+    const T = t + 1630;
+    amBase(T, 420);
+    ntSchool(T, amSchoolC(NT_ZO, 0), { sz: 2.4, n: 18 });
+    ntLook(NTp(NT_U + 6.5, NT_BAND + 0.8, 0.6), NTp(NT_U, NT_BAND + 0.2, 0.3), 46, 3);
+    ftFlush();
+    html += acDim(0.5);
+    const P = PORTRAIT;
+    html += `<div class="big" style="top:${P ? 520 : 110}px;font-size:${P ? 58 : 60}px;opacity:${fadeIn(t, 0.1)}">今日のまとめ</div>`;
+    amCard("朝まずめは、明るさの変わり目", "釣れやすいと言われる時間", k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2) : 0, { n: "朝", top: P ? 700 : 260 });
+    amCard("逃しても、1日終わりじゃない", "潮が動く時間（時合）がある", k >= 1 ? fadeIn(t - (s._k1 ?? 99), 3.0) : 0, { n: "昼", top: P ? 910 : 440, hi: k >= 2 });
+    if (k >= 2) html += `<div class="big" style="top:${P ? 1340 : 800}px;font-size:56px;color:#ffd166;opacity:${fadeIn(t - (s._k2 ?? 99), 0.4)}">次の釣りで試すのは、1つだけ</div>`;
+  },
+  // 持ち帰り：出かける前に、潮が動く時間を1つ調べる（海の中：潮が動いて、群れが来る）
+  am_one(t, d, s, k) {
+    const T = t + 1660, m = 900;
+    amBase(T, m);
+    const sh = ntShake(t + 0.3);
+    const Z = ntRig(T, 1, NTp(NT_U, NT_BAND - 0.75 + sh, NT_ZZ), { vis: 3, cur: 0.9 });
+    ntKomase("amOn", t + 20, Z.top.clone().add(V(0, -sh, 0)), Array.from({ length: 24 }, (_, i) => -14 + i * 1.2), { n: 26, cur: 0.14, spread: 0.14, k: 1.6, haze: 0.3 });
+    ntSchool(T, NTp(NT_U + 0.5, NT_BAND - 0.2, NT_ZZ + 1.0), { sz: 1.6, su: 0.7, n: 16, i0: 1700 });
+    ntLook(NTp(NT_U + 5.2, NT_BAND + 0.3, NT_ZZ + 3.0), NTp(NT_U + 0.8, NT_BAND - 0.5, NT_ZZ + 3.4), 46, 3);
+    ftFlush();
+    const P = PORTRAIT;
+    html += `<div class="big" style="top:${P ? 560 : 150}px;left:60px;right:auto;width:1150px;text-align:left;font-size:56px;opacity:${fadeIn(t, 0.2)}">出かける前に、<span style="color:#ffd166">潮が動く時間</span>を<br>1つ調べてから行く<div style="font-size:38px;margin-top:8px">朝でも、昼でも、その時間に仕掛けを入れておく</div></div>`;
+    if (k >= 2) ftChip("暗いうちは、ライフジャケットと足元を照らすライト", "#e3412b", fadeIn(t - (s._k2 ?? 99), 0.3), P ? 1180 : 560);
+    if (k >= 3) html += `<div class="card" style="left:${P ? 120 : 1180}px;top:${P ? 1380 : 330}px;width:620px;text-align:center;opacity:${fadeIn(t - (s._k3 ?? 99), 0.3)}"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">コメントで教えて！</b><div style="font-size:44px;font-weight:900;margin-top:14px">何時に釣れた？</div><div style="font-size:28px;color:#3a5a78;margin-top:6px">ずんだもんは 6匹</div></div>`;
+    ftNote("潮の時刻は潮見表で（場所と日で変わる）。" + AM_NOTE);
+  },
+  // 次回予告：堤防の足元。仕掛けを落とすたびに、底の石で止まって動かない
+  am_next(t, d, s, k) {
+    const T = t + 1700;
+    amBase(T, 780);
+    const stone = NT_STONES.find((q) => q[0] > 0.6 && Math.abs(q[2] - NT_ZZ) < 0.6) ?? [0.8, 0.3, NT_ZZ, 0.2];
+    const fall = ease(t / 2.2), y = lerp(NT_BAND + 1.5, stone[1] + stone[3] * 0.35, fall);
+    const B = NTp(stone[0] + 0.12, y, stone[2] + 0.08);
+    const sk = ntSinks[0]; sk.visible = true; sk.position.copy(B).add(V(0, 0.05, 0)); sk.scale.setScalar(3); sk.rotation.set(0, 0, fall >= 1 ? 0.5 : 0);
+    const tug = fall >= 1 ? 0.04 * Math.sin(T * 9) * clamp01(t - 2.6) : 0;
+    ftPend.push(() => ftSeg(B.clone().add(V(0, 0.1, 0)), B.clone().add(V(-0.4 + tug, 8, 0)), "#ffb45e", 3));
+    ntLook(B.clone().add(V(0.9, 0.35, 0.55)), B.clone().add(V(0, 0.08, 0)), 42, 4);
+    ftFlush();
+    if (fall >= 1) nwTag(B, "…動かないのだ", "", fadeIn(t, 2.6), { dx: 200, dy: -40, bg: "rgba(160,30,20,.9)" });
+    if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 1060}px;top:${PORTRAIT ? 560 : 200}px;width:760px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:56px;font-weight:900;margin-top:14px">根掛かり<br><span style="color:#c2410c">ばかりする</span></div></div>`;
+    ftNote("イメージ");
+  },
+  // サムネイル（three.js の控え。本番は Blender）：昼の明るい海で、アジがサビキをくわえる寄り
+  am_thumb(t, d, s) {
+    const T = s.T ?? 12.3;
+    amBase(T, 840);
+    const j = 2;
+    const O = ntRig(T, 0, NTp(NT_U, NT_BAND - 0.75, NT_ZO), { hooked: { [j]: true }, real: { [j]: true }, yaw: 0, vis: 1 });
+    const hit = ntHit(sbUnits, j, T, { i: 1791, mouth: 1, amp: 0.15, ang: Math.PI / 2 + 0.6 });
+    ntSchool(T, NTp(NT_U - 0.3, NT_BAND, NT_ZO - 1.0), { sz: 1.6, n: 16, sc: 1 });
+    ntKomase("amTh", T, O.top, [T - 6, T - 4, T - 2, T - 1], { n: 60, cur: 0.12, spread: 0.1, k: 0.5 });
+    const c = hit ? hit.tip.clone() : NTp(NT_U, NT_BAND, NT_ZO);
+    o_ntFocus = c;
+    ntLook(c.clone().add(V(-0.1, 0.12, 0.62)), c.clone().add(V(-0.22, 0.12, 0)), 40, 9);
+    ftFlush();
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7)"><span class="tag" style="font-size:54px">${s.tag ?? ""}</span><div style="font-size:170px;line-height:1.1;margin-top:30px;color:#ffd166">${s.l1 ?? ""}</div></div>`;
+  },
+});
+
+
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
@@ -23902,6 +24352,7 @@ window.frame = function (o) {
   window.__nhOff();
   window.__ntOff();
   if (window.__khOff) window.__khOff();
+  if (window.__amOff) window.__amOff();
   window.__inset = null;
   const fn = SHOTS[o.shot] || SHOTS.title;
   fn(o.t, o.d, o.s || {}, o.k ?? 0);

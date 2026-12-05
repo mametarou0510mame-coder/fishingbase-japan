@@ -8,7 +8,9 @@
 - [x] 事実：fish-knowledge.md「朝まずめ・時合」の節
 - [x] オーナーの承認（2026-12-05「Ok」＝#3 と #4 の両方。12/9（水）の枠をめざす）
 - [x] Blender の冒頭 scenes/asamazume.py（tonari をもとに、明け方に食う → 早回しで昼 → 群れが離れる。opening.py に light(t, thumb) の仕組みを足した。check_scene 最小すきま 1.599m）
-- [ ] main.js の am_* ショット・content/cg/cg-nayami-asamazume.json・静止画の確認
+- [x] main.js の am_* ショット（amBase・amClock・AM_PL・amChip）・content/cg/cg-nayami-asamazume.json（silent 7分10秒、差③の頭＝広告の切れ目 本番で約4:40）・静止画1回目の確認と直し
+- [x] ショート short-cg-nayami-asamazume.json（am_sea 止まる→動く→am_hit）・固定コメント data/sns/yt-comments/cg-nayami-asamazume.txt（ASIN は affiliate.py の確認済みのもの）
+- [ ] --clear（すきま）と直したあとの静止画・口と針の拡大
 - [ ] 書き出し（cg-video）・圧縮・Blender test→full・ショート・固定コメント → オーナーに確認 → 12/9 の slot
 - **次にやること**：制作。content/cg/cg-nayami-asamazume.json と nt_*・kh_* を使ったショット（接頭辞を決める）
 
