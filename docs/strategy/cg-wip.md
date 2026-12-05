@@ -12,10 +12,11 @@ A-2 の1番「釣れたヒラメは放流魚？ 裏側の『黒いしみ』と�
 - [x] ショート content/cg/short-cg-houryu.json（hook→クイズ→裏の黒いしみ→天然にも約7割、約34秒）・縦の静止画
 - [x] Blender の場面 scenes/houryu.py（下から見上げる白い裏と黒いしみ。hirame_mesh.STAIN）check_scene 0.829m
 - [x] 固定コメント data/sns/yt-comments/cg-houryu.txt
-- [ ] cg-video 47481115817 → cg-compress（8分以上・広告の切れ目 4:00 以降か chapters で確かめる）
-- [ ] Blender test → full
+- [x] cg-video 47481115817 → cg-compress 47484847811（8分35秒・広告の切れ目 4:07「マダイは鼻の穴」）
+- [x] Blender test 47484853984（下から見上げる構図 OK）・47486130755（横寄りは裏が見えにくいので1回目に戻した）
+- [ ] Blender full
 - [ ] weekly-slots.json の 2026-12-07 に cg-houryu・cg-video-plan.md の制作済み
-- **次にやること**：cg-video 47481115817 の完了を待って cg-compress（run_id, slug）
+- **次にやること**：Blender full（video_run=47481115817）の完了を待ち、cg/open/cg-houryu-check-*.jpg と summary を確かめて slot に入れる
 
 ## 作りかけ（どこに投げる）2本目（12月11日（金）の枠）
 - 題材：候補5「満潮と干潮、同じ堤防のどこが変わる？」（候補4「夜の常夜灯」は cg-doko-uchisoto の条件③と重なるので後回し）。cg-michihiki と重ならない：投げる場所の答えを主役に
