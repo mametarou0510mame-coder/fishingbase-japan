@@ -13588,26 +13588,27 @@ Object.assign(SHOTS, {
   },
   // 裏側の黒いしみ：k0 表は茶色・裏は白い → k1 裏に黒いしみ → k2 裏は砂に接する側 → k3 表に白いしみ → k4 京都 100% → k5 和歌山 66.7%
   hr_ura(t, d, s, k) {
-    const P = PORTRAIT, T = t + 60, kk = Math.min(k, 5);
+    const P = PORTRAIT, T = t + 60, kk = Math.min(k, 6);
     hmBase();
-    const t1 = s._k1 ?? -99, t3 = s._k3 ?? 99, t4 = s._k4 ?? -99;
+    const t1 = s._k1 ?? -99, t3 = s._k3 ?? 99, t5 = s._k5 ?? -99;
     // k0 は表 → 裏（白）を見せる。k1 から黒いしみ。k3 は表に戻して白いしみ。k4 から裏
-    let fl = kk === 0 ? ease(clamp01((t - 3) / 2)) : kk <= 2 ? 1 : kk === 3 ? 1 - ease(clamp01((t - t3) / 1.5)) : ease(clamp01((t - t4) / 1.5));
+    let fl = kk === 0 ? ease(clamp01((t - 3) / 2)) : kk <= 2 ? 1 : kk === 3 ? 1 - ease(clamp01((t - t3) / 1.5)) : kk === 4 ? 0 : ease(clamp01((t - t5) / 1.5));
     const blk = kk === 0 ? 0 : kk <= 2 ? ease(clamp01((t - t1) / 1.5)) : 1;
     const F = hrFlat(0, P ? 0 : 0.55, 0.75, 0, Math.PI - 0.2, T, { L: 0.62, flip: fl, blk, wht: kk >= 3 ? 1 : 0 });
     hmCam(t, HMp(P ? 0 : 0.55, hmFloorY + 0.75, 0), { dist: P ? 1.6 : 1.15, up: 0.6, lx: P ? 0 : -0.42, ly: P ? 0.12 : 0.0 });
     if (!P && kk === 1) label(hrLoc(F, 0.05, -0.04, 0.03), "黒いしみ", "", fadeIn(t - t1, 1.2), "ans", 160, -70);
-    if (!P && kk === 3 && fl < 0.1) label(hrLoc(F, 0.1, 0.05, -0.03), "白いしみ", "", fadeIn(t - t3, 1.6), "ans", 160, -80);
+    if (!P && (kk === 3 || kk === 4) && fl < 0.1) label(hrLoc(F, 0.1, 0.05, -0.03), "白いしみ", "", fadeIn(t - t3, 1.6), "ans", 160, -80);
     const msg = [
       `<b style="font-size:${P ? 36 : 38}px">目のある側（表）は<span style="color:#8a5a2b">茶色</span><br>下になる裏側は<span style="color:#1f6fd1">白い</span></b>`,
       `<b style="font-size:${P ? 36 : 38}px">人が育てた魚は、白いはずの<br>裏側に<span style="color:#c2410c">黒いしみ</span>が出ることがある</b>`,
       `<b style="font-size:${P ? 36 : 38}px">裏は<span style="color:#1f6fd1">砂に接する側</span>。<br>ひっくり返さないと見えない</b>`,
       `<b style="font-size:${P ? 36 : 38}px">反対に、表側に<br><span style="color:#1f6fd1">色の抜けた白いしみ</span>が出ることも</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">表の色が抜ける＝<span style="color:#1f6fd1">白化</span><br>裏に黒い色がつく＝<span style="color:#c2410c">黒化</span></b><div style="font-size:26px;font-weight:900;margin-top:8px;color:#3a5a78">京都府の研究では、目で見て調べた</div>`,
       `<b style="font-size:${P ? 34 : 36}px">若狭湾西部で1990〜2000年に<br>放流された稚魚は</b><div style="font-size:${P ? 76 : 80}px;font-weight:900;color:#c2410c;line-height:1.1">100%</div><div style="font-size:${P ? 28 : 28}px;font-weight:900">に、色の異常（白いしみ・黒いしみ）</div><div style="font-size:22px;color:#3a5a78;margin-top:6px">京都府の未発表の調べとして書かれた数字</div>`,
       `<b style="font-size:${P ? 34 : 36}px">和歌山県 2017年 日高町で放流した群れ</b><div style="font-size:26px;font-weight:900;color:#3a5a78">平均全長82.5mm・24尾</div>${hmBar([["裏の黒いしみ", 66.7, "#c2410c", "66.7%"]], 100, P ? 520 : 400)}`,
     ];
-    html += ftCard(P, msg[kk], hrA(t, s, k, 5), [70, 190, 780], [40, 330, 1000]);
-    iwSrc(kk >= 5 ? hrSrcW : kk >= 4 ? hrSrcK : kk >= 1 ? hrSrcK : "");
+    html += ftCard(P, msg[kk], hrA(t, s, k, 6), [70, 190, 780], [40, 330, 1000]);
+    iwSrc(kk >= 6 ? hrSrcW : kk >= 1 ? hrSrcK : "");
     academyBadge();
     hrNote();
   },
@@ -13616,9 +13617,9 @@ Object.assign(SHOTS, {
     const P = PORTRAIT, T = t + 90, kk = Math.min(k, 3);
     hmBase();
     // 稚魚3尾（裏を上）：しみがある2尾・ない1尾
-    const xs = P ? [-0.36, 0, 0.36] : [0.2, 0.62, 1.04];
+    const xs = P ? [-0.36, 0, 0.36] : [0.12, 0.5, 0.88];
     xs.forEach((x, i) => hrFlat(1 + i, x, 0.6 + 0.05 * Math.sin(i * 2), -0.1 * i, Math.PI - 0.15, T + i, { L: P ? 0.3 : 0.36, flip: 1, blk: i === 2 ? 0 : 1 }));
-    hmCam(t, HMp(P ? 0 : 0.62, hmFloorY + 0.6, -0.1), { dist: P ? 1.6 : 1.3, up: 0.75, lx: P ? 0 : -0.5, ly: P ? 0.12 : 0.0 });
+    hmCam(t, HMp(P ? 0 : 0.5, hmFloorY + 0.6, -0.1), { dist: P ? 1.6 : 1.4, up: 0.75, lx: P ? 0 : -0.3, ly: P ? 0.12 : 0.0 });
     if (kk >= 2 && !P) {
       const p = project(HMp(xs[2], hmFloorY + 0.6, -0.2));
       if (!p.behind) html += `<div style="position:absolute;left:${p.x}px;top:${p.y + 70}px;transform:translateX(-50%);background:#1f6fd1;color:#fff;font-weight:900;font-size:30px;padding:8px 22px;border-radius:999px;white-space:nowrap;opacity:${fadeIn(t - (s._k2 ?? 99), 0.5)}">しみがない</div>`;
