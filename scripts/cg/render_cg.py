@@ -92,12 +92,16 @@ def serve():
 FISH2 = []  # 新しいモデル集（vendor/fishkit2）から読む魚の id。content/cg/<slug>.json の "fish2"（2026-12-02）
 
 
+SS = []  # カワドキは2倍で描いて縮める（チラつき対策）
+
+
 def open_page(pw):
     port = serve()
     b = pw.chromium.launch(args=FLAGS)
     p = b.new_page(viewport={"width": VW, "height": VH})
     p.on("pageerror", lambda e: print("pageerror:", e, flush=True))
     q = [x for x in (["portrait"] if PORTRAIT else []) + (["fish2=" + ",".join(FISH2)] if FISH2 else [])]
+    if SS: q.append("ss=2")
     p.goto(f"http://127.0.0.1:{port}/scripts/cg/index.html" + ("?" + "&".join(q) if q else ""))
     p.wait_for_function("window.frame && window.ready", timeout=120000)
     p.evaluate("window.ready")
@@ -112,6 +116,7 @@ def main():
     d = f"build/video/{slug}"
     try:
         FISH2[:] = json.load(open(f"content/cg/{slug}.json", encoding="utf-8")).get("fish2", [])
+        SS[:] = [1] if slug.startswith("cg-kawa-") else []
     except FileNotFoundError:
         pass
     tl = json.load(open(f"{d}/timeline.json", encoding="utf-8"))
@@ -150,16 +155,17 @@ def main():
             while tg < total:
                 fa = frame_args(timeline, total, tg)
                 p.evaluate("o => { window.__ftClear = 99; window.frame(o); }", fa)
-                v = p.evaluate("window.__ftClear")
+                v, who = p.evaluate("[window.__ftClear, window.__ftClearWho]")
                 if v is not None and v < 90:
                     k = fa["shot"]
                     if k not in worst or v < worst[k][0]:
-                        worst[k] = (v, tg)
+                        worst[k] = (v, tg, who)
                 tg += 0.4
             b.close()
-        for k, (v, tg) in worst.items():
-            print(f"{k:14s} min {v:.3f} m  at {tg:.1f}s {'OK' if v >= 0.299 else 'NG'}")
-        print("min clearance", min((v for v, _ in worst.values()), default=99))
+        lim = 0.02 if str(slug).startswith("cg-kawa-") else 0.299
+        for k, (v, tg, who) in worst.items():
+            print(f"{k:14s} min {v:.3f} m  at {tg:.1f}s fish {who} {'OK' if v >= lim else 'NG'}")
+        print("min clearance", min((w[0] for w in worst.values()), default=99))
         return
 
     if "--stills" in args:

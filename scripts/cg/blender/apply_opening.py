@@ -28,21 +28,25 @@ def shadow_text(img, xy, text, fnt, fill, blur=10, off=(0, 4), alpha=170, anchor
     ImageDraw.Draw(img).text(xy, text, font=fnt, fill=fill, anchor=anchor)
 
 
+KAWA = os.environ.get("S", "").startswith("cg-kawa-")   # 2026-12-05 カワドキ（slug が cg-kawa-）：ロゴを「カワドキ 川Ver.」、タグを青緑に
+
+
 def logo(img, right, top, scale=1.0):
-    """右上の「ツレドキ 関西」"""
+    """右上の「ツレドキ 関西」（カワドキは「カワドキ ツレドキ川Ver.」）"""
     d = ImageDraw.Draw(img)
+    T1, T2 = ("カワドキ", "ツレドキ 川Ver.") if KAWA else ("ツレドキ", "関西")
     f1 = font(int(34 * scale), black=False)
     f2 = font(int(17 * scale), black=False)
-    w2 = d.textlength("関西", font=f2) + 10 * scale
-    w1 = d.textlength("ツレドキ", font=f1)
+    w2 = d.textlength(T2, font=f2) + 10 * scale
+    w1 = d.textlength(T1, font=f1)
     x2 = right - w2
     x1 = x2 - 8 * scale - w1
-    shadow_text(img, (x1, top), "ツレドキ", f1, (255, 255, 255, 255), blur=4, off=(0, 2), alpha=120)
+    shadow_text(img, (x1, top), T1, f1, (255, 255, 255, 255), blur=4, off=(0, 2), alpha=120)
     d = ImageDraw.Draw(img)
     bh = 24 * scale
     by = top + 12 * scale
     d.rectangle([x2, by, x2 + w2, by + bh], outline=(255, 255, 255, 255), width=max(int(2 * scale), 1))
-    d.text((x2 + w2 / 2, by + bh / 2), "関西", font=f2, fill=(255, 255, 255, 255), anchor="mm")
+    d.text((x2 + w2 / 2, by + bh / 2), T2, font=f2, fill=(255, 255, 255, 255), anchor="mm")
 
 
 def title_png(path, lines, sub):
@@ -77,7 +81,7 @@ def thumb_jpg(src_png, out, tag, l1, l2):
     d = ImageDraw.Draw(img)
     ft = font(40)
     tw = d.textlength(tag, font=ft)
-    d.rounded_rectangle([48, 150, 48 + tw + 40, 150 + 62], radius=31, fill=RED + (255,))
+    d.rounded_rectangle([48, 150, 48 + tw + 40, 150 + 62], radius=31, fill=((19, 163, 155) if KAWA else RED) + (255,))
     d.text((48 + 20 + tw / 2, 150 + 31), tag, font=ft, fill=(255, 255, 255, 255), anchor="mm")
     size = 128
     while size > 70 and max(d.textlength(l1, font=font(size)), d.textlength(l2, font=font(size))) > 700:
@@ -120,6 +124,8 @@ def main():
     ap.add_argument("--out-jpg", required=True)
     ap.add_argument("--timeline", help="cg-video の narration にある timeline.json（冒頭の章の正確な長さを出す）")
     a = ap.parse_args()
+    global KAWA
+    KAWA = KAWA or a.slug.startswith("cg-kawa-")
     src = json.load(open(f"{ROOT}/content/cg/{a.slug}.json", encoding="utf-8"))
     bo = src["blender_open"]
     th = src.get("thumb_shot", {})

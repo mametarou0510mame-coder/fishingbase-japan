@@ -288,7 +288,8 @@ if ENV == "fad":   # 2026-11-27 浮魚礁の係留ロープ（場面に FAD_ROPE
 if ENV == "reef":
     import parts
     parts.build_reef(M.reef_h, mat)
-    kelp = parts.Kelp(parts.kelp_roots(M.reef_h, keep_out=getattr(M, "kelp_keep_out", None)), mat)
+    if not getattr(M, "NO_KELP", False):   # 2026-12-05 川（カワドキ）は海藻なし
+        kelp = parts.Kelp(parts.kelp_roots(M.reef_h, keep_out=getattr(M, "kelp_keep_out", None)), mat)
 
 # マリンスノー（漂う粒）：点に小さな球を並べる
 rng = np.random.default_rng(7)
@@ -897,6 +898,14 @@ if NIGHT > 0:
     for nd in water.data.materials[0].node_tree.nodes:
         if nd.type == "VOLUME_ABSORPTION":
             nd.inputs["Color"].default_value = (0.10, 0.30, 0.50, 1)
+# 2026-12-05 川（カワドキ）：水の色を場面の WATER_COLOR＝（散乱, 吸収）で変える
+if getattr(M, "WATER_COLOR", None):
+    _sc, _ab = M.WATER_COLOR
+    for nd in water.data.materials[0].node_tree.nodes:
+        if nd.type == "VOLUME_SCATTER":
+            nd.inputs["Color"].default_value = (*_sc, 1)
+        if nd.type == "VOLUME_ABSORPTION":
+            nd.inputs["Color"].default_value = (*_ab, 1)
 for _lx, _ly, _lz, _le, _ldeg in getattr(M, "LAMPS", []):
     bpy.ops.object.light_add(type="SPOT", location=(_lx, _ly, _lz))
     _lp = bpy.context.object

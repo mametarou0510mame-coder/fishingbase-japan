@@ -17,6 +17,43 @@ VOICE_CREDIT = os.environ.get("VOICEVOX_CREDIT", "VOICEVOX:四国めたん")
 
 # 読み間違えやすい語の読み（字幕はそのまま、音声だけ置き換える）
 READINGS = [
+    # 2026-12-05 cg-kawa-amago（カワドキ#1 禁漁期のアマゴ）。天ノ川・天川村・産卵床・漁協・砂利底・禁漁・カワドキは台本の "dict"（ユーザー辞書）で1語として読ませる
+    # 読みチェック役の指摘で追加（区切り・誤読）。汎用ルール（印→しるし、釣り人→つりびと）より先に当てる
+    (r"を流れる天ノ川", "を流れる、天ノ川"),
+    (r"目印", "めじるし"),
+    (r"には釣り人", "には、つりびと"),
+    (r"2026年は3月1日", "2026年は、三月一日"),
+    (r"のは3月1日から9月15日", "のは、三月一日から九月十五日"),
+    (r"メス21匹", "メス、にじゅういっぴき"),
+    (r"「発眼卵」と", "発眼卵と"),
+    (r"47日", "47にち"),
+    (r"75日", "75にち"),
+    (r"また瀬に", "また、せに"),
+    (r"冬はね", "冬わね"),
+    (r"損なんです", "損、なんです"),
+    (r"速い浅い", "速い、浅い"),
+    (r"川も一緒に", "川も、一緒に"),
+    (r"秒速15センチ", "秒速十五センチ"),
+    (r"「平瀬」", "ひらせ"),
+    (r"朱色", "しゅいろ"),
+    (r"朱点", "しゅてん"),
+    (r"積算水温", "せきさんすいおん"),
+    (r"遊漁券", "ゆうぎょけん"),
+    (r"平瀬", "ひらせ"),
+    (r"「瀬」", "せ"),
+    (r"「淵」", "ふち"),
+    (r"淵", "ふち"),
+    (r"瀬([のにはと])", r"せ\1"),
+    (r"一桁", "ひとけた"),
+    (r"3月1日", "三月一日"),
+    (r"11月1日", "十一月一日"),
+    (r"21匹", "にじゅういっぴき"),
+    (r"1匹", "いっぴき"),
+    (r"9300粒", "9300つぶ"),
+    (r"440粒", "よんひゃくよんじゅうつぶ"),
+    (r"3DCG", "スリーディーシージー"),
+    (r"準絶滅危惧", "じゅんぜつめつきぐ"),
+    (r"25から50センチ", "25から、50センチ"),
     # 2026-12-03 cg-nayami-kakaranai（釣れないのだ。#2 カワハギ）
     (r"胴付き", "どうつき"),
     (r"水管", "すいかん"),
@@ -567,6 +604,13 @@ def synth(text, out, speaker=None, speed=None):
         return w.getnframes() / w.getframerate()
 
 
+def add_words(words):
+    """台本の "dict"：[{"surface": "天ノ川", "pron": "テンノカワ", "accent": 0}, ...] をエンジンのユーザー辞書に入れる。
+    1語として読ませたい固有名詞・専門用語用（読み替えだと句が割れる時）。2026-12-05 カワドキ"""
+    for w in words:
+        post("/user_dict_word", {"surface": w["surface"], "pronunciation": w["pron"], "accent_type": w.get("accent", 0), "word_type": w.get("type", "PROPER_NOUN"), "priority": w.get("priority", 8)})
+
+
 def main():
     src = sys.argv[1]
     silent = "--silent" in sys.argv
@@ -580,6 +624,8 @@ def main():
     n = 0
     # 2026-12-01：話者を台本で切りかえる（guide["speaker"]＝ふだんの声、シーンの "speaker"＝そのシーンだけ別の声。VOICEVOX の話者番号）
     g_sp = guide.get("speaker")
+    if guide.get("dict") and not silent:
+        add_words(guide["dict"])
     for s in guide["video"]["scenes"]:
         sp = s.get("speaker") or g_sp
         spd = s.get("speed") or guide.get("speed")
