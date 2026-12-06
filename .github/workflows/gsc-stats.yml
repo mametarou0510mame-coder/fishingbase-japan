@@ -1,0 +1,26 @@
+name: Search Console stats
+# Google Search Console の検索の数字（表示回数・クリック・検索語）を毎朝集めて data/seo/gsc.json に保存する。
+# コラムの定期タスク（毎朝 7:26）が読むので、その前に動かす。鍵（GSC_SA_JSON）が無いあいだは何もしない。
+on:
+  schedule:
+    - cron: "43 20 * * *" # 05:43 JST
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GSC_SA_JSON: ${{ secrets.GSC_SA_JSON }}
+        run: python scripts/seo/gsc_stats.py
+      - run: |
+          [ -f data/seo/gsc.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/seo/gsc.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Search Console の数字の記録"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done
+          exit 1
