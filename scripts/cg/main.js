@@ -13873,6 +13873,510 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// アカデミー R19 魚の年齢は「耳の石」でわかる？ 41歳のクエと木の年輪（cg-jiseki、jz_*）2026-12-06
+// 事実は docs/research/fish-knowledge.md「耳石で魚の年齢を読む」だけ（2026-12-06 に3つの原典の本文をもう一度確かめた）：
+//   長崎県総合水産試験場（渡邉、漁連だより No.151 2007.11）：耳石＝頭部の炭酸カルシウムの平衡感覚器官。飼育したクエで輪紋が年1本。
+//     外から見える輪は概ね20本以上で不明瞭、薄く切ると数えられた。78尾（1〜34kg）、4〜41歳。1〜2kg 4〜8歳、10〜15kg 8〜17歳、30kg超 20歳以上。
+//     表1（全長cm・体重kg）1歳17・0.1 … 10歳77・7.3、15歳89・11.5、20歳95・14.1。漁業者の「小型化」の声。成長・移動の知見はほとんどない。稚魚の試験放流・追跡調査。
+//   沖縄県水産海洋研究センター石垣支所（2013.2）：鱗・脊椎骨・耳石。0.3mm に薄く切ると木の年輪のような筋。クチナギ 8本＝8歳。年1本を確かめてから使う。
+//     アカジン10歳約57cm、タコクェー10歳約30cm（同じミーバイ類でも成長スピードがずいぶん違う）、タマン10歳約56cm・最大26歳65cm、クチナギ20歳約30cm・最大23歳40cm。
+//     クチナギは約20年前と比べて成長が悪くなってきている（原因は環境の変化や獲りすぎが考えられ、詳細は調査中）。
+//   水産研究・教育機構（井関 2018）：若狭湾西部 2012年6〜12月 水深50〜70m 延縄 575尾。表面法では10歳以上が読めず横断面法で可能に。549尾（95%）。
+//     雌2〜18歳・雄2〜14歳、多くは3〜6歳。10歳以上 雌19・雄2、20歳以上と推定 雌2・雄1（未確定）。15歳以上を含む。
+//     推定全長 1・3・5・10歳 雌107・250・302・329mm、雄124・290・376・450mm。雌は6〜7歳以降ほぼ横ばい、雄は10歳以降に停滞。寿命は言及できなかった。
+// 使わないこと：日輪、輪ができる季節の一般化、「〇cmなら〇歳」を他の魚・海に当てはめる、沖縄の小型化の図の数値、クエの年1本を野生で確かめたという言い方。
+// 魚は fishkit2 の kue・amadai（content の "fish2"）。土台は hmBase（hyWater の砂の底）＋ jzRocks（作った岩）。耳石は 3D の光る模式図（jzOtoPut）と SVG の断面（jzOto）
+// 使い回せる部品：jzOto（耳石の断面の模式図。輪の数・見えにくさ）、jzLine（年齢と大きさの折れ線グラフ）、jzRocks（砂の上の岩）、jzOtoPut（魚の頭の中に光る耳石）
+// =====================================================================
+const jzSrcN = "長崎県総合水産試験場（漁連だより 2007年11月）";
+const jzSrcO = "沖縄県水産海洋研究センター 石垣支所（2013年）";
+const jzSrcF = "水産研究・教育機構（日本海リサーチ＆トピックス 第22号）";
+const jzNote = (txt = "クエは3Dモデル（Fish Kit）。耳石は模式図。動きはイメージ") => ftNote(txt);
+// 砂の上の岩（作った形。模式図）：[x, z, 大きさ, 高さの比, 種]
+const JZ_ROCKS = [[1.9, -1.4, 0.9, 0.7, 1], [0.7, -2.2, 1.2, 0.55, 2], [3.0, -0.4, 0.6, 0.8, 3], [-1.2, -2.0, 0.8, 0.6, 4], [-2.6, -0.9, 0.5, 0.9, 5], [2.4, -3.2, 1.4, 0.5, 6]];
+const jzRocks = (() => {
+  const out = [];
+  JZ_ROCKS.forEach(([x, z, r, hk, sd]) => {
+    const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+      const n = 1 + 0.18 * Math.sin(vx * 3.1 + sd) * Math.cos(vz * 2.7 - sd) + 0.08 * Math.sin(vy * 7 + vx * 5 + sd * 2);
+      p.setXYZ(i, vx * n, Math.max(vy, -0.35) * n * hk, vz * n * 0.85);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, ftLit([0x9a8f7c, 0x8c8578, 0xa39880][sd % 3], { shine: 0.08 }));
+    m.scale.setScalar(r); m.rotation.y = sd * 1.3;
+    m.userData.jz = [x, z, r, hk];
+    m.visible = false;
+    world.add(m); extras.push(m); out.push(m);
+  });
+  return out;
+})();
+function jzRockShow(dx = 0) {
+  jzRocks.forEach((m) => { const [x, z, r] = m.userData.jz; m.position.copy(HMp(x + dx, hmFloorY + 0.1 * r, z)); m.visible = true; });
+}
+// 光る耳石（3D の模式図。体の中が透けて見えるように、深さを無視して描く）
+const jzOto3 = (() => {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.95, depthTest: false }));
+  core.scale.set(1, 0.62, 0.24);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.28, depthTest: false, blending: THREE.AdditiveBlending }));
+  glow.scale.set(2.2, 1.6, 1.2);
+  core.renderOrder = 998; glow.renderOrder = 997;
+  g.add(glow, core);
+  g.visible = false;
+  world.add(g); extras.push(g);
+  return g;
+})();
+// 魚の体の中の点（ローカル：+z 頭、+y 背）をワールドへ。fz・fy は体長に対する比
+function jzLocal(f, fz, fy, fx = 0) {
+  const L = f.length;
+  f.object.updateMatrixWorld(true);
+  return f.object.localToWorld(V(fx * L, fy * L, fz * L).applyQuaternion(f.body.quaternion));
+}
+const jzHead = (f) => jzLocal(f, 0.3, 0.05);
+// 耳石を頭の中に置く。a：明るさ（0 で消える）
+function jzOtoPut(f, a, T = 0) {
+  if (!f || a <= 0.01) return null;
+  const p = jzHead(f), L = f.length;
+  jzOto3.visible = true;
+  jzOto3.position.copy(p);
+  jzOto3.quaternion.copy(f.object.quaternion);
+  jzOto3.scale.setScalar(L * 0.045 * (1 + 0.06 * Math.sin(T * 3)));
+  jzOto3.children[1].material.opacity = 0.95 * a;
+  jzOto3.children[0].material.opacity = 0.28 * a * (0.8 + 0.2 * Math.sin(T * 3));
+  return p;
+}
+// クエ（fishkit2）。h：砂の面から体の中心まで
+function jzKue(i, x, h, z, yaw, T, o = {}) {
+  const f = fkGet("kue", i, o.cm ?? 90);
+  if (!f) return null;
+  fkPlace(f, HMp(x, hmFloorY + h, z), yaw, o.pitch ?? 0.03 * Math.sin(T * 0.4 + i), T, { freq: o.freq ?? 0.9, amp: o.amp ?? 0.05, seed: i });
+  jzLow(f, h - f.length * 0.17);
+  return f;
+}
+// すきまは体の箱（ひれまで）の下端と砂の面で測る（式の目安と小さいほうを記録）
+const jzBox = new THREE.Box3();
+function jzLow(f, est) {
+  f.object.updateMatrixWorld(true);
+  jzBox.setFromObject(f.object);
+  rfClear(Math.min(est, jzBox.min.y - HMp(0, hmFloorY, 0).y));
+}
+function jzAma(i, x, h, z, yaw, T, o = {}) {
+  const f = fkGet("amadai", i, o.cm ?? 40);
+  if (!f) return null;
+  fkPlace(f, HMp(x, hmFloorY + h, z), yaw, o.pitch ?? 0.03 * Math.sin(T * 0.5 + i), T, { freq: o.freq ?? 1.3, amp: o.amp ?? 0.06, seed: i });
+  jzLow(f, h - f.length * 0.14);
+  return f;
+}
+// 耳石の断面の模式図（SVG）。n：輪の数、show：見せる輪の数（小数でふわっと）、o.blur：この本数より外の輪がつぶれて見えにくい（表面から見たとき）、o.num：数字を振る
+function jzOto(n, sz = 420, o = {}) {
+  const show = o.show ?? n, W2 = sz, H2 = sz * 0.66, cx = W2 * 0.5, cy = H2 * 0.5, rx0 = W2 * 0.06, ry0 = H2 * 0.08, rx1 = W2 * 0.46, ry1 = H2 * 0.44;
+  let g = `<svg width="${W2}" height="${H2 + (o.num ? 10 : 0)}" style="overflow:visible;opacity:${o.a ?? 1}">`;
+  // 外形（少しゆがんだ卵形）
+  const shape = (rx, ry) => { let d = ""; for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2, w = 1 + 0.07 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5); d += `${i ? "L" : "M"} ${(cx + Math.cos(a) * rx * w).toFixed(1)} ${(cy + Math.sin(a) * ry * w).toFixed(1)} `; } return d + "Z"; };
+  g += `<path d="${shape(rx1 * 1.04, ry1 * 1.04)}" fill="#e9d9b0" stroke="#8a6a32" stroke-width="3"/>`;
+  for (let i = n; i >= 1; i--) {
+    // 外ほど輪の間が狭い（年をとると伸びが小さい）
+    const k = Math.pow(i / n, o.pow ?? 0.8);
+    const rx = lerp(rx0, rx1, k), ry = lerp(ry0, ry1, k), vis = clamp01(show - (i - 1));
+    if (vis <= 0) continue;
+    const bl = o.blur != null && i > o.blur;
+    g += `<path d="${shape(rx, ry)}" fill="none" stroke="${bl ? "#b8a274" : "#5a3d12"}" stroke-width="${bl ? 5 : (o.thin ? 2 : 3)}" opacity="${(bl ? 0.35 : 0.9) * vis}"${bl ? ' filter="url(#jzb)"' : ""}/>`;
+    if (o.num && !bl) {
+      const a = -0.35, x = cx + Math.cos(a) * rx * 1.0, y = cy + Math.sin(a) * ry * 1.0;
+      g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="#c2410c" opacity="${vis}"/><text x="${x.toFixed(1)}" y="${(y + 6).toFixed(1)}" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" opacity="${vis}">${i}</text>`;
+    }
+  }
+  g += `<defs><filter id="jzb"><feGaussianBlur stdDeviation="2.4"/></filter></defs>`;
+  g += `<ellipse cx="${cx}" cy="${cy}" rx="${rx0 * 0.7}" ry="${ry0 * 0.7}" fill="#5a3d12"/>`;
+  return g + `</svg>`;
+}
+// 折れ線グラフ（年齢 → 大きさ）。series：[{ pts: [[年齢, 値]], col, name }]、prog：0〜1 で左から描く
+function jzLine(series, o = {}) {
+  const w = o.w ?? 720, h = o.h ?? 400, x0 = 90, y0 = h - 60, xm = o.xMax ?? 20, ym = o.yMax ?? 100, prog = o.prog ?? 1;
+  const X = (v) => x0 + (v / xm) * (w - x0 - 30), Y = (v) => y0 - (v / ym) * (y0 - 20);
+  let g = `<svg width="${w}" height="${h}" style="overflow:visible">`;
+  (o.yTicks ?? [0, 25, 50, 75, 100]).forEach((v) => { g += `<line x1="${x0}" y1="${Y(v)}" x2="${w - 30}" y2="${Y(v)}" stroke="#c8d6e2" stroke-width="2"/><text x="${x0 - 12}" y="${Y(v) + 8}" text-anchor="end" font-size="22" font-weight="800" fill="#3a5a78">${v}</text>`; });
+  (o.xTicks ?? [0, 5, 10, 15, 20]).forEach((v) => { g += `<text x="${X(v)}" y="${y0 + 34}" text-anchor="middle" font-size="22" font-weight="800" fill="#3a5a78">${v}</text>`; });
+  g += `<line x1="${x0}" y1="${y0}" x2="${w - 30}" y2="${y0}" stroke="#10345a" stroke-width="3"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="14" stroke="#10345a" stroke-width="3"/>`;
+  g += `<text x="${w - 30}" y="${y0 + 58}" text-anchor="end" font-size="21" font-weight="900" fill="#10345a">${o.xLab ?? "年齢（歳）"}</text><text x="${x0 - 8}" y="2" text-anchor="start" font-size="21" font-weight="900" fill="#10345a">${o.yLab ?? "全長（cm）"}</text>`;
+  if (o.band) { const [a1, a2, col, txt] = o.band; g += `<rect x="${X(a1)}" y="20" width="${X(a2) - X(a1)}" height="${y0 - 20}" fill="${col}" opacity="0.16"/><text x="${(X(a1) + X(a2)) / 2}" y="${y0 - 16}" text-anchor="middle" font-size="22" font-weight="900" fill="${col}">${txt}</text>`; }
+  series.forEach(({ pts, col, name, a = 1 }) => {
+    const xl = lerp(pts[0][0], pts[pts.length - 1][0], prog);
+    let d = "", last = null;
+    pts.forEach(([ax, v], i) => {
+      if (ax > xl + 1e-6) { if (last && i > 0) { const [px, pv] = pts[i - 1], k = (xl - px) / (ax - px); d += `L ${X(xl)} ${Y(lerp(pv, v, k))} `; } last = null; return; }
+      d += `${d ? "L" : "M"} ${X(ax)} ${Y(v)} `; last = [ax, v];
+    });
+    g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="6" stroke-linejoin="round" opacity="${a}"/>`;
+    pts.forEach(([ax, v]) => { if (ax <= xl + 1e-6) g += `<circle cx="${X(ax)}" cy="${Y(v)}" r="8" fill="${col}" stroke="#fff" stroke-width="3" opacity="${a}"/>`; });
+    if (name && prog > 0.98) { const [ax, v] = pts[pts.length - 1]; g += `<text x="${X(ax) - 10}" y="${Y(v) - 18}" text-anchor="end" font-size="26" font-weight="900" fill="${col}" opacity="${a}">${name}</text>`; }
+  });
+  (o.marks ?? []).forEach(([ax, v, txt, col, dy = -22, anc = "middle"]) => { g += `<text x="${X(ax)}" y="${Y(v) + dy}" text-anchor="${anc}" font-size="24" font-weight="900" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke">${txt}</text>`; });
+  (o.spans ?? []).forEach(([a1, v1, a2, v2, txt, col]) => { g += `<path d="M ${X(a1)} ${Y(v1)} L ${X(a2)} ${Y(v1)} L ${X(a2)} ${Y(v2)}" fill="none" stroke="${col}" stroke-width="4" stroke-dasharray="10 7"/><text text-anchor="end" x="${X(a2) - 12}" y="${(Y(v1) + Y(v2)) / 2 + 8}" font-size="26" font-weight="900" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke">${txt}</text>`; });
+  return g + `</svg>`;
+}
+const JZ_KUE = [[1, 17], [2, 28], [3, 37], [4, 46], [5, 53], [6, 59], [7, 65], [8, 69], [9, 73], [10, 77], [15, 89], [20, 95]];
+const JZ_AMA_F = [[1, 10.7], [3, 25.0], [5, 30.2], [10, 32.9]], JZ_AMA_M = [[1, 12.4], [3, 29.0], [5, 37.6], [10, 45.0]];
+// 共通：クエが岩のそばで泳ぐ（右側に置く）
+function jzKueScene(t, T, o = {}) {
+  const P = PORTRAIT, x = o.x ?? (P ? 0 : 0.9), h = o.h ?? 0.75;
+  hmBase(); jzRockShow(o.rx ?? 0);
+  const f = jzKue(0, x + 0.05 * Math.sin(T * 0.2), h, o.z ?? 0, o.yaw ?? Math.PI - 0.25 + 0.1 * Math.sin(T * 0.15), T, { cm: o.cm ?? 90 });
+  hmCam(t, HMp(x, hmFloorY + h, 0), { dist: o.dist ?? (P ? 2.6 : 2.0), up: o.up ?? 0.25, ang: o.ang ?? 0, lx: P ? 0 : (o.lx ?? -0.75), ly: P ? (o.ly ?? 0.55) : 0.05 });
+  return f;
+}
+
+Object.assign(SHOTS, {
+  // サムネイル（本番は Blender）：クエのアップと、頭の中で光る耳石
+  jz_thumb(t, d, s) {
+    hmBase(); jzRockShow();
+    const f = jzKue(0, 0.55, 0.8, 0, Math.PI - 0.55, 2, { cm: 95, pitch: 0.05 });
+    hmCam(t, HMp(0.45, hmFloorY + 0.82, 0), { dist: 1.55, up: 0.18, ang: -0.25, lx: -0.6, ly: 0.02 });
+    jzOtoPut(f, 1, 1);
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ：岩のそばのクエ → 頭の中の耳石が光る（本番は Blender の冒頭）
+  jz_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 2;
+    const f = jzKueScene(t, T, { x: P ? 0 : 0.55, dist: P ? 2.3 : 1.7, lx: -0.35, ly: 0.2, cm: 95 });
+    const a = fadeIn(t, 4.2, 0.8);
+    const p = jzOtoPut(f, a, T);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.55),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 100, "このクエ、<br>何歳？", "水産の研究機関の資料から", P ? 1 : clamp01(t / 0.25));
+    if (p && !P) label(p, "耳石", "頭の中の小さな石", a, "ans", 260, 170);
+    academyBadge();
+    jzNote();
+  },
+  // 魚の年齢はどこでわかる？ k0 誕生日がない → k1 うろこ・背骨・耳石 → k2 耳石（炭酸カルシウム・平衡感覚） → k3 記録 → k4 何年でどれくらい
+  jz_intro(t, d, s, k) {
+    const P = PORTRAIT, T = t + 20, kk = Math.min(k, 4);
+    const f = jzKueScene(t, T);
+    const a = kk >= 2 ? fadeIn(t - (s._k2 ?? 99), 0.3, 0.8) : 0;
+    const p = jzOtoPut(f, a, T);
+    if (p && !P && kk >= 2 && kk <= 3) label(p, "耳石", "", a, "ans", 140, -150);
+    const chip = (txt, on) => `<b style="display:inline-block;margin:10px 12px 0 0;padding:8px 22px;border-radius:999px;font-size:32px;background:${on ? "#c2410c" : "#e3ebf2"};color:${on ? "#fff" : "#10345a"}">${txt}</b>`;
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px">人なら誕生日で年齢がわかる。<br>海でとれた魚には<br><span style="color:#c2410c">誕生日の記録がない</span></b>`,
+      `<b style="font-size:${P ? 34 : 36}px">年齢を調べる手がかり</b><div>${chip("うろこ", 0)}${chip("背骨", 0)}${chip("耳石", fadeIn(t - (s._k1 ?? 99), 3.5) > 0.5)}</div>`,
+      `<b style="font-size:${P ? 34 : 36}px"><span style="color:#c2410c">耳石</span>＝頭の中の小さな石</b><div style="font-size:28px;font-weight:900;margin-top:10px;line-height:1.5">炭酸カルシウムでできている<br>体のかたむきを感じる<span style="color:#1f6fd1">平衡感覚</span>の器官</div>`,
+      `<b style="font-size:${P ? 36 : 38}px">耳石には、その魚が<br><span style="color:#c2410c">何年生きてきたか</span>が<br>記録されている</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">年齢がわかると、<br><span style="color:#1f6fd1">何年でどれくらい大きくなるか</span><br>がわかる</b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(kk === 2 ? jzSrcN : kk >= 1 ? jzSrcO : "");
+    academyBadge();
+    jzNote(kk >= 2 ? "クエは3Dモデル（Fish Kit）。耳石の位置と大きさは模式図（見やすく大きく光らせた）" : undefined);
+  },
+  // クイズ1：薄く切ると何に似た筋？ 答え A 木の年輪
+  jz_quiz1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 40;
+    const f = jzKueScene(t, T, { lx: -0.55 });
+    jzOtoPut(f, 1, T);
+    const ans = hrQuiz(P, `耳石を薄く切って顕微鏡で見ると<br><span style="color:#c2410c">何に似た筋</span>が見える？`, [["A", "木の年輪"], ["B", "指紋"], ["C", "しまうまの模様"]], t, s, k, 0);
+    if (ans) html += card(P ? 300 : 1150, P ? 1020 : 560, P ? 480 : 480, `<div style="text-align:center">${jzOto(8, P ? 420 : 420, { show: (t - (s._k2 ?? 0) - 0.5) * 4 })}<div style="font-size:24px;font-weight:900;color:#3a5a78">耳石の断面（模式図）</div></div>`, fadeIn(t - (s._k2 ?? 99), 0.4), "padding:18px 26px");
+    iwSrc(ans ? jzSrcO : "");
+    academyBadge();
+    jzNote();
+  },
+  // 耳石の年輪：k0 0.3mm に切る → k1 木の年輪のような筋 → k2 8本＝8歳 → k3 年1本を確かめる → k4 でないと年齢にならない
+  jz_wa(t, d, s, k) {
+    const P = PORTRAIT, T = t + 60, kk = Math.min(k, 4);
+    const f = jzKueScene(t, T, { x: P ? 0 : 1.15, dist: P ? 2.9 : 2.3, lx: -0.9 });
+    jzOtoPut(f, 0.9, T);
+    const t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    let svg;
+    if (kk === 0) {
+      // 薄く切る：耳石の外形と、0.3mm の切り口
+      const c = ease(clamp01((t - 1.5) / 1.5));
+      svg = `<div style="position:relative;height:${P ? 340 : 330}px">${jzOto(0, 420, {})}<div style="position:absolute;left:${200 + 0 * c}px;top:-10px;width:${lerp(0, 18, c)}px;height:${300}px;background:rgba(31,111,209,.55);border-left:3px solid #1f6fd1;border-right:3px solid #1f6fd1"></div><b style="position:absolute;left:236px;top:${292}px;font-size:30px;color:#1f6fd1;opacity:${c};white-space:nowrap">← 厚さ 約0.3mm</b></div>`;
+    } else {
+      const show = kk === 1 ? (t - t1 - 0.3) * 3 : 8;
+      svg = jzOto(8, 420, { show, num: kk >= 2, thin: false, a: 1 }) + (kk >= 2 ? `<div style="font-size:34px;font-weight:900;margin-top:6px;opacity:${fadeIn(t - t2, 1.2)}">筋が<span style="color:#c2410c">8本</span> ＝ <span style="color:#c2410c;font-size:46px">8歳</span></div>` : "");
+    }
+    const msg = [
+      `<b style="font-size:${P ? 34 : 34}px">沖縄県：耳石を厚さ<span style="color:#1f6fd1">0.3mm</span>ほどに<br>薄く切って、顕微鏡で見る</b>`,
+      `<b style="font-size:${P ? 34 : 34}px"><span style="color:#8a5a2b">木の年輪</span>のような<br>細い筋が見える</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">クチナギ（イソフエフキ）の耳石</b>`,
+      `<b style="font-size:${P ? 34 : 34}px">筋が<span style="color:#c2410c">1年に1本</span>できることを<br>確かめてから使う</b>`,
+      `<b style="font-size:${P ? 34 : 34}px">1年に1本でないと、<br>数えても<span style="color:#c2410c">年齢にならない</span></b>`,
+    ];
+    html += ftCard(P, msg[kk] + (kk <= 2 ? `<div style="margin-top:18px">${svg}</div><div style="font-size:21px;color:#3a5a78;margin-top:4px">耳石の断面の模式図（輪の形・間の広さはイメージ）</div>` : ""), hrA(t, s, k, 4), [70, 170, 760], [40, 300, 1000]);
+    iwSrc(jzSrcO);
+    academyBadge();
+    jzNote("クエは3Dモデル（Fish Kit）。耳石の断面は模式図");
+  },
+  // クイズ2：30kg超のクエは何歳以上？ 答え C 20歳以上
+  jz_quiz2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90;
+    jzKueScene(t, T, { cm: 110, dist: P ? 3.0 : 2.3, lx: -0.85 });
+    const ans = hrQuiz(P, `長崎県の調べ：<span style="color:#c2410c">30kgを超えるクエ</span>は<br>何歳以上？`, [["A", "5歳以上"], ["B", "10歳以上"], ["C", "20歳以上"]], t, s, k, 2);
+    iwSrc(ans ? jzSrcN : "");
+    academyBadge();
+    jzNote("クエは3Dモデル（Fish Kit）。大きさはイメージ。動きはイメージ");
+  },
+  // 41歳のクエ：k0 長崎が調べた → k1 育てたクエで年1本 → k2 20本超で見えにくい→薄く切る → k3 78尾・1〜34kg → k4 4〜41歳
+  jz_kue(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, kk = Math.min(k, 4);
+    let svg = "";
+    if (kk === 1) svg = jzOto(5, 380, { show: (t - (s._k1 ?? 0) - 1) * 2, num: true });
+    if (kk === 2) {
+      const sl = fadeIn(t - (s._k2 ?? 0), 4.5, 0.8);
+      svg = `<div style="display:flex;gap:26px;align-items:flex-end"><div style="text-align:center">${jzOto(26, 300, { blur: 18, pow: 0.55, thin: true })}<div style="font-size:24px;font-weight:900;color:#3a5a78">外から見ると</div></div><div style="text-align:center;opacity:${sl}">${jzOto(26, 300, { pow: 0.55, thin: true })}<div style="font-size:24px;font-weight:900;color:#c2410c">薄く切ると</div></div></div>`;
+    }
+    const f = jzKueScene(t, T, { x: P ? 0 : 1.15, dist: P ? 2.9 : 2.3, lx: -0.9 });
+    jzOtoPut(f, kk === 1 || kk === 2 ? 0.9 : 0, T);
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px"><span style="color:#c2410c">長崎県総合水産試験場</span>が<br>クエの年齢を調べた</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">試験場で卵から育てたクエでは<br>輪が<span style="color:#c2410c">1年に1本</span>できていた</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">外から見える輪は<span style="color:#c2410c">20本くらい</span>を超えると<br>はっきりしない → 薄く切ると数えられた</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">集めた耳石は</b><div style="font-size:${P ? 80 : 84}px;font-weight:900;color:#c2410c;line-height:1.1">78尾分</div><div style="font-size:30px;font-weight:900">体重 1〜34kg</div><div style="font-size:23px;color:#3a5a78;margin-top:6px;line-height:1.45">漁協で頭を買い取ったり、<br>クエをさばく会社や料亭から分けてもらったり</div>`,
+      `<b style="font-size:${P ? 34 : 36}px">わかった年齢は</b><div style="font-size:${P ? 80 : 84}px;font-weight:900;color:#c2410c;line-height:1.1">4〜41歳</div><div style="font-size:30px;font-weight:900">いちばんの年寄りは <span style="color:#c2410c;font-size:44px">41歳</span></div>`,
+    ];
+    html += ftCard(P, msg[kk] + (svg ? `<div style="margin-top:16px">${svg}</div><div style="font-size:21px;color:#3a5a78;margin-top:4px">耳石の断面の模式図</div>` : ""), hrA(t, s, k, 4), [70, 170, 780], [40, 300, 1000]);
+    iwSrc(jzSrcN);
+    academyBadge();
+    jzNote(kk === 1 || kk === 2 ? "クエは3Dモデル（Fish Kit）。耳石は模式図" : undefined);
+  },
+  // 体重と年齢：小・中・大の3尾に札
+  jz_kue2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 140, kk = Math.min(k, 2);
+    hmBase(); jzRockShow(3.5);
+    const row = P ? [[-0.55, 0.45, 46], [0.05, 0.62, 80], [0.75, 0.82, 110]] : [[-0.15, 0.5, 46], [0.75, 0.65, 80], [1.95, 0.85, 110]];
+    const tags = [["1〜2kg", "4〜8歳", "#1f6fd1"], ["10〜15kg", "8〜17歳", "#e08a00"], ["30kg超", "20歳以上", "#c2410c"]];
+    row.forEach(([x, h, cm], i) => {
+      const a = i <= kk ? 1 : 0.0;
+      const f = jzKue(1 + i, x, h, -0.1 * i, Math.PI - 0.15 + 0.05 * Math.sin(T * 0.2 + i), T + i, { cm });
+      if (f) f.object.visible = a > 0;
+    });
+    const cx = P ? 0.1 : 0.85;
+    hmCam(t, HMp(cx, hmFloorY + 0.65, 0), { dist: P ? 3.6 : 3.1, up: 0.15, lx: P ? 0 : -0.15, ly: P ? 0.55 : 0.05 });
+    row.forEach(([x, h], i) => {
+      if (i > kk) return;
+      const p = project(HMp(x, hmFloorY + h + 0.3, 0.2));
+      if (p.behind) return;
+      const a = i === kk ? fadeIn(t - (s[`_k${i}`] ?? 0), 0.2) : 1;
+      html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-100%);opacity:${a};text-align:center;white-space:nowrap"><div style="background:#fff;color:#10345a;font-weight:900;font-size:${P ? 26 : 28}px;padding:4px 16px;border-radius:12px 12px 0 0">${tags[i][0]}</div><div style="background:${tags[i][2]};color:#fff;font-weight:900;font-size:${P ? 34 : 40}px;padding:4px 18px;border-radius:0 0 12px 12px">${tags[i][1]}</div></div>`;
+    });
+    const msg = [`延縄でとれ始める大きさ`, `値段の高い大きさ`, `30kgを超えると`][kk];
+    html += ftCard(P, `<b style="font-size:${P ? 34 : 34}px">体重ごとに見たクエの年齢</b><div style="font-size:28px;font-weight:900;color:#3a5a78;margin-top:6px">${msg}</div>`, fadeIn(t, 0.3), [70, 190, 640], [40, 330, 1000]);
+    iwSrc(jzSrcN);
+    academyBadge();
+    jzNote("クエは3Dモデル（Fish Kit）。体の大きさはイメージ（体重どおりではない）");
+  },
+  // クエの育ち方（表1の折れ線）
+  jz_graph(t, d, s, k) {
+    const P = PORTRAIT, T = t + 170, kk = Math.min(k, 4);
+    jzKueScene(t, T, { x: P ? 0 : 1.6, dist: P ? 3.2 : 2.6, lx: -1.2 });
+    html += acDim(0.25);
+    const prog = kk === 0 ? 0.08 : kk === 1 ? clamp01(0.08 + (t - (s._k1 ?? 0)) / 5) * 0.47 + 0 : 1;
+    const marks = [];
+    if (kk >= 1) marks.push([1, 17, "17cm", "#1f6fd1", -20, "start"], [5, 53, "53cm・2.3kg", "#1f6fd1", -22, "end"], [10, 77, "77cm・7.3kg", "#1f6fd1", -24, "end"]);
+    if (kk >= 2) marks.push([15, 89, "89cm", "#1f6fd1", -22], [20, 95, "95cm・14.1kg", "#c2410c", -24, "end"]);
+    const spans = kk === 4 ? [[1, 17, 10, 77, "9年で +60cm", "#1d8a3a"], [10, 77, 20, 95, "10年で +18cm", "#c2410c"]] : [];
+    if (kk === 3) marks.push([10, 77, "", "#000"]);
+    const g0 = 0; const g = jzLine([{ pts: JZ_KUE, col: "#1f6fd1", name: "" }], { w: P ? 900 : 1080, h: P ? 520 : 560, xMax: 20, yMax: 100, prog: kk >= 2 ? 1 : Math.max(prog, kk === 1 ? clamp01((t - (s._k1 ?? 0)) / 4) * 0.55 : 0.06), marks, spans });
+    const head = [
+      `クエの平均的な育ち方（78尾から計算）`,
+      `クエの平均的な育ち方（78尾から計算）`,
+      `クエの平均的な育ち方（78尾から計算）`,
+      `体重：10歳 <span style="color:#1f6fd1">7.3kg</span> → 20歳 <span style="color:#c2410c">14.1kg</span>（10年でおよそ2倍）`,
+      `年をとるほど、1年に伸びる長さは<span style="color:#c2410c">小さく</span>なる`,
+    ][kk];
+    html += card(P ? 40 : 70, P ? 330 : 150, P ? 1000 : 1180, `<b style="font-size:${P ? 30 : 32}px">${head}</b><div style="margin-top:14px">${g}</div>`, fadeIn(t, 0.3), "padding:20px 28px");
+    iwSrc(jzSrcN);
+    academyBadge();
+    jzNote("グラフは長崎県の表の値（全長）。クエは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // だから釣りでは（クエ）
+  jz_kuetsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 200, kk = Math.min(k, 4);
+    const f = jzKueScene(t, T, { cm: 105 });
+    jzOtoPut(f, kk === 0 ? fadeIn(t, 1, 0.8) : 0, T);
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px">だから釣りでは：<br>大きなクエは<span style="color:#c2410c">20年以上</span><br>生きてきた魚かもしれない</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">漁業者には、とれるクエの<br><span style="color:#c2410c">小型化</span>を感じて<br>資源の減少を心配する声も</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">クエの成長や移動のしかたの<br><span style="color:#1f6fd1">基礎的なこと</span>は<br>まだほとんどわかっていない</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">育てた稚魚を<span style="color:#1d8a3a">試験的に放流</span>。<br>追跡調査などで<br>移動のしかたを調べていきたい</b>`,
+      `<b style="font-size:${P ? 36 : 38}px">大きく育つまでに<br><span style="color:#c2410c">何十年</span>もかかる魚</b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 190, 720], [40, 330, 1000]);
+    iwSrc(jzSrcN);
+    academyBadge();
+    jzNote();
+  },
+  // クイズ3：同じハタの仲間なら10歳の大きさは同じくらい？ 答え ✕
+  jz_quiz3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230;
+    hmBase(); jzRockShow(0.3);
+    jzKue(1, P ? -0.3 : 0.75, 0.55, 0, Math.PI - 0.1, T, { cm: 57 });
+    jzKue(2, P ? 0.35 : 1.15, 0.5, 0.1, Math.PI - 0.2, T + 1, { cm: 30 });
+    hmCam(t, HMp(P ? 0 : 1.1, hmFloorY + 0.55, 0), { dist: P ? 2.2 : 1.7, up: 0.2, lx: P ? 0 : -0.75, ly: P ? 0.5 : 0.05 });
+    const ans = hrQuiz(P, `同じ<span style="color:#c2410c">ハタの仲間</span>なら<br>10歳の大きさは同じくらい？`, [["◯", "だいたい同じ"], ["✕", "ずいぶん違う"]], t, s, k, 1);
+    iwSrc(ans ? jzSrcO : "");
+    academyBadge();
+    jzNote("魚はクエの3Dモデル（Fish Kit）で、ハタの仲間のイメージ。大きさのちがいはイメージ");
+  },
+  // 沖縄：10歳の大きさの棒グラフ → クチナギ
+  jz_okinawa(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250, kk = Math.min(k, 4);
+    jzKueScene(t, T, { x: P ? 0 : 1.7, dist: P ? 3.4 : 2.8, lx: -1.3, cm: 60 });
+    html += acDim(0.2);
+    const al = (i) => (i <= kk ? 1 : 0);
+    const rows = [
+      ["アカジン（スジアラ）", 57, "#c2410c", "10歳 約57cm", al(0)],
+      ["タコクェー（ナミハタ）", 30, "#e08a00", "10歳 約30cm", al(1)],
+      ["タマン（ハマフエフキ）", 56, "#1f6fd1", "10歳 約56cm・最大26歳65cm", kk >= 3 ? 1 : 0],
+      ["クチナギ（イソフエフキ）", 30, "#1d8a3a", "20歳でも約30cm・最大23歳40cm", kk >= 4 ? 1 : 0],
+    ];
+    const msg = [
+      `沖縄の魚の、年齢と大きさ`,
+      `同じハタの仲間でも<span style="color:#e08a00">半分</span>くらい`,
+      `同じミーバイ（ハタの仲間）でも<br>成長のスピードが<span style="color:#c2410c">ずいぶん違う</span>`,
+      `沖縄の魚の、年齢と大きさ`,
+      `クチナギは<span style="color:#1d8a3a">20歳</span>でも約30cm`,
+    ][kk];
+    html += ftCard(P, `<b style="font-size:${P ? 32 : 34}px">${msg}</b>${hrBar(rows, 70, P ? 360 : 360, P ? 330 : 340)}<div style="font-size:21px;color:#3a5a78;margin-top:10px">体長（口先から尾の切れ込みまで）。棒の長さは書かれた大きさ</div>`, fadeIn(t, 0.3), [70, 170, 1200], [40, 300, 1000]);
+    iwSrc(jzSrcO);
+    academyBadge();
+    jzNote("グラフは沖縄県の資料の値。後ろのクエは3Dモデル（Fish Kit）のイメージ");
+  },
+  // クチナギの成長が悪くなってきている（数値は使わない）
+  jz_kogata(t, d, s, k) {
+    const P = PORTRAIT, T = t + 280, kk = Math.min(k, 2);
+    jzKueScene(t, T, { cm: 60, dist: P ? 2.4 : 1.9, lx: -0.7 });
+    const arrow = `<div style="display:flex;align-items:flex-end;gap:30px;margin-top:16px;font-weight:900;font-size:28px"><div style="text-align:center"><div style="width:220px;height:44px;background:#1d8a3a;border-radius:22px 60px 60px 22px"></div>約20年前</div><div style="font-size:44px;color:#c2410c">→</div><div style="text-align:center"><div style="width:170px;height:38px;background:#7fae84;border-radius:19px 50px 50px 19px"></div>いま</div></div><div style="font-size:21px;color:#3a5a78;margin-top:6px">長さのちがいはイメージ（資料の数値ではない）</div>`;
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">クチナギ（イソフエフキ）は<br>2011年から調査</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">およそ<span style="color:#c2410c">20年前</span>と比べて<br>成長が<span style="color:#c2410c">悪くなってきている</span></b><div style="font-size:26px;font-weight:900;margin-top:8px">年をとっても、以前ほど大きくならない魚が多い</div>${arrow}`,
+      `<b style="font-size:${P ? 32 : 34}px">原因は<span style="color:#1f6fd1">環境の変化</span>や<br><span style="color:#1f6fd1">魚のとりすぎ</span>が考えられる</b><div style="font-size:26px;font-weight:900;margin-top:8px">詳しくは調査中</div>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 2), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(jzSrcO);
+    academyBadge();
+    jzNote("後ろのクエは3Dモデル（Fish Kit）のイメージ");
+  },
+  // クイズ4：アカアマダイ 大きくなるのは？ 答え A オス
+  jz_quiz4(t, d, s, k) {
+    const P = PORTRAIT, T = t + 300;
+    hmBase();
+    jzAma(0, P ? -0.2 : 0.7, 0.45, 0, Math.PI - 0.1, T, { cm: 45 });
+    jzAma(1, P ? 0.3 : 1.25, 0.4, -0.25, Math.PI - 0.2, T + 1, { cm: 33 });
+    hmCam(t, HMp(P ? 0 : 0.95, hmFloorY + 0.45, 0), { dist: P ? 1.6 : 1.25, up: 0.2, lx: P ? 0 : -0.55, ly: P ? 0.38 : 0.02 });
+    const ans = hrQuiz(P, `若狭湾のアカアマダイ。<br><span style="color:#c2410c">大きくなる</span>のは？`, [["A", "オス"], ["B", "メス"], ["C", "同じくらい"]], t, s, k, 0);
+    iwSrc(ans ? jzSrcF : "");
+    academyBadge();
+    jzNote("アカアマダイは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // アカアマダイ：k0 機構が調べた → k1 575尾 → k2 表面は見分けにくい → k3 断面で10歳以上も → k4 549尾 95%
+  jz_ama(t, d, s, k) {
+    const P = PORTRAIT, T = t + 320, kk = Math.min(k, 4);
+    hmBase();
+    const f = jzAma(0, P ? 0 : 1.0, 0.5, 0, Math.PI - 0.2 + 0.08 * Math.sin(T * 0.2), T, { cm: 42 });
+    hmCam(t, HMp(P ? 0 : 1.0, hmFloorY + 0.5, 0), { dist: P ? 1.5 : 1.15, up: 0.2, lx: P ? 0 : -0.55, ly: P ? 0.38 : 0.02 });
+    jzOtoPut(f, kk >= 2 && kk <= 3 ? 0.9 : 0, T);
+    let svg = "";
+    if (kk === 2) svg = `<div style="text-align:center">${jzOto(14, 360, { blur: 9, pow: 0.6, thin: true })}<div style="font-size:24px;font-weight:900;color:#3a5a78">表面から見ると（外側の輪がつぶれる）</div></div>`;
+    if (kk === 3) svg = `<div style="display:flex;gap:22px;align-items:flex-end"><div style="text-align:center">${jzOto(14, 290, { blur: 9, pow: 0.6, thin: true })}<div style="font-size:23px;font-weight:900;color:#3a5a78">表面</div></div><div style="text-align:center;opacity:${fadeIn(t - (s._k3 ?? 0), 1.5, 0.8)}">${jzOto(14, 290, { pow: 0.6, thin: true })}<div style="font-size:23px;font-weight:900;color:#c2410c">横に切った断面</div></div></div>`;
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px"><span style="color:#c2410c">水産研究・教育機構</span>が<br>若狭湾西部のアカアマダイを調べた</b><div style="font-size:28px;font-weight:900;margin-top:8px">関西では「ぐじ」とも呼ばれる</div>`,
+      `<b style="font-size:${P ? 32 : 34}px">2012年6〜12月<br>水深<span style="color:#1f6fd1">50〜70m</span>の延縄でとれた</b><div style="font-size:${P ? 76 : 80}px;font-weight:900;color:#c2410c;line-height:1.15">575尾</div>`,
+      `<b style="font-size:${P ? 32 : 32}px">成長が止まった年寄りの魚は<br>耳石の<span style="color:#c2410c">表面</span>の輪が見分けにくい</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">耳石を<span style="color:#c2410c">横に切った断面</span>で数えると<br><span style="color:#c2410c">10歳以上</span>の年齢もわかった</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">年齢がわかったのは</b><div style="font-size:${P ? 76 : 80}px;font-weight:900;color:#c2410c;line-height:1.15">549尾<span style="font-size:44px">（95%）</span></div>${hrBar([["575尾のうち", 95, "#c2410c", "95%"]], 100, P ? 520 : 420, 170)}`,
+    ];
+    html += ftCard(P, msg[kk] + (svg ? `<div style="margin-top:16px">${svg}</div><div style="font-size:21px;color:#3a5a78;margin-top:4px">耳石の模式図（輪の数はイメージ）</div>` : ""), hrA(t, s, k, 4), [70, 170, 780], [40, 300, 1000]);
+    iwSrc(jzSrcF);
+    academyBadge();
+    jzNote(kk >= 2 && kk <= 3 ? "アカアマダイは3Dモデル（Fish Kit）。耳石は模式図" : "アカアマダイは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // 年齢の範囲：メス 2〜18・オス 2〜14、多くは 3〜6
+  jz_ama2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 350, kk = Math.min(k, 2);
+    hmBase();
+    jzAma(0, P ? -0.25 : 1.2, 0.45, 0, Math.PI - 0.1, T, { cm: 45 });
+    jzAma(1, P ? 0.3 : 1.7, 0.42, -0.3, Math.PI - 0.2, T + 1, { cm: 33 });
+    hmCam(t, HMp(P ? 0 : 1.45, hmFloorY + 0.45, 0), { dist: P ? 1.7 : 1.4, up: 0.2, lx: P ? 0 : -0.8, ly: P ? 0.4 : 0.02 });
+    const w = P ? 860 : 900, x0 = 120, X = (v) => x0 + (v / 20) * (w - x0 - 30);
+    const bar = (y, a1, a2, col, txt) => `<rect x="${X(a1)}" y="${y}" width="${X(a2) - X(a1)}" height="44" rx="14" fill="${col}"/><text x="${X(a2) + 12}" y="${y + 33}" font-size="26" font-weight="900" fill="${col}">${txt}</text>`;
+    let g = `<svg width="${w}" height="250" style="overflow:visible">`;
+    g += `<rect x="${X(3)}" y="0" width="${X(6) - X(3)}" height="190" fill="#e3412b" opacity="0.14"/><text x="${(X(3) + X(6)) / 2}" y="24" text-anchor="middle" font-size="22" font-weight="900" fill="#c2410c">多くは3〜6歳</text>`;
+    if (kk >= 1) g += `<rect x="${X(10)}" y="0" width="${X(20) - X(10)}" height="190" fill="#1f6fd1" opacity="0.08"/><text x="${(X(10) + X(20)) / 2}" y="24" text-anchor="middle" font-size="22" font-weight="900" fill="#1f6fd1">10歳以上：メス19尾・オス2尾</text>`;
+    g += `<text x="${x0 - 14}" y="${68}" text-anchor="end" font-size="28" font-weight="900" fill="#c2410c">メス</text>` + bar(38, 2, 18, "#d9467a", "2〜18歳");
+    g += `<text x="${x0 - 14}" y="${148}" text-anchor="end" font-size="28" font-weight="900" fill="#1f6fd1">オス</text>` + bar(118, 2, 14, "#1f6fd1", "2〜14歳");
+    if (kk >= 2) g += `<line x1="${X(15)}" y1="0" x2="${X(15)}" y2="190" stroke="#1d8a3a" stroke-width="4" stroke-dasharray="8 6"/><text x="${X(15)}" y="${218}" text-anchor="middle" font-size="24" font-weight="900" fill="#1d8a3a">15歳以上もいる</text>`;
+    [0, 5, 10, 15, 20].forEach((v) => (g += `<text x="${X(v)}" y="246" text-anchor="middle" font-size="22" font-weight="800" fill="#3a5a78">${v}歳</text>`));
+    g += `</svg>`;
+    const msg = [
+      `査定できた年齢の範囲`,
+      `20歳以上と推定も（メス2尾・オス1尾。年齢は<span style="color:#c2410c">未確定</span>）`,
+      `とれた魚に<span style="color:#1d8a3a">15歳以上</span>がいることは、はっきりした`,
+    ][kk];
+    html += ftCard(P, `<b style="font-size:${P ? 30 : 32}px">${msg}</b><div style="margin-top:18px">${g}</div>`, fadeIn(t, 0.3), [70, 170, 1000], [40, 300, 1000]);
+    iwSrc(jzSrcF);
+    academyBadge();
+    jzNote("アカアマダイは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // オスとメスの育ち方
+  jz_ama3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 380, kk = Math.min(k, 4);
+    hmBase();
+    jzAma(0, P ? -0.25 : 1.5, 0.45, -0.1, Math.PI - 0.1, T, { cm: 45 });
+    jzAma(1, P ? 0.3 : 2.0, 0.42, -0.4, Math.PI - 0.2, T + 1, { cm: 33 });
+    hmCam(t, HMp(P ? 0 : 1.75, hmFloorY + 0.45, 0), { dist: P ? 1.7 : 1.4, up: 0.2, lx: P ? 0 : -1.0, ly: P ? 0.4 : 0.02 });
+    html += acDim(0.2);
+    const marks = [];
+    if (kk >= 0) marks.push([5, 30.2, "約30cm", "#d9467a", 34], [5, 37.6, "約38cm", "#1f6fd1", -20]);
+    if (kk >= 1) marks.push([10, 32.9, "約33cm", "#d9467a", 34, "end"], [10, 45, "45cm", "#1f6fd1", -20, "end"]);
+    const band = kk === 2 ? [6, 10, "#d9467a", "メスは6〜7歳からほぼ横ばい"] : kk === 3 ? [5, 10, "#c2410c", "大きさだけでは年齢がわからない"] : null;
+    const g = jzLine([{ pts: JZ_AMA_F, col: "#d9467a", name: "メス" }, { pts: JZ_AMA_M, col: "#1f6fd1", name: "オス" }], { w: P ? 900 : 860, h: P ? 480 : 500, xMax: 10, yMax: 50, yTicks: [0, 10, 20, 30, 40, 50], xTicks: [0, 1, 3, 5, 10], marks, band });
+    const head = [`推定した育ち方（全長）`, `10歳では<span style="color:#1f6fd1">オス</span>のほうが大きい`, `メスは6〜7歳から横ばい、オスは10歳を過ぎると止まってくる`, `成長が止まると、<span style="color:#c2410c">大きさだけ</span>では年齢がわからない`, `寿命は、この研究では<span style="color:#c2410c">言えなかった</span>`][kk];
+    html += card(P ? 40 : 70, P ? 330 : 160, P ? 1000 : 960, `<b style="font-size:${P ? 30 : 32}px">${head}</b><div style="margin-top:14px">${g}</div><div style="font-size:21px;color:#3a5a78;margin-top:6px">1・3・5・10歳の推定値（1・2歳は表面から逆算した推定）</div>`, fadeIn(t, 0.3), "padding:20px 28px");
+    iwSrc(jzSrcF);
+    academyBadge();
+    jzNote("グラフは資料の推定全長。アカアマダイは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // だから釣りでは
+  jz_tsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 410, kk = Math.min(k, 3);
+    hmBase(); jzRockShow(0.3);
+    const f = jzKue(0, P ? -0.25 : 0.75, 0.62, 0, Math.PI - 0.2, T, { cm: 90 });
+    jzAma(0, P ? 0.4 : 1.35, 0.5, -0.1, Math.PI - 0.1, T + 1, { cm: 40 });
+    hmCam(t, HMp(P ? 0.05 : 1.15, hmFloorY + 0.55, 0), { dist: P ? 2.5 : 2.0, up: 0.2, lx: P ? 0 : -0.8, ly: P ? 0.5 : 0.05 });
+    jzOtoPut(f, kk === 3 ? fadeIn(t - (s._k3 ?? 0), 0.5, 0.8) : 0, T);
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px">だから釣りでは：<br>同じくらいの大きさでも<br><span style="color:#c2410c">年齢はかなり違う</span>ことがある</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">成長の速さは</b><div style="font-size:${P ? 34 : 36}px;font-weight:900;line-height:1.6;margin-top:6px"><span style="color:#1f6fd1">魚の種類</span>・<span style="color:#d9467a">オスとメス</span>・<span style="color:#1d8a3a">時代</span><br>でも変わる</div>`,
+      `<b style="font-size:${P ? 32 : 34}px">大きな魚は、<span style="color:#c2410c">長い年月</span>を<br>生きてきた魚</b><div style="font-size:28px;font-weight:900;margin-top:8px">クエなら30kg超で<span style="color:#c2410c">20歳以上</span>と考えられている</div>`,
+      `<b style="font-size:${P ? 36 : 38}px">釣れた1匹は、何歳？<br><span style="color:#c2410c">想像してみる</span></b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 3), [70, 190, 760], [40, 330, 1000]);
+    iwSrc([jzSrcF, jzSrcO, jzSrcN, ""][kk]);
+    academyBadge();
+    jzNote("クエ・アカアマダイは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  jz_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 440;
+    hmBase(); jzRockShow(0);
+    const f = jzKue(0, 0.0, 0.7, -0.2, Math.PI - 0.3, T, { cm: 90 });
+    jzAma(0, 0.9, 0.45, -0.5, Math.PI, T, { cm: 40 });
+    hmCam(t, HMp(0.4, hmFloorY + 0.6, 0), { dist: P ? 3.0 : 2.3, up: 0.3, ly: 0.05 });
+    jzOtoPut(f, 1, T);
+    html += acDim(0.45);
+    const rows = [["耳石", "木の年輪のような輪。1年に1本を確かめてから数える", "沖縄県・長崎県", "#8a5a2b"], ["クエ", "4〜41歳。30kg超は20歳以上", "長崎県総合水産試験場", "#c2410c"], ["アカアマダイ", "オスのほうが大きい。成長が止まると大きさで年齢はわからない", "水産研究・教育機構", "#1f6fd1"]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 58 : 60}px;opacity:${fadeIn(t, 0.1)}">魚の年齢 まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 260}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1400}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 26 : 30}px;padding:10px 0;width:${P ? 220 : 260}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 30 : 36}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 28}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+    academyBadge();
+  },
+});
+
+
 let lastShot = null;
 window.ready = Promise.all(pending);
 // =====================================================================

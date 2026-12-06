@@ -6,16 +6,15 @@
 ## 作りかけ（アカデミー）cg-jiseki（12月10日（木）の枠。2026-12-05 定期タスクで登録）
 A-2 の1番「魚の年齢は『耳の石』でわかる？ 41歳のクエと木の年輪」（R19）。8分以上・広告の切れ目は 4:00〜5:00（見積もり 3:36 以降。見積もり→本番の倍率は cg-houryu で 1.135）。
 - [x] 原典の数値をもう一度確かめる（2026-12-06。fish-knowledge.md「耳石で魚の年齢を読む」に再確認の行を追記。魚は fishkit2 の kue・amadai を使う）
-- [x] 台本 content/cg/cg-jiseki.json（2026-12-06。silent 7分25秒 → 本番 約8分25秒の見込み。広告の切れ目＝章「成長の速さは魚しだい」silent 3:42.6 → 本番 約4:13。読みは辞書のままで問題なし）
-- [ ] main.js のショット（接頭辞を決める）・サムネ・静止画・--clear
-- [ ] ショート short-cg-jiseki.json
-- [ ] Blender の場面（クエは Fish Kit にない → 近い魚か模式図。耳石の模式図）
-- [ ] cg-video → cg-compress → Blender test → full → 2026-12-10 の slot
-- **次にやること**：main.js の jz_* ショット（hm* の海の底・fishkit2 の kue / amadai・耳石の模式図）→ 静止画
-
-（作りかけ（どこに投げる）はなし。2026-12-06 定期タスクで cg-doko-kanman を 2026-12-11（金）の slot に入れて完了。書き出し 47596880041・圧縮 47600468701・Blender なし・8分30秒・広告の切れ目 4:22（条件① 干潮）・最小すきま 0.34m）
-
-（2026-12-05 cg-doko-uchisoto を 2026-12-06（日）の slot に入れて完了。書き出し 47473965869（1回目 47466321389 は広告の切れ目が 3:56 で出し直し）・圧縮 47477677029・Blender なし・8分18秒・広告の切れ目 4:08・最小すきま 0.34m）
+- [x] 台本 content/cg/cg-jiseki.json（2026-12-06。silent 7分25秒 → 本番 約8分25秒の見込み。広告の切れ目＝章「成長の速さは魚しだい」silent 3:44.7 → 本番 約4:14（冒頭を短くしてクイズの min を 18 に）。読みは辞書のままで問題なし）
+- [x] main.js の jz_* ショット（2026-12-06。hmBase の砂の底＋jzRocks（作った岩）、fishkit2 の kue・amadai、光る耳石 jzOtoPut、断面の模式図 jzOto、折れ線 jzLine）・サムネ jz_thumb。静止画（セリフごと）を見て直した：岩を明るく・なめらかに、つかみの「耳石」の札が題と重なる、0.3mm の文字、体重ごとの3尾の並び、グラフの文字のはみ出し
+- [x] --clear 全ショット OK（最小 0.312m、jz_quiz4。すきまは体の箱の下端で測る jzLow）
+- [x] ショート short-cg-jiseki.json（jz_hook → jz_quiz2 → jz_kue → jz_graph → short_end、silent 36.5秒。fish2 も入れた）
+- [x] 固定コメント data/sns/yt-comments/cg-jiseki.txt
+- [x] Blender の場面 scenes/jiseki.py（昼の根のクエが奥の岩のそばから手前へ出て、顔がこちらを向く。SEC 16・T_THUMB 12.6。check_scene 最小すきま 0.627m）。冒頭のセリフを短くした（silent 13.0秒）
+- [ ] ショートの縦の静止画を確かめる
+- [ ] cg-video → cg-compress（8分以上・広告の切れ目 silent 3:44.7 → 本番 約4:14）→ Blender test → full → 2026-12-10 の slot
+- **次にやること**：ショートの縦の静止画 → cg-video（slug=cg-jiseki, chunks=8）
 
 ## 公開：cg-kawa-amago（カワドキ＝ツレドキ川Ver. #1「禁漁中の渓流、アマゴは冬の間どこで何をしている？」。ブランチ kawadoki-amago。2026-12-05 オーナー依頼）
 - [x] 台本 docs/strategy/scripts/cg-kawa-amago.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「アマゴ・サツキマス」
