@@ -14020,6 +14020,61 @@ function jzLine(series, o = {}) {
 }
 const JZ_KUE = [[1, 17], [2, 28], [3, 37], [4, 46], [5, 53], [6, 59], [7, 65], [8, 69], [9, 73], [10, 77], [15, 89], [20, 95]];
 const JZ_AMA_F = [[1, 10.7], [3, 25.0], [5, 30.2], [10, 32.9]], JZ_AMA_M = [[1, 12.4], [3, 29.0], [5, 37.6], [10, 45.0]];
+// モデルのない魚は、近い形の3Dモデルの色と模様を変えて実物に近づける（2026-12-06 オーナー指示。今後もこの対応）。
+// jzSkin(f, kind)：fishkit2 の魚1尾（f）の材質に、地の色＋斑点（＋波の線）をかぶせる。目のまわりは元のまま。
+// 模様は体の座標（vModel）で決まるので、泳いでも動かない。kind は JZ_SKINS のキー（色は sRGB の 0〜255）
+const JZ_SKINS = {
+  // スジアラ（アカジン）：赤〜朱色の地に、小さな青い点がたくさん
+  sujiara: { base: [196, 58, 38], base2: [226, 110, 70], spot: [70, 150, 235], rim: [30, 40, 90], cell: 0.022, r: 0.22, wave: 0 },
+  // ナミハタ（タコクェー）：こげ茶の地に、白い小さな点と、細い波の線
+  namihata: { base: [78, 52, 38], base2: [110, 80, 58], spot: [232, 226, 210], rim: [50, 32, 24], cell: 0.028, r: 0.2, wave: 1 },
+};
+function jzSkin(f, kind) {
+  if (!f || f.userData?.jzSkin === kind) return f;
+  const K = JZ_SKINS[kind];
+  const lin = (c) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+  f.object.traverse((m) => {
+    if (!m.isMesh || !m.material || !m.material.onBeforeCompile || !m.material.map || m.material.transparent) return;
+    if (m.material.userData.jzSkin === kind) return;
+    const mat = m.material, orig = mat.userData.jzOrig ?? mat.onBeforeCompile;
+    mat.userData.jzOrig = orig;
+    m.geometry.computeBoundingBox();
+    const bb = m.geometry.boundingBox, L = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
+    const ju = { jzBase: { value: lin(K.base) }, jzBase2: { value: lin(K.base2) }, jzSpot: { value: lin(K.spot) }, jzRim: { value: lin(K.rim) }, jzK: { value: new THREE.Vector4(K.cell, K.r, K.wave, L) } };
+    mat.onBeforeCompile = (sh, r) => {
+      orig(sh, r);
+      Object.assign(sh.uniforms, ju);
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 jzBase, jzBase2, jzSpot, jzRim; uniform vec4 jzK;").replace("#include <emissivemap_fragment>", `{
+  vec2 q = vModel.xy / jzK.w;
+  float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+  float eye = smoothstep(0.03, 0.05, length(vModel - uEye.xyz) / jzK.w);
+  vec3 col = mix(jzBase, jzBase2, smoothstep(0.02, 0.5, lum)) * (0.85 + 0.3 * smoothstep(0.0, 0.4, lum));
+  vec2 g = q / jzK.x, c = floor(g); float dm = 9.0;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { vec2 cc = c + vec2(float(i), float(j)); vec2 h = fract(sin(vec2(dot(cc, vec2(127.1, 311.7)), dot(cc, vec2(269.5, 183.3)))) * 43758.5453); dm = min(dm, length(g - cc - 0.2 - 0.6 * h)); }
+  float sp = 1.0 - smoothstep(jzK.y * 0.75, jzK.y, dm), rim = (1.0 - smoothstep(jzK.y, jzK.y * 1.35, dm)) * (1.0 - sp);
+  col = mix(col, jzRim, rim * 0.45);
+  col = mix(col, jzSpot, sp);
+  if (jzK.z > 0.5) { float w = abs(sin(q.y * 70.0 + 2.2 * sin(q.x * 38.0))); col = mix(col, jzSpot, (1.0 - smoothstep(0.04, 0.1, w)) * 0.45); }
+  diffuseColor.rgb = mix(diffuseColor.rgb, col, eye);
+}
+#include <emissivemap_fragment>`);
+    };
+    const key0 = mat.customProgramCacheKey.bind(mat);
+    mat.customProgramCacheKey = () => key0() + "-jz-" + kind;
+    mat.userData.jzSkin = kind;
+    mat.needsUpdate = true;
+  });
+  f.userData = { ...(f.userData || {}), jzSkin: kind };
+  return f;
+}
+const JZ_HATA_NOTE = "スジアラ・ナミハタはクエの3Dモデル（Fish Kit）の色と模様を変えたもの。大きさのちがいはイメージ";
+// 魚の名札（線なし。魚の背の上）
+function jzTag(f, txt, col, P = PORTRAIT) {
+  if (!f || !f.object.visible) return;
+  const p = project(jzLocal(f, 0.05, 0.32));
+  if (p.behind) return;
+  html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-100%);background:${col};color:#fff;font-weight:900;font-size:${P ? 26 : 28}px;padding:6px 18px;border-radius:999px;white-space:nowrap">${txt}</div>`;
+}
 // 共通：クエが岩のそばで泳ぐ（右側に置く）
 function jzKueScene(t, T, o = {}) {
   const P = PORTRAIT, x = o.x ?? (P ? 0 : 0.9), h = o.h ?? 0.75;
@@ -14212,19 +14267,24 @@ Object.assign(SHOTS, {
   jz_quiz3(t, d, s, k) {
     const P = PORTRAIT, T = t + 230;
     hmBase(); jzRockShow(0.3);
-    jzKue(1, P ? -0.3 : 0.75, 0.55, 0, Math.PI - 0.1, T, { cm: 57 });
-    jzKue(2, P ? 0.35 : 1.15, 0.5, 0.1, Math.PI - 0.2, T + 1, { cm: 30 });
+    const fa = jzSkin(jzKue(11, P ? -0.3 : 0.75, 0.55, 0, Math.PI - 0.1, T, { cm: 57 }), "sujiara");
+    const fb = jzSkin(jzKue(12, P ? 0.35 : 1.15, 0.5, 0.1, Math.PI - 0.2, T + 1, { cm: 30 }), "namihata");
     hmCam(t, HMp(P ? 0 : 1.1, hmFloorY + 0.55, 0), { dist: P ? 2.2 : 1.7, up: 0.2, lx: P ? 0 : -0.75, ly: P ? 0.5 : 0.05 });
     const ans = hrQuiz(P, `同じ<span style="color:#c2410c">ハタの仲間</span>なら<br>10歳の大きさは同じくらい？`, [["◯", "だいたい同じ"], ["✕", "ずいぶん違う"]], t, s, k, 1);
+    jzTag(fa, "アカジン（スジアラ）", "#c2410c", P);
+    jzTag(fb, "タコクェー（ナミハタ）", "#7a4a2a", P);
     iwSrc(ans ? jzSrcO : "");
     academyBadge();
-    jzNote("魚はクエの3Dモデル（Fish Kit）で、ハタの仲間のイメージ。大きさのちがいはイメージ");
+    jzNote(JZ_HATA_NOTE);
   },
   // 沖縄：10歳の大きさの棒グラフ → クチナギ
   jz_okinawa(t, d, s, k) {
     const P = PORTRAIT, T = t + 250, kk = Math.min(k, 4);
-    jzKueScene(t, T, { x: P ? 0 : 1.7, dist: P ? 3.4 : 2.8, lx: -1.3, cm: 60 });
-    html += acDim(0.2);
+    hmBase(); jzRockShow(0.6);
+    const fa = jzSkin(jzKue(11, P ? -0.3 : 1.25, 0.6, 0.2, Math.PI - 0.15 + 0.05 * Math.sin(T * 0.2), T, { cm: 57 }), "sujiara");
+    const fb = jzSkin(jzKue(12, P ? 0.35 : 1.8, 0.48, 0.55, Math.PI - 0.2, T + 1, { cm: 30 }), "namihata");
+    if (fb) fb.object.visible = kk >= 1;
+    hmCam(t, HMp(P ? 0 : 1.6, hmFloorY + 0.55, 0.2), { dist: P ? 2.4 : 2.1, up: 0.12, lx: P ? 0 : -0.95, ly: P ? 0.55 : 0.12 });
     const al = (i) => (i <= kk ? 1 : 0);
     const rows = [
       ["アカジン（スジアラ）", 57, "#c2410c", "10歳 約57cm", al(0)],
@@ -14239,15 +14299,17 @@ Object.assign(SHOTS, {
       `沖縄の魚の、年齢と大きさ`,
       `クチナギは<span style="color:#1d8a3a">20歳</span>でも約30cm`,
     ][kk];
-    html += ftCard(P, `<b style="font-size:${P ? 32 : 34}px">${msg}</b>${hrBar(rows, 70, P ? 360 : 360, P ? 330 : 340)}<div style="font-size:21px;color:#3a5a78;margin-top:10px">体長（口先から尾の切れ込みまで）。棒の長さは書かれた大きさ</div>`, fadeIn(t, 0.3), [70, 170, 1200], [40, 300, 1000]);
+    html += ftCard(P, `<b style="font-size:${P ? 32 : 34}px">${msg}</b>${hrBar(rows, 70, P ? 360 : 300, P ? 330 : 330)}<div style="font-size:21px;color:#3a5a78;margin-top:10px">体長（口先から尾の切れ込みまで）。棒の長さは書かれた大きさ</div>`, fadeIn(t, 0.3), [70, 170, 1060], [40, 300, 1000]);
+    if (!P) { jzTag(fa, "アカジン（スジアラ）", "#c2410c", P); if (kk >= 1) jzTag(fb, "タコクェー（ナミハタ）", "#7a4a2a", P); }
     iwSrc(jzSrcO);
     academyBadge();
-    jzNote("グラフは沖縄県の資料の値。後ろのクエは3Dモデル（Fish Kit）のイメージ");
+    jzNote("グラフは沖縄県の資料の値。" + JZ_HATA_NOTE);
   },
   // クチナギの成長が悪くなってきている（数値は使わない）
   jz_kogata(t, d, s, k) {
     const P = PORTRAIT, T = t + 280, kk = Math.min(k, 2);
-    jzKueScene(t, T, { cm: 60, dist: P ? 2.4 : 1.9, lx: -0.7 });
+    hmBase(); jzRockShow(0); // クチナギ（イソフエフキ）は近い形のモデルがないので、魚は出さない
+    hmCam(t, HMp(P ? 0 : 0.9, hmFloorY + 0.6, 0), { dist: P ? 2.4 : 1.9, up: 0.25, lx: P ? 0 : -0.7, ly: P ? 0.55 : 0.05 });
     const arrow = `<div style="display:flex;align-items:flex-end;gap:30px;margin-top:16px;font-weight:900;font-size:28px"><div style="text-align:center"><div style="width:220px;height:44px;background:#1d8a3a;border-radius:22px 60px 60px 22px"></div>約20年前</div><div style="font-size:44px;color:#c2410c">→</div><div style="text-align:center"><div style="width:170px;height:38px;background:#7fae84;border-radius:19px 50px 50px 19px"></div>いま</div></div><div style="font-size:21px;color:#3a5a78;margin-top:6px">長さのちがいはイメージ（資料の数値ではない）</div>`;
     const msg = [
       `<b style="font-size:${P ? 34 : 36}px">クチナギ（イソフエフキ）は<br>2011年から調査</b>`,
@@ -14257,7 +14319,7 @@ Object.assign(SHOTS, {
     html += ftCard(P, msg[kk], hrA(t, s, k, 2), [70, 190, 760], [40, 330, 1000]);
     iwSrc(jzSrcO);
     academyBadge();
-    jzNote("後ろのクエは3Dモデル（Fish Kit）のイメージ");
+    jzNote("岩と海底は模式図");
   },
   // クイズ4：アカアマダイ 大きくなるのは？ 答え A オス
   jz_quiz4(t, d, s, k) {
