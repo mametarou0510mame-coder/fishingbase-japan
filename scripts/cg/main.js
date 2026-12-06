@@ -10370,16 +10370,16 @@ function makeSection(o) {
   grp.position.copy(origin);
   world.add(grp);
   extras.push(grp);
-  const uni = { time: U.time, nt: { value: 0 }, lamp: { value: new THREE.Vector4(0, 0, 1, 0) } }; // lamp：光の中心 (u, y)・半径・強さ
-  const NIGHT = `uniform float nt; uniform vec4 lamp;
+  const uni = { time: U.time, nt: { value: 0 }, lamp: { value: new THREE.Vector4(0, 0, 1, 0) }, lv: { value: 0 } }; // lamp：光の中心 (u, y)・半径・強さ。lv：水面の高さ（既定 0。2026-12-06 cg-doko-kanman で満潮・干潮に使う）
+  const NIGHT = `uniform float nt; uniform vec4 lamp; uniform float lv;
     vec3 night(vec3 c, vec2 p){ float g = lamp.w * exp(-pow(distance(p, lamp.xy) / lamp.z, 2.0)); return mix(c, c * (0.16 + 1.5 * g) + vec3(0.16, 0.13, 0.05) * g, nt); }`;
   const wallM = new THREE.Mesh(new THREE.PlaneGeometry(u1 - u0 + 500, 300).translate((u0 + u1) / 2, -60, 0), new THREE.ShaderMaterial({
     uniforms: uni,
     vertexShader: `varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: `uniform float time; varying vec3 vL; ${NIGHT}
-      void main(){ vec2 p = vL.xy; float surf = 0.10*sin(p.x*0.5+time*1.2); vec3 c;
+      void main(){ vec2 p = vL.xy; float surf = lv + 0.10*sin(p.x*0.5+time*1.2); vec3 c;
         if (p.y > surf) c = mix(mix(vec3(0.80,0.91,0.98), vec3(0.50,0.74,0.94), smoothstep(0.0, 40.0, p.y)), vec3(0.03,0.05,0.12), nt);
-        else { float d = clamp(-p.y/${depth.toFixed(1)}, 0.0, 1.0); c = mix(vec3(0.42,0.80,0.88), vec3(0.12,0.42,0.62), pow(d, 0.8));
+        else { float d = clamp(-(p.y - lv)/${depth.toFixed(1)}, 0.0, 1.0); c = mix(vec3(0.42,0.80,0.88), vec3(0.12,0.42,0.62), pow(d, 0.8));
           float ray = smoothstep(0.55, 1.0, sin(p.x*0.25 + p.y*0.08 + time*0.15)*sin(p.x*0.07 - time*0.05 + 1.0)); c += vec3(0.08,0.10,0.08)*ray*(1.0-d)*(1.0-nt);
           c = mix(c, vec3(0.93,0.98,1.0), 0.5*smoothstep(0.6, 0.0, surf - p.y)*(1.0-nt)); c = night(c, p); }
         gl_FragColor = vec4(c, 1.0); }`,
@@ -10412,12 +10412,12 @@ function makeSection(o) {
         vec3 c = vK < 0.5 ? sand : vK < 1.5 ? rock : (vK < 2.5 || !topF) ? conc : wet;
         if (!topF) c *= vec3(0.66,0.62,0.58) * (0.9 + 0.1*smoothstep(-30.0, 0.0, vL.y));
         else c *= 0.82 + 0.18*smoothstep(-10.0, 5.0, vL.z);
-        if (vL.y < 0.0) c *= mix(vec3(1.0), vec3(0.62,0.86,0.95), clamp(-vL.y/6.0, 0.0, 1.0));
+        if (vL.y < lv) c *= mix(vec3(1.0), vec3(0.62,0.86,0.95), clamp(-(vL.y - lv)/6.0, 0.0, 1.0));
         gl_FragColor = vec4(night(c, vL.xy), 1.0); }`,
   }));
   const top = new THREE.Mesh(new THREE.PlaneGeometry(u1 - water0, z1 - z0).rotateX(-Math.PI / 2).translate((u1 + water0) / 2, 0.02, (z0 + z1) / 2), new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    vertexShader: `varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    vertexShader: `uniform float lv; varying vec3 vL; void main(){ vL = position; vL.y += lv; gl_Position = projectionMatrix*modelViewMatrix*vec4(vL,1.); }`,
     fragmentShader: `uniform float time; uniform float nt; varying vec3 vL;
       void main(){ float w = pow(abs(sin(vL.x*1.1+time)*sin(vL.z*1.5-time*0.8)), 4.0);
         vec3 c = mix(vec3(0.18,0.55,0.74), vec3(0.85,0.96,1.0), w*0.5) * mix(1.0, 0.22, nt);
@@ -10440,7 +10440,7 @@ function secMat(sec, hex, shine = 0.2) {
       void main(){ vec3 N = normalize(vN); vec3 Vd = normalize(cameraPosition - vW); if (dot(N, Vd) < 0.0) N = -N;
         vec3 Ld = normalize(vec3(0.3,1.0,0.6)); float diff = clamp(dot(N, Ld),0.,1.);
         vec3 c = col*(0.50+0.62*diff) + vec3(1.0)*pow(max(dot(reflect(-Ld, N), Vd),0.), 24.0)*shine;
-        vec2 p = (vW - org).xy; if (p.y < 0.0) c *= mix(vec3(1.0), vec3(0.62,0.86,0.95), clamp(-p.y/6.0, 0.0, 1.0));
+        vec2 p = (vW - org).xy; if (p.y < lv) c *= mix(vec3(1.0), vec3(0.62,0.86,0.95), clamp(-(p.y - lv)/6.0, 0.0, 1.0));
         gl_FragColor = vec4(night(c, p), 1.0); }`,
   });
 }
@@ -26251,6 +26251,781 @@ Object.assign(SHOTS, {
     target(DU_PINS.B.x, DU_PINS.B.z, 2.6, 1, T);
     ["A", "B", "C"].forEach((n) => mapPin(DU_PINS[n], n, 1, n === "B" ? "#2ecc71" : "#8a96a3"));
     bigText(P ? 1420 : 60, "答えは B", "外側の足元の捨て石", 1);
+  },
+});
+// 【どこに投げる？】満潮と干潮（cg-doko-kanman、dk_*）2026-12-06 「どこに投げる？」8分以上の型の2本目（docs/strategy/dokoni-nageru.md）
+// 上空（du_* と同じL字の堤防・腕2の外側）。潮の高さ tide（0＝干潮〜1＝満潮）で水面の重ね（dkTop）の高さを変える：
+// 干潮で壁の黒い帯（貝の層）と足元の石・海藻が顔を出す。石の帯の先で水の色が濃くなる線＝かけあがり。
+// 断面 dkSec：壁（u=0）の貝の帯・捨て石（u 0〜9。干潮で上の方が水から出る）・かけあがり（u 9〜13）・沖の平らな砂地。水位 lv（makeSection の lv）を動かす。
+// 事実は docs/research/fish-knowledge.md「満潮と干潮：同じ堤防で投げる場所が変わる」の節と、そこに書いた既存の節だけ。
+// 使わないこと：潮位差・水深・距離の数値（絵は模式図）、干潮に出た石やぬれた所へ下りる場面、消波ブロックの上に乗る場面、実在の釣り場の名前。
+// =====================================================================
+const DK_LEG = [["#4cc3ff", "流れ"], ["#ffd166", "ヒント"], ["#2ecc71", "魚のいる所"], ["#e3412b", "まちがい・危険"]];
+const DK_X = 12;
+const DK_PINS = { A: V(DK_X, 0.4, 25.4), B: V(DK_X, 0.4, 33.6), C: V(DK_X, 0.4, 47) };
+const DK_LINE = 9.6; // 色が変わる線（外側の壁からの距離）
+const dkTopU = { op: { value: 0.82 }, wav: { value: 0.45 }, time: U.time };
+const dkTop = new THREE.Group();
+{
+  const ov = new THREE.Mesh(new THREE.PlaneGeometry(200, 140, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: dkTopU, transparent: true, depthWrite: false,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float op; uniform float wav; uniform float time; varying vec3 vW;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+      void main(){ vec2 p = vW.xz; if (p.y < 0.15) discard;
+        if (p.x > -2.2 && p.x < 2.2 && p.y < 24.2) discard; if (p.x > -2.2 && p.x < 26.2 && p.y > 19.8 && p.y < 24.2) discard; if (p.x > 35.8 && p.x < 40.2 && p.y < 12.2) discard;
+        float inner = (1.0 - smoothstep(20.0, 21.5, p.y)) * smoothstep(2.0, 2.6, p.x) * (1.0 - smoothstep(35.0, 36.2, p.x));
+        float r2 = (p.x > -2.0 && p.x < 26.0) ? p.y - 24.0 : length(vec2(max(0.0, max(-2.0 - p.x, p.x - 26.0)), p.y - 24.0));
+        float r1 = (p.y < 24.0) ? -2.0 - p.x : 99.0;
+        float rr = max(0.0, min(r2 < 0.0 ? 99.0 : r2, r1 < 0.0 ? 99.0 : r1));
+        float outer = 1.0 - inner;
+        float n = noise(p*1.4) * 0.6 + noise(p*3.7) * 0.4;
+        // 色：石の帯の上は明るめ、色の線（${DK_LINE.toFixed(1)}）の先で濃い
+        float edge = ${DK_LINE.toFixed(1)} + 0.8*sin(p.x*0.35) + 0.5*(n-0.5);
+        float deep = smoothstep(edge - 1.0, edge + 1.2, rr) * outer;
+        vec3 c = mix(vec3(0.28,0.66,0.66), vec3(0.03,0.15,0.30), deep);
+        c = mix(c, vec3(0.30,0.68,0.68), inner);
+        // 水の下の捨て石の影（足元ほど濃い）
+        float band = (1.0 - smoothstep(edge - 3.0, edge - 0.6, rr)) * outer * smoothstep(0.38, 0.62, n + 0.22) * (0.35 + 0.45*(1.0 - smoothstep(0.0, edge, rr)));
+        c = mix(c, vec3(0.05,0.10,0.10), band);
+        float crest = pow(0.5 + 0.5*sin(p.y*0.7 + time*2.2 + 0.25*sin(p.x*0.21)), 14.0) * smoothstep(2.0, 6.0, rr) * outer;
+        float w = wav * crest * (0.4 + 0.4*n);
+        c = mix(c, vec3(0.95,0.98,1.0), clamp(w, 0.0, 0.8));
+        c += vec3(inner * 0.08 * sin(p.x*0.6 + time*0.3) * sin(p.y*0.5 - time*0.2));
+        gl_FragColor = vec4(c, max(op, w*0.95)); }`,
+  }));
+  ov.position.set(20, 0.5, 40);
+  ov.renderOrder = 6;
+  dkTop.add(ov);
+  // 壁の黒い帯（貝の層）：腕2の外側の面（z=24）。満潮でほとんど水の中、干潮で全部出る
+  const bandM = new THREE.ShaderMaterial({
+    vertexShader: `varying vec2 vU; void main(){ vU = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vU; float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+      void main(){ float h = hash(floor(vU*vec2(9.0, 7.0))); vec3 c = mix(vec3(0.10,0.11,0.14), vec3(0.20,0.21,0.26), h);
+        float top = smoothstep(0.55, 0.75, vU.y + 0.08*sin(vU.x*3.0)); c = mix(c, vec3(0.55,0.56,0.55), top);
+        gl_FragColor = vec4(c, 1.0); }`,
+  });
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(28, 1.5).translate(0, 0, 0), bandM);
+  band.position.set(12, 0.9, 24.04);
+  dkTop.add(band);
+  // 足元の石（干潮で顔を出す）と海藻
+  const r = rng(6611), list = [];
+  for (let x = -1.4; x < 25.6; x += 0.62) for (let row = 0; row < 4; row++) {
+    const z = 24.5 + row * 0.82 + r() * 0.3, s = 0.42 + r() * 0.36 - row * 0.05;
+    if (r() < 0.12) continue;
+    list.push([x + r() * 0.3, 0.22 - row * 0.12, z, s]);
+  }
+  const g = new THREE.IcosahedronGeometry(1, 2), pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = 0.88 + 0.12 * Math.sin(x * 2.3 + 1) * Math.sin(y * 2.9 + z * 1.7); pos.setXYZ(i, x * k, y * k * 0.72, z * k); }
+  g.computeVertexNormals();
+  const im = new THREE.InstancedMesh(g, shadedMat(0x8d8577, { rough: 0.6 }), list.length);
+  list.forEach(([x, y, z, s], i) => { _p.set(x, y, z); _q.setFromEuler(_e2.set(r() * 0.4, r() * 6, r() * 0.4)); _s.setScalar(s); _m.compose(_p, _q, _s); im.setMatrixAt(i, _m); });
+  dkTop.add(im);
+  const weedL = list.filter((_, i) => i % 3 === 1);
+  const wm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), shadedMat(0x4f7a2c, { rough: 0.7 }), weedL.length);
+  weedL.forEach(([x, y, z, s], i) => { _p.set(x + 0.1, y + s * 0.55, z - 0.05); _q.identity(); _s.set(s * 0.75, s * 0.22, s * 0.6); _m.compose(_p, _q, _s); wm.setMatrixAt(i, _m); });
+  dkTop.add(wm);
+  dkTop.userData = { ov, band, rocks: im, weed: wm };
+}
+world.add(dkTop);
+extras.push(dkTop);
+const dkLvTop = (tide) => lerp(0.32, 1.28, tide); // 上空の水面の高さ
+function dkTopBase(o = {}) {
+  const tide = o.tide ?? 1;
+  base(0);
+  sky.visible = true;
+  U.under.value = 0;
+  U.night.value = 0;
+  lamp.visible = false;
+  show(lpier, dgTop, dkTop);
+  dgTop.children[0].visible = false;
+  dgBoats.forEach((b) => (b.visible = false));
+  dgRopeG.visible = false;
+  tetras.visible = rocks.visible = weeds.visible = false;
+  dkTopU.op.value = o.op ?? 0.82; dkTopU.wav.value = o.wav ?? 0.45;
+  dkTop.userData.ov.position.y = dkLvTop(tide);
+  duFoam.position.y = dkLvTop(tide) - 0.5;
+  WALL_BAR && (WALL_BAR.visible = true);
+}
+const dkFoam = (T, a = 0.7, still = false) => { duFoamSet(still ? 40 : T, a); };
+const dkFlow = (T, a = 0.3) => duFlow(T, a);
+const dkWhole = (t = 0, d = 1) => { const k = ease(t / Math.max(d, 0.01)); if (PORTRAIT) look(V(13 - k * 2, 70, 68), V(13, 0, 30), 48); else look(V(15 - k * 3, 56, 68), V(14, 0, 31), 48); };
+// 外側の壁を沖から斜めに見る（帯・石が見える）
+const dkWall = (t = 0) => (PORTRAIT ? look(V(10, 13, 44), V(11, 0.6, 25), 48) : look(V(13 + 0.4 * Math.sin(t * 0.1), 9, 39), V(11.5, 0.8, 24.6), 44));
+const dkBig = (main, sub, a = 1) => bigText(PORTRAIT ? 1180 : 730, main, sub, a);
+// 潮の高さの札（右上）：満潮〜干潮のゲージ
+function dkTideChip(tide, label, a = 1) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, h = 120, y = h * (1 - tide);
+  html += `<div style="position:absolute;${P ? "right:40px;top:400px" : "right:60px;top:230px"};opacity:${a};background:rgba(6,22,42,.88);border:4px solid #4cc3ff;border-radius:22px;padding:12px 18px;display:flex;gap:14px;align-items:center;z-index:5;color:#fff;font-weight:900">
+    <svg width="34" height="${h + 8}" viewBox="0 0 34 ${h + 8}"><rect x="9" y="4" width="16" height="${h}" rx="8" fill="#183652"/><rect x="9" y="${4 + y}" width="16" height="${h - y}" rx="6" fill="#4cc3ff"/></svg>
+    <div><div style="font-size:${P ? 44 : 46}px;line-height:1.1">${label}</div><div style="font-size:24px;color:#9fdcff">潮の高さ（模式図）</div></div></div>`;
+}
+// 考える時間（du と同じ）
+const dkThink = (t, s) => duThink(t, s);
+// 全体図（左上）
+function dkMini(a = 1, hi) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, S = 250;
+  const X = (x) => 22 + x * 1.7, Y = (z) => 4 + z * 1.15;
+  const ring = (p, col) => `<circle cx="${X(p.x)}" cy="${Y(p.z)}" r="6" fill="none" stroke="${col}" stroke-width="3"/>`;
+  html += `<div style="position:absolute;left:${P ? 40 : 70}px;top:${P ? 250 : 190}px;width:${S}px;opacity:${a};background:rgba(255,255,255,.93);border-radius:22px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:4">
+    <div style="font-size:${P ? 24 : 22}px;font-weight:900;color:#10345a;margin:0 0 4px 6px">上から見ると</div>
+    <svg viewBox="0 0 100 72" width="100%"><rect x="0" y="0" width="100" height="72" fill="#0f3d62"/><rect x="0" y="${Y(24)}" width="100" height="${Y(24 + DK_LINE) - Y(24)}" fill="#3f8f96"/><rect x="${X(2)}" y="${Y(0)}" width="${X(36) - X(2)}" height="${Y(20) - Y(0)}" fill="#4f9ea6"/>
+    <rect x="0" y="0" width="100" height="${Y(0)}" fill="#9aa59a"/><rect x="${X(-2)}" y="${Y(0)}" width="${X(2) - X(-2)}" height="${Y(24) - Y(0)}" fill="#c9ced2"/><rect x="${X(-2)}" y="${Y(20)}" width="${X(26) - X(-2)}" height="${Y(24) - Y(20)}" fill="#c9ced2"/><rect x="${X(36)}" y="${Y(0)}" width="${X(40) - X(36)}" height="${Y(12) - Y(0)}" fill="#c9ced2"/>
+    <line x1="${X(DK_X)}" y1="${Y(22)}" x2="${X(DK_X)}" y2="${Y(54)}" stroke="#ffd166" stroke-width="3" stroke-dasharray="5 3"/>
+    ${hi ? hi.map(([p, c]) => ring(p, c)).join("") : ""}</svg></div>`;
+}
+
+// ---- 断面：外側の壁（u=0）から沖へ。u<0 は堤防（-4〜0）と内側 ----
+const DK = V(-3400, 0, -19600), DK_LZ = 1.5, DK_W = 4;
+const DK_HI = 0, DK_LO = -1.8; // 満潮・干潮の水面（模式図）
+const dkBed = (u) => (u < -DK_W ? -3.0 : u < 0 ? 3.1 : u < 9 ? -5.6 : u < 13 ? -5.6 - 3.0 * smooth01((u - 9) / 4) : -8.6 - 0.01 * (u - 13));
+const dkSec = makeSection({ origin: DK, bed: dkBed, kind: (u) => (u >= -DK_W - 0.05 && u < 0.2 ? 3 : 0), u0: -40, u1: 90, depth: 12, water0: -40 });
+const DKp = dkSec.P;
+const DK_ROCKS = dmRockList(7741, -0.7, -5.6, 9.0, [DK_LZ - 0.8, DK_LZ - 1.7, DK_LZ - 2.6, DK_LZ - 3.5, DK_LZ + 0.8]);
+dmRockMesh(dkSec, DK_ROCKS, 83);
+const dkRockTop = rockTopOf(DK_ROCKS);
+const dkFloor = (u, z = DK_LZ) => (u >= -DK_W && u < 0 ? 3.1 : Math.max(dkBed(u), dkRockTop(u, z)));
+// 壁の貝の帯（干潮の水面〜満潮の水面の少し上）
+{
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, DK_HI - DK_LO + 0.35, 3), secMat(dkSec, 0x46505e, 0.35));
+  m.position.set(0.08, (DK_HI + 0.2 + DK_LO - 0.15) / 2, DK_LZ - 0.9);
+  dkSec.grp.add(m);
+}
+const dkMan = secAngler(dkSec, -1.4, 3.1, DK_LZ - 0.3);
+let dkLv = 0;
+function dkBase(lv = DK_HI) { secBase(dkSec, 0); dkLv = lv; dkSec.uni.lv.value = lv; dkMan.man.visible = true; dkMan.man.rotation.y = Math.PI / 2; dkMan.rod.visible = false; dkSec.uni.lamp.value.set(0, 0, 1, 0); }
+function dkLook(cu, w, t = 0, cy = null) {
+  if (PORTRAIT) w = Math.min(w, 9);
+  const H = 0.56 * w, c = cy ?? (PORTRAIT ? 0.49 * w - 7.4 : 0.27 * H - 6.9);
+  dmSecLook(DKp, cu, c, w, t);
+}
+// 断面の上の細い帯：上から見た水の色（石の帯の上は明るめ、色の線の先は濃い）
+function dkSkyStrip(a = 1, u0 = -3, u1 = 30) {
+  if (a <= 0.01 || PORTRAIT) return;
+  for (let u = Math.max(0, u0); u <= u1; u += 0.5) {
+    const k = smooth01((u - DK_LINE + 1) / 2.2), q = project(DKp(u, dkLv + 0.15, DK_LZ)), r = project(DKp(u + 0.5, dkLv + 0.15, DK_LZ)), top = project(DKp(u, dkLv + 0.75, DK_LZ));
+    const col = `rgb(${Math.round(lerp(72, 8, k))},${Math.round(lerp(168, 40, k))},${Math.round(lerp(168, 76, k))})`;
+    html += `<div style="position:absolute;left:${q.x}px;top:${top.y}px;width:${Math.max(1, r.x - q.x + 1)}px;height:${Math.abs(q.y - top.y)}px;background:${col};opacity:${a}"></div>`;
+  }
+}
+const dkPath = (pts, col, a, w = 7, dash = "") => { if (a > 0.01) pathLine(pts.map(([u, y]) => DKp(u, y, DK_LZ)), col, a, w, dash); };
+const dkGreen = duGreen, dkRed = duRed, dkYel = duYel;
+const dkNote = (txt = "地形・潮の高さ・断面は模式図。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+// 魚：満潮は壁の貝の帯のチヌ・石のすき間のガシラ、干潮はかけあがりのチヌ・深い石のガシラ。アジは沖の中層
+const DK_KASA_HI = [[3.0, 0.12], [4.8, 0.1]], DK_KASA_LO = [[5.8, 0.12], [7.2, 0.1]];
+function dkKasago(T, o = {}) {
+  const L = o.low ? DK_KASA_LO : DK_KASA_HI;
+  return L.slice(0, o.n ?? 2).map(([u, h], i) => fkPut("kasago", 3520 + i, u + 0.08 * Math.sin(T * 0.3 + i), dkFloor(u, DK_LZ - 0.8) + h + 0.35, i ? Math.PI - 0.15 : 0.12, T, { at: DKp, floor: (x) => dkFloor(x, DK_LZ - 0.8), gap: 0.34, z: DK_LZ + 0.3, cm: 24, sc: o.sc ?? 2.2, freq: o.slow ? 0.25 : 0.6, amp: 0.02 }));
+}
+function dkChinu(T, o = {}) {
+  const cx = o.cx ?? 1.3, x = cx + (o.sx ?? 0.5) * Math.sin(T * 0.18), dir = Math.cos(T * 0.18) > 0 ? 1 : -1;
+  let y = o.y ?? -1.2;
+  y = Math.max(y, dkFloor(x) + 0.9);
+  y = Math.min(y, dkLv - 0.7);
+  return fkPut("kurodai", o.i ?? 3530, x, y + 0.1 * Math.sin(T * 0.5), dir > 0 ? 0.05 : Math.PI - 0.08, T, { at: DKp, floor: dkFloor, gap: 0.34, z: DK_LZ - 0.4, cm: 40, sc: o.sc ?? 1.9, freq: o.slow ? 0.4 : 1.2, amp: 0.05 });
+}
+const dkChinuLo = (T, o = {}) => dkChinu(T, { cx: 11.2, sx: 0.9, y: -6.1, i: 3531, ...o });
+function dkAji(T, o = {}) { fkSchool("aji", T, { at: DKp, floor: dkFloor, gap: 0.34, cx: o.cx ?? 18, sx: o.sx ?? 3.0, h0: 2.4, h1: 4.0, n: o.n ?? 10, cm: 20, sc: o.sc ?? 2.3, zc: DK_LZ - 0.9, sz: 0.6, face: 1, i0: 3540, freq: 1.8, amp: 0.05 }); }
+
+// ---- 通し方 A：壁から少し離して落とし、底まで → 持ち上げては落として捨て石の上を手前へ → ガシラ ----
+const DK_TIP = [0.55, 4.9];
+const DK_CAST = 3.8;
+const DK_OPT = { x0: DK_CAST - DK_TIP[0], y0: -0.05, th0: -0.4, tip0: DK_TIP[1], top: -0.1, fric: 0.996, botf: (x) => dkFloor(x + DK_TIP[0]) };
+const DK_NLIFT = 4;
+const DK_LIFT = [{ reel: 0.4, dur: 0.8, lin: 1 }, { free: 2.0 }];
+Object.assign(FT_SEQ, {
+  dk_hit: { body: "tpWorm", opt: DK_OPT, seq: [{ free: 6, thumb: 0.02 }, { mark: "land" }, { wait: 0.6 }, { mark: "go" }, ...FT_REP(DK_NLIFT, DK_LIFT), { mark: "bite" }, { wait: 0.4, fish: [-0.05, -0.5] }, { mark: "hook" }, { jerk: 1.2, up: 0.3, down: 0.6, fish: [-0.05, -0.35] }, { mark: "reel" }, { reel: 2 * tpK, dur: 1.2, lin: 1, fish: [0, -0.25] }, { mark: "free" }, { wait: 1.5, fish: [0, -0.3] }] },
+});
+if (typeof window !== "undefined") window.__dk = { FT_SEQ, ftRun, dkFloor, DK_ROCKS };
+function dkTip(lift = 0) { const tip = DKp(DK_TIP[0], DK_TIP[1] + lift, DK_LZ); ftRodSet(dkMan.rod, DKp(-0.95, 4.05, DK_LZ - 0.3), tip); return tip; }
+function dkRig(T, sim, ts, o = {}) {
+  const a = sim.at(ts), u = a[0] + DK_TIP[0], y = a[1], th = a[2], vis = o.vis ?? 5, c0 = sim.ctl(ts);
+  const tip = dkTip(a[4]);
+  dmWorm.visible = true;
+  dmWorm.children[1].visible = true;
+  dmWorm.position.copy(DKp(u, y, DK_LZ));
+  dmWorm.rotation.set(0, 0, th);
+  dmWorm.scale.setScalar(vis);
+  dmWorm.updateMatrixWorld(true);
+  const eye = DKp(u + Math.cos(th) * 0.035 * vis, y + Math.sin(th) * 0.035 * vis, DK_LZ);
+  ftPend.push(() => ftSeg(tip, eye, "#ffb45e", o.lw ?? 4, a[3] < 0.02 && !c0.free ? "10 12" : ""));
+  return { u, y, th, c0, tip, hookW: dmWorm.localToWorld(DM_HOOK_LOCAL.clone()) };
+}
+function dkCard(title, sub, i, a = 1, col = "#2ecc71") {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  html += `<div class="card" style="${P ? `left:60px;right:60px;top:${430 + i * 170}px` : `right:70px;width:560px;top:${190 + i * 170}px`};opacity:${a};border-left:14px solid ${col};padding:12px 22px;z-index:4"><div style="font-size:40px;font-weight:900;color:#10345a">${title}</div><div style="font-size:28px;font-weight:800;color:#10345a">${sub}</div></div>`;
+}
+// 上空で潮を早回し（tide 1→0）
+const dkFast = (t, t0, dur = 3.2) => 1 - ease(clamp01((t - t0) / dur));
+const dkArc = (p0, p1, hgt = 9, n = 20) => { const pts = []; for (let i = 0; i <= n; i++) { const f = i / n; const q = p0.clone().lerp(p1, f); q.y += Math.sin(f * Math.PI) * hgt; pts.push(q); } return pts; };
+// 問いの3択（上空・断面のどちらにも出せるカード）
+function dkOpts(opts, a = 1, hiIdx = -1) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  opts.forEach(([n, txt], i) => {
+    const on = hiIdx === i;
+    html += `<div class="card" style="${P ? `left:60px;right:60px;top:${1000 + i * 140}px` : `left:${120 + i * 570}px;width:520px;top:820px`};opacity:${clamp01(a * 3 - i * 0.6)};display:flex;align-items:center;gap:16px;padding:12px 20px;${on ? "border:5px solid #2ecc71;" : ""}z-index:4"><b style="background:${on ? "#2ecc71" : "#ffd166"};color:#06213a;font-size:40px;padding:2px 18px;border-radius:12px">${n}</b><div style="font-size:${P ? 36 : 34}px;font-weight:900;line-height:1.2">${txt}</div></div>`;
+  });
+}
+// 大潮・小潮の潮の高さのグラフ（模式図）
+function dkTideGraph(a = 1, which = 3, now = -1) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, W = P ? 900 : 1100, H = P ? 520 : 470;
+  const curve = (amp, col, lab, ly) => {
+    let d = "";
+    for (let i = 0; i <= 96; i++) { const x = 60 + (W - 120) * i / 96, y = H / 2 - amp * Math.cos(i / 96 * Math.PI * 4 * 0.98); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+    return `<path d="${d}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round"/><text x="${W - 50}" y="${ly}" fill="${col}" font-size="40" font-weight="900" text-anchor="end">${lab}</text>`;
+  };
+  html += `<div style="position:absolute;left:${P ? 90 : 410}px;top:${P ? 420 : 170}px;opacity:${a};background:rgba(255,255,255,.95);border-radius:26px;padding:14px;z-index:4;box-shadow:0 8px 24px rgba(0,0,0,.35)">
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><line x1="60" y1="${H / 2}" x2="${W - 60}" y2="${H / 2}" stroke="#c9d3dc" stroke-width="3" stroke-dasharray="10 8"/>
+    <text x="64" y="40" fill="#10345a" font-size="32" font-weight="900">潮の高さ（模式図）</text><text x="${W - 60}" y="${H - 14}" fill="#10345a" font-size="28" font-weight="800" text-anchor="end">時間 →</text>
+    ${which & 1 ? curve(H * 0.36, "#1f6fd1", "大潮", 40) : ""}${which & 2 ? curve(H * 0.12, "#e08a1e", "小潮", H / 2 - H * 0.12 - 14) : ""}</svg></div>`;
+}
+
+Object.assign(SHOTS, {
+  // サムネ：上空から見た堤防の外側（潮が少し引いて石の帯が見える）＋光る流れ＋C（沖の遠投先）の赤い輪
+  dk_thumb(t, d, s) {
+    const T = 40;
+    dkTopBase({ tide: 0.35, wav: 0.5 });
+    dkFlow(T, 0.45);
+    dkFoam(T, 0.7);
+    look(V(24, 34, 64), V(14, 0, 32), 50);
+    dmHintRing(DK_PINS.C, 4.2, 1, 0, "#e3412b");
+    if (s.clean) return;
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.84),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:60px;top:46px;background:#ffd166;color:#06213a;font-weight:900;font-size:66px;padding:6px 30px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)">どこに投げる？</div>`;
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:150px;line-height:1.12;-webkit-text-stroke:3px #06213a;white-space:nowrap">${s.l1}<br><span style="color:#ff5a44">${s.l2}</span></div></div>`;
+  },
+  // つかみ：0秒から上空の堤防（満潮）・A・B・C と問い → 予想
+  dk_hook(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30;
+    dkTopBase({ tide: 1 });
+    dkFlow(T);
+    dkFoam(T, 0.7);
+    dkWhole(t, d);
+    ["A", "B", "C"].forEach((n) => mapPin(DK_PINS[n], n, 1));
+    if (k >= 2 || P) {
+      const a = P ? 1 : fadeIn(t - (s._k2 ?? 0), 0, 0.4);
+      dmTag(DK_PINS.A, "外側の足元（壁のそば）", "", a, { dy: 0, dx: P ? -250 : -300, fs: 28 });
+      dmTag(DK_PINS.B, "水の色が変わる線", "", a, { dy: 0, dx: P ? 230 : 260, fs: 28 });
+      dmTag(DK_PINS.C, "ずっと沖", "", a, { dy: 0, dx: P ? 170 : 190, fs: 28 });
+    }
+    if (P) bigText(1420, s.q1 ?? "満潮と干潮、<br>魚はどこ？", s.q2 ?? "", 1);
+    else if (k <= 1) html += `<div style="position:absolute;left:60px;top:600px;width:1000px;color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:90px;line-height:1.15;white-space:nowrap">潮が満ちると、<br>投げる場所は変わる？</div><div style="font-size:50px;color:#ffd166;margin-top:16px">まずは満潮</div></div>`;
+    dkTideChip(1, "満潮", P ? 1 : fadeIn(t - (s._k1 ?? 99), 0, 0.4));
+    if (!P) dkThink(t, { think_at: s._k3 != null ? s._k3 + 0.6 : null });
+  },
+  // よくある間違い：k0 C へ遠投 → k1 C の真下（断面）＝平らな砂地・魚は手前かも → k2 ヒントを3つ探す
+  dk_miss(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    if (k === 1) {
+      dkBase(DK_HI);
+      dkChinu(T);
+      dkKasago(T);
+      dkLook(12, 30, t1, P ? null : -3.4);
+      ftFlush();
+      dmDive(0.6 + Math.max(0, t1), null, null, 0.6);
+      dkPath([[16, -8.65], [30, -8.8]], "#e3412b", fadeIn(t1, 0.6, 1.2), 9);
+      dmTag(DKp(23, -8.7, DK_LZ), "Cの真下：平らな砂地", "", fadeIn(t1, 1.0), { ...dkRed, dy: P ? -260 : -120 });
+      dmGlow(DKp, 2.2, -2.4, 2.6, 1.6, fadeIn(t1, 3.0));
+      dmTag(DKp(2.2, -2.0, DK_LZ), "魚が寄っているのは、もっと手前かも", "", fadeIn(t1, 3.3), { ...dkGreen, dy: P ? -330 : -200 });
+      dkNote();
+      return;
+    }
+    dkTopBase({ tide: 1 });
+    dkFlow(T, 0.25);
+    dkFoam(T, 0.6);
+    if (k === 0) {
+      if (P) look(V(10, 52, 74), V(10, 0, 37), 48); else look(V(18, 46, 74), V(12, 0, 38), 48);
+      mapPin(DK_PINS.C, "C", 1, "#e3412b");
+      pathLine(dkArc(V(DK_X, 3.4, 22.5), DK_PINS.C.clone().setY(0.6)), "#ff8a7a", fadeIn(t, 0.6, 1.4), 7, "14 10");
+      placeMan(man, DK_X, 22.5, Math.PI);
+      dmTag(DK_PINS.C, "潮の時間は気にせず、いつも遠投", "", fadeIn(t, 1.6), { dy: -70, bg: "rgba(120,20,10,.88)" });
+    } else {
+      dkWhole(t2, d - t2);
+      ["A", "B", "C"].forEach((n) => mapPin(DK_PINS[n], n, 1, n === "C" ? "#8a96a3" : "#e3412b"));
+      if (P) bigText(1180, "上から見える", "3つのヒントを探そう", fadeIn(t2, 0.3));
+      else html += `<div style="position:absolute;left:60px;top:600px;width:760px;opacity:${fadeIn(t2, 0.3)};color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:92px;line-height:1.15">上から見える</div><div style="font-size:60px;color:#ffd166;margin-top:10px">3つのヒントを探そう</div></div>`;
+    }
+    dkTideChip(1, "満潮");
+  },
+  // ヒント①：壁の黒い帯（貝）。k0 → k1 満潮でかぶり干潮で出る高さ → k2 満潮の今はほとんど水の中
+  dk_h1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    // k1 の間だけ、潮を少し引かせて帯を見せ、また満ちる
+    const tide = k === 1 ? 1 - 0.85 * Math.sin(Math.PI * clamp01((t1 - 1.0) / 5.0)) : 1;
+    dkTopBase({ tide, wav: 0.2 });
+    dkFlow(T, 0.08);
+    dkWall(t);
+    dmHintBadge(1, "壁の黒い帯", fadeIn(t, 0.1));
+    const bandP = V(12, 1.0, 24.1);
+    dmHintRing(bandP, 4.5, fadeIn(t, 0.6), T);
+    if (k >= 1) dmTag(bandP, "貝がびっしりついた帯", "満潮でかぶり、干潮で出る高さに多くつくと言われる", fadeIn(t1, 0.3), { dy: P ? -260 : -200, ...dkYel });
+    if (k >= 2) dkBig("満潮の今、帯はほとんど水の中", "帯の沈み方＝今の潮の高さ", fadeIn(t2, 0.3));
+    dkTideChip(tide, tide > 0.6 ? "満潮" : "潮が引く");
+  },
+  // ヒント②：干潮で見えた石。k0 → k1 早回しで潮を引かせる → k2 石と海藻が顔を出す → k3 干潮に全体を見ておく
+  dk_h2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99), t3 = t - (s._k3 ?? 99);
+    const tide = k >= 1 ? dkFast(t1, 0.3, 3.0) : 1;
+    dkTopBase({ tide, wav: 0.25 });
+    dkFlow(T, 0.1);
+    dkFoam(T, 0.25);
+    if (k >= 3) dkWhole(0, 1); else if (P) look(V(14, 20, 40), V(12, 0, 26), 48); else look(V(16, 16, 39), V(12, 0, 26.5), 46);
+    dmHintBadge(2, "干潮で見えた石", fadeIn(t, 0.1));
+    if (k === 1) html += `<div style="position:absolute;${P ? "left:0;right:0;top:1120px;text-align:center" : "left:70px;top:700px"};z-index:5"><span style="display:inline-block;background:rgba(6,22,42,.9);color:#4cc3ff;font-size:58px;font-weight:900;padding:10px 32px;border-radius:20px">早回し ▶▶</span></div>`;
+    if (k >= 2 && k < 3) {
+      dmHintRing(V(8, 0.6, 25.8), 3.2, fadeIn(t2, 0.2), T);
+      dmTag(V(8, 0.6, 25.8), "足元の外側に、石が顔を出した", "", fadeIn(t2, 0.4), { dy: P ? -200 : -150, ...dkYel });
+      dmHintRing(V(17.4, 0.6, 26.2), 2.4, fadeIn(t2, 2.2), T, "#7cc96b");
+      dmTag(V(17.4, 0.6, 26.2), "海藻のついた石", "", fadeIn(t2, 2.4), { dy: P ? 170 : 130, bg: "rgba(40,90,30,.94)" });
+      dkBig("満潮では、全部水の下", "", fadeIn(t2, 4.6));
+    }
+    if (k >= 3) { dmHintRing(V(12, 0.6, 26), 6, fadeIn(t3, 0.2), T); dkBig("潮が引いたときに", "釣り場全体を見ておく", fadeIn(t3, 0.3)); }
+    dkTideChip(tide, tide > 0.6 ? "満潮" : tide > 0.15 ? "潮が引く" : "干潮");
+  },
+  // ヒント③：水の色が変わる線。k0 → k1 石の帯の先で明るい→濃い → k2 濃い所＝深い・かけあがり
+  dk_h3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dkTopBase({ tide: 1, wav: 0.15, op: 0.9 });
+    dkFlow(T, 0.06);
+    if (P) look(V(12, 44, 52), V(12, 0, 31), 48); else look(V(15, 34, 54), V(12, 0, 31), 48);
+    dmHintBadge(3, "水の色が変わる線", fadeIn(t, 0.1));
+    if (k >= 1) {
+      const a = fadeIn(t1, 0.2, 1.0), pts = [];
+      for (let x = -4; x <= 30; x += 1) pts.push(V(x, 1.5, 24 + DK_LINE + 0.8 * Math.sin(x * 0.35)));
+      pathLine(pts, "#ffd166", a, 8, "16 10");
+      dmTag(V(14, 0.6, 28.4), "明るい色", "", fadeIn(t1, 0.8), { dy: -10, bg: "rgba(30,120,125,.94)" });
+      dmTag(V(14, 0.6, 39), "濃い色", "", fadeIn(t1, 1.4), { dy: -10, bg: "rgba(4,24,52,.94)" });
+    }
+    if (k >= 2) dkBig("色が濃い所＝深い・かけあがり", "と言われます", fadeIn(t2, 0.3));
+    dkTideChip(1, "満潮");
+  },
+  // 断面（満潮）：上空から潜る → k0 横に切る → k1 帯＝貝・チヌ → k2 捨て石・ガシラ → k3 色の線＝かけあがり・その先は砂地
+  dk_sec(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130;
+    const tc = s.dive ?? 1.6;
+    if (t < tc) {
+      dkTopBase({ tide: 1, wav: 0.3 });
+      dkFlow(T, 0.2);
+      dmDive(t, [V(18, 26, 48), V(13, 0, 27)], [V(DK_X + 3, 2.2, 30), V(DK_X, -4, 25.5)], tc);
+      return;
+    }
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dkBase(DK_HI);
+    dkAji(T, { n: k >= 3 ? 10 : 0 });
+    if (k >= 1) dkChinu(T);
+    if (k >= 2) dkKasago(T);
+    const views = [[8, 30, -3.2], [1.4, 9, -2.0], [3.6, 12, -3.6], [11, 20, -5.0]];
+    const kk = Math.min(k, 3), pk = Math.max(0, kk - 1), e = kk === 0 ? 1 : ease(clamp01(tk(kk) / 1.4));
+    const [cu, w, cy] = views[kk].map((v, i) => lerp(views[pk][i], v, e));
+    dkLook(cu, w, t, P ? null : cy);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    dkSkyStrip(1);
+    if (k === 0) bigText(P ? 1180 : 150, "満潮の堤防を、横に切ると", "", fadeIn(t, tc + 0.2));
+    if (k === 1) {
+      dmDownLine(DKp, 0.15, 0.9, DK_LO, "ヒント①の真下", fadeIn(tk(1), 0.3), "#ffd166");
+      dmTag(DKp(0.2, -1.0, DK_LZ), "壁の貝の帯（今は水の中）", "", fadeIn(tk(1), 0.8), { ...dkYel, dy: P ? -160 : -200, dx: P ? 230 : 160 });
+      dmTag(DKp(1.4, -1.4, DK_LZ), "貝のまわりにチヌ", "貝・カニ・エビをねらって寄りつくと言われる", fadeIn(tk(1), 2.2), { ...dkGreen, dy: P ? 240 : 170, dx: P ? 0 : 120 });
+    }
+    if (k === 2) {
+      dmDownLine(DKp, 2.0, 0.9, -1.2, "ヒント②の真下", fadeIn(tk(2), 0.3), "#ffd166");
+      dmTag(DKp(3.2, -2.6, DK_LZ), "積み上げられた捨て石", "満潮では、石の上まで水がたっぷり", fadeIn(tk(2), 0.9), { ...dkYel, dy: P ? -230 : -210, dx: P ? 120 : 0 });
+      dmTag(DKp(2.6, -2.2, DK_LZ + 0.8), "すき間にガシラ", "", fadeIn(tk(2), 2.4), { ...dkGreen, dy: P ? 240 : 170, dx: P ? -40 : -140 });
+    }
+    if (k >= 3) {
+      dmDownLine(DKp, DK_LINE, 0.9, -6.2, "ヒント③の真下", fadeIn(tk(3), 0.3), "#ffd166");
+      dmTag(DKp(11, -7.0, DK_LZ), "かけあがり", "捨て石が終わって深くなる斜面", fadeIn(tk(3), 0.9), { ...dkYel, dy: P ? -330 : -230 });
+      dmTag(DKp(19, -8.6, DK_LZ), "その先は平らな砂地", "", fadeIn(tk(3), 2.0), { bg: "rgba(4,24,52,.94)", dy: P ? 200 : 110 });
+    }
+    dkMini(1, [[DK_PINS.A, "#ffd166"]]);
+    dkTideChip(1, "満潮", fadeIn(t, tc + 0.3));
+    dkNote();
+  },
+  // A・B・C の真下（満潮）
+  dk_abc(t, d, s, k) {
+    const P = PORTRAIT, T = t + 160;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dkBase(DK_HI);
+    dkAji(T, { n: 10 });
+    dkKasago(T); dkChinu(T);
+    const views = [[10, 32, -3.6], [1.8, 10, -2.4], [10, 12, -5.4], [22, 14, -6.4]];
+    const kk = Math.min(k, 3), pk = Math.max(0, kk - 1), e = kk === 0 ? 1 : ease(clamp01(tk(kk) / 1.5));
+    const [cu, w, cy] = views[kk].map((v, i) => lerp(views[pk][i], v, e));
+    dkLook(cu, w, t, P ? null : cy);
+    ftFlush();
+    dkSkyStrip(1);
+    const pins = { A: [0.9, -0.9], B: [DK_LINE, -6.0], C: [23, -8.7] };
+    const lab = { A: ["Aの真下", "壁の貝と捨て石。水がたっぷり"], B: ["Bの真下", "捨て石の終わりのかけあがり"], C: ["Cの真下", "深いけれど、平らな砂地が続く"] };
+    ["A", "B", "C"].forEach((n, i) => {
+      const [u, y] = pins[n], on = k === i + 1;
+      dmDownLine(DKp, u, 0.9, y, n, k === 0 || on ? 1 : 0.35, "#ffd166");
+      if (on) dmTag(DKp(u, y - 0.4, DK_LZ), lab[n][0], lab[n][1], fadeIn(tk(i + 1), 0.8), { ...dkYel, dy: P ? 240 : n === "A" ? 200 : -280, dx: n === "A" && !P ? 160 : 0 });
+    });
+    dkMini(1, [[DK_PINS.A, "#ffd166"], [DK_PINS.B, "#ffd166"], [DK_PINS.C, "#ffd166"]]);
+    dkTideChip(1, "満潮");
+    dkNote();
+  },
+  // 壁と捨て石を近くで：k1 チヌ（朝夕・にごりで貝の帯まで浮く／澄んだ昼は底）→ k2 ガシラ
+  dk_ishi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 190;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dkBase(DK_HI);
+    dkKasago(T, { sc: 2.0 });
+    dkChinu(T, { cx: 1.5, sx: 0.4, y: -1.1, sc: 1.8 });
+    const e = ease(clamp01(t / 2));
+    dkLook(lerp(3.4, 2.4, e), lerp(12, 8.5, e), t, P ? null : lerp(-2.8, -2.6, e));
+    ftFlush();
+    if (k >= 1) duCard("チヌ", "朝夕のまずめ・少しにごった時は貝の帯まで浮く。澄んだ昼は底のエサを拾うと言われる", 0, fadeIn(tk(1), 0.4));
+    if (k >= 2) { dmGlow(DKp, 2.9, -2.4, 1.0, 0.6, fadeIn(tk(2), 0.3)); duCard("ガシラ", "昼は石のすき間にかくれる。夜は活発にエサを追うと言われる", 1, fadeIn(tk(2), 0.6)); }
+    dkMini(1, [[DK_PINS.A, "#2ecc71"]]);
+    dkNote();
+  },
+  // 上と下を重ねる：k1 帯 → k2 石 → k3 色の線
+  dk_match(t, d, s, k) {
+    const P = PORTRAIT, T = t + 210;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dkBase(DK_HI);
+    dkAji(T, { n: 10 }); dkKasago(T); dkChinu(T);
+    dkLook(9, 28, t, P ? null : -3.4);
+    ftFlush();
+    dkSkyStrip(1);
+    const rows = [["①", "壁の黒い帯", "今の潮の高さ", [0.15, 0.9, DK_LO]], ["②", "干潮で見えた石", "捨て石とガシラのすみか", [2.0, 0.9, -1.2]], ["③", "水の色が変わる線", "かけあがり", [DK_LINE, 0.9, -6.2]]];
+    rows.forEach(([n, a1, b1, [u, y0, y1]], i) => {
+      if (k < i + 1) return;
+      const a = fadeIn(tk(i + 1), 0.2), on = k === i + 1;
+      if (on) dmDownLine(DKp, u, y0, y1, "", a, "#ffd166");
+      if (on && i === 1) dmGlow(DKp, 3.0, -2.6, 2.6, 1.4, a, "255,209,102");
+      html += `<div class="card" style="${P ? `left:60px;right:60px;top:${330 + i * 150}px` : `right:70px;width:560px;top:${190 + i * 150}px`};opacity:${on ? a : 0.55};display:flex;align-items:center;gap:18px;padding:12px 22px;z-index:4"><b style="background:#ffd166;color:#06213a;font-size:36px;padding:2px 16px;border-radius:12px">${n}</b><div><div style="font-size:36px;font-weight:900">${a1}</div><div style="font-size:26px;color:#1d6b3e;font-weight:800">→ ${b1}</div></div></div>`;
+    });
+    if (k === 0) bigText(P ? 1180 : 120, "上のヒントと", "海の中を重ねる", fadeIn(t, 0.2));
+    dkNote();
+  },
+  // 答え合わせ（満潮）：k0 正解は A → k1 満潮前後は岸近くに寄りやすい → k2 石の上も入れる深さ → k3 C 砂地・B も悪くない・まず足元
+  dk_ans(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dkTopBase({ tide: 1 });
+    dkFlow(T, 0.3);
+    dkFoam(T, 0.6);
+    dkWhole(t, d);
+    target(DK_PINS.A.x, DK_PINS.A.z + 0.6, 2.4, fadeIn(t, 0.3), T);
+    mapPin(DK_PINS.A, "A", 1, "#2ecc71");
+    mapPin(DK_PINS.B, "B", 1, k >= 3 ? "#ffd166" : "#8a96a3");
+    mapPin(DK_PINS.C, "C", 1, k >= 3 ? "#e3412b" : "#8a96a3");
+    if (k === 0) bigText(P ? 1180 : 40, "満潮の正解は A", "外側の足元の壁と捨て石", 1);
+    if (k === 1) bigText(P ? 1180 : 40, "満潮の前後は", "魚が岸近くまで寄りやすいと言われる", fadeIn(tk(1), 0.2));
+    if (k === 2) bigText(P ? 1180 : 40, "満潮なら、捨て石の上も", "魚が入れる深さ", fadeIn(tk(2), 0.2));
+    if (k >= 3) {
+      dmTag(DK_PINS.C, "C：平らな砂地", "", fadeIn(tk(3), 0.2), { ...dkRed, dy: 0, dx: P ? 200 : 220 });
+      dmTag(DK_PINS.B, "B：かけあがりも悪くない", "", fadeIn(tk(3), 0.9), { ...dkYel, dy: 0, dx: P ? 260 : 290 });
+      bigText(P ? 1180 : 40, "満潮なら、まず足元", "", fadeIn(tk(3), 2.0));
+    }
+    dkTideChip(1, "満潮");
+  },
+  // 通し方 A（断面・満潮）
+  dk_toshi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250;
+    const sim = ftRun("dk_hit"), mk = sim.marks;
+    const t1 = s._k1 ?? 99, t3 = s._k3 ?? d;
+    let ts = k === 0 ? Math.min(t * (mk.go / Math.max(2, t1 - 0.3)), mk.go) : Math.min(mk.go + (t - t1) * ((mk.bite - mk.go + 0.6) / Math.max(2, t3 - t1)), mk.free + 1);
+    if (s.ts0 != null) ts = Math.max(ts, s.ts0);
+    if (s.rate) ts = Math.min(s.ts0 + Math.max(0, t - (s._k1 ?? 0)) * s.rate, mk.free + 1);
+    dkBase(DK_HI);
+    const st = dkRig(T, sim, ts, { vis: 5 });
+    const on = ts >= mk.bite;
+    dmWorm.children[1].visible = !on;
+    let fishInfo = null;
+    dkChinu(T, { cx: 2.6, sx: 0.4, y: -1.6 });
+    if (on) {
+      const f = fkGet("kasago", 3550, 24);
+      if (f) { f.object.scale.setScalar(2.4); fkHookAt(f, st.hookW, Math.PI - 0.5 + 0.12 * Math.sin(T * 7), T, { freq: 3, amp: 0.12 }); fishInfo = f; }
+    } else if (ts > mk.bite - 1.0) {
+      const l = ease((ts - (mk.bite - 1.0)) / 1.0);
+      fkPut("kasago", 3550, lerp(st.u + 0.9, st.u + 0.05, l), Math.min(dkLv - 0.6, Math.max(st.y, dkFloor(st.u + 0.5) + 0.5)), Math.PI - 0.3, T, { at: DKp, floor: dkFloor, gap: 0.34, z: DK_LZ, cm: 24, sc: 2.4, freq: 2.2, amp: 0.05 });
+    } else {
+      fkPut("kasago", 3550, 2.6 + 0.05 * Math.sin(T * 0.4), dkFloor(2.9, DK_LZ) + 0.45, Math.PI - 0.1, T, { at: DKp, floor: dkFloor, gap: 0.34, z: DK_LZ, cm: 24, sc: 2.4, freq: 0.6, amp: 0.02 });
+    }
+    if (s.zoom) look(st.hookW.clone().add(V(0, 0.05, 1.2)), st.hookW, 30, 0.01);
+    else if (k === 0) dkLook(2.4, 10, t, P ? null : -1.8);
+    else dkLook(Math.max(2.0, Math.min(4.0, st.u + 0.3)), 8, t, P ? null : Math.min(-1.6, st.y + 0.6));
+    ftFlush();
+    if (k === 0) dmChip(ts < mk.land ? "壁から少しだけ離して落とし、底まで沈める" : "底まで沈める", "#1f6fd1");
+    else if (!on) dmChip(k >= 2 ? "アタリがなければ、横に少しずつ歩いて壁にそって" : "持ち上げては落として、捨て石の上を手前へ", "#10345a");
+    else dmChip("ガシラ！すぐ巻いて、石から引き離す", "#c2410c");
+    if (typeof window !== "undefined" && fishInfo) window.__dkMouth = fkMouthAt(fishInfo).distanceTo(st.hookW);
+    if (typeof window !== "undefined") window.__dkW = [st.u, st.y, ts, mk.bite];
+    dkMini(1, [[DK_PINS.A, "#2ecc71"]]);
+    ftNote("ワームの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。ワームと魚は大きく表示。魚の動きはイメージ");
+  },
+  // 満潮のまとめ（広告の切れ目の前）
+  dk_break(t, d, s, k) {
+    const P = PORTRAIT, T = t + 270;
+    dkTopBase({ tide: 1 });
+    dkFlow(T, 0.3);
+    dkFoam(T, 0.6);
+    dkWhole(0, 1);
+    target(DK_PINS.A.x, DK_PINS.A.z + 0.6, 2.4, 1, T);
+    mapPin(DK_PINS.A, "A", 1, "#2ecc71");
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.35 * clamp01(t / 0.4)})"></div>`;
+    html += `<div class="big" style="top:${P ? 330 : 70}px;font-size:${P ? 66 : 58}px">満潮の答え：<span style="color:#2ecc71">足元の壁と捨て石</span></div>`;
+    [["①", "壁の黒い帯"], ["②", "干潮で見えた石"], ["③", "色が変わる線"]].forEach(([n, a1], i) => {
+      html += `<div class="card" style="${P ? `left:${60 + i * 330}px;width:300px;top:560px` : `left:${330 + i * 430}px;width:400px;top:200px`};opacity:${clamp01((t - 0.4 - i * 0.3) / 0.3)};text-align:center;padding:12px 10px"><b style="background:#ffd166;color:#06213a;font-size:34px;padding:2px 14px;border-radius:12px">${n}</b><div style="font-size:${P ? 32 : 36}px;font-weight:900;margin-top:8px">${a1}</div></div>`;
+    });
+  },
+  // 条件① 干潮：q 上空（帯・石が出た）で A 足元・B 色の線（正解）・C 沖 → a 上空 → 断面
+  dk_low(t, d, s, k) {
+    const P = PORTRAIT, T = t + 300;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (s.mode === "q") {
+      const tide = dkFast(t, 0.2, 2.5);
+      dkTopBase({ tide });
+      dkFlow(T, 0.2);
+      dkFoam(T, 0.6);
+      dkWhole(0, 1);
+      if (k === 0) dkBig("では、潮が引いたら？", "条件① 干潮", fadeIn(t, 0.2));
+      if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(DK_PINS[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(DK_PINS[n], ["満潮と同じ足元", "捨て石の先の色の線", "沖の遠く"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: 0, dx: [P ? -230 : -260, P ? 240 : 270, P ? 180 : 200][i], fs: 28 }); });
+      dkTideChip(tide, tide > 0.5 ? "潮が引く" : "干潮");
+      dkThink(t, s);
+      return;
+    }
+    // 答え：k0 上空 → k1 断面（足元の石の上は水がほとんどない）→ k2 B かけあがり → k3 潮の高さで答えが動く
+    if (k === 0) {
+      dkTopBase({ tide: 0 });
+      dkFoam(T, 0.5);
+      dkWall(t);
+      dmTag(V(12, 1.3, 24.1), "壁の黒い帯が、全部出た", "", fadeIn(t, 0.4), { dy: P ? -260 : -190, ...dkYel });
+      dmTag(V(8, 0.6, 25.9), "足元の外側に石", "", fadeIn(t, 1.6), { dy: P ? 170 : 140, ...dkYel });
+      dkTideChip(0, "干潮");
+      return;
+    }
+    const t1 = tk(1), tc = 1.2;
+    if (t1 < tc) {
+      dkTopBase({ tide: 0 });
+      dmDive(t1, [V(14, 9, 38), V(11.5, 0.8, 24.6)], [V(DK_X + 3, 1.2, 30), V(DK_X, -4, 25.5)], tc);
+      return;
+    }
+    dkBase(DK_LO);
+    dkKasago(T, { low: true });
+    dkChinuLo(T);
+    dkAji(T, { n: 10, cx: 19 });
+    if (k === 1) dkLook(3.0, 11, t, P ? null : -2.6);
+    else dkLook(P ? 10.8 : 9, 26, t, P ? null : -4.0);
+    ftFlush();
+    dmDive(t1, null, null, tc);
+    dkSkyStrip(1);
+    if (k === 1) {
+      dmGlow(DKp, 1.4, -1.6, 1.6, 0.5, fadeIn(t1, tc + 0.3), "227,65,43");
+      dmTag(DKp(1.4, -1.5, DK_LZ), "足元の捨て石の上：水がほとんどない", "水のない所には、魚は入れない", fadeIn(t1, tc + 0.5), { ...dkRed, dy: P ? -330 : -220, dx: P ? 40 : 200 });
+    }
+    if (k >= 2) {
+      const a = fadeIn(tk(2), 0.3);
+      dmGlow(DKp, 11.2, -6.4, 2.4, 1.2, a);
+      mapPin(DKp(DK_LINE, dkLv + 0.6, DK_LZ), "B", a, "#2ecc71");
+      if (k === 2) dmTag(DKp(11.2, -6.6, DK_LZ), "答え B：捨て石の先のかけあがり", "へりは魚の通り道になると言われる", fadeIn(tk(2), 0.6), { ...dkGreen, dy: P ? -330 : -240, dx: P ? -120 : 0 });
+    }
+    if (k >= 3) bigText(P ? 1180 : 120, "満潮は足元、干潮は色の線", "潮の高さで、答えが動く", fadeIn(tk(3), 0.2));
+    dkMini(1, [[DK_PINS.B, "#2ecc71"]]);
+    dkTideChip(0, "干潮");
+    dkNote();
+  },
+  // 条件② 潮止まり：q 上空（泡が止まる）と3択 → a 断面（動きが鈍い）→ 底でゆっくり → 泡が動き出したらチャンス
+  dk_stop(t, d, s, k) {
+    const P = PORTRAIT, T = t + 340;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const opts = [["A", "もっと遠くへ投げ直す"], ["B", "同じ所を底でゆっくり<br>動き出しを待つ"], ["C", "もう帰る"]];
+    if (s.mode === "q") {
+      dkTopBase({ tide: 1, wav: 0.08 });
+      dkFoam(T, 0.9, true);
+      if (P) look(V(16, 30, 48), V(14, 0, 26), 48); else look(V(17, 22, 46), V(14, 0, 26), 48);
+      if (k === 0) dkBig("条件② 潮止まり", "満潮・干潮のいちばん高い所、低い所", fadeIn(t, 0.2));
+      if (k >= 1) {
+        dmHintRing(V(14, 0.6, 26.6), 4.5, fadeIn(tk(1), 0.1), T, "#4cc3ff");
+        dmTag(V(14, 0.6, 26.6), "泡が止まった", "", fadeIn(tk(1), 0.3), { dy: -70, ...dkYel });
+        dkOpts(opts, fadeIn(tk(1), 1.4, 1.2));
+      }
+      dkTideChip(1, "潮止まり");
+      dkThink(t, s);
+      return;
+    }
+    if (k <= 1) {
+      dkBase(DK_HI);
+      dkKasago(T, { slow: true }); dkChinu(T * 0.4, { slow: true }); dkAji(T * 0.4, { n: 8 });
+      dkLook(5, 16, t, P ? null : -2.8);
+      ftFlush();
+      if (k === 0) dmTag(DKp(3, -1.4, DK_LZ), "流れがなくなり、魚の動きが鈍くなりやすい", "と言われます", fadeIn(t, 0.4), { bg: "rgba(4,24,52,.94)", dy: P ? 300 : 160, dx: P ? 0 : 200 });
+      if (k >= 1) {
+        const pts = []; for (let u = 4.4; u >= 1.2; u -= 0.2) pts.push([u, dkFloor(u, DK_LZ - 0.8) + 0.35]);
+        dkPath(pts, "#2ecc71", fadeIn(tk(1), 0.3, 3.0), 8);
+        dmChip("答え B：いる場所は変わらない。底で、ゆっくり、ていねいに", "#1d8a4c", fadeIn(tk(1), 0.2));
+      }
+      dkTideChip(1, "潮止まり");
+      dkNote();
+      return;
+    }
+    dkTopBase({ tide: 0.97, wav: 0.3 });
+    dkFlow(T, 0.45 * fadeIn(tk(2), 0.3, 1.5));
+    dkFoam(40 + 2.2 * Math.max(0, tk(2)), 0.9);
+    if (P) look(V(16, 30, 48), V(14, 0, 26), 48); else look(V(17, 22, 46), V(14, 0, 26), 48);
+    dmHintRing(V(14, 0.6, 26.6), 4.5, fadeIn(tk(2), 0.1), T, "#2ecc71");
+    dkBig("泡が動き出したら、チャンス", "潮の動きはじめは、魚の活性が高いことが多いと言われる", fadeIn(tk(2), 0.3));
+    dkTideChip(0.97, "動き出し");
+  },
+  // 条件③ 大潮と小潮：q グラフと3択 → a 大潮は差が大きい（断面の水面が大きく上下）→ 小潮は小さい → 50分ずつ遅れる・潮見表
+  dk_tai(t, d, s, k) {
+    const P = PORTRAIT, T = t + 380;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (s.mode === "q") {
+      dkTopBase({ tide: 0.6 });
+      dkFlow(T, 0.2);
+      dkWhole(0, 1);
+      html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,.45)"></div>`;
+      if (k === 0) dkBig("条件③ 大潮と小潮", "", fadeIn(t, 0.2));
+      if (k >= 1) {
+        html += `<div class="big" style="top:${P ? 420 : 200}px;font-size:${P ? 60 : 64}px;opacity:${fadeIn(tk(1), 0.2)}">満潮と干潮の差が<br>大きいのは？</div>`;
+        dkOpts([["A", "大潮"], ["B", "小潮"], ["C", "いつも同じ"]], fadeIn(tk(1), 1.0, 1.2));
+      }
+      dkThink(t, s);
+      return;
+    }
+    if (k === 0) {
+      dkTopBase({ tide: 0.6 });
+      dkWhole(0, 1);
+      html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,.5)"></div>`;
+      dkTideGraph(fadeIn(t, 0.2), 1 | (t > 3.5 ? 2 : 0));
+      html += `<div class="big" style="top:${P ? 1080 : 700}px;font-size:${P ? 52 : 54}px;opacity:${fadeIn(t, 0.6)}">答え A：<span style="color:#9fdcff">新月・満月のころ＝大潮</span>、差が大きい</div>`;
+      return;
+    }
+    const big = k === 1, ph = Math.max(0, tk(k)) * 0.9;
+    const lv = big ? lerp(DK_LO - 0.5, DK_HI + 0.3, 0.5 + 0.5 * Math.cos(ph)) : lerp(-1.25, -0.55, 0.5 + 0.5 * Math.cos(ph));
+    dkBase(lv);
+    dkAji(T, { n: 8, cx: 19 });
+    dkLook(5, 16, t, P ? null : -2.2);
+    ftFlush();
+    const hiY = big ? DK_HI + 0.3 : -0.55, loY = big ? DK_LO - 0.5 : -1.25;
+    dkPath([[0.3, hiY], [9, hiY]], "#1f6fd1", 1, 5, "12 8");
+    dkPath([[0.3, loY], [9, loY]], "#e08a1e", 1, 5, "12 8");
+    dmTag(DKp(3.6, hiY, DK_LZ), "満潮", "", 1, { dy: -30, fs: 26, bg: "rgba(31,111,209,.92)" });
+    dmTag(DKp(3.6, loY, DK_LZ), "干潮", "", 1, { dy: 40, fs: 26, bg: "rgba(224,138,30,.95)" });
+    if (big) dmChip("大潮：満潮は石の上まで深く、干潮は石がたくさん出る。答えの場所が大きく動く", "#1f6fd1");
+    else dmChip("小潮：差が小さく、答えの場所があまり動かない", "#c06a10");
+    if (k >= 2) dkCard("満潮・干潮の時刻", "毎日 約50分ずつ遅れる。出かける前に潮見表を見る", 0, fadeIn(tk(2), 4.0), "#4cc3ff");
+    dkNote("地形・潮の高さ・断面は模式図。差の大きさはイメージ");
+  },
+  // 失敗① 干潮でも同じ足元：k0 タイトル → k1 浅い石の上で挟まる → k2 干潮はかけあがりへ・手前は早めに巻き上げる
+  dk_fail1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 420;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (k === 0) {
+      dkTopBase({ tide: 0 }); dkFlow(T, 0.2); dkWhole(0, 1);
+      html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,.5)"></div>`;
+      bigText(P ? 700 : 300, "よくある失敗と", "直し方", fadeIn(t, 0.2));
+      return;
+    }
+    dkBase(DK_LO);
+    dkKasago(T, { low: true }); dkChinuLo(T);
+    if (k === 1) dkLook(3.0, 11, t, P ? null : -2.8); else dkLook(7, 20, t, P ? null : -3.6);
+    ftFlush();
+    if (k === 1) {
+      const pts = []; for (let u = 3.4; u >= 0.6; u -= 0.2) pts.push([u, dkFloor(u, DK_LZ - 0.8) + 0.12]);
+      dkPath(pts, "#e3412b", fadeIn(tk(1), 0.4, 2.2), 8, "14 10");
+      noMark(DKp(1.6, dkFloor(1.6, DK_LZ - 0.8) + 0.1, DK_LZ), "浅い石にはさまって根掛かり", fadeIn(tk(1), 2.4));
+      dmChip("失敗①　干潮でも、満潮と同じ足元へ", "#c62828", fadeIn(tk(1), 0.2));
+    }
+    if (k >= 2) {
+      const a = fadeIn(tk(2), 0.3);
+      const pts = []; for (let u = 12.2; u >= 9.2; u -= 0.2) pts.push([u, dkFloor(u) + 0.35]);
+      dkPath(pts, "#2ecc71", fadeIn(tk(2), 0.3, 1.8), 8);
+      dmGlow(DKp, 11.2, -6.4, 2.2, 1.0, a);
+      const q = [[8.6, dkFloor(8.6) + 0.5], [6.5, -3.6], [4.5, -2.6], [2.6, DK_LO - 0.35]];
+      dkPath(q, "#ffd166", fadeIn(tk(2), 2.5, 1.6), 7);
+      dmChip("干潮はかけあがりへ。手前は早めに巻き上げる", "#1d8a4c", a);
+    }
+    dkTideChip(0, "干潮");
+    dkNote();
+  },
+  // 失敗② 満潮しか見ていない：k0・k1 満潮（何も見えない）→ k2 干潮に下見（石・海藻・色の線）→ k3 ぬれた所・出た石に下りない
+  dk_fail2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 460;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const tide = k >= 2 ? dkFast(tk(2), 0, 2.4) : 1;
+    dkTopBase({ tide, wav: 0.3 });
+    dkFlow(T, 0.12);
+    dkFoam(T, 0.5);
+    if (P) look(V(14, 34, 50), V(12, 0, 29), 48); else look(V(16, 26, 48), V(12, 0, 29), 46);
+    if (k === 0) dkBig("失敗②", "満潮の時間しか、釣り場を見ていない", fadeIn(t, 0.2));
+    if (k === 1) {
+      [[V(8, 0.6, 25.8), "石？"], [V(17, 0.6, 26.2), "海藻？"], [V(14, 0.6, 24 + DK_LINE), "色の線？"]].forEach(([p, txt], i) => { dmHintRing(p, 2.4, fadeIn(tk(1), 0.2 + i * 0.4), T, "#c9d3dc"); dmTag(p, txt, "", fadeIn(tk(1), 0.3 + i * 0.4), { dy: -60, bg: "rgba(60,70,80,.9)", fs: 28 }); });
+      dkBig("満潮では、地形が見えない", "", fadeIn(tk(1), 1.6));
+    }
+    if (k === 2) {
+      [[V(8, 0.6, 25.8), "石の位置"], [V(17, 0.6, 26.2), "海藻"], [V(14, 0.6, 24 + DK_LINE), "色の線"]].forEach(([p, txt], i) => { dmHintRing(p, 2.4, fadeIn(tk(2), 2.4 + i * 0.5), T); dmTag(p, txt, "", fadeIn(tk(2), 2.5 + i * 0.5), { dy: -60, ...dkYel, fs: 28 }); });
+      dkBig("明るい干潮に、下見", "潮が満ちて釣るときの目印になる", fadeIn(tk(2), 4.2));
+    }
+    if (k >= 3) {
+      noMark(V(8, 1.2, 25.8), "ぬれた所・出た石の上に下りない", fadeIn(tk(3), 0.3));
+      dkBig("すべって、とても危険", "", fadeIn(tk(3), 1.2));
+    }
+    dkTideChip(tide, tide > 0.6 ? "満潮" : tide > 0.15 ? "潮が引く" : "干潮");
+  },
+  // 失敗③ 満ちてくる潮：k0 → k1 潮が満ちて低い所が水をかぶる → k2 満潮の時刻・低い所に立たない → k3 ライフジャケット
+  dk_fail3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 500;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const tide = k === 0 ? 0 : k === 1 ? ease(clamp01((tk(1) - 0.3) / 3.5)) : 1;
+    dkTopBase({ tide, wav: 0.35 });
+    dkFlow(T, 0.15);
+    dkFoam(T, 0.5);
+    dkWall(t);
+    if (k === 0) dkBig("失敗③", "満ちてくる潮に、気づかない", fadeIn(t, 0.2));
+    if (k === 1) {
+      const c = [V(2, 1.0, 24.4), V(22, 1.0, 24.4), V(22, 1.0, 27.4), V(2, 1.0, 27.4)].map(project);
+      lines += `<polygon points="${c.map((q) => `${q.x},${q.y}`).join(" ")}" fill="#e3412b" opacity="${(0.32 * fadeIn(tk(1), 0.2)).toFixed(2)}" stroke="#e3412b" stroke-width="5"/>`;
+      dmTag(V(12, 1.0, 25.8), "低い所は、潮が満ちると水をかぶる", "", fadeIn(tk(1), 0.6), { ...dkRed, dy: P ? -260 : -200 });
+    }
+    if (k === 2) {
+      noMark(V(12, 1.0, 25.8), "水をかぶる低い所・ぬれた所に立たない", fadeIn(tk(2), 0.2));
+      dkCard("始める前に", "潮見表で、満潮の時刻を見ておく", 0, fadeIn(tk(2), 0.6), "#4cc3ff");
+    }
+    if (k >= 3) {
+      placeMan(man, DK_X, 22.6, Math.PI);
+      dkBig("ライフジャケットは必ず", "高い波が来ることもある", fadeIn(tk(3), 0.2));
+    }
+    dkTideChip(tide, tide > 0.8 ? "満潮" : "満ちてくる");
+  },
+  // まとめ
+  dk_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 540;
+    dkTopBase({ tide: 0.5 });
+    dkFlow(T, 0.2);
+    dkWhole(0, 1);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.5 * clamp01(t / 0.4)})"></div>`;
+    html += `<div class="big" style="top:${P ? 300 : 50}px;font-size:${P ? 64 : 56}px"><span style="color:#ffd166">満潮と干潮</span>、投げる場所</div>`;
+    const rows = [["上から", "壁の黒い帯・干潮で見えた石・色の線"], ["満潮の前後", "足元の壁と捨て石"], ["干潮", "色の線のかけあがり"], ["潮止まり", "底でゆっくり。動き出しがチャンス"]];
+    rows.forEach(([a1, b1], i) => {
+      const a = clamp01((t - 0.4 - i * 0.5) / 0.3);
+      html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${(P ? 520 : 160) + i * (P ? 150 : 120)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:10px 24px"><b style="background:${i ? "#2ecc71" : "#ffd166"};color:#06213a;font-size:${P ? 30 : 32}px;padding:4px 16px;border-radius:14px;white-space:nowrap">${a1}</b><div style="font-size:${P ? 34 : 38}px;font-weight:900">${b1}</div></div>`;
+    });
+    if (k >= 2) html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${P ? 1180 : 690}px;border-left:16px solid #e3412b;padding:12px 24px;opacity:${fadeIn(t - (s._k2 ?? 0), 0.3)}"><b style="font-size:30px;color:#c62828">⚠ ライフジャケット・ぬれた所や低い所に立たない・立入禁止に入らない</b></div>`;
+  },
+  // ショートの最後：答えの上空（満潮は A・干潮は B）
+  dk_back(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    const tide = s.low ? 0 : 1;
+    dkTopBase({ tide });
+    dkFlow(T);
+    dkFoam(T, 0.6);
+    dkWhole(0, 1);
+    const p = s.low ? DK_PINS.B : DK_PINS.A;
+    target(p.x, p.z + (s.low ? 0 : 0.6), 2.4, 1, T);
+    ["A", "B", "C"].forEach((n) => mapPin(DK_PINS[n], n, 1, DK_PINS[n] === p ? "#2ecc71" : "#8a96a3"));
+    bigText(P ? 1420 : 60, s.big1 ?? "満潮は A、干潮は B", s.big2 ?? "潮の高さで答えが動く", 1);
+    dkTideChip(tide, s.low ? "干潮" : "満潮");
   },
 });
 // カワドキ（ツレドキ 川Ver.）#1 禁漁中のアマゴ（cg-kawa-amago、kd_*）2026-12-05

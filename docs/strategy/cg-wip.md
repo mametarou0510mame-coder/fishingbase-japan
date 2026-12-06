@@ -19,10 +19,11 @@ A-2 の1番「魚の年齢は『耳の石』でわかる？ 41歳のクエと木
 - 見本：cg-doko-uchisoto（du_*：同じL字の堤防の上空 duTopBase・断面 duSec・考える時間 duThink・duBig・duCard）。台本は見積もりで7分20秒以上にする（uchisoto は見積もり7分22秒 → 本番 8分18秒、切れ目は見積もり 3:37 → 本番 4:08。倍率 約1.13）
 - [x] 事実（2026-12-06）：fish-knowledge.md「満潮と干潮：同じ堤防で投げる場所が変わる」の節（シマノ：干潮に地形を見ておく・水の色が濃い所はかけあがり・岸からは魚が岸近くまで寄りやすい満潮前後がねらい目・潮止まりは動きが鈍い／Honda：潮位でポイントが変わる／BE-PAL：大潮・中潮の満潮・干潮の前後）。slug＝cg-doko-kanman、接頭辞 dk_
 - [x] 台本 content/cg/cg-doko-kanman.json（2026-12-06。silent 7分22秒 → 本番 約8分20秒の見込み。広告の切れ目＝dk_low の頭 silent 3:44 → 本番 約4:14。①満潮：ヒント 壁の黒い帯（貝）・干潮で見えた石（早回し）・水の色が変わる線 → 断面 → 答え A 足元の壁と捨て石 ②干潮＝B かけあがり／潮止まり＝底でゆっくり・動き出し／大潮と小潮 ③失敗 干潮でも同じ足元・下見をしない・満ちてくる潮）
-- [ ] main.js の dk_*（du_* の L字の堤防を使い回す。断面は新しく dkSec：壁の貝の帯・捨て石が干潮で水から出る高さ・へりのかけあがり・沖の砂地。**makeSection に水位 lv を足す（既定 0 で他の回は変わらない）**。上空は duTop を写した dkTop に tide（0＝干潮〜1＝満潮）：干潮で石と海藻が出る・壁の帯が見える）。ショット：dk_thumb・hook・miss・h1・h2・h3・sec・abc・ishi・match・ans・toshi・break・low・stop・tai・fail1〜3・sum・back
-- [ ] ショート short-cg-doko-kanman.json（dk_hook→dk_low の上空で潮が引く→断面で答え→ヒット→short_end）
-- [ ] 静止画・--clear → 書き出し → 2026-12-11 の slot
-- **次にやること**：main.js の dk_*（上の作り方）→ 静止画
+- [x] main.js の dk_*（2026-12-06）：dkTop（上空の水面の高さを tide で上下。壁の貝の帯・足元の石と海藻が干潮で出る・色の線）・dkSec（水位 lv。makeSection に lv を足した：既定 0 で他の回は変わらない）・FT_SEQ dk_hit。ショット dk_thumb・hook・miss・h1・h2・h3・sec・abc・ishi・match・ans・toshi・break・low・stop・tai・fail1〜3・sum・back
+- [x] 静止画（横・縦）を見て直した：名札の重なり・潮の札の位置・壁の帯の色・ガシラの位置・縦の断面のカメラ。--clear 全ショット 0.34m 以上 OK。口と針の拡大 OK（口の角に針）
+- [x] ショート short-cg-doko-kanman.json（silent 31.5秒：問い→満潮の断面→ガシラ→早回しで干潮→かけあがり→答え→short_end）
+- [ ] cg-video → cg-compress（8分以上・広告の切れ目）→ 2026-12-11 の slot・固定コメント・dokoni-nageru.md
+- **次にやること**：cg-video の書き出しを確かめる → cg-compress → 尺8分以上・chapters の広告の切れ目を確かめる → weekly-slots.json の 2026-12-11 に cg-doko-kanman
 
 （2026-12-05 cg-doko-uchisoto を 2026-12-06（日）の slot に入れて完了。書き出し 47473965869（1回目 47466321389 は広告の切れ目が 3:56 で出し直し）・圧縮 47477677029・Blender なし・8分18秒・広告の切れ目 4:08・最小すきま 0.34m）
 
