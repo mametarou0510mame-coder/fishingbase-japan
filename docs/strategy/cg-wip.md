@@ -18,9 +18,11 @@ A-2 の1番「魚の年齢は『耳の石』でわかる？ 41歳のクエと木
 - 条件（PDCA）：cg-doko-uchisoto と同じ（8分以上・①基本 ②条件2〜3通り ③失敗・広告の切れ目 4:00〜5:00・サムネ「9割が投げる／この場所」・間違いを先に言うタイトル）
 - 見本：cg-doko-uchisoto（du_*：同じL字の堤防の上空 duTopBase・断面 duSec・考える時間 duThink・duBig・duCard）。台本は見積もりで7分20秒以上にする（uchisoto は見積もり7分22秒 → 本番 8分18秒、切れ目は見積もり 3:37 → 本番 4:08。倍率 約1.13）
 - [x] 事実（2026-12-06）：fish-knowledge.md「満潮と干潮：同じ堤防で投げる場所が変わる」の節（シマノ：干潮に地形を見ておく・水の色が濃い所はかけあがり・岸からは魚が岸近くまで寄りやすい満潮前後がねらい目・潮止まりは動きが鈍い／Honda：潮位でポイントが変わる／BE-PAL：大潮・中潮の満潮・干潮の前後）。slug＝cg-doko-kanman、接頭辞 dk_
-- [ ] 台本 content/cg/cg-doko-<slug>.json・main.js の接頭辞ショット・ショート
+- [x] 台本 content/cg/cg-doko-kanman.json（2026-12-06。silent 7分22秒 → 本番 約8分20秒の見込み。広告の切れ目＝dk_low の頭 silent 3:44 → 本番 約4:14。①満潮：ヒント 壁の黒い帯（貝）・干潮で見えた石（早回し）・水の色が変わる線 → 断面 → 答え A 足元の壁と捨て石 ②干潮＝B かけあがり／潮止まり＝底でゆっくり・動き出し／大潮と小潮 ③失敗 干潮でも同じ足元・下見をしない・満ちてくる潮）
+- [ ] main.js の dk_*（du_* の L字の堤防を使い回す。断面は新しく dkSec：壁の貝の帯・捨て石が干潮で水から出る高さ・へりのかけあがり・沖の砂地。**makeSection に水位 lv を足す（既定 0 で他の回は変わらない）**。上空は duTop を写した dkTop に tide（0＝干潮〜1＝満潮）：干潮で石と海藻が出る・壁の帯が見える）。ショット：dk_thumb・hook・miss・h1・h2・h3・sec・abc・ishi・match・ans・toshi・break・low・stop・tai・fail1〜3・sum・back
+- [ ] ショート short-cg-doko-kanman.json（dk_hook→dk_low の上空で潮が引く→断面で答え→ヒット→short_end）
 - [ ] 静止画・--clear → 書き出し → 2026-12-11 の slot
-- **次にやること**：台本 content/cg/cg-doko-kanman.json → main.js の dk_*
+- **次にやること**：main.js の dk_*（上の作り方）→ 静止画
 
 （2026-12-05 cg-doko-uchisoto を 2026-12-06（日）の slot に入れて完了。書き出し 47473965869（1回目 47466321389 は広告の切れ目が 3:56 で出し直し）・圧縮 47477677029・Blender なし・8分18秒・広告の切れ目 4:08・最小すきま 0.34m）
 
