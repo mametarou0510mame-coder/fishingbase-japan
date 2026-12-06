@@ -29,22 +29,7 @@ A-2 の1番「魚の年齢は『耳の石』でわかる？ 41歳のクエと木
 - [x] オーナー go（2026-12-05「今日投稿」）→ 12/5 に手動で投稿。
 - 旧メモ：Blender の冒頭 scenes/amago.py
 
-## go 待ち：cg-nayami-asamazume（釣れないのだ。#3「朝まずめを逃すと、1日釣れない？」。2026-12-03 定期タスク）
-
-- [x] 台本案1 docs/strategy/scripts/cg-nayami-asamazume.md（堤防のサビキ。3択「朝まずめに釣れやすい、いちばんの理由」答えB＝明るさの変わり目。差：明るさの変わり目にいない／昼は見破られやすい／潮が止まる時間に来た。持ち帰り：潮見表で潮が動く時間を1つ調べて行く。約2,950字）
-- [x] 事実：fish-knowledge.md「朝まずめ・時合」の節
-- [x] オーナーの承認（2026-12-05「Ok」＝#3 と #4 の両方。12/9（水）の枠をめざす）
-- [x] Blender の冒頭 scenes/asamazume.py（tonari をもとに、明け方に食う → 早回しで昼 → 群れが離れる。opening.py に light(t, thumb) の仕組みを足した。check_scene 最小すきま 1.599m）
-- [x] main.js の am_* ショット（amBase・amClock・AM_PL・amChip）・content/cg/cg-nayami-asamazume.json（silent 7分10秒、差③の頭＝広告の切れ目 本番で約4:40）・静止画1回目の確認と直し
-- [x] ショート short-cg-nayami-asamazume.json（am_sea 止まる→動く→am_hit）・固定コメント data/sns/yt-comments/cg-nayami-asamazume.txt（ASIN は affiliate.py の確認済みのもの）
-- [x] --clear（すきま）全ショット OK（最小 1.003m）・直したあとの静止画
-- [x] 口と針の拡大（am_hit part2 view=mouth）：口の角に針
-- [x] 書き出し 47458266730（commit 8c25b06）・圧縮 47473945953：long-media に part-00/01・jpg・chapters。尺 8分02秒（8分以上）。広告の切れ目＝章「差③ 潮が止まっていた」4:20。動画の静止画を見た（公式3Dモデル・スコア・時計 OK。92540e5 の小さな直しは入っていないが、出し直さない）
-- [x] Blender test 47461411824（明け方→昼・群れが離れる・サムネ「昼でも、ある」を確認。最小すきま 1.603m）
-- [x] Blender full 47463905082（1コマ平均 377秒・最小すきま 1.598m）：冒頭とサムネイルを差しかえ済み（long-media の cg-nayami-asamazume.mp4.part-*・.jpg）。差しかえ後も 8分02秒
-- [ ] オーナーの go（2026-12-05 確認を依頼）→ weekly-slots.json の 2026-12-09 に入れて push。ショートは long-upload が投稿のあと cg-short で出す（自分では起動しない）
-- [ ] 書き出し（cg-video）・圧縮・Blender test→full・ショート・固定コメント → オーナーに確認 → 12/9 の slot
-- **次にやること**：オーナーの go を待つ。go が出たら data/sns/weekly-slots.json の "2026-12-09" に cg-nayami-asamazume を入れて push、cg-video-plan.md の「制作済み」に1行足し、この節を消す
+（2026-12-06 オーナー go で cg-nayami-asamazume（#3）を 2026-12-09（水）の slot に入れて完了。書き出し 47458266730・圧縮 47473945953・Blender full 47463905082・8分02秒・広告の切れ目 4:20。ショートは long-upload が投稿のあと cg-short で出す）
 
 ## 制作中：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。12/12（土）の枠の予定）
 - [x] 台本案1 docs/strategy/scripts/cg-nayami-negakari.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「根掛かり」
