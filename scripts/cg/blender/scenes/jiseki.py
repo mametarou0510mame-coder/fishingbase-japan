@@ -18,7 +18,7 @@ CAM_OFF = (0.6, -1.85, 0.05)   # test 1（2026-12-06）でクエが小さく遠�
 LENS = 35
 CAM_KMAX = 2.0
 T_BITE = TT
-THUMB_SHIFT = -0.2
+THUMB_SHIFT = -0.28   # test 2：題の「エ」がクエの口にかかったので右へ
 THUMB_K = 0.45      # サムネイル：頭のアップ（test 1 の 0.62 では小さかった）
 
 # 岩：(x, y, 半径, 高さ)

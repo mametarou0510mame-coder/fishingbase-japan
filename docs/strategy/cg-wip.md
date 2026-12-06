@@ -16,7 +16,9 @@ A-2 の1番「魚の年齢は『耳の石』でわかる？ 41歳のクエと木
 - [ ] cg-video → cg-compress（8分以上・広告の切れ目 silent 3:44.7 → 本番 約4:14）→ Blender test → full → 2026-12-10 の slot
 - [x] 書き出し 47610714988（commit ded93ac）・圧縮 47613644855：long-media に part-00/01・jpg・chapters。尺 8分42.7秒。広告の切れ目＝章「成長の速さは魚しだい」4:23
 - [x] Blender test 1 47613666159（最小すきま 0.547m）：クエが遠く小さい・暗め・手前の海藻がかぶる → カメラを寄せ・明るく・海藻を奥だけに
-- **次にやること**：Blender test 2 → よければ full（samples=64）→ 2026-12-10 の slot
+- [x] Blender test 2 47615978289：明るく寄った絵・サムネ「このクエ 何歳？」OK（最小すきま 0.547m）。サムネの題とクエの口が近いので THUMB_SHIFT -0.28
+- [x] タイトルを PDCA（12/5：関西の海の出来事＋数字1つを前半に）に合わせて「若狭湾のアカアマダイに15歳以上｜魚の年齢は「耳の石」でわかる？ 41歳のクエも」に
+- **次にやること**：Blender full（samples=64）の完了を待つ → 差しかえ後の尺・cg/open/cg-jiseki-check-*.jpg・summary を確かめる → 2026-12-10 の slot
 
 ## 公開：cg-kawa-amago（カワドキ＝ツレドキ川Ver. #1「禁漁中の渓流、アマゴは冬の間どこで何をしている？」。ブランチ kawadoki-amago。2026-12-05 オーナー依頼）
 - [x] 台本 docs/strategy/scripts/cg-kawa-amago.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「アマゴ・サツキマス」
