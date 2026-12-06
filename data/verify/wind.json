@@ -1,89 +1,5 @@
 {
 "pairs": {
-"kobe-airport-shinsui-gogan|2026-11-06T12": {
-"jmaMin": 10,
-"jmaMax": 14,
-"jmaDir": "北西",
-"model": 7.2,
-"obs": 8.0
-},
-"kobe-airport-shinsui-gogan|2026-11-06T15": {
-"jmaMin": 10,
-"jmaMax": 14,
-"jmaDir": "北西",
-"model": 6.8,
-"obs": 8.6
-},
-"kobe-airport-shinsui-gogan|2026-11-06T18": {
-"jmaMin": 10,
-"jmaMax": 14,
-"jmaDir": "北西",
-"model": 6.8,
-"obs": 6.3
-},
-"sennan-fishing-park-sazan|2026-11-06T12": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 7.7,
-"obs": 7.2
-},
-"sennan-fishing-park-sazan|2026-11-06T15": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 7.3,
-"obs": 7.5
-},
-"sennan-fishing-park-sazan|2026-11-06T18": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 7.1,
-"obs": 9.7
-},
-"wakayama-hokko-umizuri-koen|2026-11-06T12": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 6.6,
-"obs": 5.5
-},
-"wakayama-hokko-umizuri-koen|2026-11-06T15": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 5.9,
-"obs": 4.4
-},
-"wakayama-hokko-umizuri-koen|2026-11-06T18": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 5.4,
-"obs": 3.9
-},
-"tomogashima|2026-11-06T12": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 7.7,
-"obs": 3.8
-},
-"tomogashima|2026-11-06T15": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 7.2,
-"obs": 4.3
-},
-"tomogashima|2026-11-06T18": {
-"jmaMin": 6,
-"jmaMax": 9,
-"jmaDir": "北西",
-"model": 7.1,
-"obs": 2.8
-},
 "kobe-airport-shinsui-gogan|2026-11-07T09": {
 "jmaMin": 10,
 "jmaMax": 14,
@@ -6017,25 +5933,29 @@
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "南西",
-"model": 4.0
+"model": 4.0,
+"obs": 4.2
 },
 "kobe-airport-shinsui-gogan|2026-12-06T15": {
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "南西",
-"model": 1.8
+"model": 1.8,
+"obs": 3.7
 },
 "kobe-airport-shinsui-gogan|2026-12-06T18": {
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "北東",
-"model": 1.8
+"model": 1.8,
+"obs": 3.9
 },
 "kobe-airport-shinsui-gogan|2026-12-06T21": {
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "北東",
-"model": 4.0
+"model": 4.0,
+"obs": 5.2
 },
 "sennan-fishing-park-sazan|2026-12-06T03": {
 "jmaMin": 10,
@@ -6062,25 +5982,29 @@
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "西",
-"model": 4.2
+"model": 4.2,
+"obs": 10.6
 },
 "sennan-fishing-park-sazan|2026-12-06T15": {
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "北",
-"model": 1.7
+"model": 1.7,
+"obs": 6.9
 },
 "sennan-fishing-park-sazan|2026-12-06T18": {
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "北東",
-"model": 1.5
+"model": 1.5,
+"obs": 5.7
 },
 "sennan-fishing-park-sazan|2026-12-06T21": {
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "北東",
-"model": 2.0
+"model": 2.0,
+"obs": 6.5
 },
 "wakayama-hokko-umizuri-koen|2026-12-06T03": {
 "jmaMin": 10,
@@ -6107,25 +6031,29 @@
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "南西",
-"model": 2.1
+"model": 2.1,
+"obs": 11.9
 },
 "wakayama-hokko-umizuri-koen|2026-12-06T15": {
 "jmaMin": 3,
 "jmaMax": 5,
 "jmaDir": "西",
-"model": 0.8
+"model": 0.8,
+"obs": 8.2
 },
 "wakayama-hokko-umizuri-koen|2026-12-06T18": {
 "jmaMin": 3,
 "jmaMax": 5,
 "jmaDir": "東",
-"model": 1.3
+"model": 1.3,
+"obs": 3.7
 },
 "wakayama-hokko-umizuri-koen|2026-12-06T21": {
 "jmaMin": 3,
 "jmaMax": 5,
 "jmaDir": "東",
-"model": 1.6
+"model": 1.6,
+"obs": 4.2
 },
 "tomogashima|2026-12-06T03": {
 "jmaMin": 10,
@@ -6152,32 +6080,204 @@
 "jmaMin": 6,
 "jmaMax": 9,
 "jmaDir": "南西",
-"model": 2.2
+"model": 2.2,
+"obs": 13.2
 },
 "tomogashima|2026-12-06T15": {
 "jmaMin": 3,
 "jmaMax": 5,
 "jmaDir": "西",
-"model": 1.3
+"model": 1.3,
+"obs": 7.1
 },
 "tomogashima|2026-12-06T18": {
 "jmaMin": 3,
 "jmaMax": 5,
 "jmaDir": "東",
-"model": 1.7
+"model": 1.7,
+"obs": 11.5
 },
 "tomogashima|2026-12-06T21": {
 "jmaMin": 3,
 "jmaMax": 5,
 "jmaDir": "東",
+"model": 1.1,
+"obs": 13.4
+},
+"kobe-airport-shinsui-gogan|2026-12-07T03": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 3.2
+},
+"kobe-airport-shinsui-gogan|2026-12-07T06": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 3.7
+},
+"kobe-airport-shinsui-gogan|2026-12-07T09": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 3.9
+},
+"kobe-airport-shinsui-gogan|2026-12-07T12": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 1.5
+},
+"kobe-airport-shinsui-gogan|2026-12-07T15": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "南東",
+"model": 1.8
+},
+"kobe-airport-shinsui-gogan|2026-12-07T18": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "南",
+"model": 3.6
+},
+"kobe-airport-shinsui-gogan|2026-12-07T21": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "南",
+"model": 3.7
+},
+"sennan-fishing-park-sazan|2026-12-07T03": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 3.2
+},
+"sennan-fishing-park-sazan|2026-12-07T06": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 3.0
+},
+"sennan-fishing-park-sazan|2026-12-07T09": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 3.6
+},
+"sennan-fishing-park-sazan|2026-12-07T12": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 2.9
+},
+"sennan-fishing-park-sazan|2026-12-07T15": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 2.1
+},
+"sennan-fishing-park-sazan|2026-12-07T18": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 1.5
+},
+"sennan-fishing-park-sazan|2026-12-07T21": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 1.7
+},
+"wakayama-hokko-umizuri-koen|2026-12-07T03": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 3.9
+},
+"wakayama-hokko-umizuri-koen|2026-12-07T06": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北東",
+"model": 4.1
+},
+"wakayama-hokko-umizuri-koen|2026-12-07T09": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北東",
+"model": 3.6
+},
+"wakayama-hokko-umizuri-koen|2026-12-07T12": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北",
+"model": 3.1
+},
+"wakayama-hokko-umizuri-koen|2026-12-07T15": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北",
+"model": 2.2
+},
+"wakayama-hokko-umizuri-koen|2026-12-07T18": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "南",
 "model": 1.1
+},
+"wakayama-hokko-umizuri-koen|2026-12-07T21": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "南",
+"model": 4.0
+},
+"tomogashima|2026-12-07T03": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "北東",
+"model": 4.5
+},
+"tomogashima|2026-12-07T06": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北東",
+"model": 4.6
+},
+"tomogashima|2026-12-07T09": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北東",
+"model": 4.6
+},
+"tomogashima|2026-12-07T12": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北",
+"model": 4.2
+},
+"tomogashima|2026-12-07T15": {
+"jmaMin": 3,
+"jmaMax": 5,
+"jmaDir": "北",
+"model": 2.9
+},
+"tomogashima|2026-12-07T18": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "南",
+"model": 1.2
+},
+"tomogashima|2026-12-07T21": {
+"jmaMin": 6,
+"jmaMax": 9,
+"jmaDir": "南",
+"model": 5.1
 }
 },
 "stats": {
-"updated": "2026-12-06T11:02+09:00",
-"n": 868,
-"jmaMidMAE": 3.23,
-"modelMAE": 1.55,
+"updated": "2026-12-07T02:35+09:00",
+"n": 872,
+"jmaMidMAE": 3.24,
+"modelMAE": 1.62,
 "jmaInRange": 0.21,
 "note": "誤差は m/s の平均（気象庁は幅の中央、数値予報は値そのもの）。実測は海に面したアメダスの10分平均"
 }
