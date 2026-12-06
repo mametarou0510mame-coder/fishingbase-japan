@@ -6589,7 +6589,7 @@ function ftSim(b, ctl, opt = {}) {
   let x = opt.x0 ?? 0, y = opt.y0 ?? -60, vx = 0, vy = 0, th = opt.th0 ?? 0, om = opt.om0 ?? 0;
   const eye0 = b.eye[0] * Math.sin(th) + b.eye[1] * Math.cos(th);
   let L = Math.hypot(x, tip0 - (y + eye0)); L -= b.W * L / FT_EA;
-  let Lbase = L, reelBase = 0, wasFree = false, prevReel = 0, prevTip = 0, landed = -1;
+  let Lbase = L, reelBase = 0, wasFree = false, prevReel = 0, prevTip = 0, landed = -1, stuck = -1, sx = 0, sy = 0;
   const mt = b.m + (b.ma ?? 0), out = [];
   for (let i = 0; i <= N; i++) {
     const t = i * dt, c0 = ctl(t);
@@ -6630,10 +6630,21 @@ function ftSim(b, ctl, opt = {}) {
     x += vx * dt; y += vy * dt; th += om * dt;
     const low = y - Math.abs(Math.sin(th)) * b.len / 2 - b.r;
     if (opt.top != null && y > opt.top) { y = opt.top; if (vy > 0) vy = 0; } // 水面より上には出さない（opt.top。ふだんは使わない）
-    const BOT = botf ? botf(x, t) : BOT0;
-    if (low < BOT) { y += BOT - low; if (vy < 0) vy = 0; vx *= opt.fric ?? 0.97; om *= 0.9; if (landed < 0) landed = t; }
+    let BOT = botf ? botf(x, t) : BOT0;
+    // 2026-12-06 cg-nayami-negakari：opt.wall＝のぼれる坂の最大の傾き。それより急な所（石の壁）は横に進めない（x を戻す）。
+    //   opt.wedge＝壁に当たったとき、オモリのまん中が手前の石の縁より opt.wedge [m] 以上低ければ「挟まった」として止める（挟まり方そのものは模式図）
+    if (stuck >= 0) { x = sx; y = sy; vx = vy = om = 0; }
+    else if (botf && opt.wall && low < BOT) {
+      const xo = x - vx * dt, Bo = botf(xo, t);
+      if ((BOT - Bo) / Math.max(1e-7, Math.abs(x - xo)) > opt.wall && BOT > low + 0.0004) {
+        const sg = Math.sign(x - xo) || 1;
+        x = xo; vx = 0; BOT = Bo;
+        if (opt.wedge != null && stuck < 0) { let lip = -99; for (let q = 0.01; q <= 0.5; q += 0.01) lip = Math.max(lip, botf(xo + sg * q, t)); if (lip - y > opt.wedge) { stuck = t; sx = x; sy = Math.max(y, Bo + b.r); } }
+      }
+    }
+    if (stuck < 0 && low < BOT) { y += BOT - low; if (vy < 0) vy = 0; vx *= opt.fric ?? 0.97; om *= 0.9; if (landed < 0) landed = t; }
   }
-  return { rec: out, hz: 2000 / REC, dur, landed, at(t) { const u = Math.max(0, Math.min(out.length - 1.001, t * this.hz)), i = Math.floor(u), f = u - i, a = out[i], q = out[i + 1]; return a.map((v, k) => v + (q[k] - v) * f); } };
+  return { rec: out, hz: 2000 / REC, dur, landed, stuck, at(t) { const u = Math.max(0, Math.min(out.length - 1.001, t * this.hz)), i = Math.floor(u), f = u - i, a = out[i], q = out[i + 1]; return a.map((v, k) => v + (q[k] - v) * f); } };
 }
 // 仕掛けの条件（重さ・形から決めた係数。実物の計測値ではない）
 const G_W = (m, dens) => m * 9.8 * (1 - 1.025 / dens);
@@ -23348,6 +23359,7 @@ Object.assign(SHOTS, {
     ntName(NTp(-0.75 + fz, NT_TOP + 2.0, NT_ZO), "きりたん", "#b0386a", who === "k" ? 1 : 0.55);
     ntName(NTp(-0.75 + fk, NT_TOP + 2.0, NT_ZZ), "ずんだもん", "#2a9d5c", who === "z" ? 1 : 0.55);
     if (s.score) ntScore(s.score[0], s.score[1], 1, s.score[0] > 9 && s.catch ? "o" : "");
+    if (s.lost) ngLost(s.lost[0], s.lost[1], 1); // 2026-12-06 cg-nayami-negakari：なくした仕掛けの行
     const n = Math.floor(clamp01((t - 0.2) / Math.max(0.6, (d - 1.2) * 0.75)) * (s.say ?? "").length);
     ntShisho((s.say ?? "").slice(0, Math.max(1, n)), fadeIn(t, 0, 0.2), who === "k" ? "きりたん" : "ずんだもん");
     if (!NT_VRM[who]) ntNoteTop("人は仮の人形（公式3Dモデルに差しかえる）。魚の動きはイメージ");
@@ -24769,6 +24781,684 @@ Object.assign(SHOTS, {
     html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7)"><span class="tag" style="font-size:54px">${s.tag ?? ""}</span><div style="font-size:170px;line-height:1.1;margin-top:30px;color:#ffd166">${s.l1 ?? ""}</div></div>`;
   },
 });
+
+
+// =====================================================================
+// 釣れないのだ。#4「根掛かりばかりする」（cg-nayami-negakari、ng_*）2026-12-06（台本 docs/strategy/scripts/cg-nayami-negakari.md・オーナー承認 2026-12-05）
+// 第1回（nt_*）の堤防・2人（公式3Dモデル）・スコア・会話の窓、第2回（kh_*）の胴付き仕掛け（khRig）・竿先の小窓（khInset）をそのまま使う。
+// 新しい部品：堤防から少し先の捨て石の山 NG_ROW（ずんだもん z=-1・きりたん z=+1 の糸の下に、同じ並びの大きな石。まわりは小さな石）。
+//   石の上面 ngTop／底 ngFloor は、絵と仕掛けの計算（ftSim の opt.botf）で同じ式を使う。
+// 仕掛けの動き（落ちる・ずるずる引く・ふわっと持ち上げる・秒数を数えて止める・糸がたるんで流される）は ftSim で計算（FT_SEQ.ng_*）。
+//   石の壁（opt.wall）は横に進めない。すき間で手前の石の縁より低いまま壁に当たったら「挟まった」として止める（opt.wedge。挟まり方は模式図）。
+//   あおるとさらに奥へ・ゆるめて抜ける・横から引いて抜ける は模式図（計算していない）。
+// ガシラ（カサゴ）は Fish Kit の kasago。石の影にいる・食う動きはイメージ。エサは身エサ（切り身。名前は言わない）。
+// 「なくした仕掛け」の行（ngLost）はスコアの下。連載で使い回せる（cg-assets.md）。
+// 外では使わない：黄色い丸と引き出し線、「水中を3Dで再現」。竿を大きく曲げて引っぱる絵・糸を手に巻く絵・石の上に下りる絵は描かない。
+// =====================================================================
+const NG_U = 1.8, NG_TIP0 = 6.0, NG_SQ = 0.8, NG_ZL = [NT_ZZ, NT_ZO];
+// 糸の下の石の並び [u（岸壁から沖へ）, 半径]。2人の糸の下は同じ並び（同じ石の山）
+const NG_ROW = [[7.5, 0.3], [8.2, 0.36], [8.95, 0.34], [9.68, 0.4], [10.48, 0.36], [11.22, 0.38], [11.98, 0.34], [12.7, 0.3], [13.35, 0.27]];
+const NG_STONES = (() => {
+  const out = [], r = rng(4404);
+  NG_ZL.forEach((z) => NG_ROW.forEach(([u, rr]) => out.push([u, ntBed(u, z) + rr * 0.35, z, rr])));
+  // ガシラがひそむ石（ずんだもんが挟まったすき間のすぐ横の影）
+  out.push([11.7, ntBed(11.7, -0.38) + 0.3 * 0.35, -0.38, 0.3]);
+  // まわりの石：糸の下の断面（|z−糸| < 半径＋6cm）には置かない。2人のあいだは小さく低い石
+  for (let i = 0; i < 420 && out.length < 190; i++) {
+    const u = 6.9 + r() * 7.2, z = -7 + r() * 14, mid = Math.abs(z) < 0.75, rr = mid ? 0.1 + r() * 0.1 : 0.18 + r() * 0.28;
+    if (NG_ZL.some((zl) => Math.abs(z - zl) < rr + 0.06)) continue;
+    if (Math.abs(u - 11.7) < 0.5 && Math.abs(z + 0.38) < 0.45) continue;
+    out.push([u, ntBed(u, z) + rr * (mid ? 0.1 : 0.35), z, rr]);
+  }
+  return out;
+})();
+const ngTop = (u, z) => { let h = -99; for (const [su, sy, sz, sr] of NG_STONES) { const q = sr * sr - (u - su) ** 2 - (z - sz) ** 2; if (q > 0) h = Math.max(h, sy + Math.sqrt(q) * NG_SQ); } return h; };
+const ngFloor = (u, z = 0) => Math.max(ntFloor(u, z), ngTop(u, z));
+const ngGrp = new THREE.Group();
+ntGrp.add(ngGrp); extras.push(ngGrp);
+{
+  // 石の形：角の少し残る、ごつごつした石（3通りの形。なめらかな法線）。大きさ・上下のつぶれは ngTop と同じ（ちがいは ±7% ほど＝模式図）
+  const geos = [11, 23, 37].map((sd) => {
+    const g = new THREE.SphereGeometry(1, 36, 26), pos = g.attributes.position, r = rng(sd), a = [0, 1, 2, 3].map(() => [r() * 6.28, r() * 6.28, r() * 6.28]);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      let k = 1 + 0.045 * Math.sin(x * 2.1 + a[0][0]) * Math.sin(y * 2.3 + a[0][1]) * Math.sin(z * 1.9 + a[0][2]) + 0.03 * Math.sin(x * 4.7 + a[1][0] + z * 3.1) * Math.sin(y * 5.3 + a[1][1]) + 0.012 * Math.sin(x * 11 + a[2][0]) * Math.sin(z * 13 + a[2][1]) * Math.sin(y * 9 + a[2][2]);
+      const fl = Math.max(Math.abs(x), Math.abs(z)) > 0.83 ? 0.97 : 1; // 角を少し落とす
+      k *= fl;
+      pos.setXYZ(i, x * k, y * k * NG_SQ * (y < -0.2 ? 0.9 : 1), z * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1.0 });
+  const groups = [[], [], []];
+  NG_STONES.forEach((q, i) => groups[i % 3].push(q));
+  const o = new THREE.Object3D(), c = new THREE.Color(), r = rng(91);
+  groups.forEach((list, gi) => {
+    const im = new THREE.InstancedMesh(geos[gi], mat, list.length);
+    list.forEach(([u, y, z, sz], i) => {
+      o.position.set(u, y, z); o.rotation.set(0, r() * 6.28, 0); o.scale.setScalar(sz); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+      const t = r(), moss = r() < 0.35 ? r() : 0;
+      c.setRGB(lerp(0.30, 0.52, t), lerp(0.29, 0.47, t), lerp(0.26, 0.40, t)).lerp(new THREE.Color(0.30, 0.36, 0.24), moss * 0.6);
+      im.setColorAt(i, c);
+    });
+    im.castShadow = im.receiveShadow = true; im.frustumCulled = false;
+    ngGrp.add(im);
+  });
+}
+// ---- 仕掛けの計算（ftSim）。計算の x＝竿先の真下から沖へ、y＝海面から上 ----
+const ngBot = (z) => (x) => ngFloor(NG_U + x, z) - NT_SURF;
+const ngOpt = (z, x0, o = {}) => ({ y0: -0.3, tip0: NG_TIP0, x0, botf: ngBot(z), wall: 2, wedge: 0.03, fric: 0.99, ...o });
+const NG_HOPS = (n) => Array.from({ length: n }, (_, i) => [{ mark: "h" + i }, { tipTo: 2, dur: 0.7 }, { tipTo: 0, dur: 1.2 }, { reel: 0.1 / FT_TURN, dur: 0.4 }, { wait: 1.6 }]).flat();
+const NG_COUNT = [{ free: 3.2, thumb: 0.02 }, { mark: "stop" }, { wait: 0.3 }, { tipTo: -0.6, dur: 1.2 }, { mark: "ton" }, { wait: 1.0 }];
+Object.assign(FT_SEQ, {
+  // ずんだもん：投げる → 着底 → 竿を低くして、ゆっくり巻いて底をずるずる引く（→ すき間に落ちて挟まる）→ 合わせる
+  ng_drag: { body: "omori5", opt: ngOpt(NT_ZZ, 10.9), seq: [{ free: 6, thumb: 0.02 }, { mark: "land" }, { wait: 0.6 }, { mark: "drag" }, { reel: 0.42 / FT_TURN, dur: 3.5, lin: 1 }, { mark: "awase" }, { awase: 0.6, up: 0.2, hold: 0.4, down: 0.6 }, { wait: 3 }] },
+  // ずんだもん：糸を出しっぱなし（たるんだまま）。潮が糸を押して、底を流される（→ すき間へ）→ 気づかずに巻く
+  ng_slack: { body: "omori5", opt: ngOpt(NT_ZZ, 10.6, { cur: 0.2, cline: 0.02 }), seq: [{ free: 9, thumb: 0 }, { mark: "reel" }, { reel: 0.3 / FT_TURN, dur: 3, lin: 1 }] },
+  // きりたん：秒数を数えて、着く少し前に糸を止める → 竿先を下げて着底（トン）→ ふわっと持ち上げて石を飛びこえる をくり返す
+  ng_kiri: { body: "omori5", opt: ngOpt(NT_ZO, 11.0), seq: [...NG_COUNT, ...NG_HOPS(4)] },
+  // やり直しのずんだもん：きりたんと同じ → 待つ → ゴンゴン（魚が引く力は仮の値）→ すぐ巻く
+  ng_redo: { body: "omori5", opt: ngOpt(NT_ZZ, 11.2), seq: [...NG_COUNT, ...NG_HOPS(2), { wait: 1.4 }, { mark: "bite" }, { wait: 0.12, fish: [0, -0.6] }, { wait: 0.35 }, { wait: 0.12, fish: [0, -0.6] }, { wait: 0.5 }, { mark: "hook" }, { tipTo: 2.2, dur: 0.7, fish: [0.1, -0.35] }, { reel: 1.2 / FT_TURN, dur: 2.0, fish: [0.1, -0.35] }, { wait: 3, fish: [0.1, -0.3] }] },
+});
+const ngSim = (k) => ftRun(k);
+const ngW = (a, z) => NTp(NG_U + a[0], NT_SURF + a[1], z);
+// 計算の位置に仕掛けを置く。o.sag：見た目のたるみ（模式図。なければ計算の L−距離）、o.bait：身エサ（true）、o.off：オモリをずらす（模式図）
+function ngRigSim(T, side, z, sim, ts, o = {}) {
+  const a = sim.at(Math.max(0, ts)), B = ngW(a, z).add(o.off ?? V(0, 0, 0)), L = a[9];
+  const tipW = ngW([a[8], NG_TIP0 + a[4]], z), dist = Math.hypot(a[8] - a[0], NG_TIP0 + a[4] - a[1] - 0.015);
+  const sag = o.sag ?? Math.max(0, L - dist);
+  const td = tipW.clone().sub(B).normalize();
+  const up = sag > 0.05 ? V(0.35 * Math.min(1, sag / 0.4), 1, 0.2 * Math.min(1, sag / 0.4)).normalize() : V(0, 1, 0).lerp(td, o.lean ?? 0.3).normalize();
+  const surfY = DP.y + NT_SURF, top0 = B.clone().add(up.clone().multiplyScalar(KH_HPOS[1] + 0.14));
+  const k = (surfY - top0.y) / Math.max(0.01, tipW.y - top0.y), lineTo = top0.clone().lerp(tipW, clamp01(k));
+  const r = khRig(T, side, B, { ...o, bait: "none", up, sag: sag * clamp01(k), line: o.lineTo ?? lineTo });
+  r.hooks.forEach((h) => { h.bait = ngBaitSet(h.u, o.bait !== false && !(o.hooked && o.hooked[h.j])); });
+  return { ...r, a, sag, tipW, L };
+}
+// 身エサ（切り身。針の組 hk の子：耳が原点、-y が軸）
+const NG_BAIT = new Map();
+[sbUnits, kmkUnits2].forEach((us) => [0, 1].forEach((j) => {
+  const g = new THREE.Group();
+  const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.0075, 0.026, 0.0026), new THREE.MeshStandardMaterial({ color: 0xf1ddd2, roughness: 0.5 }));
+  const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.0075, 0.026, 0.0009), new THREE.MeshStandardMaterial({ color: 0x8fa7b8, roughness: 0.25, metalness: 0.6 }));
+  m2.position.z = 0.0017; g.add(m1, m2);
+  g.position.set(0.0016, -0.017, 0); g.rotation.z = 0.25;
+  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  g.visible = false; us[j].userData.hk.add(g); NG_BAIT.set(us[j], g);
+}));
+function ngBaitSet(un, on) { const g = NG_BAIT.get(un); if (!g) return un.position.clone(); g.visible = !!on; un.updateMatrixWorld(true); return g.getWorldPosition(V(0, 0, 0)); }
+function ngBaitOff() { NG_BAIT.forEach((g) => (g.visible = false)); }
+function ngBase(T, o = {}) { ntBase(T, o); khRigOff(); ngBaitOff(); ngGrp.visible = true; window.__ngT = T; }
+// ガシラ（イメージ）：p＝体のまん中、yaw（0 で +x 向き）。下端と石・砂のすきまを __ftClear に
+function ngFishAt(i, p, yaw, pitch, T, o = {}) {
+  const f = fkGet("kasago", i, o.cm ?? 22);
+  if (!f) return null;
+  f.object.scale.setScalar(o.sc ?? 1.6);
+  fkPlace(f, p, yaw, pitch, T, { freq: o.freq ?? 0.6, amp: o.amp ?? 0.025, seed: i });
+  if (f.mesh.mouth) f.mesh.mouth(o.mouth ?? 0.1);
+  dpShadowOn(f.object);
+  f.object.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(f.object), c = b.getCenter(V(0, 0, 0));
+  let fl = -99; for (const du of [-0.12, 0, 0.12]) for (const dz of [-0.06, 0, 0.06]) fl = Math.max(fl, ngFloor(c.x - DP.x - NT_X + du, c.z - DP.z + dz));
+  window.__ftClear = Math.min(window.__ftClear ?? 99, b.min.y - DP.y - fl);
+  return f;
+}
+// 石の影のガシラ（ずんだもんが挟まったすき間のすぐ横）。peek 0〜1：少し顔を出す
+const NG_HOME = [11.5, -0.52];
+function ngHomeFish(T, peek = 0, i = 2470) {
+  const u = NG_HOME[0] + 0.22 * peek, z = NG_HOME[1];
+  return ngFishAt(i, NTp(u, ngFloor(u, z) + 0.13, z), -0.15 + 0.05 * Math.sin(T * 0.3), 0.04, T, { sc: 1.5 });
+}
+// 掛かったガシラ（rlHit：口に針）
+function ngHitFish(un, T, o = {}) {
+  const f = fkGet("kasago", o.i ?? 2480, o.cm ?? 22);
+  if (!f) return null;
+  f.object.scale.setScalar(o.sc ?? 1);
+  const ang = o.ang ?? Math.PI / 2 + 0.5 + 0.1 * Math.sin(T * 6.1);
+  const tip = rlHit(un, 0, f, ang, T, { freq: o.freq ?? 3.6, amp: o.amp ?? 0.08, seed: 6 });
+  if (f.mesh.mouth) f.mesh.mouth(0.6);
+  dpShadowOn(f.object);
+  const b = new THREE.Box3().setFromObject(f.object), c = b.getCenter(V(0, 0, 0));
+  window.__ftClear = Math.min(window.__ftClear ?? 99, b.min.y - DP.y - ngFloor(c.x - DP.x - NT_X, c.z - DP.z));
+  window.__hitGap = fkMouthAt(f, { k: un.userData.hitK }).distanceTo(tip);
+  return { f, tip };
+}
+// 通った道（計算の位置を点で）
+function ngTrail(sim, z, t0, t1, col = "#ffd166", a = 1, n = 40) {
+  if (a <= 0.01 || t1 <= t0) return;
+  for (let i = 0; i <= n; i++) {
+    const p = project(ngW(sim.at(lerp(t0, t1, i / n)), z));
+    if (!p.behind) lines += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${col}" opacity="${(0.25 + 0.75 * i / n) * a}"/>`;
+  }
+}
+// なくした仕掛け（スコアの下。毎回同じ位置・見た目）。lk・lz：数（文字でもよい）
+function ngLost(lk, lz, a = 1, hi = "") {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, bx = (nm, v, col, on) => `<span style="display:inline-flex;align-items:center;gap:10px;padding:2px 16px;border-radius:12px;background:${on ? "rgba(227,65,43,.35)" : "transparent"}"><b style="font-size:24px;color:${col}">${nm}</b><b style="font-size:38px;color:#fff">${v}</b><span style="font-size:22px;color:#cfe3f2">個</span></span>`;
+  html += `<div style="position:absolute;left:50%;top:${P ? 378 : 136}px;transform:translateX(-50%);opacity:${a};display:flex;gap:8px;align-items:center;background:rgba(60,14,10,.82);border:2px solid rgba(255,150,130,.55);border-radius:16px;padding:2px 14px;white-space:nowrap"><b style="font-size:24px;color:#ffb3a3;margin-right:6px">なくした仕掛け</b>${bx("きりたん", lk, "#ffb070", hi === "o")}<span style="color:#cfe3f2;font-size:28px">／</span>${bx("ずんだもん", lz, "#7ee08f", hi === "z")}</div>`;
+}
+const ngChip = (txt, col, a = 1) => ftChip(txt, col, a, PORTRAIT ? 640 : 200);
+const ngTag = (p, t, sub, a = 1, o = {}) => nwTag(p, t, sub, a, { border: "#ffd166", ...o });
+const NG_NOTE = "ガシラの動きはイメージ。石の山・オモリ・針は模式図（オモリ・針・エサは大きく表示）";
+const NG_NOTE_SIM = "オモリの落ち方・引かれ方は簡単な物理モデルの計算（重さ・水の抵抗・糸の張り・石の形）。石のすき間に挟まる所は模式図";
+const NG_DRAG_KOTSU = () => { const s = ngSim("ng_drag"); return s.stuck - 0.12; };
+// 竿先の小窓の「コツ」：計算の糸の張りの増え（小さく丸める）
+const ngTap = (sim, ts) => Math.min(0.06, khTap(sim, ts) * 0.3);
+// 横から（2人のあいだから）オモリを見るカメラ：side 0＝きりたん（+z の列）、1＝ずんだもん（-z の列）
+function ngSideCam(p, side, o = {}) { const sg = side ? 1 : -1; o_ntFocus = p; ntLook(p.clone().add(V(o.du ?? 0.35, Math.max(0.6, o.dy ?? 0.6), sg * Math.min(1.7, o.dist ?? 1.6))), p.clone().add(V(o.tu ?? 0, o.ty ?? 0.05, 0)), o.fov ?? 42, o.K ?? 4); }
+// 数える（1, 2, 3, 4…）
+function ngCountUI(n, a = 1, done = false) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, cells = [1, 2, 3, 4].map((i) => { const on = n >= i, cur = Math.floor(n) === i && !done; return `<div style="width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;background:${on ? "#2a6fb0" : "rgba(6,22,42,.6)"};color:#fff;border:4px solid ${cur ? "#ffd166" : "rgba(255,255,255,.5)"};transform:scale(${cur ? 1.12 : 1})">${i}</div>`; }).join("");
+  html += `<div style="position:absolute;left:${P ? 0 : 70}px;${P ? "right:0;justify-content:center;" : ""}top:${P ? 560 : 200}px;display:flex;gap:16px;align-items:center;opacity:${a}">${cells}${done ? `<div style="margin-left:18px;background:#2a9d5c;color:#fff;font-weight:900;font-size:50px;padding:6px 26px;border-radius:16px">トン</div>` : ""}</div>`;
+}
+// 3つの札・まとめの札（am と同じ見た目）
+const ngCard = amCard;
+
+Object.assign(SHOTS, {
+  // つかみ（Blender の冒頭に差しかわる。控え）：オモリが石の上を転がってすき間に落ちる → 糸が張って、プツン。横の影でガシラが見ている
+  ng_open(t, d, s) {
+    const T = t + 3, sim = ngSim("ng_drag"), ts = Math.min(sim.stuck + 2.5, sim.marks.drag + 0.4 + t * 0.8);
+    ngBase(T);
+    const cut = ts > sim.stuck + 1.6;
+    const R = ngRigSim(T, 1, NT_ZZ, sim, ts, { vis: 2.2, lineOff: cut });
+    ngHomeFish(T, 0.2);
+    ngSideCam(R.B, 1, { du: 0.6, dy: 0.3, dist: 1.5, fov: 44 });
+    ftFlush();
+    if (cut) ngTag(R.top, "プツン", "", fadeIn(ts, sim.stuck + 1.6, 0.2), { dx: 160, dy: -60, bg: "rgba(160,30,20,.9)" });
+    ftNote(NG_NOTE_SIM + "。" + NG_NOTE);
+  },
+  // 胴付き仕掛けの紹介（オモリ・針2本・身エサ）
+  ng_rig(t, d, s, k) {
+    const T = t + 20;
+    ngBase(T);
+    const sim = ngSim("ng_kiri"), R = ngRigSim(T, 1, NT_ZZ, sim, sim.marks.h1 - 0.2, { vis: 3, off: NTp(0, 0, NT_ZZ).sub(NTp(0, 0, NT_ZO)) });
+    const kk = ease(t / d), c = R.B.clone().add(V(0, 0.32, 0));
+    o_ntFocus = c;
+    ntLook(c.clone().add(V(0.25, 0.1, -1.55 + 0.15 * kk)), c, 42, 3);
+    ftFlush();
+    ngTag(R.B, "オモリ", "", fadeIn(t, 0.8), { dx: -220, dy: 10 });
+    ngTag(R.hooks[1].e, "針 2本", "", fadeIn(t, 2.0), { dx: 230, dy: -10 });
+    ngTag(R.hooks[0].bait, "身エサ", "切り身", fadeIn(t, 3.2), { dx: 240, dy: 40 });
+    ngTag(NTp(9.68, 0.75, NT_ZZ - 0.05), "捨て石（石の山）", "", fadeIn(t, 4.2), { dx: -40, dy: 60, border: "rgba(255,255,255,.35)" });
+    ftNote("胴付き仕掛けの例（オモリ・針2本）。オモリ・針・エサは大きく表示。石の山は模式図");
+  },
+  // ボクの釣り（外）：竿を低くして、ゆっくり巻いて引きずる
+  ng_mine(t, d, s, k) {
+    const T = t + 40;
+    ngBase(T, { air: true });
+    const r = khPeople(T, { elZ: 0.35 + 0.05 * Math.sin(T * 0.8), lookZ: 0.15 });
+    khSide("z", ease(t / d), { ty: 2.0, dist: 5.4 });
+    ftFlush();
+    const steps = ["少し先に投げる", "底に着いたら", "ずるずる手前に引く"], st = Math.min(2, Math.floor(t / 2.4));
+    html += `<div style="position:absolute;right:70px;top:${PORTRAIT ? 560 : 220}px;display:flex;flex-direction:column;gap:12px">${steps.map((x, i) => `<div style="background:${i === st ? "#ffd166" : "rgba(6,22,42,.75)"};color:${i === st ? "#10345a" : "#fff"};font-weight:900;font-size:34px;padding:8px 26px;border-radius:14px">${i + 1}. ${x}</div>`).join("")}</div>`;
+    ntName(r.hZ.clone().add(V(0, 0.95, 0)), "ずんだもん", "#2a9d5c", 1);
+    ntScore(9, 1, 1); ngLost(1, 6, 1);
+    ftNote(ntWho());
+  },
+  // 海の中（計算）：ずるずる → すき間に落ちる（コツッ）→ 合わせる → 動かない → プツン
+  ng_snag(t, d, s, k) {
+    const T = t + 60, sim = ngSim("ng_drag"), ts = Math.min(sim.marks.awase + 2.4, sim.marks.drag + 1.4 + t * 0.62);
+    ngBase(T);
+    const cut = t > d - 2.2, kot = sim.stuck - 0.12;
+    const R = ngRigSim(T, 1, NT_ZZ, sim, ts, { vis: 2.2, lineOff: cut });
+    ngHomeFish(T, 0);
+    ngSideCam(R.B, 1, { du: 0.55, dy: 0.32, dist: 1.45 });
+    ngTrail(sim, NT_ZZ, sim.marks.drag, Math.min(ts, sim.stuck), "#ffd166", 0.8);
+    ftFlush();
+    const tap = ts > kot && ts < kot + 0.3 ? 0.05 : 0, aw = ts > sim.marks.awase && !cut;
+    if (ts > kot && ts < kot + 0.9) ngTag(R.B, "コツッ", "", 1, { dx: -150, dy: -70, bg: "rgba(160,30,20,.9)" });
+    if (aw) ngChip(ts < sim.marks.awase + 1.2 ? "すぐ合わせる！" : "…動かない", "#e3412b", 1);
+    if (cut) ngTag(R.top, "プツン", "糸が切れて、仕掛けは海の中", fadeIn(t, d - 2.2, 0.2), { dx: 200, dy: -60, bg: "rgba(160,30,20,.9)" });
+    khInset(T, { who: "z", tap, lift: aw ? 0.25 : 0, title: "ずんだもんの竿先" });
+    ngLost(1, cut ? 7 : 6, 1, cut ? "z" : "");
+    ftNote(NG_NOTE_SIM);
+  },
+  // 外：きりたんは竿をあまり動かさない（ときどき、ふわっと持ち上げて、止める）
+  ng_kiri(t, d, s, k) {
+    const T = t + 80, u = t % 4.2, lift = u < 0.8 ? ease(u / 0.8) : 1 - ease((u - 0.8) / 1.4);
+    ngBase(T, { air: true });
+    const r = khPeople(T, { liftK: 0.5 * lift, lookZ: -0.4 });
+    khSide("k", ease(t / d), { dist: 5.0, ty: 2.2 });
+    ftFlush();
+    if (lift > 0.3) ngTag(r.tK, "ふわっ ↑", "", 1, { dx: -40, dy: -40, border: "#7fe3ff" });
+    else if (u > 2.4) ngTag(r.tK, "止めて、待つ", "", 1, { dx: -40, dy: -40, border: "#7fe3ff" });
+    ntName(r.hK.clone().add(V(0, 0.95, 0)), "きりたん", "#b0386a", 1);
+    ntScore(9, 1, 1); ngLost(1, 7, 1);
+    ftNote(ntWho());
+  },
+  // 3択
+  ng_quiz(t, d, s, k) {
+    const T = t + 100;
+    ngBase(T, { air: true });
+    khPeople(T, { elZ: 0.4 });
+    ntAir(T, 0.2 + 0.1 * ease(t / d));
+    ftFlush();
+    html += acDim(0.45);
+    const P = PORTRAIT;
+    html += `<div class="big" style="top:${P ? 500 : 110}px;font-size:${P ? 54 : 58}px;opacity:${fadeIn(t, 0.1)}">仕掛けが止まった瞬間。<br>海の中では、何が起きている？</div>`;
+    [["A", "針が、石に深く刺さっている"], ["B", "オモリが、石のすき間に落ちて挟まっている"], ["C", "大きなガシラが食いついて、石の奥へもぐった"]].forEach(([a1, b1], i) => {
+      const a = k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.25 + i * 2.0) : 0;
+      html += `<div class="card" style="left:${P ? 60 : 300}px;width:${P ? 960 : 1320}px;top:${(P ? 760 : 330) + i * (P ? 200 : 160)}px;padding:14px 30px;opacity:${a};display:flex;align-items:center;gap:26px"><b style="background:#10345a;color:#fff;font-size:54px;width:86px;height:86px;line-height:86px;text-align:center;border-radius:50%;flex:none">${a1}</b><span style="font-size:${P ? 40 : 46}px;font-weight:900">${b1}</span></div>`;
+    });
+    if (k >= 2) {
+      const tk = t - (s._k2 ?? 99) - 3.2, n = Math.max(1, 5 - Math.floor(Math.max(0, tk)));
+      html += `<div class="big" style="top:${P ? 1340 : 830}px;font-size:44px;color:#ffd166">答えを決めてから、先へ${tk > 0 ? `<span style="display:inline-block;margin-left:30px;background:#ffd166;color:#10345a;border-radius:50%;width:84px;height:84px;line-height:84px;font-size:56px">${n}</span>` : ""}</div>`;
+    }
+  },
+  // 海の中へ：海面の下から、石の山の上へ沈む
+  ng_dive(t, d, s, k) {
+    const T = t + 120, sim = ngSim("ng_drag");
+    ngBase(T);
+    const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2 });
+    ngHomeFish(T, 0);
+    const kd = ease(t / d), c = R.B;
+    ntLook(c.clone().add(V(lerp(3.5, 0.6, kd), lerp(NT_SURF - 1.0, 0.4, kd), lerp(1.2, 1.4, kd))), c.clone().add(V(lerp(-1.2, 0, kd), lerp(2.5, 0.05, kd), 0)), 44, 3);
+    ftFlush();
+    ntName(R.top, "ずんだもんの仕掛け", "#2a9d5c", fadeIn(t, 2.2));
+    ftNote(NG_NOTE);
+  },
+  // 答え B：オモリが石と石のすき間に挟まっている（寄り）。k1：針のことも。でもオモリや糸が挟まることも多い
+  ng_ans(t, d, s, k) {
+    const T = t + 140, sim = ngSim("ng_drag");
+    ngBase(T);
+    const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2 });
+    const kk = ease(t / d);
+    ngSideCam(R.B, 1, { du: 0.3, dy: 0.25, dist: lerp(1.2, 0.95, kk), fov: 40 });
+    ftFlush();
+    const ap = fadeIn(t, 0.3, 0.3);
+    if (ap > 0) html += `<div class="lab ans" style="left:${PORTRAIT ? 540 : 330}px;top:${PORTRAIT ? 620 : 290}px;opacity:${ap}">B　すき間に挟まっている</div>`;
+    ngTag(R.B, "オモリ", "石と石のすき間に", fadeIn(t, 1.4), { dx: -230, dy: 60, bg: "rgba(160,30,20,.9)" });
+    if (k >= 1) { ngTag(R.hooks[1].e, "針が引っかかることも", "", fadeIn(t - (s._k1 ?? 99), 0.3), { dx: 230, dy: -40 }); ngTag(R.top, "オモリや糸が挟まることも多い", "と言われる", fadeIn(t - (s._k1 ?? 99), 2.0), { dx: 240, dy: 70 }); }
+    ftNote("挟まり方は模式図。" + NG_NOTE);
+  },
+  // さっきのコツッ＝オモリがすき間に落ちた音（くり返し）。k1：合わせて、もっと奥へ（模式図）
+  ng_kotsu(t, d, s, k) {
+    const T = t + 160, sim = ngSim("ng_drag"), kot = sim.stuck - 0.12, t1 = s._k1 ?? 99;
+    ngBase(T);
+    const ts = k >= 1 ? sim.stuck + 0.2 : kot - 1.6 + (t % 4.0) * 0.8;
+    const deep = k >= 1 ? 0.05 * ease((t - t1 - 0.8) / 0.6) : 0;
+    const R = ngRigSim(T, 1, NT_ZZ, sim, ts, { vis: 2.2, off: V(-deep * 0.5, -deep, 0) });
+    ngSideCam(R.B, 1, { du: 0.4, dy: 0.28, dist: 1.2 });
+    if (k === 0) ngTrail(sim, NT_ZZ, kot - 1.6, Math.min(ts, sim.stuck), "#ffd166", 0.8, 24);
+    ftFlush();
+    if (k === 0 && ts > kot && ts < kot + 1.2) ngTag(R.B, "コツッ", "＝オモリが落ちた音", 1, { dx: -190, dy: -70, bg: "rgba(160,30,20,.9)" });
+    if (k >= 1) { ngChip("思いきり合わせる → もっと奥へ", "#e3412b", fadeIn(t - t1, 0.2)); if (deep > 0.01) ngArrowDown(R.B, fadeIn(t - t1, 0.8)); }
+    khInset(T, { who: "z", tap: k === 0 && ts > kot && ts < kot + 0.3 ? 0.05 : 0, lift: k >= 1 ? 0.3 * ease((t - t1 - 0.6) / 0.3) : 0 });
+    ftNote(k >= 1 ? "奥へ押しこまれる所は模式図。" + NG_NOTE : NG_NOTE_SIM);
+  },
+  // 差は3つ（スコア・なくした仕掛け・3つの札）
+  ng_three(t, d, s, k) {
+    const T = t + 180, sim = ngSim("ng_drag");
+    ngBase(T);
+    ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2 });
+    ngHomeFish(T, 0);
+    ntLook(NTp(9.4, 1.6, -3.2), NTp(11.2, 0.4, -0.6), 46, 3);
+    ftFlush();
+    ntScore(9, 1, 1); ngLost(1, 7, 1, "z");
+    const P = PORTRAIT;
+    ["①", "②", "③"].forEach((n, i) => { html += `<div class="card" style="left:${P ? 120 + i * 300 : 400 + i * 400}px;top:${P ? 760 : 380}px;width:${P ? 220 : 280}px;text-align:center;opacity:${fadeIn(t, 0.8 + i * 0.5)}"><b style="font-size:90px;color:#2a9d5c">${n}</b><div style="font-size:60px;font-weight:900;color:#9fb3c8">？</div></div>`; });
+    ftNote("石の山は模式図");
+  },
+  // 差①：ずるずる引く（計算）。オモリは石の上を転がって、坂を下るように、すき間へ
+  ng_drag(t, d, s, k) {
+    const T = t + 200, sim = ngSim("ng_drag"), ts = Math.min(sim.stuck + 0.6, sim.marks.drag - 0.3 + t * (k >= 1 ? 0.5 : 0.3));
+    ngBase(T);
+    const R = ngRigSim(T, 1, NT_ZZ, sim, ts, { vis: 2.2 });
+    const c = ngW(sim.at(Math.min(ts, sim.stuck)), NT_ZZ);
+    ngSideCam(c, 1, { du: 0.2, dy: 0.45, dist: 2.0, fov: 44, tu: -0.25 });
+    ngTrail(sim, NT_ZZ, sim.marks.drag, Math.min(ts, sim.stuck), "#ffd166", 1);
+    ftFlush();
+    if (k === 0) ngChip("差①　ずるずる手前に引いていた", "#e3412b", fadeIn(t, 0.2));
+    if (ts > sim.stuck) ngTag(R.B, "すき間へ", "", fadeIn(ts, sim.stuck, 0.3), { dx: -170, dy: 60, bg: "rgba(160,30,20,.9)" });
+    ngArrowSide(NTp(NG_U + 0.0, 0, NT_ZZ), R.B, "手前", 1);
+    ftNote(NG_NOTE_SIM);
+  },
+  // きりたん：ふわっと持ち上げて、石を飛びこえる（計算）。会話の窓
+  ng_hop(t, d, s, k) {
+    const T = t + 220, sim = ngSim("ng_kiri"), t0 = sim.marks.ton, ts = Math.min(sim.marks.h3, t0 - 0.5 + t * 0.62);
+    ngBase(T);
+    const R = ngRigSim(T, 0, NT_ZO, sim, ts, { vis: 2.2 });
+    ngSideCam(R.B, 0, { du: 0.25, dy: 0.4, dist: 1.6, fov: 44, tu: -0.25, ty: 0.15 });
+    ngTrail(sim, NT_ZO, t0, ts, "#7fe3ff", 1, 60);
+    ftFlush();
+    const a = sim.at(ts), up = ts > t0 && (a[4] - sim.at(ts - 0.05)[4]) > 0.002;
+    if (up) ngTag(R.B, "ふわっ", "少し浮かせる", 1, { dx: -170, dy: -40, border: "#7fe3ff" });
+    ntName(R.top.clone().add(V(0, 0.25, 0)), "きりたん", "#b0386a", 1);
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), "きりたん");
+    ntNoteTop("オモリの動きは簡単な物理モデルの計算（同じ石の山）");
+  },
+  // 左＝ずんだもん（ずるずる → すき間）、右＝きりたん（ふわっと → 飛びこえる）。岸壁の側から沖を見る
+  ng_vs(t, d, s, k) {
+    const T = t + 240, sZ = ngSim("ng_drag"), sK = ngSim("ng_kiri");
+    ngBase(T);
+    const tsZ = Math.min(sZ.stuck + 0.5, sZ.marks.drag - 0.2 + t * 0.45), tsK = Math.min(sK.marks.h3, sK.marks.ton - 0.2 + t * 0.85);
+    const RZ = ngRigSim(T, 1, NT_ZZ, sZ, tsZ, { vis: 2.6 }), RK = ngRigSim(T, 0, NT_ZO, sK, tsK, { vis: 2.6 });
+    ntLook(NTp(8.6, 1.9, 0), NTp(11.1, 0.35, 0), 46, 2);
+    ngTrail(sZ, NT_ZZ, sZ.marks.drag, Math.min(tsZ, sZ.stuck), "#ffd166", 1);
+    ngTrail(sK, NT_ZO, sK.marks.ton, tsK, "#7fe3ff", 1, 60);
+    ftFlush();
+    ntName(RZ.B.clone().add(V(0, 0.5, 0)), "ずんだもん", "#2a9d5c", 1);
+    ntName(RK.B.clone().add(V(0, 0.5, 0)), "きりたん", "#b0386a", 1);
+    if (tsZ > sZ.stuck) ngTag(RZ.B, "すき間へ", "", 1, { dx: -150, dy: 60, bg: "rgba(160,30,20,.9)" });
+    ngTag(RK.B, "石を飛びこえる", "", fadeIn(t, 3), { dx: 170, dy: 50, border: "#2ecc71" });
+    ftNote(NG_NOTE_SIM.replace("石のすき間に挟まる所は模式図", "同じ石の山・同じオモリ。ちがいは竿の動かし方だけ"));
+  },
+  // 差②：糸がたるんだまま（計算＋たるみの形は模式図）。k1 小窓：竿先は動かない、k2 底を流されて、すき間へ
+  ng_slack(t, d, s, k) {
+    const T = t + 260, sim = ngSim("ng_slack"), ts = k === 0 ? 0.6 + t * 0.6 : k === 1 ? sim.landed - 1.2 + (t - (s._k1 ?? 0)) * 0.7 : Math.min(sim.stuck + 1.2, sim.landed + 0.2 + (t - (s._k2 ?? 0)) * 0.55);
+    ngBase(T);
+    const landed = ts > sim.landed;
+    const R = ngRigSim(T, 1, NT_ZZ, sim, ts, { vis: 2.2, sag: 0.9 + 0.3 * Math.sin(T * 0.6) });
+    const c = R.B;
+    if (k === 0) ntLook(c.clone().add(V(1.6, 0.6, -3.4)), c.clone().add(V(-0.6, 0.7, 0)), 46, 3);
+    else ngSideCam(c, 1, { du: 0.3, dy: 0.45, dist: 1.9, fov: 44 });
+    if (k >= 2) ngTrail(sim, NT_ZZ, sim.landed, Math.min(ts, sim.stuck), "#ffd166", 1, 24);
+    ftFlush();
+    if (k === 0) ngChip("差②　糸がたるんだまま", "#e3412b", fadeIn(t, 0.2));
+    ngTag(R.top.clone().add(V(-0.4, 0.8, 0)), "ふにゃっと、たるんだ糸", "", fadeIn(t, 0.8), { dx: -230, dy: -40, bg: "rgba(160,30,20,.9)" });
+    if (k === 1 && landed) ngTag(R.B, "着いた…のに", "手元に伝わらない", fadeIn(ts, sim.landed, 0.3), { dx: -200, dy: 60 });
+    if (k >= 2 && ts > sim.stuck) ngTag(R.B, "すき間へ", "", 1, { dx: -170, dy: 60, bg: "rgba(160,30,20,.9)" });
+    if (k >= 2) ngArrowSide(R.B.clone().add(V(-0.6, 0.5, 0)), R.B.clone().add(V(0.4, 0.5, 0)), "潮", fadeIn(t - (s._k2 ?? 99), 0.4), "#7fe3ff");
+    khInset(T, { who: "z", slack: true, lift: 0, tap: 0, title: "ずんだもんの竿先" });
+    ftNote("オモリの動きは簡単な物理モデルの計算（潮が糸を押す力は目安）。糸のたるみの形は模式図");
+  },
+  // きりたん：底に着くまでの秒数を数える（part 1）→ 着く少し前に止めて、たるみを取る → トン（part 2）。part 3：静かな海（間）
+  ng_count(t, d, s, k) {
+    const part = s.part ?? 1, T = t + 280 + part * 20, sim = ngSim("ng_kiri");
+    const ts = part === 1 ? (t % 6) * 0.95 : part === 2 ? Math.min(sim.marks.ton + 1, 2.0 + t * 0.6) : sim.marks.ton + 0.8;
+    ngBase(T);
+    const R = ngRigSim(T, 0, NT_ZO, sim, ts, { vis: 2.2 });
+    const fol = Math.max(R.B.y - DP.y, 0.4);
+    if (part === 3) { ngHomeFish(T, 0.3); ntLook(NTp(9.8, 1.3, -2.6), NTp(11.6, 0.35, -0.3), 44, 3); }
+    else ntLook(NTp(NG_U + sim.at(ts)[0] + 0.6, fol + 0.5, NT_ZO - 1.0), NTp(NG_U + sim.at(ts)[0] - 0.1, fol - 0.15, NT_ZO), 50, 3);
+    ftFlush();
+    const done = ts >= sim.marks.ton - 0.1;
+    if (part < 3) ngCountUI(Math.min(4, ts), 1, done);
+    if (part === 2 && ts > sim.marks.stop && ts < sim.marks.ton) ngTag(R.top, "糸を止めて、たるみを取る", "", 1, { dx: 230, dy: -30, border: "#7fe3ff" });
+    if (part < 3) khInset(T, { who: "k", tap: done && ts < sim.marks.ton + 0.4 ? 0.04 : 0, lift: 0 });
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), "きりたん");
+    ntNoteTop(part < 3 ? "オモリの落ち方は簡単な物理モデルの計算（秒数はこの日の例）" : NG_NOTE);
+  },
+  // 差③：根掛かりしたあと、ぐいぐいあおる → すき間の奥へ（模式図）
+  ng_aoru(t, d, s, k) {
+    const T = t + 340, sim = ngSim("ng_drag"), t1 = s._k1 ?? 99, n = k >= 1 ? Math.floor(Math.max(0, t - t1) / 1.6) : 0;
+    ngBase(T);
+    const deep = Math.min(0.09, n * 0.022 + (k >= 1 ? 0.022 * ease(((t - t1) % 1.6) / 0.3) : 0));
+    const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2, off: V(-deep * 0.6, -deep, 0) });
+    ngSideCam(R.B, 1, { du: 0.35, dy: 0.28, dist: 1.25 });
+    ftFlush();
+    if (k === 0) ngChip("差③　根掛かりしたあと", "#e3412b", fadeIn(t, 0.2));
+    if (k >= 1) { ngChip("ぐいぐい、あおる", "#e3412b", 1); if (k >= 2) ngArrowDown(R.B, 1); }
+    if (k >= 2) ngTag(R.B, "奥へ、奥へ", "", fadeIn(t - (s._k2 ?? 99), 0.3), { dx: -190, dy: 70, bg: "rgba(160,30,20,.9)" });
+    const j = k >= 1 ? ((t - t1) % 1.6) : 9;
+    khInset(T, { who: "z", lift: j < 0.3 ? 0.35 * ease(j / 0.3) : 0.35 * (1 - ease((j - 0.3) / 0.5)), title: "ずんだもんの竿先" });
+    ngLost(1, 7, 1);
+    ftNote("あおってくいこむ所は模式図。" + NG_NOTE);
+  },
+  // 会話の窓の場面（bg：deep＝挟まったオモリ、sand＝砂地、home＝石の影のガシラ）
+  ng_say(t, d, s, k) {
+    const T = t + 360 + (s.T0 ?? 0), bg = s.bg ?? "deep", who = s.who ?? "k";
+    ngBase(T);
+    if (bg === "sand") {
+      const B = NTp(4.6, ntBed(4.6, NT_ZZ) + 0.02, NT_ZZ);
+      khRig(T, 1, B, { vis: 2.2, bait: "none" });
+      ntLook(B.clone().add(V(0.9, 0.6, -1.9)), B.clone().add(V(0.2, 0.25, 0)), 44, 3);
+    } else if (bg === "home") {
+      const sim = ngSim("ng_drag");
+      ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2 });
+      ngHomeFish(T, 0.3 + 0.2 * Math.sin(T * 0.4));
+      ntLook(NTp(10.9, s.big ? 1.15 : 0.95, -2.1), NTp(11.55, 0.32, -0.6), s.big ? 46 : 42, 3);
+    } else {
+      const sim = ngSim("ng_drag");
+      const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2, off: V(-0.05, -0.08, 0) });
+      ngSideCam(R.B, 1, { du: 0.45, dy: 0.35, dist: 1.5 });
+    }
+    ftFlush();
+    if (s.big) html += acDim(0.25);
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), who === "z" ? "ずんだもん" : "きりたん");
+    ntNoteTop(NG_NOTE);
+  },
+  // 糸を少しゆるめる → 竿先を下げて、オモリの重さで抜けるのを待つ（模式図）
+  ng_free(t, d, s, k) {
+    const T = t + 380, sim = ngSim("ng_drag");
+    ngBase(T);
+    const a = sim.at(sim.stuck + 0.5), B0 = ngW(a, NT_ZZ), out = ease((t - 4.0) / 2.6);
+    // 入ってきた側（沖・上）へ、オモリの重さで少しずつ抜ける（模式図）
+    const back = V(0.16 * out, 0.06 * Math.sin(Math.PI * out) + 0.1 * out, 0).add(V(-0.05, -0.08, 0).multiplyScalar(1 - out));
+    const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2, off: back, sag: t > 1.0 ? 0.3 * ease((t - 1) / 1) : 0 });
+    ngSideCam(B0, 1, { du: 0.45, dy: 0.35, dist: 1.5 });
+    ftFlush();
+    ngChip(t < 4 ? "糸を少しゆるめて、待つ" : "オモリの重さで、すき間から抜ける", "#2a9d5c", 1);
+    khInset(T, { who: "z", lift: -0.15 * ease((t - 0.5) / 1), slack: t > 1, title: "竿先を少し下げる" });
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), "きりたん");
+    ntNoteTop("外れ方は模式図（いつも外れるとは限らない）");
+  },
+  // 立つ場所を横にずらして、別の向きからそっと引く（模式図。上から見る）。part 2：入ってきた道を逆にたどる
+  ng_side(t, d, s, k) {
+    const T = t + 400 + (s.part === 2 ? 20 : 0), sim = ngSim("ng_drag");
+    ngBase(T);
+    const a = sim.at(sim.stuck + 0.5), B0 = ngW(a, NT_ZZ), mv = ease((t - 1.0) / 1.4), out = s.part === 2 ? ease(t / 3) : ease((t - 4.0) / 2.6);
+    const tipZ = lerp(NT_ZZ, NT_ZZ - 3.5, mv), lineTo = NTp(NG_U + 0.5, NT_SURF, tipZ);
+    const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.4, off: V(0.22 * out, 0.12 * out, -0.15 * out), lineTo });
+    o_ntFocus = B0;
+    ntLook(B0.clone().add(V(0.5, 2.2, 0.6)), B0.clone().add(V(-0.2, 0, -0.2)), 44, 3);
+    ngTrail(sim, NT_ZZ, sim.stuck - 1.0, sim.stuck, "#ffd166", 0.9, 16);
+    ftFlush();
+    ngTag(B0.clone().add(V(0.6, 0.1, 0)), "入ってきた道", "", fadeIn(t, 0.6), { dx: 120, dy: -60 });
+    if (s.part !== 2) ngChip(t < 2.4 ? "立つ場所を、少し横へ" : "別の向きから、そっと引く", "#2a9d5c", 1);
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), "きりたん");
+    ntNoteTop("上から見た模式図（外れ方は例。いつも外れるとは限らない）");
+  },
+  // どうしても外れないとき（外）：竿を糸の方にまっすぐ向けて、ゆっくり下がって切る。糸は手に巻かない
+  ng_cut(t, d, s, k) {
+    const T = t + 440, back = ease((t - 3) / 3) * 0.6;
+    ngBase(T, { air: true });
+    const hK = ntChar("k", NT_ZO, T, { u: -0.75 - back, look: 0, seed: 1 });
+    const tK = ntRod(0, hK, -0.42, 3.6, 0);
+    const sea = NTp(5.5, NT_SURF, NT_ZO);
+    ftPend.push(() => ftSeg(tK, sea, "#f4f4f4", 2));
+    ntChar("z", NT_ZZ, T, { look: 0.4, seed: 2, armsDown: true }); ntRods[1].visible = false;
+    khSide("k", 0.3, { dist: 6.4, y: 1.0, ty: 0.2, tu: 1.4 });
+    ftFlush();
+    ngTag(tK, "竿を、糸の方にまっすぐ", "", fadeIn(t, 1.0), { dx: 60, dy: -80, border: "#2ecc71" });
+    if (t > 3) ngTag(hK, "ゆっくり下がる", "", fadeIn(t, 3), { dx: -140, dy: -60, border: "#2ecc71" });
+    ngChip("糸を手に巻きつけない（けがのもと）", "#e3412b", fadeIn(t, 5.5));
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), "きりたん");
+    ntNoteTop(ntWho());
+  },
+  // 根から逃げる：砂地に投げる → 根掛かりゼロ、ガシラもゼロ
+  ng_sand(t, d, s, k) {
+    const T = t + 460, slide = ((t * 0.12) % 1.2);
+    ngBase(T);
+    const B = NTp(5.2 - slide, ntBed(5.2 - slide, NT_ZZ) + 0.02, NT_ZZ);
+    const R = khRig(T, 1, B, { vis: 2.2, bait: "none", up: V(-0.3, 1, 0) });
+    R.hooks.forEach((h) => ngBaitSet(h.u, true));
+    ntLook(NTp(3.0, 1.3, -0.2), NTp(5.6, 0.25, -1.0), 46, 3);
+    ftFlush();
+    ngTag(NTp(9.0, 0.7, -0.5), "石の山", "", 1, { dx: 0, dy: 0, border: "rgba(255,255,255,.35)" });
+    ngTag(B, "砂地", "", fadeIn(t, 0.5), { dx: -150, dy: 40 });
+    if (k >= 1) html += `<div class="card" style="left:${PORTRAIT ? 160 : 1240}px;top:${PORTRAIT ? 700 : 200}px;width:560px;text-align:center;opacity:${fadeIn(t - (s._k1 ?? 99), 0.3)}"><div style="font-size:40px;font-weight:900">根掛かり <span style="color:#2a9d5c;font-size:64px">0</span></div><div style="font-size:40px;font-weight:900;opacity:${fadeIn(t - (s._k1 ?? 99), 2.0)}">ガシラ <span style="color:#e3412b;font-size:64px">0</span></div></div>`;
+    ftNote("砂地は模式図。" + NG_NOTE);
+  },
+  // 挟まったオモリのすぐ横の石の影に、ガシラ
+  ng_home(t, d, s, k) {
+    const T = t + 480, sim = ngSim("ng_drag");
+    ngBase(T);
+    const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2 });
+    const f = ngHomeFish(T, 0.35 * ease((t - 1.5) / 1.5));
+    const kk = ease(t / d);
+    ntLook(NTp(lerp(12.6, 12.3, kk), 1.3, lerp(-0.1, -0.2, kk)), NTp(11.55, 0.3, -0.75), 44, 3);
+    ftFlush();
+    ngTag(R.B, "挟まっていたオモリ", "", fadeIn(t, 0.4), { dx: 180, dy: 70, bg: "rgba(160,30,20,.9)" });
+    if (f) ngTag(f.object.position, "すぐ横の石の影に", "ガシラ", fadeIn(t, 2.4), { dx: -200, dy: -80, border: "#2ecc71" });
+    ftNote(NG_NOTE + "。ガシラの居場所はイメージ");
+  },
+  // 3つを並べる
+  ng_sum(t, d, s, k) {
+    const T = t + 500;
+    ngBase(T);
+    ngHomeFish(T, 0.2);
+    ntLook(NTp(9.6, 1.4, -2.8), NTp(11.4, 0.35, -0.4), 46, 3);
+    ftFlush();
+    html += acDim(0.5);
+    const P = PORTRAIT;
+    [["ずるずる手前に引かない", "ふわっと浮かせてから動かす"], ["秒数を数えて、糸のたるみを取る", "着いた瞬間が手に伝わる"], ["掛かったら、あおらずにゆるめる", "それでもだめなら、向きを変える"]].forEach(([a1, b1], i) => ngCard(a1, b1, k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2 + i * 2.0) : 0, { n: ["①", "②", "③"][i], top: (P ? 700 : 170) + i * (P ? 210 : 175) }));
+    if (k >= 2) html += `<div class="big" style="top:${P ? 1340 : 720}px;font-size:58px;color:#ffd166;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}">根掛かりは、運のせいじゃない</div>`;
+  },
+  // 想像する：石の山の、すき間の横にガシラ（やわらかい明るさで）。ここに投げる
+  ng_imagine(t, d, s, k) {
+    const T = t + 520;
+    ngBase(T);
+    ngHomeFish(T, 0.4);
+    const kk = ease(t / d);
+    ntLook(NTp(lerp(9.2, 10.4, kk), lerp(2.6, 1.2, kk), lerp(-3.4, -2.3, kk)), NTp(11.5, 0.32, -0.6), 44, 3);
+    ftFlush();
+    html += `<div style="position:absolute;inset:0;box-shadow:inset 0 0 220px 90px rgba(255,255,255,.35);pointer-events:none"></div>`;
+    ngTag(NTp(11.55, 0.75, -0.6), "すき間の横に、ガシラ", "（想像）", fadeIn(t, 1.2), { dx: 0, dy: -60, border: "#2ecc71" });
+    ftNote(NG_NOTE);
+  },
+  // やり直し（計算）：part 1＝数えて、止めて、トン。part 2＝ふわっと持ち上げて、石を1つ飛びこえる → 止めて待つ
+  ng_redo(t, d, s, k) {
+    const two = s.part === 2, T = t + (two ? 560 : 540), sim = ngSim("ng_redo");
+    const ts = two ? Math.min(sim.marks.bite - 0.2, sim.marks.h0 - 0.3 + t * 0.85) : Math.min(sim.marks.ton + 1.0, t * 0.62);
+    ngBase(T);
+    const R = ngRigSim(T, 1, NT_ZZ, sim, ts, { vis: 2.2 });
+    if (two) ngHomeFish(T, 0, 2475);
+    const fol = Math.max(R.B.y - DP.y, 0.4);
+    if (two) { ngSideCam(R.B, 1, { du: 0.3, dy: 0.5, dist: 2.2, fov: 44, tu: -0.3, ty: 0.2 }); ngTrail(sim, NT_ZZ, sim.marks.h0, ts, "#7fe3ff", 1, 50); }
+    else ntLook(NTp(NG_U + sim.at(ts)[0] + 0.6, fol + 0.5, NT_ZZ + 1.0), NTp(NG_U + sim.at(ts)[0] - 0.1, fol - 0.15, NT_ZZ), 50, 3);
+    ftFlush();
+    const done = ts >= sim.marks.ton - 0.1;
+    if (!two) { ngCountUI(Math.min(4, ts), 1, done); if (ts > sim.marks.stop && ts < sim.marks.ton) ngTag(R.top, "糸を止めて、たるみを取る", "", 1, { dx: 230, dy: -30, border: "#7fe3ff" }); }
+    else { const a = sim.at(ts), up = (a[4] - sim.at(ts - 0.05)[4]) > 0.002; ngTag(R.B, up ? "ふわっ" : ts > sim.marks.h1 + 2 ? "止めて、待つ" : "", "", up || ts > sim.marks.h1 + 2 ? 1 : 0, { dx: -150, dy: -40, border: "#7fe3ff" }); }
+    khInset(T, { who: "z", tap: !two && done && ts < sim.marks.ton + 0.4 ? 0.04 : 0, lift: two ? clamp01(sim.at(ts)[4] / 2) * 0.5 : 0 });
+    ngLost(1, two ? "やり直し 0" : "やり直し 0", 1);
+    ftNote(NG_NOTE_SIM.replace("。石のすき間に挟まる所は模式図", ""));
+  },
+  // ヒット：part 1＝ガシラが石の影から出て、エサを食う → ゴンゴン。part 2＝すぐ巻いて、底から離す（口に針）
+  ng_hit(t, d, s, k) {
+    const two = s.part === 2, T = t + (two ? 600 : 580), sim = ngSim("ng_redo");
+    const ts = two ? sim.marks.hook + 0.3 + t * 0.45 : Math.min(sim.marks.hook - 0.05, sim.marks.bite - 1.6 + t * 0.5);
+    ngBase(T);
+    const hooked = ts > sim.marks.bite + 0.1;
+    const R = ngRigSim(T, 1, NT_ZZ, sim, ts, { vis: 1, hooked: hooked ? { 0: true } : null, real: { 0: true, 1: true } });
+    let hit = null;
+    if (hooked) hit = ngHitFish(R.hooks[0].u, T, { ang: Math.PI / 2 + 0.7 + (two ? 0.25 * Math.sin(T * 4.3) : 0.12 * Math.sin(T * 7)), amp: two ? 0.13 : 0.1, freq: two ? 5 : 4 });
+    else { // 石の影から出てくる（イメージ）
+      const bait = R.hooks[0].bait, kk = ease((ts - (sim.marks.bite - 1.6)) / 1.6);
+      const p0 = NTp(NG_U + sim.at(ts)[0] + 0.35, 0, NT_ZZ - 0.35); p0.y = DP.y + ngFloor(p0.x - DP.x - NT_X, NT_ZZ - 0.35) + 0.1;
+      const p = p0.clone().lerp(bait.clone().add(V(0.09, -0.01, -0.03)), kk);
+      ngFishAt(2481, p, Math.PI + 0.3 * (1 - kk), 0.15 * kk, T, { sc: 1, freq: 2.5, amp: 0.05, mouth: 0.5 * kk });
+    }
+    if (two && s.view === "mouth" && hit) { look(hit.tip.clone().add(V(0.04, 0.02, 0.13)), hit.tip.clone().add(V(0.02, -0.01, 0)), 30, 0.01); dpEnd(hit.tip, 0); return; }
+    const c = (hit ? hit.tip : R.hooks[0].e).clone();
+    if (hit) khHookCam(hit.tip, two ? 0.85 : 0.7); else { o_ntFocus = c; ntLook(c.clone().add(V(0.55, 0.1, -0.55)), c.clone().add(V(0, -0.04, 0)), 42, 5); }
+    ftFlush();
+    if (!two && ts > sim.marks.bite && ts < sim.marks.hook) ngChip("ゴンゴンッ！ 生きている重さ", "#e3412b", 1);
+    if (two) ngChip("すぐ巻いて、底から離す", "#2a9d5c", 1);
+    if (hit) ngTag(hit.tip, "口に針", "", fadeIn(t, two ? 0.6 : 1.2), { dx: -60, dy: -80, border: "#2ecc71" });
+    khInset(T, { who: "z", tap: !two && ts > sim.marks.bite ? Math.min(0.06, 0.4 * Math.exp(-Math.pow(((ts - sim.marks.bite) % 0.47) / 0.08, 2))) : 0, lift: two ? 0.6 : 0 });
+    ntShisho(s.shisho ?? "", fadeIn(t, 0.1), "きりたん");
+    ftNote("仕掛けの動きは簡単な物理モデルの計算（魚が引く力は仮の値）。ガシラの動きと針が掛かる所はイメージ。針とエサは実物大");
+  },
+  // 外：巻いて、上がった！ ガシラ
+  ng_catch(t, d, s, k) {
+    const T = t + 620, lift = ease((t - 1.5) / 2.5);
+    ngBase(T, { air: true });
+    const r = khPeople(T, { liftZ: 0.3 + 0.4 * lift, bendZ: 0.18 * (1 - lift) * (1 + 0.15 * Math.sin(T * 8)), lookK: -0.5, hangZ: lift > 0.3 });
+    const tip = r.tZ;
+    if (lift > 0.3) {
+      const f = fkGet("kasago", 2490, 22);
+      if (f) { f.object.scale.setScalar(1.4); const p = tip.clone().add(V(0.15 + 0.05 * Math.sin(T * 2.3), -lerp(2.6, 0.9, lift), 0)); fkPlace(f, p, Math.PI / 2, 1.3 + 0.1 * Math.sin(T * 5), T, { freq: 4, amp: 0.12, seed: 2 }); ftPend.push(() => ftSeg(tip, p.clone().add(V(0, 0.2, 0)), "#f4f4f4", 2)); }
+    } else ftPend.push(() => ftSeg(tip, V(tip.x + 0.2, DP.y + NT_SURF, tip.z), "#f4f4f4", 2));
+    khSide("z", 0.4, { ty: 1.8 + 0.6 * lift, dist: 5.2 });
+    ftFlush();
+    ntName(r.hZ.clone().add(V(0, 0.95, 0)), "ずんだもん", "#2a9d5c", 1);
+    ntScore(9, lift > 0.6 ? 2 : 1, 1, lift > 0.6 ? "z" : ""); ngLost(1, "やり直し 0", 1);
+    ftNote(ntWho() + "。魚の動きはイメージ");
+  },
+  // そのあとも続けて3匹（4匹）。なくした仕掛けは、やり直してから1個。きりたんが小さくうなずく
+  ng_win(t, d, s, k) {
+    const T = t + 640;
+    ngBase(T, { air: true });
+    const nod = t > 2.6 && t < 4.2 ? 0.25 * Math.max(0, Math.sin((t - 2.6) * Math.PI / 0.7)) : 0;
+    const r = khPeople(T, { liftZ: 0.5, nod, lookK: -0.5 * ease((t - 1.8) / 0.6), hangZ: true });
+    const f = fkGet("kasago", 2491, 22);
+    if (f) { f.object.scale.setScalar(1.4); const p = r.tZ.clone().add(V(0.15 + 0.05 * Math.sin(T * 2.3), -0.85, 0)); fkPlace(f, p, Math.PI / 2, 1.3 + 0.1 * Math.sin(T * 5), T, { freq: 4, amp: 0.12, seed: 2 }); ftPend.push(() => ftSeg(r.tZ, p.clone().add(V(0, 0.2, 0)), "#f4f4f4", 2)); }
+    ntAir(T, 0.5, { cz: 0, du: 6.4, dy: 0.9, dz: -0.8, fov: 36 });
+    ftFlush();
+    if (t > 2.7 && t < 5.2) ngTag(r.hK.clone().add(V(0, 0.7, 0)), "（小さく、うなずく）", "", fadeIn(t, 2.7) * (1 - fadeIn(t, 4.8)), { dx: 200, dy: 0, fs: 28 });
+    ntScore(9, Math.min(4, 1 + Math.floor(t / 1.4)), 1, "z");
+    ngLost(1, "7 → やり直し 1", 1, "z");
+    ftNote(ntWho() + "。魚の動きはイメージ");
+  },
+  // まとめ
+  ng_sum2(t, d, s, k) {
+    const T = t + 660;
+    ngBase(T);
+    ngHomeFish(T, 0.3);
+    ntLook(NTp(9.6, 1.4, -2.8), NTp(11.4, 0.35, -0.4), 46, 3);
+    ftFlush();
+    html += acDim(0.5);
+    const P = PORTRAIT;
+    html += `<div class="big" style="top:${P ? 520 : 110}px;font-size:${P ? 58 : 60}px;opacity:${fadeIn(t, 0.1)}">今日のまとめ</div>`;
+    ngCard("根掛かりは、石のすき間で起きていた", "扱い方で、減らせる（と言われる）", k >= 1 ? fadeIn(t - (s._k1 ?? 99), 0.2) : 0, { n: "1", top: P ? 700 : 260 });
+    ngCard("そのすぐ横に、魚がいる", "根掛かりする所＝魚の家の近く", k >= 1 ? fadeIn(t - (s._k1 ?? 99), 3.0) : 0, { n: "2", top: P ? 910 : 440, hi: k >= 2 });
+    if (k >= 2) html += `<div class="big" style="top:${P ? 1340 : 800}px;font-size:56px;color:#ffd166;opacity:${fadeIn(t - (s._k2 ?? 99), 0.4)}">次の釣りで試すのは、1つだけ</div>`;
+  },
+  // 持ち帰り：底に着くまでの秒数を数える（海の中：きりたんの落とし方のくり返し）
+  ng_one(t, d, s, k) {
+    const T = t + 680, sim = ngSim("ng_kiri"), ts = (t % 7.5) * 0.9;
+    ngBase(T);
+    const R = ngRigSim(T, 0, NT_ZO, sim, Math.min(ts, sim.marks.ton + 1.5), { vis: 2.2 });
+    const fol = Math.max(R.B.y - DP.y, 0.4);
+    ntLook(NTp(NG_U + sim.at(ts)[0] + 0.6, fol + 0.5, NT_ZO - 1.0), NTp(NG_U + sim.at(ts)[0] - 0.1, fol - 0.15, NT_ZO), 50, 3);
+    ftFlush();
+    const P = PORTRAIT;
+    ngCountUI(Math.min(4, ts), 1, ts >= sim.marks.ton - 0.1);
+    html += `<div class="big" style="top:${P ? 760 : 330}px;left:60px;right:auto;width:1150px;text-align:left;font-size:56px;opacity:${fadeIn(t, 0.2)}">底に着くまでの<span style="color:#ffd166">秒数を数える</span><div style="font-size:38px;margin-top:8px">着く少し前に糸を止めると、底がわかる</div></div>`;
+    if (k >= 1) ftChip("足場の悪い石の上に下りない。ライフジャケットも", "#e3412b", fadeIn(t - (s._k1 ?? 99), 0.3), P ? 1180 : 600);
+    if (k >= 2) html += `<div class="card" style="left:${P ? 120 : 1180}px;top:${P ? 1380 : 330}px;width:620px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">コメントで教えて！</b><div style="font-size:44px;font-weight:900;margin-top:14px">何秒で底に着いた？</div><div style="font-size:28px;color:#3a5a78;margin-top:6px">なくした仕掛けの数も、こっそり</div></div>`;
+    ftNote("オモリの落ち方は簡単な物理モデルの計算。秒数は場所・オモリで変わる");
+  },
+  // 次回予告：堤防でサビキ。まわりの竿はしなるのに、ずんだもんの竿だけ動かない
+  ng_next(t, d, s, k) {
+    const T = t + 700, cyc = t % 4.6, lift = ease(cyc / 1.2) * (1 - ease((cyc - 3.4) / 0.8));
+    ntBase(T, { air: true });
+    const r = ntPeople(T, { cO: 0.2 * (1 - lift) + 0.08, liftO: lift, lookZ: -0.5 });
+    ntHang(r.tO, 3, T, 1760, lift);
+    ntAir(T, 0.5, { du: 7.6, dy: 1.2, dz: -1.2, fov: 38, ty: 0.3 });
+    ftFlush();
+    ngTag(r.tZ, "…動かない", "", fadeIn(t, 1.0), { dx: 80, dy: -40, bg: "rgba(160,30,20,.9)" });
+    if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 1060}px;top:${PORTRAIT ? 560 : 200}px;width:760px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:56px;font-weight:900;margin-top:14px">サビキで<br><span style="color:#c2410c">自分だけ釣れない</span></div></div>`;
+    ftNote(ntWho() + "。魚の動きはイメージ");
+  },
+  // サムネイル（three.js の控え。本番は Blender）：すき間に挟まったオモリのアップと、すぐ横の石の影から見ているガシラ
+  ng_thumb(t, d, s) {
+    const T = s.T ?? 12.3, sim = ngSim("ng_drag");
+    ngBase(T);
+    const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.6 });
+    ngHomeFish(T, 0.45);
+    o_ntFocus = R.B;
+    ntLook(R.B.clone().add(V(0.55, 0.22, -0.95)), R.B.clone().add(V(-0.05, 0.02, -0.2)), 40, 5);
+    ftFlush();
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7)"><span class="tag" style="font-size:54px">${s.tag ?? ""}</span><div style="font-size:170px;line-height:1.1;margin-top:30px;color:#ffd166">${s.l1 ?? ""}</div></div>`;
+  },
+});
+// 矢印（画面上）：下へ（奥へ）・横へ
+function ngArrowDown(p, a = 1) { ntArrow(p.clone().add(V(0.12, 0.2, 0)), p.clone().add(V(0.02, 0.02, 0)), "#ff6b5a", 9, a); }
+function ngArrowSide(from, to, txt, a = 1, col = "#ffd166") {
+  if (a <= 0.01) return;
+  const p = project(from), q = project(to);
+  if (p.behind || q.behind) return;
+  const ang = Math.atan2(q.y - p.y, q.x - p.x), cx = (p.x + q.x) / 2, cy = (p.y + q.y) / 2;
+  if (txt === "手前") { html += `<div style="position:absolute;right:${PORTRAIT ? 60 : 70}px;top:${PORTRAIT ? 470 : 130}px;opacity:${a};background:rgba(6,22,42,.8);color:#fff;font-weight:900;font-size:30px;padding:4px 18px;border-radius:12px">← 手前（岸壁）　沖 →</div>`; return; }
+  ntArrow(from, to, col, 9, a);
+  html += `<div style="position:absolute;left:${cx.toFixed(0)}px;top:${(cy - 50).toFixed(0)}px;transform:translateX(-50%);opacity:${a};color:${col};font-weight:900;font-size:32px;text-shadow:0 2px 6px #000">${txt}</div>`;
+}
+window.__ngOff = () => { ngGrp.visible = false; ngBaitOff(); };
 
 
 // =====================================================================

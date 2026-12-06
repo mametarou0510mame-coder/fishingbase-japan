@@ -50,11 +50,19 @@ A-2 の1番「魚の年齢は『耳の石』でわかる？ 41歳のクエと木
 - [ ] 書き出し（cg-video）・圧縮・Blender test→full・ショート・固定コメント → オーナーに確認 → 12/9 の slot
 - **次にやること**：オーナーの go を待つ。go が出たら data/sns/weekly-slots.json の "2026-12-09" に cg-nayami-asamazume を入れて push、cg-video-plan.md の「制作済み」に1行足し、この節を消す
 
-## 制作待ち（承認済み）：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。2026-12-05（土）定期タスク・12/12（土）の枠の予定）
-- [x] 台本案1 docs/strategy/scripts/cg-nayami-negakari.md（堤防の捨て石・胴付きでガシラ。3択「仕掛けが止まった瞬間、何が起きている？」答えB＝オモリが石のすき間に挟まる。差：ずるずる手前に引く／糸がたるんだまま落とす／掛かってからあおる。＋根から逃げると魚もいない。持ち帰り：底に着くまでの秒数を数える。広告の切れ目 約4:30）
-- [x] 事実：fish-knowledge.md「根掛かり」の節
-- [x] オーナーの承認（2026-12-05「Ok」。#3 のあとに制作、12/12（土）の枠）
-- **次にやること**：#3 のあとに制作。content/cg/cg-nayami-negakari.json、捨て石の底・オモリがすき間に落ちる ftSim・スコアの「なくした仕掛け」の行
+## 制作中：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。12/12（土）の枠の予定）
+- [x] 台本案1 docs/strategy/scripts/cg-nayami-negakari.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「根掛かり」
+- [x] content/cg/cg-nayami-negakari.json（2026-12-06。台本どおり。silent 7分37秒 → 本番 約8分35秒の見込み。差③の章の頭＝広告の切れ目 silent 3:49 → 本番 約4:20。直前の ng_count part3 に min 6.5 で間）
+- [x] ftSim に opt.wall（石の壁は横に進めない）・opt.wedge（すき間で壁に当たると「挟まった」で止める）を足した（ふだんの動きは変わらない）
+- [x] main.js の ng_*（捨て石の山 NG_ROW・ngFloor・FT_SEQ ng_drag/ng_slack/ng_kiri/ng_redo・身エサ・ngLost「なくした仕掛け」の行・ガシラ ngHomeFish/ngHitFish）。nt_talk に lost の行
+  - 計算の結果：ずるずる＝着底 u12.23 → 3.1秒で u11.59 のすき間に挟まる／たるみ＝流されて u13.08 のすき間へ／きりたん＝数えて u12.05 に着底 → ふわっと 10.43・9.71・9.27（挟まらない）／やり直し＝12.20 → 10.51 → 9.87
+- [x] 静止画1回目（2026-12-06）：石を丸い岩の形に直した・数える場面と砂地と糸を切る場面のカメラを直した
+- [ ] 静止画の直し：ng_ans・ng_aoru・ng_say(deep)・ng_free でオモリが石の陰に隠れる → カメラを上から少しのぞく角度に。ng_hit・ng_catch・ng_win・ng_redo・ng_next・ng_thumb はまだ見ていない。口と針の拡大（ng_hit part2 view=mouth）
+- [ ] --clear（ガシラは石の上に乗るので neuo と同じく下限を下げ、静止画で埋まっていないか確かめる）
+- [ ] Blender の場面 scenes/negakari.py（オモリがすき間に落ちる・横の影のガシラ。サムネ「すぐ隣に、いる」）・check_scene
+- [ ] ショート short-cg-nayami-negakari.json（ng_drag→ng_vs の切り抜き案）・固定コメント data/sns/yt-comments/cg-nayami-negakari.txt
+- [ ] cg-video → cg-compress（8分以上・広告の切れ目）→ Blender test → full → オーナーに確認 → go で weekly-slots の 2026-12-12
+- **次にやること**：静止画の直し（上の5つ）→ 残りの静止画 → --clear → Blender の場面
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
 
