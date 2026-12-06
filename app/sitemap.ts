@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { AREAS } from "@/lib/areas";
+import { columns } from "@/lib/columns";
 import { guides } from "@/lib/guides";
 import { SITE } from "@/lib/site";
 import { SPECIES } from "@/lib/species";
@@ -31,6 +32,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...SPECIES.map((s) => ({ url: u(`/species/${s.slug}/`), lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: u("/guide/"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     ...guides().map((g) => ({ url: u(`/guide/${g.slug}/`), lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 })),
+    { url: u("/column/"), lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    ...columns().map((c) => ({ url: u(`/column/${c.slug}/`), lastModified: new Date(c.updated ?? c.date), changeFrequency: "monthly" as const, priority: 0.7 })),
     { url: u("/kansai/month/"), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     ...Array.from({ length: 12 }, (_, i) => ({
       url: u(`/kansai/month/${i + 1}/`),

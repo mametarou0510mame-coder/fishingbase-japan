@@ -6,6 +6,7 @@ import HOT from "@/content/hot-notes.json";
 import { AREAS } from "@/lib/areas";
 import { summarize } from "@/lib/catches";
 import SocialFollow from "@/app/components/SocialFollow";
+import { columns } from "@/lib/columns";
 import { guides, type Guide } from "@/lib/guides";
 import { SITE } from "@/lib/site";
 import { publishedSpots } from "@/lib/spots";
@@ -102,6 +103,20 @@ export default function Home() {
       </div>
       <p>
         <Link href="/guide/">釣り方ガイドをすべて見る（全{gs.length}本・動画つき）</Link>
+      </p>
+
+      <h2>釣り人の疑問に答えるコラム</h2>
+      <ul>
+        {columns()
+          .slice(0, 5)
+          .map((c) => (
+            <li key={c.slug}>
+              <Link href={`/column/${c.slug}/`}>{c.title}</Link>
+            </li>
+          ))}
+      </ul>
+      <p>
+        <Link href="/column/">コラムをすべて見る</Link>
       </p>
 
       <div className="card aq-promo">
