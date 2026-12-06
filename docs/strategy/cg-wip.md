@@ -12,9 +12,9 @@ A-2 の1番「魚の年齢は『耳の石』でわかる？ 41歳のクエと木
 - [x] ショート short-cg-jiseki.json（jz_hook → jz_quiz2 → jz_kue → jz_graph → short_end、silent 36.5秒。fish2 も入れた）
 - [x] 固定コメント data/sns/yt-comments/cg-jiseki.txt
 - [x] Blender の場面 scenes/jiseki.py（昼の根のクエが奥の岩のそばから手前へ出て、顔がこちらを向く。SEC 16・T_THUMB 12.6。check_scene 最小すきま 0.627m）。冒頭のセリフを短くした（silent 13.0秒）
-- [ ] ショートの縦の静止画を確かめる
+- [x] ショートの縦の静止画を確かめた（輪の比べの出るタイミング・字幕を短く・グラフの文字の位置を直した）
 - [ ] cg-video → cg-compress（8分以上・広告の切れ目 silent 3:44.7 → 本番 約4:14）→ Blender test → full → 2026-12-10 の slot
-- **次にやること**：ショートの縦の静止画 → cg-video（slug=cg-jiseki, chunks=8）
+- **次にやること**：cg-video（slug=cg-jiseki, chunks=8）の完了を待つ → cg-compress
 
 ## 公開：cg-kawa-amago（カワドキ＝ツレドキ川Ver. #1「禁漁中の渓流、アマゴは冬の間どこで何をしている？」。ブランチ kawadoki-amago。2026-12-05 オーナー依頼）
 - [x] 台本 docs/strategy/scripts/cg-kawa-amago.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「アマゴ・サツキマス」

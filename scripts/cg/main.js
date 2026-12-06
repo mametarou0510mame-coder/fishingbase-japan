@@ -14015,7 +14015,7 @@ function jzLine(series, o = {}) {
     if (name && prog > 0.98) { const [ax, v] = pts[pts.length - 1]; g += `<text x="${X(ax) - 10}" y="${Y(v) - 18}" text-anchor="end" font-size="26" font-weight="900" fill="${col}" opacity="${a}">${name}</text>`; }
   });
   (o.marks ?? []).forEach(([ax, v, txt, col, dy = -22, anc = "middle"]) => { g += `<text x="${X(ax)}" y="${Y(v) + dy}" text-anchor="${anc}" font-size="24" font-weight="900" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke">${txt}</text>`; });
-  (o.spans ?? []).forEach(([a1, v1, a2, v2, txt, col]) => { g += `<path d="M ${X(a1)} ${Y(v1)} L ${X(a2)} ${Y(v1)} L ${X(a2)} ${Y(v2)}" fill="none" stroke="${col}" stroke-width="4" stroke-dasharray="10 7"/><text text-anchor="end" x="${X(a2) - 12}" y="${(Y(v1) + Y(v2)) / 2 + 8}" font-size="26" font-weight="900" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke">${txt}</text>`; });
+  (o.spans ?? []).forEach(([a1, v1, a2, v2, txt, col, below]) => { g += `<path d="M ${X(a1)} ${Y(v1)} L ${X(a2)} ${Y(v1)} L ${X(a2)} ${Y(v2)}" fill="none" stroke="${col}" stroke-width="4" stroke-dasharray="10 7"/><text text-anchor="end" x="${X(a2) - 12}" y="${below ? Y(v1) + 34 : (Y(v1) + Y(v2)) / 2 + 8}" font-size="26" font-weight="900" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke">${txt}</text>`; });
   return g + `</svg>`;
 }
 const JZ_KUE = [[1, 17], [2, 28], [3, 37], [4, 46], [5, 53], [6, 59], [7, 65], [8, 69], [9, 73], [10, 77], [15, 89], [20, 95]];
@@ -14124,7 +14124,7 @@ Object.assign(SHOTS, {
     let svg = "";
     if (kk === 1) svg = jzOto(5, 380, { show: (t - (s._k1 ?? 0) - 1) * 2, num: true });
     if (kk === 2) {
-      const sl = fadeIn(t - (s._k2 ?? 0), 4.5, 0.8);
+      const sl = fadeIn(t - (s._k2 ?? 0), 2.5, 0.8);
       svg = `<div style="display:flex;gap:26px;align-items:flex-end"><div style="text-align:center">${jzOto(26, 300, { blur: 18, pow: 0.55, thin: true })}<div style="font-size:24px;font-weight:900;color:#3a5a78">外から見ると</div></div><div style="text-align:center;opacity:${sl}">${jzOto(26, 300, { pow: 0.55, thin: true })}<div style="font-size:24px;font-weight:900;color:#c2410c">薄く切ると</div></div></div>`;
     }
     const f = jzKueScene(t, T, { x: P ? 0 : 1.15, dist: P ? 2.9 : 2.3, lx: -0.9 });
@@ -14176,7 +14176,7 @@ Object.assign(SHOTS, {
     const marks = [];
     if (kk >= 1) marks.push([1, 17, "17cm", "#1f6fd1", -20, "start"], [5, 53, "53cm・2.3kg", "#1f6fd1", -22, "end"], [10, 77, "77cm・7.3kg", "#1f6fd1", -24, "end"]);
     if (kk >= 2) marks.push([15, 89, "89cm", "#1f6fd1", -22], [20, 95, "95cm・14.1kg", "#c2410c", -24, "end"]);
-    const spans = kk === 4 ? [[1, 17, 10, 77, "9年で +60cm", "#1d8a3a"], [10, 77, 20, 95, "10年で +18cm", "#c2410c"]] : [];
+    const spans = kk === 4 ? [[1, 17, 10, 77, "9年で +60cm", "#1d8a3a"], [10, 77, 20, 95, "10年で +18cm", "#c2410c", 1]] : [];
     if (kk === 3) marks.push([10, 77, "", "#000"]);
     const g0 = 0; const g = jzLine([{ pts: JZ_KUE, col: "#1f6fd1", name: "" }], { w: P ? 900 : 1080, h: P ? 520 : 560, xMax: 20, yMax: 100, prog: kk >= 2 ? 1 : Math.max(prog, kk === 1 ? clamp01((t - (s._k1 ?? 0)) / 4) * 0.55 : 0.06), marks, spans });
     const head = [
