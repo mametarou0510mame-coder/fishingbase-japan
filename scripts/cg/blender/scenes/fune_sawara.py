@@ -10,21 +10,21 @@ FISH_LEN = 0.70
 LURE = "jig"
 JIG_BLADE = True      # opening.py：ブレードジグの模型に差しかえる（2026-12-07）
 SEC = 22.5          # 冒頭の章（見積もり約16.4秒）×1.3＋1
-CAM_OFF = (0.30, -1.55, -0.25)
-LENS = 32
-CAM_KMAX = 1.7
+CAM_OFF = (0.25, -1.0, 0.16)
+LENS = 36
+CAM_KMAX = 1.5
 JIG_LEN = 0.048
 JIG_W = 1.0
 LINE_DIR = (-1.0, 0.0, 0.8)   # 糸は船（-x）の竿先へ、斜め上
 
 V_R = 0.55                     # 船のほうへ進む速さ m/s（画面の中で追えるように遅め）
-VZ = 0.32                      # 上がる速さ m/s
-Z0 = 0.35                      # 着底したところから
+VZ = 0.11                      # 上がる速さ m/s（底の近くを斜めに。背景に砂と岩が入るように）
+Z0 = 0.45                      # 着底したところから
 X0 = 3.0
 T_BITE = 19.6
 T_DASH = T_BITE - 0.6
 T_THUMB = T_BITE + 0.3
-THUMB_K = 1.3
+THUMB_K = 0.6
 THUMB_SHIFT = -0.22
 BJ_TAIL = 0.059               # ジグの頭からお尻のフックの先までの長さ（くわえたあと、口の角に針がくるように）
 
@@ -54,7 +54,7 @@ def jig_smooth(t):
     return acc / 13
 
 
-S0 = Vector((3.6, 0.9, 0.9))
+S0 = Vector((3.6, 0.9, 0.75))
 
 
 def follow(t):
@@ -97,6 +97,13 @@ def heading(t):
     yaw = 0.4 * math.sin(2 * math.pi * 2.2 * u)
     hk = Vector((-math.cos(yaw), math.sin(yaw), 0.15)).normalized()
     return d.normalized().lerp(hk, sstep(T_BITE - 0.05, T_BITE + 0.35, t)).normalized()
+
+
+def bj_mouth(t):
+    """くわえたあと：口の角（口先から少し奥）。opening.py がここにお尻の針先を合わせる"""
+    if t < T_BITE:
+        return None
+    return snout(t) - heading(t) * 0.025
 
 
 def lure_now(t):
@@ -148,9 +155,9 @@ def focus(t):
 
 # うしろを横切るサワラの群れ（主役とジグからは離す：y は 3m 以上うしろ）
 SCHOOL = [
-    (6.0, 3.2, 3.6, 0.70, 0.0),
-    (7.1, 3.9, 4.4, 0.76, 1.3),
-    (5.2, 4.6, 4.0, 0.66, 2.1),
+    (6.0, 3.2, 1.9, 0.70, 0.0),
+    (7.1, 3.9, 2.4, 0.76, 1.3),
+    (5.2, 4.6, 2.1, 0.66, 2.1),
 ]
 
 

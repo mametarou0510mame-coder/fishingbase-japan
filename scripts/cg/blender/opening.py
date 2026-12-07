@@ -852,6 +852,11 @@ if M.LURE == "jig" and getattr(M, "JIG_BLADE", False):
 def place_jig(t):
     J = lure_now(t)
     ax = M.lure_axis(t)
+    if bj_root is not None and hasattr(M, "bj_mouth") and M.bj_mouth(t) is not None:
+        # くわえたあと：お尻の針先（_bj_tips[0]）が魚の口の角（M.bj_mouth）にくるように、ジグ全体をずらす
+        q = (-ax).to_track_quat("X", "Z")
+        tip_w = J + ax * 0.024 + q @ Vector(_bj_tips[0])
+        J = J + (M.bj_mouth(t) - tip_w)
     jigob.location = J
     jigob.rotation_quaternion = (-ax).to_track_quat("Z", "Y")
     if bj_root is not None:
