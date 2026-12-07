@@ -13,9 +13,11 @@
 - [x] content/cg/cg-fune-sawara.json（26場面・台本どおり。silent 7分14秒 → 本番 約8分40秒の見込み。広告の切れ目＝fsw_q2 の頭 silent 3:30 → 本番 約4:12）・main.js の fsw_*・fsw_thumb・ショート short-cg-fune-sawara（5場面・silent 39秒）・Blender scenes/fune_sawara.py（opening.py に JIG_BLADE）
 - [x] 静止画を見て直した（2回）。--clear
 - [x] 1回目の書き出し 47769568308（chunks=8・約2時間半。dp の場面が重い）・圧縮 47792358361：本番 8分04秒、広告の切れ目 3:54 → 4:00 前なので、絵だけの間（min）を7場面に足して作り直し（見込み 8分28秒・切れ目 4:06）
-- [ ] 2回目の書き出し（chunks=16）→ 圧縮 → Blender test → full
+- [x] 2回目の書き出し 47795845806（chunks=16）・圧縮 47809413939：本番 約8分28秒、広告の切れ目 4:06（答え② の章の頭）
+- [x] Blender test 47798955625（底の近く・寄り。くわえたら尾の針先を口の角へ bj_mouth。最小すきま 0.47m）
+- [ ] Blender full 47812391118（samples=64）→ cg/open/cg-fune-sawara-check-*.jpg と summary を確かめる
 - [ ] オーナーに確認を頼む → go → weekly-slots.json の 12/15（火）
-- **次にやること**：書き出しの結果を確かめる（尺8分以上・chapters・広告の位置）→ cg-blender-open を mode=test（samples=24）→ 確認して full（samples=64）→ オーナーに確認を頼む。
+- **次にやること**：Blender full 47812391118 の結果（check 画像・summary・尺）を確かめる。apply だけ失敗したら frames_run=47812391118 で再実行 → オーナーに確認を頼む（12/15（火）の枠）。
 
 （作りかけ（アカデミー）はなし。2026-12-06 定期タスクで R19 cg-jiseki を 2026-12-10（木）の slot に入れて完了。書き出し 47610714988・圧縮 47613644855・Blender test 2回・full 47617433875（1コマ平均 346秒）・8分43秒・広告の切れ目 4:23・最小すきま 0.536m。12/7 オーナー指示でスジアラ・ナミハタをクエの形の色変え（jzSkin）にして出し直し：書き出し 47714290461・圧縮 47718189797・Blender 差しかえ 47719836258）
 
