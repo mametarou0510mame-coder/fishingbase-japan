@@ -25474,7 +25474,7 @@ function ngFishAt(i, p, yaw, pitch, T, o = {}) {
 const NG_HOME = [11.5, -0.52];
 function ngHomeFish(T, peek = 0, i = 2470) {
   const u = NG_HOME[0] + 0.22 * peek, z = NG_HOME[1];
-  return ngFishAt(i, NTp(u, ngFloor(u, z) + 0.13, z), -0.15 + 0.05 * Math.sin(T * 0.3), 0.04, T, { sc: 1.5 });
+  return ngFishAt(i, NTp(u, ngFloor(u, z) + 0.19, z), -0.15 + 0.05 * Math.sin(T * 0.3), 0.04, T, { sc: 1.5 });
 }
 // 掛かったガシラ（rlHit：口に針）
 function ngHitFish(un, T, o = {}) {
@@ -25916,7 +25916,7 @@ Object.assign(SHOTS, {
     if (hooked) hit = ngHitFish(R.hooks[0].u, T, { ang: Math.PI / 2 + 0.7 + (two ? 0.25 * Math.sin(T * 4.3) : 0.12 * Math.sin(T * 7)), amp: two ? 0.13 : 0.1, freq: two ? 5 : 4 });
     else { // 石の影から出てくる（イメージ）
       const bait = R.hooks[0].bait, kk = ease((ts - (sim.marks.bite - 1.6)) / 1.6);
-      const p0 = NTp(NG_U + sim.at(ts)[0] + 0.35, 0, NT_ZZ - 0.35); p0.y = DP.y + ngFloor(p0.x - DP.x - NT_X, NT_ZZ - 0.35) + 0.1;
+      const p0 = NTp(NG_U + sim.at(ts)[0] + 0.35, 0, NT_ZZ - 0.35); p0.y = DP.y + ngFloor(p0.x - DP.x - NT_X, NT_ZZ - 0.35) + 0.16;
       const p = p0.clone().lerp(bait.clone().add(V(0.09, -0.01, -0.03)), kk);
       ngFishAt(2481, p, Math.PI + 0.3 * (1 - kk), 0.15 * kk, T, { sc: 1, freq: 2.5, amp: 0.05, mouth: 0.5 * kk });
     }
