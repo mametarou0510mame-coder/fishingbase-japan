@@ -23,12 +23,12 @@
 - [x] main.js の ng_*（捨て石の山 NG_ROW・ngFloor・FT_SEQ ng_drag/ng_slack/ng_kiri/ng_redo・身エサ・ngLost「なくした仕掛け」の行・ガシラ ngHomeFish/ngHitFish）。nt_talk に lost の行
   - 計算の結果：ずるずる＝着底 u12.23 → 3.1秒で u11.59 のすき間に挟まる／たるみ＝流されて u13.08 のすき間へ／きりたん＝数えて u12.05 に着底 → ふわっと 10.43・9.71・9.27（挟まらない）／やり直し＝12.20 → 10.51 → 9.87
 - [x] 静止画1回目（2026-12-06）：石を丸い岩の形に直した・数える場面と砂地と糸を切る場面のカメラを直した
-- [ ] 静止画の直し：ng_ans・ng_aoru・ng_say(deep)・ng_free でオモリが石の陰に隠れる → カメラを上から少しのぞく角度に。ng_hit・ng_catch・ng_win・ng_redo・ng_next・ng_thumb はまだ見ていない。口と針の拡大（ng_hit part2 view=mouth）
+- [x] 静止画の直し（2026-12-07）：ng_ans・ng_aoru・ng_say(deep)・ng_free は ngGapCam（上から斜めにのぞく）でオモリがすき間に見える。ng_catch・ng_win は上がったガシラが映るカメラに。ng_hit part2 の注記を上へ・ng_redo の「なくした仕掛け」を左へ・ng_next の次回札を上へ。口と針の拡大（view=mouth）：針は口の端に掛かっている（__hitGap 0）
 - [ ] --clear（ガシラは石の上に乗るので neuo と同じく下限を下げ、静止画で埋まっていないか確かめる）
 - [ ] Blender の場面 scenes/negakari.py（オモリがすき間に落ちる・横の影のガシラ。サムネ「すぐ隣に、いる」）・check_scene
 - [ ] ショート short-cg-nayami-negakari.json（ng_drag→ng_vs の切り抜き案）・固定コメント data/sns/yt-comments/cg-nayami-negakari.txt
 - [ ] cg-video → cg-compress（8分以上・広告の切れ目）→ Blender test → full → オーナーに確認 → go で weekly-slots の 2026-12-12
-- **次にやること**：静止画の直し（上の5つ）→ 残りの静止画 → --clear → Blender の場面
+- **次にやること**：--clear → Blender の場面 scenes/negakari.py → ショート・固定コメント → 書き出し
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
 
