@@ -838,11 +838,28 @@ if M.LURE == "jig":
         arings.append(o)
 
 
+# 2026-12-07 cg-fune-sawara：場面に JIG_BLADE = True と書いたときだけ、ジグをブレードジグの模型（lures.build_static("bladejig")：
+# 低重心の胴・お尻にブレードと針。頭が +x、原点が胴の中心）に差しかえる。前のリングとアシストフックはそのまま使う
+bj_root = None
+if M.LURE == "jig" and getattr(M, "JIG_BLADE", False):
+    import lures
+    bj_root, _bj_tips = lures.build_static("bjig", "bladejig", mat, (0.17, 0.71, 0.36))
+    bj_root.rotation_mode = "QUATERNION"
+    bj_blade = [o for o in bj_root.children if o.name.startswith("bjig_blade")]
+    jigob.hide_render = True
+
+
 def place_jig(t):
     J = lure_now(t)
     ax = M.lure_axis(t)
     jigob.location = J
     jigob.rotation_quaternion = (-ax).to_track_quat("Z", "Y")
+    if bj_root is not None:
+        bj_root.location = J + ax * 0.024
+        bj_root.rotation_quaternion = (-ax).to_track_quat("X", "Z")
+        for o in bj_blade:   # ブレードは胴の軸のまわりに回る
+            o.rotation_mode = "XYZ"
+            o.rotation_euler = (28.0 * t, 0.0, 0.0)
     ld = getattr(M, "LINE_DIR", None)   # 糸の向き（サーフは岸の竿先へ、ほぼ横）。ふだんは真上
     if ld:
         ld = Vector(ld).normalized()

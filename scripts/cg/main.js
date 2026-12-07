@@ -29301,7 +29301,7 @@ function fswABC(cur, res, a = 1) {
   const rows = [["A", "止める", "#2a9d5c"], ["B", "ゆっくり巻く", "#c98a00"], ["C", "速いまま巻き続ける", "#e3412b"]];
   html += `<div style="position:absolute;right:60px;top:520px;width:380px;opacity:${a};background:rgba(255,255,255,.94);border-radius:22px;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.3);color:#10345a"><b style="font-size:22px">3つのくらべ</b>${rows.map(([n, x, c], i) => `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;opacity:${i === cur ? 1 : res[i] ? 0.85 : 0.4}"><b style="background:${c};color:#fff;border-radius:999px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${n}</b><span style="font-size:22px;font-weight:900">${x}</span><span style="margin-left:auto;font-size:22px;font-weight:900;color:${res[i] === "食った" ? "#c2410c" : "#3a5a78"}">${res[i] || ""}</span></div>`).join("")}</div>`;
 }
-const fswSlow = (k = 1) => (k > 0.01 ? `<div style="position:absolute;${PORTRAIT ? "right:40px;top:560px" : "right:60px;top:120px"};font-size:30px;font-weight:900;color:#fff;background:#e3412b;padding:4px 18px;border-radius:12px;opacity:${k}">スロー再生</div>` : "");
+const fswSlow = (k = 1) => (k > 0.01 ? `<div style="position:absolute;${PORTRAIT ? "right:40px;top:1220px" : "right:60px;top:120px"};font-size:30px;font-weight:900;color:#fff;background:#e3412b;padding:4px 18px;border-radius:12px;opacity:${k}">スロー再生</div>` : "");
 const fswFF = (sp) => (sp > 1.15 ? `<div style="position:absolute;${PORTRAIT ? "right:40px;top:560px" : "right:60px;top:120px"};background:rgba(6,22,42,.85);border-radius:14px;padding:4px 16px;color:#fff;font-weight:900;font-size:28px">早送り ×${sp.toFixed(1)}</div>` : "");
 
 // ---- 立体感の絵（dp）：着底したジグが斜め上へ。後ろからサワラが追う → 尾のフックをくわえる ----
@@ -29363,7 +29363,8 @@ Object.assign(SHOTS, {
     dpBase();
     const T = s.T ?? 3.3, h = fswDpHit(T, { vis: 1.25 });
     dpLife(T);
-    look(h.tip.clone().add(V(-0.42, 0.06, 0.62)), h.tip.clone().add(V(-0.12, -0.02, 0)), 34, 0.03);
+    if (s.view === "mouth") { look(h.tip.clone().add(V(0.03, 0.03, 0.22)), h.tip, 14, 0.01); dpEnd(h.tip.clone(), 0); html += `<div style="position:absolute;left:60px;top:60px;color:#fff;font-size:40px;font-weight:900">ずれ ${((window.__hitGap ?? -1) * 1000).toFixed(1)}mm</div>`; return; }
+    look(h.tip.clone().add(V(-0.36, 0.06, 0.62)), h.tip.clone().add(V(-0.3, -0.02, 0)), 34, 0.03);
     dpEnd(h.tip.clone(), 10);
     if (s.clean) return;
     html += ftThumbText(s, 1050);
@@ -29374,12 +29375,12 @@ Object.assign(SHOTS, {
     const P = PORTRAIT, T = t + 3, u = 0.4 + t * 0.3, a = fswDpPut(u, T);
     const near = ease((t - 2) / Math.max(4, d - 4)) * 0.85;
     const m = fswDpFish(330, u, T, near, { come: 1.2 });
-    const mid = a.p.clone().lerp(m ? m.c : a.p, 0.3);
+    const mid = a.p.clone().lerp(m ? m.c : a.p, P ? 0.55 : 0.3);
     look(DPp(mid.x + 0.5, mid.y + 0.05, mid.z + (P ? 3.4 : 2.3)), DPp(mid.x, mid.y + (P ? 0.25 : 0.05), mid.z), 40, 0.05);
     dpEnd(DPp(mid.x, mid.y, mid.z), 6);
     dpLife(T);
     const sim = ftRun("fsw_fast");
-    fswTip(sim, sim.marks.go + 2 + (t % 9), fadeIn(t, 1.2), { top: P ? undefined : 640 });
+    fswTip(sim, sim.marks.go + 2 + (t % 9), P ? 0 : fadeIn(t, 1.2), { top: P ? undefined : 640 });
     html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.55),rgba(2,14,28,0))"></div>`;
     bigText(P ? 0 : 100, "後ろに、サワラ。<br>手元はどうする？", "船のうえから", P ? 1 : clamp01(t / 0.25));
     dpNote("サワラの動きはイメージ。ジグは大きく表示");
@@ -29501,7 +29502,7 @@ Object.assign(SHOTS, {
     dpLife(T);
     if (k === 0) ftChip("船の真下、海の中", "#3a6ea5", fadeIn(t, 0.3));
     else if (k === 1) ftChip(u < 0.3 ? "着底" : "斜めに上がってくる", u < 0.3 ? "#e08a2a" : "#e3412b");
-    if (k >= 1 && m) label(DPp(m.c.x, m.c.y, m.c.z), "サワラ", "後ろから近づく（イメージ）", fadeIn(t - t1, 1.5), "gold", P ? 0 : 260, P ? 300 : 180);
+    if (k >= 1 && m) label(DPp(m.c.x, m.c.y, m.c.z), "サワラ", "後ろから近づく（イメージ）", fadeIn(t - t1, 1.5), "gold", P ? 0 : 260, P ? -300 : -200);
     if (k >= 2) html += fswCard(P, `<b style="font-size:40px">正解 <span style="color:#e3412b">C：速いまま、巻き続ける</span></b>${k >= 3 ? `<div style="font-size:26px;font-weight:900;margin-top:8px">速く巻き続けるのが基本。遅いと<span style="color:#c2410c">見切られやすい</span></div><div style="font-size:20px;color:#3a5a78;margin-top:6px">${FSW_SRC_T}</div>` : ""}`, fadeIn(t - (s._k2 ?? 99), 0.3), [70, 190, 820]);
     html += fswSlow(1);
     dpNote("ジグの動きのくらべは、このあと簡単な物理モデルの計算で。サワラの動きはイメージ。ジグは大きく表示");
@@ -29539,7 +29540,7 @@ Object.assign(SHOTS, {
   // C：速いまま巻き続ける → 追いついて、尾のフックをくわえる。k1 手元のリズムは同じ → ずしん
   fsw_cmpC(t, d, s, k) {
     fswBase();
-    const P = PORTRAIT, T = t + 210, sim = ftRun("fsw_bite"), mk = sim.marks, t1 = s._k1 ?? 99;
+    const P = PORTRAIT, T = t + 210, sim = ftRun("fsw_bite"), mk = sim.marks, t1 = s._k1 ?? Math.max(4, d - 3.5);
     const tsb = mk.bite, ts = t < t1 ? Math.min(mk.go + 2 + t * ((tsb - 0.3 - mk.go - 2) / Math.max(2, t1)), tsb - 0.3) : Math.min(tsb - 0.3 + (t - t1) * 0.5, sim.dur);
     const st = fswRig(T, sim, ts, { vis: 3, trail: ts < tsb ? 5 : 0 });
     const hooked = ts >= tsb;
@@ -29551,7 +29552,7 @@ Object.assign(SHOTS, {
     ftChip(hooked ? "ずしん！ そのまま巻き続ける" : "C：速いまま、巻き続ける", hooked ? "#c2410c" : "#e3412b");
     fswABC(2, ["離れた", "それた", hooked ? "食った" : ""]);
     fswTip(sim, ts, 1, { top: 140 });
-    if (hooked) label(FTp(st.x, st.y, FT_LZ), "尾のフックをくわえた", "（イメージ）", fadeIn(ts - tsb, 0.1), "gold ans", P ? 0 : -260, P ? 300 : 170);
+    if (hooked) label(FTp(st.x, st.y, FT_LZ), "尾のフックをくわえた", "（イメージ）", fadeIn(ts - tsb, 0.1), "gold ans", P ? 0 : -260, P ? -300 : 170);
     html += fswSlow(1);
     ftNote(FSW_NOTE + "。魚が引く力は仮の値");
   },

@@ -9,10 +9,12 @@
 - [x] 事実：fish-knowledge.md「船のサワラ（ブレードジギング）」（シマノ 2023・TSURI HACK）
 - [x] 台本案1 docs/strategy/scripts/cg-fune-sawara.md（約3,050字。フック5案・タイトル・サムネ「手を止めない」・ショート案）
 - [x] オーナーの承認（2026-12-06 オーナー「台本は承認」。12/7 にリポジトリへ反映）
-- [ ] ブレードジグの模型（メーカーの写真・寸法を確かめる）・FT_BODY・FT_SEQ・bjHit
-- [ ] content/cg/cg-fune-sawara.json・main.js の fs2_*・ショート・Blender の場面
-- [ ] 静止画・--clear → 書き出し → オーナーの go → weekly-slots.json の火曜
-- **次にやること**：制作。ブレードジグの模型・FT_BODY.bladeJig／FT_SEQ（着底→速巻き3段階・止める・ゆっくり）・bjHit → content/cg/cg-fune-sawara.json（8分以上・広告の切れ目＝答え①の終わり）。
+- [x] ブレードジグ：模型は 11/29 の makeBladeJig（ftJigBlade）を使用。FT_BODY.bladeJig（45g）・L（30g）・H（60g）、FT_SEQ.fsw_*（水深25m）、ヒットは rlHit の尾のフック（拡大でずれ 0.0mm）
+- [x] content/cg/cg-fune-sawara.json（26場面・台本どおり。silent 7分14秒 → 本番 約8分40秒の見込み。広告の切れ目＝fsw_q2 の頭 silent 3:30 → 本番 約4:12）・main.js の fsw_*・fsw_thumb・ショート short-cg-fune-sawara（5場面・silent 39秒）・Blender scenes/fune_sawara.py（opening.py に JIG_BLADE）
+- [x] 静止画を見て直した（2回）。--clear
+- [ ] 書き出し（cg-video chunks=8 → cg-compress）→ Blender test → full
+- [ ] オーナーに確認を頼む → go → weekly-slots.json の 12/15（火）
+- **次にやること**：書き出しの結果を確かめる（尺8分以上・chapters・広告の位置）→ cg-blender-open を mode=test（samples=24）→ 確認して full（samples=64）→ オーナーに確認を頼む。
 
 （作りかけ（アカデミー）はなし。2026-12-06 定期タスクで R19 cg-jiseki を 2026-12-10（木）の slot に入れて完了。書き出し 47610714988・圧縮 47613644855・Blender test 2回・full 47617433875（1コマ平均 346秒）・8分43秒・広告の切れ目 4:23・最小すきま 0.536m。12/7 オーナー指示でスジアラ・ナミハタをクエの形の色変え（jzSkin）にして出し直し：書き出し 47714290461・圧縮 47718189797・Blender 差しかえ 47719836258）
 
