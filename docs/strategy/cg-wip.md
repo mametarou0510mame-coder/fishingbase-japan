@@ -3,23 +3,6 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## オーナーの go 待ち（船のうえから）cg-fune-sawara（12月15日（火）の枠の予定。2026-12-05（土）定期タスク。12/8 には間に合わないため 12/7 に枠を直した）
-「船のサワラ、巻く速さで海の中はどう変わる？」。題材の候補1番目：承認待ちのまま未制作の cg-sawara-hikaku を、シリーズの型で8分以上に作り直す（新しい slug。cg-sawara-hikaku には触らない）。3択「サワラが追ってきた瞬間、手元は？」答えC＝速いまま巻き続ける。② 速すぎたら少し落とす ③ 深さ・ジグの重さ ④ ボイルにはミノーで止める間。広告の切れ目＝答え①の終わり。
-- [x] シリーズの正本 docs/strategy/funenoue.md（PDCA タスクが 12/5 に作ったものに、シリーズの定義を足した）
-- [x] 事実：fish-knowledge.md「船のサワラ（ブレードジギング）」（シマノ 2023・TSURI HACK）
-- [x] 台本案1 docs/strategy/scripts/cg-fune-sawara.md（約3,050字。フック5案・タイトル・サムネ「手を止めない」・ショート案）
-- [x] オーナーの承認（2026-12-06 オーナー「台本は承認」。12/7 にリポジトリへ反映）
-- [x] ブレードジグ：模型は 11/29 の makeBladeJig（ftJigBlade）を使用。FT_BODY.bladeJig（45g）・L（30g）・H（60g）、FT_SEQ.fsw_*（水深25m）、ヒットは rlHit の尾のフック（拡大でずれ 0.0mm）
-- [x] content/cg/cg-fune-sawara.json（26場面・台本どおり。silent 7分14秒 → 本番 約8分40秒の見込み。広告の切れ目＝fsw_q2 の頭 silent 3:30 → 本番 約4:12）・main.js の fsw_*・fsw_thumb・ショート short-cg-fune-sawara（5場面・silent 39秒）・Blender scenes/fune_sawara.py（opening.py に JIG_BLADE）
-- [x] 静止画を見て直した（2回）。--clear
-- [x] 1回目の書き出し 47769568308（chunks=8・約2時間半。dp の場面が重い）・圧縮 47792358361：本番 8分04秒、広告の切れ目 3:54 → 4:00 前なので、絵だけの間（min）を7場面に足して作り直し（見込み 8分28秒・切れ目 4:06）
-- [x] 2回目の書き出し 47795845806（chunks=16）・圧縮 47809413939：本番 約8分28秒、広告の切れ目 4:06（答え② の章の頭）
-- [x] Blender test 47798955625（底の近く・寄り。くわえたら尾の針先を口の角へ bj_mouth。最小すきま 0.47m）
-- [x] Blender full 47812391118（540コマ・1コマ平均 373秒・魚の最小すきま 0.39m）。long-media の cg-fune-sawara.mp4.part-*・cg-fune-sawara.jpg を差しかえ済み
-- [x] 2026-12-07 オーナーに確認を依頼
-- [ ] オーナーの go → data/sns/weekly-slots.json の 2026-12-15 に cg-fune-sawara（long-upload.yml の force・cg-short.yml は起動しない）→ この節を消し、cg-video-plan.md と funenoue.md の制作済みに1行
-- **次にやること**：オーナーの go を待つ（直しが来たら直して書き出し直す）。
-
 ## 公開：cg-kawa-amago（カワドキ＝ツレドキ川Ver. #1「禁漁中の渓流、アマゴは冬の間どこで何をしている？」。ブランチ kawadoki-amago。2026-12-05 オーナー依頼）
 - [x] 台本 docs/strategy/scripts/cg-kawa-amago.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「アマゴ・サツキマス」
 - [x] 声：冥鳴ひまり（14）・アマゴ先輩＝玄野武宏ノーマル（11）。narrate.py に天ノ川などの読みを追加
