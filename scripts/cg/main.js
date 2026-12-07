@@ -7652,7 +7652,7 @@ function ftPut(obj, x, y, th, sc = 1, off = 0) {
   if (obj.userData.pivots && obj.userData.kind) rlHang(obj, U.time?.value ?? 0, V(-Math.cos(th), -Math.sin(th), 0));
 }
 let ftPend = [];
-function ftBase() { base(0); U.under.value = 0; ftGrp.visible = true; ftGrp.userData.bed.visible = true; ftBand.visible = false; ftBoat.visible = true; ftPend = []; ftShadowN = 0; ftFlowPts.visible = false; }
+function ftBase() { base(0); U.under.value = 0; ftGrp.visible = true; ftGrp.userData.bed.visible = true; ftGrp.userData.bed.position.y = 0; ftBand.visible = false; ftBoat.visible = true; ftPend = []; ftShadowN = 0; ftFlowPts.visible = false; }
 // カメラを決めたあとに呼ぶ：糸・軌跡（画面の上に描く線）と影
 function ftFlush() { ftPend.forEach((f) => f()); ftPend = []; ftShadow.count = ftShadowN; ftShadow.visible = ftShadowN > 0; ftShadow.instanceMatrix.needsUpdate = true; }
 const _ftF = V(0, 0, 0);
@@ -29158,6 +29158,609 @@ Object.assign(SHOTS, {
     html += `<div style="position:absolute;left:70px;top:230px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px;background:${KD_TEAL}">${s.tag ?? ""}</span><div style="font-size:170px;line-height:1.1;margin-top:30px;-webkit-text-stroke:3px #06213a">${s.l1 ?? ""}<br><span style="color:#ffd166">${s.l2 ?? ""}</span></div></div>`;
   },
 });
+
+// =====================================================================
+// 船のうえから「船のサワラ、巻く速さで海の中はどう変わる？」（cg-fune-sawara、fsw_*。2026-12-07）
+// 船の上の手元（竿先・リール）と、真下のブレードジグ・サワラを同じ時刻で。ジグの動きは ftSim（ブレードジグ 45g・長さ約5cm を想定した係数。
+// 実物の計測値ではない）。水深は 25m（大阪湾の船のサワラを想定した模式図。海底の板を 45m 上げる）。サワラの動きはイメージ。
+// =====================================================================
+// ブレードジグ（g グラム、鉛）：低重心で太め、長さ約5cm。後ろのブレードが回るぶん、前後の抵抗（ka）を少し大きく
+const FSW_BJ = (g) => ({ m: g / 1000, ma: 0.008, W: G_W(g / 1000, 11.34), I: 2.5e-5 * (g / 45), len: 0.05, r: 0.009, eye: [0.025, 0], cp: -0.006, ka: 0.045, kn: 0.5, kl: 0, km: 0.004, kw: 6e-5, kw1: 2e-5 });
+FT_BODY.bladeJig = FSW_BJ(45); FT_BODY.bladeJigL = FSW_BJ(30); FT_BODY.bladeJigH = FSW_BJ(60);
+const FSW_BOT = -25, FSW_O = { x0: 28, y0: -24.6, th0: 2.6, bot: FSW_BOT, tip0: 2 };
+const FSW_DL = 0.5 * 1025 * 1.2 * 0.00018; // 道糸 PE1号ほど（太さ約0.18mm）の水の抵抗
+// 巻く速さ（ハンドルの回転/秒。数は画面でも言葉でも出さない）：いちばん速い 3.6・速巻き 3・少し落とす 2.5・ゆっくり 1
+Object.assign(FT_SEQ, {
+  fsw_fast: { body: "bladeJig", opt: FSW_O, seq: [{ wait: 0.5 }, { mark: "go" }, { reel: 3 * 14, dur: 14, lin: 1 }] },
+  fsw_top: { body: "bladeJig", opt: FSW_O, seq: [{ wait: 0.5 }, { mark: "go" }, { reel: 3.6 * 14, dur: 14, lin: 1 }] },
+  fsw_mid: { body: "bladeJig", opt: FSW_O, seq: [{ wait: 0.5 }, { mark: "go" }, { reel: 2.5 * 14, dur: 14, lin: 1 }] },
+  fsw_slow: { body: "bladeJig", opt: FSW_O, seq: [{ wait: 0.5 }, { mark: "go" }, { reel: 1 * 16, dur: 16, lin: 1 }] },
+  fsw_stop: { body: "bladeJig", opt: FSW_O, seq: [{ wait: 0.5 }, { mark: "go" }, { reel: 3 * 6, dur: 6, lin: 1 }, { mark: "stop" }, { wait: 9 }] },
+  // 速巻きのまま食う：くわえる（魚が後ろ下へ引く力は仮の値）→ 巻き続ける
+  fsw_bite: { body: "bladeJig", opt: FSW_O, seq: [{ wait: 0.5 }, { mark: "go" }, { reel: 3 * 7, dur: 7, lin: 1 }, { mark: "bite" }, { reel: 3 * 1.2, dur: 1.2, lin: 1, fish: [1.2, -0.8] }, { mark: "hook" }, { reel: 2.5 * 5, dur: 5, lin: 1, fish: [1.0, -0.6] }] },
+  // やり直し：投げて沈める → 着底ですぐ速く → 少し落とす → 食う → 巻き続ける
+  fsw_redo: { body: "bladeJig", opt: { ...FSW_O, y0: -0.3, th0: -1.3 }, seq: [{ free: 15, thumb: 0.04 }, { mark: "land" }, { wait: 0.4 }, { mark: "go" }, { reel: 3 * 2.5, dur: 2.5, lin: 1 }, { mark: "slow" }, { reel: 2.5 * 5, dur: 5, lin: 1 }, { mark: "bite" }, { reel: 2.5 * 1.2, dur: 1.2, lin: 1, fish: [1.2, -0.8] }, { mark: "hook" }, { reel: 2.2 * 5, dur: 5, lin: 1, fish: [1.0, -0.6] }] },
+  // 船が流れる日（竿先が 0.4m/s で手前へ）：軽め 30g と重め 60g を同じ巻きで
+  fsw_lt: { body: "bladeJigL", opt: { ...FSW_O, tipv: -0.4, dline: FSW_DL }, seq: [{ wait: 0.5 }, { reel: 2.5 * 14, dur: 14, lin: 1 }] },
+  fsw_hv: { body: "bladeJigH", opt: { ...FSW_O, tipv: -0.4, dline: FSW_DL }, seq: [{ wait: 0.5 }, { reel: 2.5 * 14, dur: 14, lin: 1 }] },
+});
+const fswJig2 = makeBladeJig(0x2a6fd6, { bladeCol: 0xd9dde2 }); // 2本目（銀のブレード・青い背）
+const FSW_SAW = [-20, -14]; // サワラのいる深さ（イメージ）
+const FSW_NOTE = "ジグの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。ジグは大きく表示。サワラの動きはイメージ。水深は模式図";
+const FSW_SRC_S = "シマノ「大阪湾サワラ＆近海タチウオゲーム 実釣編」から", FSW_SRC_T = "TSURI HACK「ブレードジギング」の解説から";
+function fswBase() { ftBase(); ftGrp.userData.bed.position.y = FT_BOT ? -FT_BOT + FSW_BOT : 45; }
+// ジグを置く：ブレードは巻いている間だけ速く回る
+function fswRig(T, sim, ts, o = {}) {
+  const st = ftRig(T, sim, ts, { obj: o.obj ?? ftJigBlade, unit: FT_JIG_U, vis: o.vis ?? 3, trail: o.trail, trailDots: !!o.trail, rod: o.rod, lw: o.lw });
+  const spin = st.c0.turning ? 1 : Math.max(0, 1 - (ts - st.c0.t0) / 0.6);
+  (o.obj ?? ftJigBlade).userData.blade.rotation.y = T * 28 * spin + ts * 3;
+  return st;
+}
+// 2本目のジグ（竿・船は描かない。糸だけ）。船が流れる計算では竿先の x（a[8]）から糸を引く
+function fswRig2(T, sim, ts, obj, col = "#9fd3ff", vis = 3) {
+  const a = sim.at(ts), c0 = sim.ctl(ts);
+  ftPut(obj, a[0], a[1], a[2], vis * FT_JIG_U);
+  obj.userData.blade.rotation.y = T * 28 * (c0.turning ? 1 : 0);
+  const c = Math.cos(a[2]), s = Math.sin(a[2]), e = sim.body.eye;
+  const eye = FTp(a[0] + e[0] * c * vis, a[1] + e[0] * s * vis, FT_LZ), tip = FTp(a[8], FT_TIP + a[4], FT_LZ);
+  ftPend.push(() => ftSeg(tip, eye, col, 4));
+  return { a, c0, x: a[0], y: a[1], th: a[2] };
+}
+// サワラ：ジグの後ろ（船と反対の +x）・少し下を追う。near：0〜1 で尾のフックへ口を寄せる。leave：離れてからの秒（向きを変えて奥へ）
+function fswFish(i, st, sim, ts, T, o = {}) {
+  const f = fkGet("sawara", i, o.cm ?? 70);
+  if (!f) return null;
+  const sc = o.sc ?? 1.6; f.object.scale.setScalar(sc);
+  const L = f.length * sc, near = o.near ?? 0;
+  const ref = o.leave != null ? sim.at(o.at0) : sim.at(Math.max(0, ts - (o.lag ?? 0.15)));
+  const jx = o.leave != null ? ref[0] : st.x, jy = o.leave != null ? ref[1] : st.y;
+  let mx = lerp(ref[0] + (o.far ?? 0.35), jx + 0.06, near), my = Math.min(lerp(ref[1] - (o.below ?? 0.25), jy - 0.03, near), -0.5);
+  let ang = Math.PI - 0.55 + 0.05 * Math.sin(T * 1.4 + i);
+  let cx = mx - Math.cos(ang) * L * 0.47, cy = my - Math.sin(ang) * L * 0.47, cz = FT_LZ - 0.15, yaw = Math.PI, pitch = Math.PI - ang;
+  if (o.leave != null) {
+    // 向きを変えて、+x と奥（-z）へ泳ぎ去る（下へも少し）
+    const u = o.leave, k = ease(u / 1.4);
+    yaw = Math.PI + k * Math.PI * 0.72; pitch = lerp(pitch, -0.12, k);
+    const go = 1.4 * u * k;
+    cx += Math.cos(yaw) * go; cz += Math.sin(yaw) * go; cy -= 0.25 * go;
+  }
+  cy = Math.max(cy, FSW_BOT + 0.35 * L + 0.3);
+  fkPlace(f, FTp(cx, cy, cz - FT_LZ + FT_LZ), yaw, pitch, T, { freq: lerp(2.2, 4.2, near), amp: 0.08, seed: i });
+  if (f.mesh.mouth) f.mesh.mouth(near > 0.85 ? 0.7 : 0);
+  window.__ftClear = Math.min(window.__ftClear ?? 99, cy - 0.3 * L - FSW_BOT);
+  return { f, mx, my };
+}
+// 追うカメラ：ジグ（なめらかにした位置）とサワラの口の間を見る
+function fswCam(sim, ts, dist, m, o = {}) {
+  const [sx, sy] = ftSmooth(sim, ts, 0.5), k = o.k ?? 0.35;
+  const cx = m ? lerp(sx, m.mx, k) : sx, cy = Math.min(-0.8, m ? lerp(sy, m.my, k) : sy);
+  look(FTp(cx + (o.ox ?? 0), cy + 0.15 + (PORTRAIT ? 0.3 : 0), FT_LZ + dist * (PORTRAIT ? 1.4 : 1)), FTp(cx + (o.ox ?? 0), cy + (PORTRAIT ? 0.3 : 0), FT_LZ), 46);
+}
+// 掛かった：尾のフックを口の角に（rlHit）。頭はジグが進む向き（左上）、体は後ろ下へ
+function fswHooked(i, T, o = {}) {
+  const f = fkGet("sawara", i, o.cm ?? 70);
+  if (!f) return null;
+  f.object.scale.setScalar(o.sc ?? 1.6);
+  const ang = (o.ang ?? Math.PI - 0.45) + 0.14 * Math.sin(T * 6.5);
+  const tip = rlHit(o.obj ?? ftJigBlade, 1, f, ang, T, { freq: 4, amp: 0.13, seed: 3, roll: 0.25 });
+  if (f.mesh.mouth) f.mesh.mouth(0.5);
+  window.__hitGap = fkMouthAt(f, { k: (o.obj ?? ftJigBlade).userData.hitK }).distanceTo(tip);
+  return { f, tip };
+}
+// サワラのいる深さの帯（イメージ）
+function fswBand(x0, x1, a = 1, txt = "サワラのいる深さ（イメージ）") {
+  if (a <= 0.01) return;
+  const q = [FTp(x0, FSW_SAW[1], FT_LZ), FTp(x1, FSW_SAW[1], FT_LZ), FTp(x1, FSW_SAW[0], FT_LZ), FTp(x0, FSW_SAW[0], FT_LZ)].map(project);
+  if (q.some((p) => p.behind)) return;
+  lines += `<polygon points="${q.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}" fill="#2ecc71" opacity="${(0.2 * a).toFixed(2)}" stroke="#2ecc71" stroke-width="3" stroke-dasharray="12 8"/>`;
+  html += `<div style="position:absolute;left:${(q[0].x + 16).toFixed(0)}px;top:${(q[0].y + 8).toFixed(0)}px;color:#eafff2;font-weight:900;font-size:${PORTRAIT ? 30 : 26}px;opacity:${a};text-shadow:0 2px 6px #000">${txt}</div>`;
+}
+// 手元の小窓：竿先の上下（いまから4秒前まで）。巻いている間はブレードのふるえでぴくぴく、止めると消える、食うとずしん
+function fswTip(sim, ts, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, n = 160, W0 = 330, H0 = 110, pts = [];
+  for (let i = 0; i <= n; i++) {
+    const tt = ts - 4 + (4 * i) / n, c = tt < 0 ? null : sim.ctl(tt);
+    let v = 0;
+    if (c && !c.free) {
+      const run = c.turning ? 1 : Math.max(0, 1 - (tt - c.t0) / 0.5);
+      v = run * (0.32 * Math.sin(tt * 2 * Math.PI * 7.5) + 0.12 * Math.sin(tt * 2 * Math.PI * 13 + 1));
+      if (c.fish) { const u = tt - (sim.marks.bite ?? c.t0); v = v * 0.6 - Math.min(1, u / 0.15) * (2.2 + 0.25 * Math.sin(tt * 9)); }
+    }
+    if (c && c.free) v = 0.08 * Math.sin(tt * 3);
+    pts.push(`${(8 + ((W0 - 16) * i) / n).toFixed(1)},${(36 - v * 22).toFixed(1)}`);
+  }
+  const c0 = sim.ctl(ts), lab = o.mode || (c0.free ? ["糸が出ていく", "#1f6fd1"] : c0.fish ? ["ずしん", "#c2410c"] : c0.turning ? ["ぴくぴく", "#e08a2a"] : ["止まった", "#2a9d5c"]);
+  html += `<div style="position:absolute;${P ? "left:40px;top:230px;width:420px" : `left:70px;top:${o.top ?? 140}px;width:380px`};opacity:${a};background:rgba(255,255,255,.94);border-radius:22px;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.3);color:#10345a">
+    <div style="display:flex;align-items:center"><b style="font-size:22px">船の上：竿先の動き</b><span style="margin-left:auto;background:${lab[1]};color:#fff;font-weight:900;font-size:${lab[0].length > 4 ? 21 : 26}px;padding:2px 12px;border-radius:12px;white-space:nowrap">${lab[0]}</span></div>
+    <svg viewBox="0 0 ${W0} ${H0}" width="100%"><line x1="8" y1="36" x2="${W0 - 8}" y2="36" stroke="#cfdbe6" stroke-width="2"/><polyline points="${pts.join(" ")}" fill="none" stroke="#e08a2a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="${W0 - 8}" cy="${pts[n].split(",")[1]}" r="6" fill="#e08a2a" stroke="#fff" stroke-width="2"/></svg>
+    <div style="display:flex;justify-content:space-between;font-size:17px;font-weight:800;color:#3a5a78;margin-top:-26px"><span>4秒前</span><span>いま</span></div></div>`;
+}
+// 魚探の画面（イメージ。水深 25m）：小魚の帯 → 割れ目 → 下から上がってくる影。prog：0〜1。deep：影の深さ（0 浅い〜1 深い）
+function fswFinder(T, prog, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, r = rng(91), Y = (m) => 10 + (m / 25) * 196;
+  const band0 = o.band ?? 9, split = clamp01(prog * 1.4);
+  let blobs = "";
+  for (let i = 0; i < 70; i++) {
+    const x = (r() * 220 + T * 6) % 220 - 10, y = Y(band0 + (r() - 0.5) * 4), sz = 2 + r() * 4;
+    if (split > 0 && Math.abs(x - 150) < 30 * split) continue; // 帯の割れ目
+    blobs += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${sz.toFixed(1)}" ry="${(sz * 0.6).toFixed(1)}" fill="${r() < 0.3 ? "#5ce06a" : "#ffd23c"}" opacity="${(0.55 + r() * 0.4).toFixed(2)}"/>`;
+  }
+  const dm = lerp(o.d0 ?? 21, o.d1 ?? band0 + 3, ease(prog)), fishA = clamp01(prog * 3);
+  const arch = `<path d="M128 ${Y(dm) + 9} Q150 ${Y(dm) - 10} 172 ${Y(dm) + 9}" fill="none" stroke="#ff4a2e" stroke-width="9" stroke-linecap="round" opacity="${fishA}"/>`;
+  html += `<div style="position:absolute;${P ? "left:40px;top:230px;width:340px" : `left:${o.left ?? 70}px;top:${o.top ?? 140}px;width:${o.w ?? 340}px`};opacity:${a};background:#10202e;border:5px solid #c8d2da;border-radius:18px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.4)">
+    <div style="color:#bfe6ea;font-size:21px;font-weight:900">魚探の画面（イメージ）</div>
+    <svg viewBox="0 0 200 232" width="100%"><rect width="200" height="232" fill="#0b3a66"/>${blobs}${arch}<rect y="206" width="200" height="26" fill="#b3402a"/><rect y="203" width="200" height="5" fill="#ffd23c"/>
+    ${[0, 10, 20].map((m) => `<text x="196" y="${Y(m) + 12}" text-anchor="end" font-size="13" fill="#fff" font-weight="800">${m}m</text>`).join("")}
+    ${o.tag ? `<text x="8" y="${Y(dm) - 12}" font-size="15" font-weight="900" fill="#ffb3a6" opacity="${fishA}">${o.tag}</text>` : `<text x="8" y="${Y(band0) - 16}" font-size="15" font-weight="900" fill="#ffd23c">小魚の群れ</text>`}</svg></div>`;
+}
+// 右の小さな札（A・B・C のくらべ）
+function fswABC(cur, res, a = 1) {
+  if (a <= 0.01 || PORTRAIT) return;
+  const rows = [["A", "止める", "#2a9d5c"], ["B", "ゆっくり巻く", "#c98a00"], ["C", "速いまま巻き続ける", "#e3412b"]];
+  html += `<div style="position:absolute;right:60px;top:520px;width:380px;opacity:${a};background:rgba(255,255,255,.94);border-radius:22px;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.3);color:#10345a"><b style="font-size:22px">3つのくらべ</b>${rows.map(([n, x, c], i) => `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;opacity:${i === cur ? 1 : res[i] ? 0.85 : 0.4}"><b style="background:${c};color:#fff;border-radius:999px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none">${n}</b><span style="font-size:22px;font-weight:900">${x}</span><span style="margin-left:auto;font-size:22px;font-weight:900;color:${res[i] === "食った" ? "#c2410c" : "#3a5a78"}">${res[i] || ""}</span></div>`).join("")}</div>`;
+}
+const fswSlow = (k = 1) => (k > 0.01 ? `<div style="position:absolute;${PORTRAIT ? "right:40px;top:560px" : "right:60px;top:120px"};font-size:30px;font-weight:900;color:#fff;background:#e3412b;padding:4px 18px;border-radius:12px;opacity:${k}">スロー再生</div>` : "");
+const fswFF = (sp) => (sp > 1.15 ? `<div style="position:absolute;${PORTRAIT ? "right:40px;top:560px" : "right:60px;top:120px"};background:rgba(6,22,42,.85);border-radius:14px;padding:4px 16px;color:#fff;font-weight:900;font-size:28px">早送り ×${sp.toFixed(1)}</div>` : "");
+
+// ---- 立体感の絵（dp）：着底したジグが斜め上へ。後ろからサワラが追う → 尾のフックをくわえる ----
+// u：秒。ジグは右下（+x の底）から左上へ一定の速さ（画面で追えるように実際よりゆっくり＝スロー）
+const FSW_DPV = 1.6; // ジグの表示倍率（引きの絵）
+function fswDpJig(u) { const k = Math.max(0, u); return V(2.4 - 0.42 * k + 0.012 * Math.sin(k * 23), dpH(2.4, 0) + 0.06 + 0.3 * k * (1 - Math.exp(-k / 0.6)) + 0.006 * Math.sin(k * 31), 0.03 * Math.sin(k * 1.3)); }
+function fswDpPut(u, T, vis = FSW_DPV, o = {}) {
+  const p = fswDpJig(u), q = fswDpJig(u + 0.05), dir = q.clone().sub(p).normalize();
+  const j = ftJigBlade;
+  j.visible = true; j.position.copy(DPp(p.x, p.y, p.z)); j.rotation.set(0, 0, Math.atan2(dir.y, dir.x)); j.scale.setScalar(vis * FT_JIG_U);
+  j.userData.blade.rotation.y = T * 28;
+  if (!o.hit) rlHang(j, T, dir.clone().negate());
+  dpShadowOn(j);
+  const eye = p.clone().add(dir.clone().multiplyScalar(0.03 * vis));
+  dpLineSet(eye, eye.clone().add(V(-0.75, 1, 0).normalize().multiplyScalar(14)), 0.0008 * vis);
+  return { p, dir };
+}
+// 追うサワラ（dp）：c＝ジグの後ろ。near 0〜1 で尾のフックへ
+function fswDpFish(i, u, T, near, o = {}) {
+  const f = fkGet("sawara", i, o.cm ?? 70);
+  if (!f) return null;
+  f.object.scale.setScalar(1);
+  const L = f.length, j = fswDpJig(u - (o.lag ?? 0.35)), dir = fswDpJig(u + 0.05).sub(fswDpJig(u)).normalize();
+  const k = ease(near), start = V(4.6, 0.55, -2.2), behind = j.clone().sub(dir.clone().multiplyScalar(lerp(0.55, 0.04, k) + L * 0.47)).add(V(0, -0.05 * (1 - k), -0.04));
+  const c = start.clone().lerp(behind, ease((u - (o.u0 ?? 0)) / (o.come ?? 2.2)));
+  const h = j.clone().sub(c).normalize();
+  c.y = Math.max(c.y, dpH(c.x, c.z) + 0.2 * L + 0.32);
+  fkPlace(f, DPp(c.x, c.y, c.z), Math.atan2(h.z, h.x), Math.asin(Math.max(-0.6, Math.min(0.6, h.y))), T, { freq: lerp(2, 4.5, k), amp: 0.09, seed: i });
+  if (f.mesh.mouth) f.mesh.mouth(k > 0.85 ? 0.7 : 0);
+  dpShadowOn(f.object);
+  window.__ftClear = Math.min(window.__ftClear ?? 99, c.y - 0.2 * L - dpH(c.x, c.z));
+  return { f, c };
+}
+// 掛かった絵（dp）：ジグを実物大に近い倍率で置き、尾のフックに口の角
+function fswDpHit(T, o = {}) {
+  const P0 = o.p ?? V(0.3 + 0.04 * Math.sin(T * 0.9), 1.15 + 0.04 * Math.sin(T * 1.3), -0.2);
+  const j = ftJigBlade, vis = o.vis ?? 1.25;
+  j.visible = true; j.position.copy(DPp(P0.x, P0.y, P0.z)); j.rotation.set(0, 0, Math.PI - 0.6 + 0.05 * Math.sin(T * 5)); j.scale.setScalar(vis * FT_JIG_U);
+  j.userData.blade.rotation.y = T * 28;
+  const f = fkGet("sawara", o.i ?? 340, 70), ang = (o.ang ?? Math.PI - 0.5) + 0.15 * Math.sin(T * 6.2);
+  const tip = rlHit(j, 1, f, ang, T, { freq: 4.2, amp: 0.15, seed: 3, roll: 0.3 });
+  if (f?.mesh.mouth) f.mesh.mouth(0.8);
+  if (f) dpShadowOn(f.object);
+  dpShadowOn(j);
+  const eye = P0.clone().add(V(Math.cos(j.rotation.z), Math.sin(j.rotation.z), 0).multiplyScalar(0.025 * vis));
+  dpLineSet(eye, eye.clone().add(V(-0.75, 1, 0).normalize().multiplyScalar(14)), 0.0008);
+  if (f) {
+    window.__hitGap = fkMouthAt(f, { k: j.userData.hitK }).distanceTo(tip);
+    const b = new THREE.Box3().setFromObject(f.object), cc = b.getCenter(V(0, 0, 0));
+    window.__ftClear = Math.min(window.__ftClear ?? 99, b.min.y - DP.y - dpH(cc.x - DP.x, cc.z - DP.z));
+  }
+  return { tip, f, P0 };
+}
+const fswCard = (P, inner, a, posL, posP) => ftCard(P, inner, a, posL, posP ?? [60, 1480, 960]);
+
+Object.assign(SHOTS, {
+  // サムネイル（本番は Blender）：サワラが尾のフックをくわえて体をひねる瞬間
+  fsw_thumb(t, d, s) {
+    dpBase();
+    const T = s.T ?? 3.3, h = fswDpHit(T, { vis: 1.25 });
+    dpLife(T);
+    look(h.tip.clone().add(V(-0.42, 0.06, 0.62)), h.tip.clone().add(V(-0.12, -0.02, 0)), 34, 0.03);
+    dpEnd(h.tip.clone(), 10);
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ（本番は Blender）：ジグを追うサワラと、左下に手元の小窓
+  fsw_hook(t, d, s, k) {
+    dpBase();
+    const P = PORTRAIT, T = t + 3, u = 0.4 + t * 0.3, a = fswDpPut(u, T);
+    const near = ease((t - 2) / Math.max(4, d - 4)) * 0.85;
+    const m = fswDpFish(330, u, T, near, { come: 1.2 });
+    const mid = a.p.clone().lerp(m ? m.c : a.p, 0.3);
+    look(DPp(mid.x + 0.5, mid.y + 0.05, mid.z + (P ? 3.4 : 2.3)), DPp(mid.x, mid.y + (P ? 0.25 : 0.05), mid.z), 40, 0.05);
+    dpEnd(DPp(mid.x, mid.y, mid.z), 6);
+    dpLife(T);
+    const sim = ftRun("fsw_fast");
+    fswTip(sim, sim.marks.go + 2 + (t % 9), fadeIn(t, 1.2), { top: P ? undefined : 640 });
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.55),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 100, "後ろに、サワラ。<br>手元はどうする？", "船のうえから", P ? 1 : clamp01(t / 0.25));
+    dpNote("サワラの動きはイメージ。ジグは大きく表示");
+  },
+  // よい時期とイワシを追う魚（水の中・上から光）
+  fsw_season(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30, t1 = t - (s._k1 ?? 99);
+    const { c, preds } = nbUnder(T, { raid: k >= 1 ? 5 : 1, sp: 0.8 });
+    const ang = 0.1 * Math.sin(t * 0.1);
+    look(c.clone().add(V(Math.sin(ang) * 5.2, -1.3, Math.cos(ang) * 5.2 + (P ? 2.5 : 0))), c.clone().add(V(0, 0.35, 0)), 50);
+    rcSky.position.copy(camera.position); rcSnowU.cam.value.copy(camera.position);
+    if (k === 0) {
+      const mo = ["9月", "10月", "11月", "12月"];
+      html += fswCard(P, `<b style="font-size:34px">例えば大阪湾</b><div style="display:flex;gap:10px;margin-top:12px">${mo.map((x, i) => `<b style="flex:1;text-align:center;background:#1f6fd1;color:#fff;border-radius:14px;padding:8px 0;font-size:30px;opacity:${fadeIn(t, 0.6 + i * 0.3)}">${x}</b>`).join("")}</div><div style="font-size:26px;font-weight:900;margin-top:10px">船のサワラのよい時期と言われる</div><div style="font-size:20px;color:#3a5a78;margin-top:6px">${FSW_SRC_T}</div>`, fadeIn(t, 0.3), [70, 190, 640]);
+    } else {
+      const inV = (p) => { const q = project(p.p); return q.x > 260 && q.x < W - 260 && q.y > 260 && q.y < H - 300; };
+      const sa = preds.filter((p) => p.id === "sawara" && inV(p)).sort((a, b) => a.p.distanceTo(c) - b.p.distanceTo(c))[0];
+      if (sa) label(sa.p, "サワラ", "", fadeIn(t1, 0.6), "gold ans", P ? -40 : -140, project(sa.p).y < H * 0.45 ? (P ? 240 : 160) : -(P ? 240 : 150));
+      label(c.clone().add(V(-0.6, 0.3, 0.4)), "イワシなどの小魚", "", fadeIn(t1, 0.2), "", P ? 0 : 300, P ? -320 : -220);
+      html += fswSlow(fadeIn(t1, 0.3));
+    }
+    ftNote("魚の動きはイメージ。魚は大きく表示（3Dモデル：カタクチイワシ・ブリ・サワラ）");
+  },
+  // ブレードジグの寄り：ブレードが回る（k1 光のきらめき）
+  fsw_jig(t, d, s, k) {
+    dpBase();
+    const P = PORTRAIT, T = t + 50, p = V(0.1, 1.0 + 0.03 * Math.sin(t * 0.8), 0), j = ftJigBlade;
+    j.visible = true; j.position.copy(DPp(p.x, p.y, p.z)); j.rotation.set(0, 0, Math.PI - 0.25 + 0.04 * Math.sin(t * 3)); j.scale.setScalar(FT_JIG_U * 1.0);
+    j.userData.blade.rotation.y = T * (k >= 1 ? 28 : 6 + 22 * ease((t - 1.5) / 2));
+    rlHang(j, T, V(1, -0.3, 0));
+    dpShadowOn(j);
+    dpLineSet(p.clone().add(V(-0.03, 0.009, 0)), p.clone().add(V(-0.75, 1, 0).normalize().multiplyScalar(10)), 0.0006);
+    dpLife(T);
+    const ca = -0.15 + 0.25 * ease(t / d), R = P ? 0.42 : 0.3;
+    const c = p.clone().add(V(0.01, -0.003, 0));
+    look(DPp(c.x + Math.sin(ca) * R, c.y + 0.03, c.z + Math.cos(ca) * R), DPp(c.x, c.y + (P ? 0.03 : 0), c.z), 34, 0.02);
+    dpEnd(DPp(c.x, c.y, c.z), 12);
+    const bl = j.userData.blade.getWorldPosition(V(0, 0, 0));
+    label(DPp(p.x - 0.005, p.y + 0.004, p.z), "金属のジグ", "低重心で太め", fadeIn(t, 0.8), "", P ? -40 : -260, P ? -300 : -170);
+    label(bl, "ブレード", "巻くと、くるくる回る", fadeIn(t, 1.8), "gold ans", P ? 40 : 240, P ? 280 : 170);
+    if (k >= 1) html += fswCard(P, `<b style="font-size:32px">回るブレードの光が、<br><span style="color:#c2410c">小魚のきらめき</span>のように見える</b><div style="font-size:24px;font-weight:900;margin-top:6px">と言われる</div>`, fadeIn(t - (s._k1 ?? 99), 0.3), [70, 190, 620]);
+    dpNote("ブレードジグは実物の形を参考にした模型（約5cm・後ろにブレードとフック、前にアシストフック）");
+  },
+  // 船の流し方と、投げて沈めて巻く（断面の引き）
+  fsw_cast(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 70, sim = ftRun("fsw_redo"), mk = sim.marks, t1 = t - (s._k1 ?? 99);
+    const ts = k === 0 ? 0 : Math.min(mk.go + 6, t1 < 0 ? 0 : t1 * (mk.go + 5) / Math.max(3, d - (s._k1 ?? 0) - 1));
+    const st = fswRig(T, sim, ts, { vis: 6, trail: k >= 1 ? 30 : 0 });
+    if (k === 0) ftJigBlade.visible = false, ftPend.pop();
+    look(FTp(12, -9, FT_LZ + (P ? 70 : 46)), FTp(12, -11, FT_LZ), 50);
+    ftFlush();
+    if (k === 0) {
+      ftBoat.position.x = -1 + 0.5 * t;
+      pathLine([FTp(-3 + 0.5 * t, 0.3, FT_LZ), FTp(-8 + 0.5 * t, 0.3, FT_LZ)], "#ffffff", 1, 6, "6 10");
+      label(FTp(-1 + 0.5 * t, 3, FT_LZ), "船は風と潮にまかせて流す", "（流し方は船によってちがう）", fadeIn(t, 0.4), "gold", P ? 60 : 260, P ? 220 : 170);
+    } else {
+      const ph = ts < mk.land ? 0 : ts < mk.go ? 1 : 2;
+      ftChip(["① 投げて、沈める", "② 底に着いたら", "③ すぐに巻いてくる"][ph], ["#1f6fd1", "#e08a2a", "#e3412b"][ph]);
+      html += fswFF(ts / Math.max(0.1, t1));
+    }
+    ftNote("模式図（水深・距離は目安）。ジグの動きは簡単な物理モデルの計算。ジグは大きく表示");
+  },
+  // 船の上の手元：沈む間は糸が出る → 着底で糸がゆるむ → すぐ巻く → 竿先がぴくぴく
+  fsw_hand(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 90, sim = ftRun("fsw_redo"), mk = sim.marks, t1 = s._k1 ?? 99, t2 = s._k2 ?? 99;
+    const sp = mk.land / Math.max(2, t1 - 1.2);
+    const ts = t < t1 ? Math.min(t * sp, mk.land - 0.3) : Math.min(mk.land - 0.3 + (t - t1) * 0.9, mk.slow);
+    const st = fswRig(T, sim, ts, { vis: 5 });
+    // 手元の寄り（船の上）と、右下に海の中の小窓の代わりにジグの深さの札
+    look(FTp(-0.6, 2.4, FT_LZ + (P ? 7 : 4.2)), FTp(0.2, 1.9, FT_LZ), 46);
+    ftFlush();
+    ftCtl(st, 1, st.c0.free ? ["糸が出ていく", "#1f6fd1"] : ts < mk.go ? ["糸がふっとゆるむ", "#2a9d5c"] : ["すぐに巻く", "#e08a2a"]);
+    fswTip(sim, ts, fadeIn(t - t2, 0.2) || (k >= 2 ? 1 : 0));
+    if (t < t1) html += fswFF(sp);
+    html += `<div style="position:absolute;${P ? "left:40px;top:1180px" : "right:60px;top:560px"};background:rgba(6,22,42,.85);color:#fff;border-radius:16px;padding:8px 20px;font-weight:900;font-size:28px">海の中のジグ：水深 ${Math.max(0, -st.y).toFixed(0)}m（計算）</div>`;
+    ftNote("船・釣り人・竿は模式図。ジグの動きは簡単な物理モデルの計算");
+  },
+  // 魚探の画面：帯が割れて、影が上がる（右に断面の引き）
+  fsw_finder(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 110, sim = ftRun("fsw_fast"), ts = Math.min(sim.marks.go + 1 + t * 0.4, sim.dur);
+    const st = fswRig(T, sim, ts, { vis: 5 });
+    fkSchool("katakuchi", T, { cx: 13, sx: 6, h0: 14, h1: 17, zc: FT_LZ - 1.5, sz: 1.4, n: 22, i0: 930, cm: 9, face: -1, floor: () => FSW_BOT, pitch: 0 });
+    const pr = ease((t - 1.0) / 4);
+    { // 下から上がってくるサワラ（イメージ）
+      const f = fkGet("sawara", 931, 70);
+      if (f) { f.object.scale.setScalar(1.3); fkPlace(f, FTp(14.5 - 1.2 * pr, lerp(-19, -11.2, pr), FT_LZ - 1.2), Math.PI, 0.55 * (1 - pr) + 0.1, T, { freq: 2.6, amp: 0.09, seed: 4 }); }
+    }
+    look(FTp(14, -10.5, FT_LZ + (P ? 11 : 7.5)), FTp(P ? 14 : 12.8, -11.5, FT_LZ), 50);
+    ftFlush();
+    fswFinder(T, pr, 1, { tag: "大きな影", w: P ? 340 : 400 });
+    if (k >= 1) html += fswCard(P, `<b style="font-size:32px">群れの帯の<span style="color:#c2410c">割れ目</span>は、<br>追い回したあとのことがある</b><div style="font-size:20px;color:#3a5a78;margin-top:8px">${FSW_SRC_S}</div>`, fadeIn(t - (s._k1 ?? 99), 0.3), [1080, 160, 780]);
+    ftNote("魚探の画面はイメージ。魚の動きはイメージ。水深は模式図");
+  },
+  // クイズ：サワラが追いついてきた瞬間（ジグとサワラの寄り）
+  fsw_quiz(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 130, sim = ftRun("fsw_fast"), ts = sim.marks.go + 3.2 + (t % 6) * 0.25;
+    const st = fswRig(T, sim, ts, { vis: 3 });
+    const m = fswFish(932, st, sim, ts, T, { near: 0.6 });
+    fswCam(sim, ts, 2.6, m, { ox: P ? 0 : -0.5 });
+    ftFlush();
+    hrQuiz(P, `サワラが追いついてきた瞬間、<br><span style="color:#c2410c">手元はどうする？</span>`, [["A", "巻くのを止めて、食わせる間をつくる"], ["B", "ゆっくり巻いて、よく見せる"], ["C", "速いまま、巻き続ける"]], t, { ...s, _k2: 99 }, k, -1, "left:70px;top:170px;width:900px");
+    fswSlow(1) && (html += fswSlow(1));
+    ftNote(FSW_NOTE);
+  },
+  // 答え①：海の中（dp）。k0 物理モデル・イメージ → k1 ジグが上がる、サワラが近づく → k2 正解 C → k3 解説
+  fsw_ans(t, d, s, k) {
+    dpBase();
+    const P = PORTRAIT, T = t + 150, t1 = s._k1 ?? 99, u = Math.max(0, t - Math.min(t1, 6)) * 0.3;
+    const a = fswDpPut(u, T);
+    const m = fswDpFish(333, u, T, 0.45 * ease((t - t1 - 2) / 4), { u0: 0, come: 1.0 });
+    const mid = a.p.clone().lerp(m ? m.c : a.p, 0.3);
+    const kk = ease(t / d);
+    look(DPp(mid.x + 0.7 - 0.4 * kk, mid.y + 0.1, mid.z + (P ? 3.6 : 2.5) - 0.3 * kk), DPp(mid.x, mid.y + (P ? 0.25 : 0.02), mid.z), 40, 0.05);
+    dpEnd(DPp(mid.x, mid.y, mid.z), 6);
+    dpLife(T);
+    if (k === 0) ftChip("船の真下、海の中", "#3a6ea5", fadeIn(t, 0.3));
+    else if (k === 1) ftChip(u < 0.3 ? "着底" : "斜めに上がってくる", u < 0.3 ? "#e08a2a" : "#e3412b");
+    if (k >= 1 && m) label(DPp(m.c.x, m.c.y, m.c.z), "サワラ", "後ろから近づく（イメージ）", fadeIn(t - t1, 1.5), "gold", P ? 0 : 260, P ? 300 : 180);
+    if (k >= 2) html += fswCard(P, `<b style="font-size:40px">正解 <span style="color:#e3412b">C：速いまま、巻き続ける</span></b>${k >= 3 ? `<div style="font-size:26px;font-weight:900;margin-top:8px">速く巻き続けるのが基本。遅いと<span style="color:#c2410c">見切られやすい</span></div><div style="font-size:20px;color:#3a5a78;margin-top:6px">${FSW_SRC_T}</div>` : ""}`, fadeIn(t - (s._k2 ?? 99), 0.3), [70, 190, 820]);
+    html += fswSlow(1);
+    dpNote("ジグの動きのくらべは、このあと簡単な物理モデルの計算で。サワラの動きはイメージ。ジグは大きく表示");
+  },
+  // A：止めた → ジグは沈み、ブレードも止まる → サワラは向きを変える。k2 手元のぴくぴくが消える
+  fsw_cmpA(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 170, sim = ftRun("fsw_stop"), mk = sim.marks, t1 = s._k1 ?? 99;
+    const ts = k === 0 ? mk.go + 1 + (t % 4) * 0.5 : Math.min(mk.stop - 2.5 + (t - t1) * 0.75, sim.dur);
+    const st = fswRig(T, sim, ts, { vis: 3, trail: k >= 1 ? 5 : 0 });
+    const lv = ts - (mk.stop + 0.9);
+    const m = fswFish(934, st, sim, ts, T, lv > 0 ? { leave: lv, at0: mk.stop + 0.9, near: 0.5 } : { near: k === 0 ? 0.3 : 0.5 * ease((ts - (mk.stop - 2.5)) / 2) });
+    fswCam(sim, ts, 3.4, lv > 0 ? null : m);
+    ftFlush();
+    ftChip(k === 0 ? "3つをくらべる" : ts < mk.stop ? "A：速く巻いて…" : "A：止めた", k === 0 ? "#3a6ea5" : "#2a9d5c");
+    fswABC(k === 0 ? -1 : 0, [ts > mk.stop + 2 ? "離れた" : "", "", ""]);
+    fswTip(sim, ts, k >= 1 ? 1 : 0, { top: 140 });
+    if (k >= 2) label(FTp(st.x, st.y, FT_LZ), "ブレードの回転が止まった", "竿先のぴくぴくも消える", fadeIn(t - (s._k2 ?? 99), 0.3), "gold", P ? 0 : 220, P ? -300 : -170);
+    ftNote(FSW_NOTE);
+  },
+  // B：ゆっくり巻く → 低いところをゆるやかに → サワラは後ろについて、横へそれる
+  fsw_cmpB(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 190, sim = ftRun("fsw_slow"), mk = sim.marks;
+    const ts = Math.min(mk.go + 0.5 + t * 0.85, sim.dur), te = mk.go + 0.5 + d * 0.85 * 0.62;
+    const st = fswRig(T, sim, ts, { vis: 3, trail: 5 });
+    const m = fswFish(935, st, sim, ts, T, ts > te ? { leave: ts - te, at0: te, near: 0.35 } : { near: 0.3, lag: 0.35 });
+    fswCam(sim, ts, 3.6, ts > te ? null : m);
+    ftFlush();
+    ftChip(ts > te + 0.8 ? "B：口を使わずに、横へそれた" : "B：ゆっくり巻く", "#c98a00");
+    fswABC(1, ["離れた", ts > te + 1 ? "それた" : "", ""]);
+    fswTip(sim, ts, 1, { top: 140 });
+    ftNote(FSW_NOTE);
+  },
+  // C：速いまま巻き続ける → 追いついて、尾のフックをくわえる。k1 手元のリズムは同じ → ずしん
+  fsw_cmpC(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 210, sim = ftRun("fsw_bite"), mk = sim.marks, t1 = s._k1 ?? 99;
+    const tsb = mk.bite, ts = t < t1 ? Math.min(mk.go + 2 + t * ((tsb - 0.3 - mk.go - 2) / Math.max(2, t1)), tsb - 0.3) : Math.min(tsb - 0.3 + (t - t1) * 0.5, sim.dur);
+    const st = fswRig(T, sim, ts, { vis: 3, trail: ts < tsb ? 5 : 0 });
+    const hooked = ts >= tsb;
+    let m = null;
+    if (hooked) fswHooked(936, T, { sc: 1.6 });
+    else m = fswFish(936, st, sim, ts, T, { near: t < t1 ? 0.3 + 0.7 * ease((t - t1 * 0.45) / (t1 * 0.5)) : 1, lag: 0.3 });
+    fswCam(sim, ts, hooked ? 3.0 : 3.2, m);
+    ftFlush();
+    ftChip(hooked ? "ずしん！ そのまま巻き続ける" : "C：速いまま、巻き続ける", hooked ? "#c2410c" : "#e3412b");
+    fswABC(2, ["離れた", "それた", hooked ? "食った" : ""]);
+    fswTip(sim, ts, 1, { top: 140 });
+    if (hooked) label(FTp(st.x, st.y, FT_LZ), "尾のフックをくわえた", "（イメージ）", fadeIn(ts - tsb, 0.1), "gold ans", P ? 0 : -260, P ? 300 : 170);
+    html += fswSlow(1);
+    ftNote(FSW_NOTE + "。魚が引く力は仮の値");
+  },
+  // 巻き合わせ（dp の寄り）：k0 そのまま食いつく → k1 向きを変えて針が入る → k2 尾のフック
+  fsw_maki(t, d, s, k) {
+    dpBase();
+    const P = PORTRAIT, T = t + 240, t1 = s._k1 ?? 99, turn = ease((t - t1 - 1.5) / 2.5);
+    const h = fswDpHit(T, { ang: Math.PI - 0.5 - 0.45 * turn });
+    dpLife(T);
+    const kk = ease(t / d), ca = 0.9 + 0.5 * kk, R = lerp(1.2, 0.8, kk) * (P ? 1.6 : 1);
+    const c = h.tip.clone().add(V(0.12, -0.05, 0));
+    look(c.clone().add(V(Math.cos(ca) * R * 0.5, 0.12, Math.sin(ca) * R)), c, 36, 0.03);
+    dpEnd(h.tip.clone(), 10);
+    ftChip(k === 0 ? "追いかけて、そのまま食いつく" : k === 1 ? "巻き続ける → 魚が向きを変える → 針が入る" : "尾のフックに掛かりやすい", k === 0 ? "#c2410c" : k === 1 ? "#e08a2a" : "#2a9d5c", 1, P ? DP_CHIP_P : undefined);
+    if (k >= 1) html += fswCard(P, `<b style="font-size:34px">「<span style="color:#c2410c">巻き合わせ</span>」</b><div style="font-size:26px;font-weight:900;margin-top:6px">手元で合わせても間に合わない。<br>巻き続けて、針を深く入れる</div><div style="font-size:20px;color:#3a5a78;margin-top:6px">${FSW_SRC_T}・${FSW_SRC_S}</div>`, fadeIn(t - t1, 0.3), [70, 190, 700]);
+    if (k >= 2) label(h.tip, "尾のフック", "口の角に", fadeIn(t - (s._k2 ?? 99), 0.3), "gold ans", P ? 0 : 260, P ? 320 : 220);
+    dpNote("サワラの動きはイメージ。この場面のジグは実物に近い大きさ");
+  },
+  // 手元と真下はつながっている（引きの断面）→ k1 答え①のまとめ
+  fsw_link(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 260, sim = ftRun("fsw_fast"), ts = Math.min(sim.marks.go + 2 + t * 0.6, sim.dur);
+    const st = fswRig(T, sim, ts, { vis: 7, lw: 5 });
+    fswFish(937, st, sim, ts, T, { near: 0.35, far: 1.6, sc: 2.2 });
+    look(FTp(P ? 10 : 12, -9, FT_LZ + (P ? 62 : 40)), FTp(P ? 10 : 12, -10.5, FT_LZ), 50);
+    ftFlush();
+    label(FTp(0, FT_TIP, FT_LZ), "船の上：竿先と糸", "", fadeIn(t, 0.4), "", P ? 80 : 200, P ? 220 : 160);
+    label(FTp(st.x, st.y, FT_LZ), "真下：ジグとサワラ", "", fadeIn(t, 1.2), "gold", P ? -80 : -200, P ? -220 : -160);
+    fswTip(sim, ts, 1, { top: 520 });
+    if (k >= 1) { html += acDim(0.45); html += fswCard(P, `<b style="background:#e3412b;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">答え①</b><div style="font-size:46px;font-weight:900;margin-top:14px">サワラが追ってきたら、<br><span style="color:#c2410c">手を止めずに、速いまま巻き続ける</span></div>`, fadeIn(t - (s._k1 ?? 99), 0.3), [300, 330, 1320], [60, 760, 960]); }
+    ftNote("模式図（水深・距離は目安）。ジグの動きは簡単な物理モデルの計算。ジグと魚は大きく表示");
+  },
+  // 答え②：速さには段階がある（リールの回る速さ3つ）
+  fsw_q2(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 280, sim = ftRun("fsw_mid"), ts = Math.min(sim.marks.go + 2 + t * 0.4, sim.dur);
+    const st = fswRig(T, sim, ts, { vis: 3 });
+    nbSecCam(sim, ts, 5, { ox: 0, dy: 0.2, maxY: -1 });
+    ftFlush();
+    html += acDim(0.5);
+    if (k === 0) { html += `<div class="big" style="top:${P ? 600 : 330}px;font-size:${P ? 66 : 72}px;opacity:${fadeIn(t, 0.2)}">速ければ、速いほど<br><span style="color:#ffd166">いい？</span></div>`; return ftNote(FSW_NOTE); }
+    const rows = [["いちばん速い巻き", 3.6, "#e3412b"], ["少し落とした速巻き", 2.8, "#e08a2a"], ["さらに落とした速巻き", 2.0, "#c98a00"]];
+    html += `<div class="big" style="top:${P ? 420 : 110}px;font-size:${P ? 54 : 56}px">答え② 速さには<span style="color:#ffd166">段階</span>がある</div>`;
+    rows.forEach(([x, w, c], i) => {
+      const a = k >= 2 ? fadeIn(t - (s._k2 ?? 99), 0.2 + i * 0.4) : i === 0 ? fadeIn(t - (s._k1 ?? 99), 0.3) : 0, ang = (T * w * 360 * 0.5) % 360;
+      html += `<div class="card" style="left:${P ? 70 : 300}px;top:${(P ? 640 : 250) + i * (P ? 200 : 160)}px;width:${P ? 880 : 900}px;padding:14px 30px;opacity:${a};display:flex;align-items:center;gap:26px"><svg viewBox="0 0 80 80" width="${P ? 90 : 100}"><circle cx="40" cy="40" r="22" fill="#5a646c"/><g transform="rotate(${ang.toFixed(0)} 40 40)"><line x1="40" y1="40" x2="40" y2="10" stroke="#111" stroke-width="6"/><circle cx="40" cy="9" r="8" fill="${c}"/></g></svg><b style="font-size:${P ? 36 : 42}px">${x}</b><div style="margin-left:auto;height:22px;width:${(w * 70).toFixed(0)}px;background:${c};border-radius:11px"></div></div>`;
+    });
+    if (k >= 2) html += `<div style="position:absolute;${P ? "left:70px;top:1260px" : "left:300px;top:760px"};color:#fff;font-size:24px;font-weight:900;text-shadow:0 2px 6px #000">3段階を試して、その日に反応のよい速さを探す（${FSW_SRC_S}）</div>`;
+    if (k >= 3) html += fswCard(P, `<b style="font-size:32px">速すぎるときは、<span style="color:#c2410c">少しだけ落とす</span></b><div style="font-size:24px;font-weight:900;margin-top:6px">途中で速さに変化をつけるのも、よいと言われる</div>`, fadeIn(t - (s._k3 ?? 99), 0.3), [1260, 250, 600]);
+    ftNote("リールの絵は速さの段階のイメージ（実際の回転数ではない）");
+  },
+  // いちばん速い（赤いジグ）と少し落とした（青いジグ）を同じ時刻で。サワラのいる深さを通る長さ
+  fsw_speed(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 300, sA = ftRun("fsw_top"), sB = ftRun("fsw_mid");
+    const sp = 12.5 / Math.max(6, (s._k2 ?? d) + 2), ts = Math.min(sA.marks.go + Math.max(0, t - 0.5) * sp, 13.8);
+    const a = fswRig(T, sA, ts, { vis: 6, trail: 14 });
+    const b = fswRig2(T, sB, ts, fswJig2, "#9fd3ff", 6);
+    ftPend.push(() => ftTrail(sB, ts, 14, 0, "#cfe9ff", true));
+    fkSchool("sawara", T, { cx: 15, sx: 7, h0: 25 + FSW_SAW[0] + 1.5, h1: 25 + FSW_SAW[1] - 1.5, zc: FT_LZ - 4, sz: 1.5, n: 6, i0: 940, cm: 72, face: -1, floor: () => FSW_BOT, pitch: 0.05 });
+    look(FTp(P ? 13 : 14, -11, FT_LZ + (P ? 58 : 38)), FTp(P ? 13 : 14, -12.5, FT_LZ), 50);
+    ftFlush();
+    fswBand(-2, 32, fadeIn(t, 0.6));
+    label(FTp(a.x, a.y, FT_LZ), "いちばん速い", "", 1, "", P ? 120 : 160, P ? -200 : -120);
+    label(FTp(b.x, b.y, FT_LZ), "少し落とした", "", fadeIn(t - (s._k1 ?? 99), 0.2), "gold", P ? -120 : -180, P ? 200 : 130);
+    // サワラのいる深さを通った時間（計算。数は出さない）
+    const inB = (sim) => { let n = 0; for (let x = 0; x <= ts; x += 0.05) { const y = sim.at(x)[1]; if (y > FSW_SAW[0] && y < FSW_SAW[1]) n++; } return n * 0.05; };
+    const ta = inB(sA), tb = inB(sB), mx = 10;
+    if (k >= 1) html += `<div style="position:absolute;${P ? "left:40px;right:40px;top:1180px" : "right:60px;top:240px;width:420px"};background:rgba(255,255,255,.94);border-radius:22px;padding:14px 20px;color:#10345a;box-shadow:0 6px 18px rgba(0,0,0,.3)"><b style="font-size:22px">サワラのいる深さを通った長さ（計算）</b>
+      ${[["いちばん速い", ta, "#ffb45e"], ["少し落とした", tb, "#9fd3ff"]].map(([x, v, c]) => `<div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span style="font-size:22px;font-weight:900;width:150px">${x}</span><div style="flex:1;height:22px;background:#e6edf3;border-radius:11px;overflow:hidden"><div style="height:100%;width:${(clamp01(v / mx) * 100).toFixed(1)}%;background:${c}"></div></div></div>`).join("")}</div>`;
+    if (k >= 3) html += fswCard(P, `<b style="font-size:32px">魚のいる深さを、<br><span style="color:#c2410c">どれだけ長く通せるか</span></b>`, fadeIn(t - (s._k3 ?? 99), 0.3), [70, 180, 640]);
+    if (k >= 4) html += fswCard(P, `<b style="font-size:30px">食った速さを覚えて、<br>次の1投でも<span style="color:#c2410c">くり返す</span></b>`, fadeIn(t - (s._k4 ?? 99), 0.3), [70, 180, 640]);
+    html += fswFF(sp);
+    ftNote("ジグの動きは簡単な物理モデルの計算（同じジグ・巻く速さだけちがう）。ジグは大きく表示。サワラの深さと動きはイメージ");
+  },
+  // 答え③：深さは日によって変わる（魚探と、通し方の2つの図）
+  fsw_depth(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 330, sim = ftRun("fsw_mid"), ts = Math.min(sim.marks.go + 1 + t * 0.4, sim.dur);
+    fswRig(T, sim, ts, { vis: 3 });
+    nbSecCam(sim, ts, 6, { dy: 0.2, maxY: -1 });
+    ftFlush();
+    html += acDim(0.45);
+    const deep = k === 0 ? (Math.sin(t * 0.9) > 0 ? 1 : 0) : 0.5;
+    if (k === 0 || k === 2) fswFinder(T, 1, 1, { d0: 23, d1: k === 0 ? (deep ? 20 : 5) : 16, band: k === 0 ? (deep ? 18 : 3) : 13, tag: "サワラ？", top: P ? 230 : 160, w: P ? 340 : 420 });
+    if (k === 0) html += `<div class="big" style="top:${P ? 900 : 200}px;${P ? "" : "left:540px;right:0"};font-size:${P ? 60 : 64}px">答え③ 深さは<br><span style="color:#ffd166">日によって変わる</span></div>`;
+    if (k === 1) {
+      const fig = (title, path, note, c) => `<div class="card" style="position:relative;left:auto;top:auto;flex:1;padding:16px 20px"><b style="font-size:30px;color:${c}">${title}</b><svg viewBox="0 0 300 200" width="${P ? 400 : 520}"><rect width="300" height="200" fill="#1c5a8e" rx="10"/><rect y="180" width="300" height="20" fill="#b9a67c"/><rect x="0" y="0" width="300" height="14" fill="#cfe8f6"/><path d="M20 4 L60 4 L66 -2" stroke="#fff" stroke-width="4"/><polyline points="${path}" fill="none" stroke="#ffb45e" stroke-width="5" stroke-linejoin="round" stroke-dasharray="${fadeIn(t - (s._k1 ?? 0), 0.3, 2) * 900} 900"/></svg><div style="font-size:24px;font-weight:900">${note}</div></div>`;
+      html += `<div style="position:absolute;${P ? "left:40px;right:40px;top:420px;flex-direction:column" : "left:300px;right:300px;top:170px"};display:flex;gap:30px">${fig("深いとき", "280,176 210,110 205,176 140,110 135,176 70,110", "ある程度巻いたら、底を取り直す", "#1f6fd1")}${fig("表層近くのとき", "280,176 200,60 120,30 60,16", "船のそばまで巻き切る", "#c2410c")}</div>`;
+      html += `<div style="position:absolute;${P ? "left:40px;top:1380px" : "left:110px;top:760px"};color:#fff;font-size:22px;font-weight:900;text-shadow:0 2px 6px #000">${FSW_SRC_T}（模式図）</div>`;
+    }
+    if (k === 2) html += fswCard(P, `<b style="font-size:32px">手がかりは</b><div style="font-size:30px;font-weight:900;margin-top:8px">① 魚探の<span style="color:#c2410c">どの深さ</span>に影が映っているか<br>② <span style="color:#1f6fd1">船長のアナウンス</span></div>`, fadeIn(t - (s._k2 ?? 99), 0.3), [560, 220, 760]);
+    ftNote("魚探の画面と通し方の図は模式図");
+  },
+  // 重め（青）と軽め（赤）：船が流れる日に同じ巻き（計算）
+  fsw_weight(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 350, sL = ftRun("fsw_lt"), sH = ftRun("fsw_hv"), t1 = s._k1 ?? 99;
+    const ts = k === 0 ? 2 + (t % 6) * 0.3 : Math.min(Math.max(0, t - t1) * 1.4, 14);
+    const a = fswRig2(T, sL, ts, ftJigBlade, "#ffb45e", 6), b = fswRig2(T, sH, ts, fswJig2, "#9fd3ff", 6);
+    const tx = sL.at(ts)[8], bob = ftSurf(0, T) * 0.5;
+    ftBoat.position.set(tx - 1, bob, 0);
+    ftRodSet(ftRods[0], FTp(tx + 0.05, 2.25 + bob, 1.45), FTp(tx, FT_TIP + bob, FT_LZ));
+    if (k >= 1) { ftPend.push(() => { ftTrail(sL, ts, 14, 0, "#ffd39a", true); ftTrail(sH, ts, 14, 0, "#cfe9ff", true); }); }
+    look(FTp(P ? 12 : 13, -11, FT_LZ + (P ? 58 : 38)), FTp(P ? 12 : 13, -12.5, FT_LZ), 50);
+    ftFlush();
+    fswBand(-6, 32, k >= 1 ? 1 : 0.5);
+    label(FTp(a.x, a.y, FT_LZ), "軽め", "", 1, "", P ? 120 : 170, P ? -200 : -130);
+    label(FTp(b.x, b.y, FT_LZ), "重め", "", 1, "gold", P ? -120 : -190, P ? -200 : -130);
+    if (k === 0) html += fswCard(P, `<div style="font-size:28px;font-weight:900;line-height:1.6">船が速く流れる日・底〜中層に反応 → <span style="color:#1f6fd1">重め</span><br>表層に反応 → <span style="color:#c2410c">軽め</span></div><div style="font-size:20px;color:#3a5a78;margin-top:6px">${FSW_SRC_T}（と言われる）</div>`, fadeIn(t, 0.4), [1000, 160, 860]);
+    else { label(FTp(tx, 2.6, FT_LZ), "船が流れる", "", fadeIn(t - t1, 0.3), "", P ? 60 : 120, -120); html += fswFF(1.4); }
+    ftNote("ジグの動きは簡単な物理モデルの計算（軽め・重めのブレードジグ。巻く速さは同じ）。ジグは大きく表示。数値は目安");
+  },
+  // ボイル：ナブラの回の計算（ミノーをしゃくって止める）を使う
+  fsw_boil(t, d, s, k) { SHOTS.nb_jerk(t, d, s, k); },
+  fsw_boil2(t, d, s, k) {
+    SHOTS.nb_bite(t, d, { ...s, _k1: 0 }, 1);
+    html = html.replace(/答え <span style="color:#1f8a4c">B：止めた瞬間<\/span>/, `ボイルには <span style="color:#1f8a4c">止める間</span>`);
+    if (k >= 1) html += fswCard(PORTRAIT, `<b style="font-size:32px">クイズで外れだった <span style="color:#2a9d5c">A「止める間」</span>が、<br>ここでは<span style="color:#c2410c">答え</span>になることがある</b>`, fadeIn(t - (s._k1 ?? 99), 0.3), [1060, 560, 800], [60, 1480, 960]);
+  },
+  fsw_count(t, d, s, k) {
+    SHOTS.nb_sink(t, d, s, k);
+    html = html.replace("ブリの群れ", "青物の群れ");
+    if (k >= 1) html += fswCard(PORTRAIT, `<b style="font-size:32px">条件が変われば、<span style="color:#c2410c">答えも変わる</span></b>`, fadeIn(t - (s._k1 ?? 99), 2.5), [70, 300, 620]);
+  },
+  // やり直し：k0 船の上 → k1 着底ですぐ速く → k2 影の深さに合わせて少し落とす → k3 ずしん、巻き続ける
+  fsw_redo(t, d, s, k) {
+    fswBase();
+    const P = PORTRAIT, T = t + 400, sim = ftRun("fsw_redo"), mk = sim.marks, t1 = s._k1 ?? 99, t2 = s._k2 ?? 99, t3 = s._k3 ?? 99;
+    let ts;
+    if (t < t1) ts = 0;
+    else if (t < t2) ts = Math.min((t - t1) * (mk.go + 1.5) / Math.max(2, t2 - t1), mk.go + 1.5);
+    else if (t < t3) ts = Math.min(mk.go + 1.5 + (t - t2) * ((mk.bite - 0.6 - mk.go - 1.5) / Math.max(2, t3 - t2)), mk.bite - 0.6);
+    else ts = Math.min(mk.bite - 0.6 + (t - t3) * 0.6, sim.dur);
+    const st = fswRig(T, sim, ts, { vis: 3 });
+    const hooked = ts >= mk.bite;
+    let m = null;
+    if (hooked) fswHooked(938, T);
+    else if (ts > mk.go) m = fswFish(938, st, sim, ts, T, { near: ease((ts - (mk.bite - 2.2)) / 2), lag: 0.4 });
+    if (k === 0) look(FTp(-0.6, 2.6, FT_LZ + (P ? 8 : 5)), FTp(0.4, 1.8, FT_LZ), 46);
+    else fswCam(sim, ts, k === 1 && ts < mk.land ? 8 : 3.4, m);
+    ftFlush();
+    ftCtl(st, 1, ts < mk.land ? ["沈める", "#1f6fd1"] : hooked ? ["巻き続ける", "#c2410c"] : ts >= mk.slow ? ["少しだけ落とす", "#c98a00"] : ["すぐ速く巻く", "#e3412b"]);
+    if (k >= 1) fswTip(sim, ts, 1, { top: 140 });
+    if (k >= 2 && !P) fswFinder(T, 1, 1, { d0: 20, d1: 14, band: 9, tag: "影の深さ", left: 1540, top: 470, w: 300 });
+    if (k >= 1 && k < 3) html += fswFF(ts / Math.max(0.5, t - t1));
+    if (hooked) ftChip("竿が大きく曲がった", "#c2410c");
+    ftNote(FSW_NOTE + "。魚が引く力は仮の値");
+  },
+  // ヒット（dp）：尾のフックが口の角に → k1 竿の弾力で寄せる・タモ
+  fsw_hit(t, d, s, k) {
+    dpBase();
+    const P = PORTRAIT, T = t + 420, h = fswDpHit(T, { i: 341 });
+    dpLife(T);
+    const kk = ease(t / d), ca = 1.25 + 0.4 * kk, R = lerp(1.1, s.rMin ?? 0.75, ease(t / (d * 0.6))) * (P ? 1.7 : 1) + (k >= 1 ? 0.6 * ease((t - (s._k1 ?? 99)) / 3) : 0);
+    const c = h.tip.clone().add(V(0.15, -0.05, 0));
+    look(c.clone().add(V(Math.cos(ca) * R * 0.6, 0.08 - 0.1 * kk, Math.sin(ca) * R)), c, 36, 0.03);
+    dpEnd(h.tip.clone(), 11);
+    ftChip(k === 0 ? "お尻のフックが、口の角に" : "竿の弾力で、あわてずに寄せる", k === 0 ? "#2a9d5c" : "#e08a2a", 1, P ? DP_CHIP_P : undefined);
+    if (k === 0) label(h.tip, "尾のフック", "口の角にしっかり", fadeIn(t, 0.8), "gold ans", P ? 0 : 260, P ? 320 : 220);
+    if (k >= 1) html += fswCard(P, `<b style="font-size:32px">取り込みは<span style="color:#c2410c">タモ</span>で</b><div style="font-size:26px;font-weight:900;margin-top:6px">まわりの人に声をかけて、手伝ってもらう</div>`, fadeIn(t - (s._k1 ?? 99), 1.2), [70, 190, 640]);
+    dpNote("サワラの動きはイメージ。この場面のジグは実物に近い大きさ");
+  },
+  // 持ち帰り1つ：上がってくるジグと追うサワラを背に
+  fsw_sum(t, d, s, k) {
+    dpBase();
+    const P = PORTRAIT, T = t + 440, u = 1 + t * 0.4, a = fswDpPut(u, T);
+    const m = fswDpFish(335, u, T, 0.4, { come: 0.01 });
+    const mid = a.p.clone().lerp(m ? m.c : a.p, 0.4);
+    look(DPp(mid.x + 0.4, mid.y + 0.1, mid.z + (P ? 3.6 : 2.6)), DPp(mid.x, mid.y, mid.z), 40, 0.05);
+    dpEnd(DPp(mid.x, mid.y, mid.z), 7);
+    dpLife(T);
+    html += acDim(0.4);
+    html += `<div class="big" style="top:${P ? 520 : 150}px;font-size:${P ? 54 : 52}px;opacity:${fadeIn(t, 0.2)}">今日の持ち帰り</div>`;
+    html += fswCard(P, `<div style="font-size:${P ? 40 : 46}px;font-weight:900;line-height:1.5">見えなくても、<span style="color:#1f6fd1">手元の速さ</span>が<br>海の中の答えを決めている</div><div style="font-size:${P ? 44 : 52}px;font-weight:900;margin-top:16px;color:#c2410c">追ってきても、手を止めずに巻き続ける</div>`, fadeIn(t, 1.0), [250, 300, 1420], [60, 720, 960]);
+    dpNote("サワラの動きはイメージ。ジグは大きく表示");
+  },
+  // 安全：k0 ライフジャケット・後ろとまわり → k1 船長の指示・ゆずり合い → k2 歯が鋭い、道具で外す
+  fsw_safe(t, d, s, k) {
+    const P = PORTRAIT;
+    if (k === 0) {
+      SHOTS.nb_safe(t, d, { ...s, _k1: 0 }, 1);
+      html += fswCard(P, `<b style="font-size:36px">船の上では<span style="color:#c2410c">ライフジャケット</span>を着ける</b>`, fadeIn(t, 0.4), [1040, 170, 800]);
+      return;
+    }
+    if (k === 1) {
+      SHOTS.nb_safe(t - (s._k1 ?? 0), d, { ...s, _k1: 99 }, 0);
+      html = html.replace(/<b style="font-size:36px">一斉に突っ込むと[\s\S]*?海上保安庁サイト掲載の資料から<\/div>/, `<b style="font-size:36px">船を動かすのは<span style="color:#c2410c">船長</span>。指示に従う</b><div style="font-size:26px;font-weight:900;margin-top:6px">先に向かう船がいたら、ゆずり合う</div><div style="font-size:21px;color:#3a5a78;margin-top:8px">海上保安庁サイト掲載の資料から</div>`);
+      return;
+    }
+    dpBase();
+    const T = t + 470, f = fkGet("sawara", 342, 70), tt = t - (s._k2 ?? 0);
+    if (f) {
+      f.object.scale.setScalar(1);
+      const c = V(0.2, 0.9, 0);
+      fkPlace(f, DPp(c.x, c.y, c.z), Math.PI - 0.2, 0.05, T, { freq: 1.4, amp: 0.05, seed: 2 });
+      if (f.mesh.mouth) f.mesh.mouth(0.6 + 0.3 * Math.sin(tt * 1.5));
+      dpShadowOn(f.object);
+      const m = fkMouthAt(f);
+      look(m.clone().add(V(0.25, 0.05, P ? 0.9 : 0.6)), m.clone().add(V(0.15, 0, 0)), 36, 0.03);
+      dpEnd(m.clone(), 9);
+      label(m, "歯が鋭いと言われる", "", fadeIn(tt, 0.6), "gold", P ? 0 : -260, P ? 300 : 170);
+    }
+    dpLife(T);
+    html += fswCard(P, `<b style="font-size:34px">針を外すときは、<br><span style="color:#c2410c">素手で口に触らず、道具で</span></b><div style="font-size:20px;color:#3a5a78;margin-top:8px">TSURI HACK「サゴシ（サワラ）」から（歯が鋭い）</div>`, fadeIn(tt, 1.2), [1060, 190, 780]);
+    dpNote("サワラは3Dモデル（Fish Kit）。口の開きはイメージ");
+  },
+});
+
 // フレームの後片付け（kd_* 以外のショットで、動かした物を元に戻す）
 window.__kdOff = () => { kdMen.forEach((m) => (m.visible = false)); kdBoot.visible = false; };
 
