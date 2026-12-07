@@ -19,12 +19,16 @@ NO_KELP = True
 REEF_STEP = 0.035       # 丸い石の形がなめらかに出るよう細かく（ふだん 0.07）
 REEF_ROUGH = 0.2        # ごつごつは小さく（オモリが石に埋まったり浮いたりしないように。ずれは 2cm ほど）
 SEC = 10.8              # 冒頭の章（ng_open の min 9.5秒。セリフの見積もり 3.0秒）より長く
-CAM_OFF = (0.12, -0.80, 0.42)   # 手前の少し上から見下ろす（すき間の中が見えるように）
+CAM_OFF = (0.12, -0.85, 0.34)   # 手前の少し上から見下ろす（すき間の中が見えるように）
 LENS = 40
 CAM_KMAX = 2.0
 N_HOOK = 2
-SINK_LEN = 0.046        # parts.Sabiki のオモリ（上の端が原点、下へ 4.6cm、最大の半径 1.15cm）
-SINK_R = 0.0115
+SINK_SCALE = 1.6        # オモリは大きく表示（main.js と同じく。opening.py の SINK_SCALE）
+SINK_LEN = 0.046 * SINK_SCALE   # parts.Sabiki のオモリ（上の端が原点、下へ 4.6cm、最大の半径 1.15cm）
+SINK_R = 0.0115 * SINK_SCALE
+REEF_BRIGHT = 2.6       # 石を明るく（main.js の石の色に近づける。暗い画面にしない）
+FSTOP = 5.0             # ぼけを弱く（オモリとガシラの両方にピントが合うように）
+PROF = 0.75             # 石の断面の形 h×(1−d²)^PROF（縁がなめらかに砂へ）
 HPOS = [0.36, 0.62]     # オモリの上の端から、道糸（幹糸）に沿って針の枝の結び目まで [m]
 BR = 0.07
 HERO_J = 0
@@ -61,14 +65,14 @@ def reef_h(x, y):
     for sx, sy, r, h in STONES:
         d2 = ((x - sx) ** 2 + (y - sy) ** 2) / (r * r)
         if d2 < 1.0:
-            st = max(st, h * math.sqrt(1.0 - d2))
+            st = max(st, h * (1.0 - d2) ** PROF)
     return st
 
 
 def _edge(stone, z, side):
     """石の y=0 の断面で、高さ z の所の縁の x（side=+1 右の縁、-1 左の縁）"""
     sx, _sy, r, h = stone
-    q = max(0.0, 1.0 - (z / h) ** 2)
+    q = max(0.0, 1.0 - max(z / h, 0.0) ** (1.0 / PROF))
     return sx + side * r * math.sqrt(q)
 
 
@@ -104,7 +108,7 @@ def bottom(t):
         # ずるずる：石の表面の小さな段でコトコト揺れる
         z += 0.004 * abs(math.sin(9.0 * t)) * (1.0 if T_DRAG[0] < t < T_DRAG[1] else 0.0)
         return Vector((x, 0.0, z))
-    zt = ZW - 0.016            # 太い所（下から 1.6cm）がすき間の幅に合う高さ
+    zt = ZW - 0.35 * SINK_LEN  # 太い所（下から 35%）がすき間の幅に合う高さ
     a = bottom(T_FALL[0] - 1e-4)
     k = sstep(T_FALL[0], T_FALL[1], t)
     p = a.lerp(Vector((XW, 0.0, zt)), k)
@@ -165,8 +169,8 @@ def bait(t):
 
 
 # ガシラ：手前の石（-0.36, -0.86）の影、A の石の手前。すき間（XW, 0）の方を向いている
-K_IN = Vector((0.05, -0.60, 0.27))
-K_OUT = Vector((0.15, -0.52, 0.275))
+K_IN = Vector((0.12, -0.50, 0.26))
+K_OUT = Vector((0.22, -0.38, 0.265))
 
 
 def heading(t):

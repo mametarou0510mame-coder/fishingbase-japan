@@ -20,6 +20,9 @@ def _set(p, name, value):
 
 
 # ---------------------------------------------------------------- 根（岩礁）
+REEF_BRIGHT = 1.0
+
+
 def b_reefrock(nt, n, l):
     """岩：灰茶のむら＋ところどころ緑の藻。細かい凹凸はバンプ"""
     p = _principled(nt)
@@ -31,12 +34,13 @@ def b_reefrock(nt, n, l):
     l.new(tc.outputs["Object"], noi.inputs["Vector"])
     ramp = n.new("ShaderNodeValToRGB")
     e = ramp.color_ramp.elements
-    e[0].position, e[0].color = 0.30, (0.016, 0.015, 0.014, 1)
-    e[1].position, e[1].color = 0.62, (0.13, 0.115, 0.095, 1)
+    k = REEF_BRIGHT   # 2026-12-07 明るさの倍率（場面の REEF_BRIGHT。ふだんは 1）
+    e[0].position, e[0].color = 0.30, (0.016 * k, 0.015 * k, 0.014 * k, 1)
+    e[1].position, e[1].color = 0.62, (0.13 * k, 0.115 * k, 0.095 * k, 1)
     a = e.new(0.47)
-    a.color = (0.05, 0.047, 0.042, 1)
+    a.color = (0.05 * k, 0.047 * k, 0.042 * k, 1)
     b = e.new(0.72)
-    b.color = (0.06, 0.11, 0.035, 1)    # 緑の藻
+    b.color = (0.06 * k, 0.11 * k, 0.035 * k, 1)    # 緑の藻
     l.new(noi.outputs["Fac"], ramp.inputs["Fac"])
     l.new(ramp.outputs["Color"], p.inputs["Base Color"])
     p.inputs["Roughness"].default_value = 0.88

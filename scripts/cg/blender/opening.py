@@ -287,6 +287,7 @@ if ENV == "fad":   # 2026-11-27 浮魚礁の係留ロープ（場面に FAD_ROPE
     parts.build_fad(M.FAD_ROPES, mat)
 if ENV == "reef":
     import parts
+    parts.REEF_BRIGHT = getattr(M, "REEF_BRIGHT", 1.0)
     parts.build_reef(M.reef_h, mat, step=getattr(M, "REEF_STEP", 0.07), rough=getattr(M, "REEF_ROUGH", 1.0))   # 2026-12-07 REEF_STEP・REEF_ROUGH（cg-nayami-negakari）
     if not getattr(M, "NO_KELP", False):   # 2026-12-05 川（カワドキ）は海藻なし
         kelp = parts.Kelp(parts.kelp_roots(M.reef_h, keep_out=getattr(M, "kelp_keep_out", None)), mat)
@@ -559,6 +560,8 @@ sabiki = None
 if M.LURE == "sabiki":
     import parts
     sabiki = parts.Sabiki(M.N_HOOK, mat, make_curve, make_ribbon, hookm, line)
+    if getattr(M, "SINK_SCALE", 1.0) != 1.0:   # 2026-12-07 オモリを大きく表示（cg-nayami-negakari）
+        sabiki.sink.scale = (M.SINK_SCALE,) * 3
 
 # 2026-11-29 cg-komase：実物に近いサビキの針（lures.build_sabiki_hook）・コマセカゴ（lures.build_cage）・カゴの下の幹糸・コマセの粒。
 # 場面に SABIKI_REAL = True と hook_frame(j, t)（耳の位置と針の3つの軸）、CAGE と cage(t)、trunk(t)、komase(t)（[(x, y, z, 大きさ)]）を書いたときだけ使う
@@ -982,7 +985,7 @@ def place_prey(t):
 cam_d = bpy.data.cameras.new("cam")
 cam_d.lens = M.LENS
 cam_d.dof.use_dof = True
-cam_d.dof.aperture_fstop = 2.2
+cam_d.dof.aperture_fstop = getattr(M, "FSTOP", 2.2)   # 2026-12-07 場面の FSTOP（ぼけを弱く）
 cam = bpy.data.objects.new("cam", cam_d)
 sc.collection.objects.link(cam)
 sc.camera = cam
