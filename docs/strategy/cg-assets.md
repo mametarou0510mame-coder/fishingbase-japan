@@ -75,7 +75,7 @@
 | 部品 | 場所 | 中身・使いどころ |
 |---|---|---|
 | 共通の海・光・砂・魚・カメラ | `opening.py` | 水の散乱と光の筋、砂、マリンスノー、Fish Kit の魚（主役と群れ）、カメラ。場面の `LURE`・`ENV` で切りかえる |
-| **根（岩礁）** | `parts.build_reef(hfn, mat)` | 高さの式 `reef_h(x, y)` から岩の地形を作る。場面に `ENV = "reef"` と `reef_h` を書くだけ |
+| **根（岩礁）** | `parts.build_reef(hfn, mat)` | 高さの式 `reef_h(x, y)` から岩の地形を作る。場面に `ENV = "reef"` と `reef_h` を書くだけ。`REEF_STEP`（細かさ）・`REEF_ROUGH`（ごつごつの強さ、丸い捨て石は 0.2。scenes/negakari.py）も書ける |
 | **海藻** | `parts.Kelp`・`parts.kelp_roots(hfn, keep_out=...)` | 根の上に帯の葉を生やし、毎コマゆらす。`kelp_keep_out(x, y)` で魚の通り道をあける |
 | **サビキ仕掛け** | `parts.Sabiki`（場面に `LURE = "sabiki"`・`N_HOOK`・`rig(t)`） | オモリ・幹糸・ハリス・ハリ・魚の皮・ビーズ。`rig(t)` が（オモリの上の端, [(結び目, ハリスの先)]）を返す |
 | タイラバ・メタルジグ | `opening.py` の `place_lure`・`place_jig`（`LURE = "tairaba"` / `"jig"`） | |
@@ -130,4 +130,5 @@
 | **カワハギ（fishkit2）** | `khFishAt(f, 口の位置, 頭の向き, T)`、`khPeckFish`（ついばむ）、`khHitFish`（rlHit で口に針。`FK_CORNER.kawahagi`） | 掛かった魚は `khHookCam`（+z の側から横顔） |
 | **竿先のコツ（計算）** | `khTap(sim, ts)`：計算の糸の張りの増え方 | たるんでいると 0（竿先に出ない） |
 | **横からの外のカメラ** | `khSide("z"・"k", k, o)` | 竿と竿先が画面に入る |
-| Blender のエサ | 場面に `N_BAIT` と `bait(t)`（球の列と種類）→ opening.py が球のメッシュを作る。`FISH_DIR = "fishkit2"` で新しいモデル集の魚 | scenes/kawahagi.py |
+| Blender のエサ | 場面に `N_BAIT` と `bait(t)`（球の列と種類）→ opening.py が球のメッシュを作る。`FISH_DIR = "fishkit2"` で新しいモデル集の魚。種類に `kirimi`・`kawa`（身エサの身と皮）も | scenes/kawahagi.py・negakari.py |
+| 根掛かり（three.js） | `ngLost`（なくした仕掛けの行。スコアの下、毎回同じ位置）・`ngGapCam`（石のすき間をのぞくカメラ）・ftSim の `opt.wall`／`opt.wedge`（石の壁・すき間に挟まる） | main.js の ng_*（cg-nayami-negakari） |
