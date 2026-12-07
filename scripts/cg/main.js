@@ -25499,10 +25499,10 @@ function ngTrail(sim, z, t0, t1, col = "#ffd166", a = 1, n = 40) {
   }
 }
 // なくした仕掛け（スコアの下。毎回同じ位置・見た目）。lk・lz：数（文字でもよい）
-function ngLost(lk, lz, a = 1, hi = "") {
+function ngLost(lk, lz, a = 1, hi = "", sh = 0) {
   if (a <= 0.01) return;
   const P = PORTRAIT, bx = (nm, v, col, on) => `<span style="display:inline-flex;align-items:center;gap:10px;padding:2px 16px;border-radius:12px;background:${on ? "rgba(227,65,43,.35)" : "transparent"}"><b style="font-size:24px;color:${col}">${nm}</b><b style="font-size:38px;color:#fff">${v}</b><span style="font-size:22px;color:#cfe3f2">個</span></span>`;
-  html += `<div style="position:absolute;left:50%;top:${P ? 378 : 136}px;transform:translateX(-50%);opacity:${a};display:flex;gap:8px;align-items:center;background:rgba(60,14,10,.82);border:2px solid rgba(255,150,130,.55);border-radius:16px;padding:2px 14px;white-space:nowrap"><b style="font-size:24px;color:#ffb3a3;margin-right:6px">なくした仕掛け</b>${bx("きりたん", lk, "#ffb070", hi === "o")}<span style="color:#cfe3f2;font-size:28px">／</span>${bx("ずんだもん", lz, "#7ee08f", hi === "z")}</div>`;
+  html += `<div style="position:absolute;left:calc(50% - ${sh}px);top:${P ? 378 : 136}px;transform:translateX(-50%);opacity:${a};display:flex;gap:8px;align-items:center;background:rgba(60,14,10,.82);border:2px solid rgba(255,150,130,.55);border-radius:16px;padding:2px 14px;white-space:nowrap"><b style="font-size:24px;color:#ffb3a3;margin-right:6px">なくした仕掛け</b>${bx("きりたん", lk, "#ffb070", hi === "o")}<span style="color:#cfe3f2;font-size:28px">／</span>${bx("ずんだもん", lz, "#7ee08f", hi === "z")}</div>`;
 }
 const ngChip = (txt, col, a = 1) => ftChip(txt, col, a, PORTRAIT ? 640 : 200);
 const ngTag = (p, t, sub, a = 1, o = {}) => nwTag(p, t, sub, a, { border: "#ffd166", ...o });
@@ -25513,6 +25513,8 @@ const NG_DRAG_KOTSU = () => { const s = ngSim("ng_drag"); return s.stuck - 0.12;
 const ngTap = (sim, ts) => Math.min(0.06, khTap(sim, ts) * 0.3);
 // 横から（2人のあいだから）オモリを見るカメラ：side 0＝きりたん（+z の列）、1＝ずんだもん（-z の列）
 function ngSideCam(p, side, o = {}) { const sg = side ? 1 : -1; o_ntFocus = p; ntLook(p.clone().add(V(o.du ?? 0.35, Math.max(0.6, o.dy ?? 0.6), sg * Math.min(1.7, o.dist ?? 1.6))), p.clone().add(V(o.tu ?? 0, o.ty ?? 0.05, 0)), o.fov ?? 42, o.K ?? 4); }
+// 挟まったオモリを、上から少しのぞくカメラ（手前の石に隠れないように。2人のあいだの少し上から斜めに見下ろす）
+function ngGapCam(p, r = 1.2, o = {}) { o_ntFocus = p; ntLook(p.clone().add(V(0.1 * r, 1.0 * r, 0.3 * r)), p.clone().add(V(0, 0.03, 0)), o.fov ?? 40, o.K ?? 4); }
 // 数える（1, 2, 3, 4…）
 function ngCountUI(n, a = 1, done = false) {
   if (a <= 0.01) return;
@@ -25631,7 +25633,7 @@ Object.assign(SHOTS, {
     ngBase(T);
     const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2 });
     const kk = ease(t / d);
-    ngSideCam(R.B, 1, { du: 0.3, dy: 0.25, dist: lerp(1.2, 0.95, kk), fov: 40 });
+    ngGapCam(R.B, lerp(0.85, 0.65, kk));
     ftFlush();
     const ap = fadeIn(t, 0.3, 0.3);
     if (ap > 0) html += `<div class="lab ans" style="left:${PORTRAIT ? 540 : 330}px;top:${PORTRAIT ? 620 : 290}px;opacity:${ap}">B　すき間に挟まっている</div>`;
@@ -25751,9 +25753,9 @@ Object.assign(SHOTS, {
   ng_aoru(t, d, s, k) {
     const T = t + 340, sim = ngSim("ng_drag"), t1 = s._k1 ?? 99, n = k >= 1 ? Math.floor(Math.max(0, t - t1) / 1.6) : 0;
     ngBase(T);
-    const deep = Math.min(0.09, n * 0.022 + (k >= 1 ? 0.022 * ease(((t - t1) % 1.6) / 0.3) : 0));
+    const deep = Math.min(0.03, n * 0.008 + (k >= 1 ? 0.008 * ease(((t - t1) % 1.6) / 0.3) : 0));
     const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2, off: V(-deep * 0.6, -deep, 0) });
-    ngSideCam(R.B, 1, { du: 0.35, dy: 0.28, dist: 1.25 });
+    ngGapCam(R.B.clone().add(V(-deep * 0.6, -deep, 0).negate()), 0.75);
     ftFlush();
     if (k === 0) ngChip("差③　根掛かりしたあと", "#e3412b", fadeIn(t, 0.2));
     if (k >= 1) { ngChip("ぐいぐい、あおる", "#e3412b", 1); if (k >= 2) ngArrowDown(R.B, 1); }
@@ -25778,8 +25780,8 @@ Object.assign(SHOTS, {
       ntLook(NTp(10.9, s.big ? 1.15 : 0.95, -2.1), NTp(11.55, 0.32, -0.6), s.big ? 46 : 42, 3);
     } else {
       const sim = ngSim("ng_drag");
-      const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2, off: V(-0.05, -0.08, 0) });
-      ngSideCam(R.B, 1, { du: 0.45, dy: 0.35, dist: 1.5 });
+      const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2, off: V(-0.015, -0.025, 0) });
+      ngGapCam(R.B, 0.8);
     }
     ftFlush();
     if (s.big) html += acDim(0.25);
@@ -25792,9 +25794,9 @@ Object.assign(SHOTS, {
     ngBase(T);
     const a = sim.at(sim.stuck + 0.5), B0 = ngW(a, NT_ZZ), out = ease((t - 4.0) / 2.6);
     // 入ってきた側（沖・上）へ、オモリの重さで少しずつ抜ける（模式図）
-    const back = V(0.16 * out, 0.06 * Math.sin(Math.PI * out) + 0.1 * out, 0).add(V(-0.05, -0.08, 0).multiplyScalar(1 - out));
+    const back = V(0.16 * out, 0.06 * Math.sin(Math.PI * out) + 0.1 * out, 0).add(V(-0.015, -0.025, 0).multiplyScalar(1 - out));
     const R = ngRigSim(T, 1, NT_ZZ, sim, sim.stuck + 0.5, { vis: 2.2, off: back, sag: t > 1.0 ? 0.3 * ease((t - 1) / 1) : 0 });
-    ngSideCam(B0, 1, { du: 0.45, dy: 0.35, dist: 1.5 });
+    ngGapCam(B0.clone().add(V(0.06, 0.03, 0)), 0.85);
     ftFlush();
     ngChip(t < 4 ? "糸を少しゆるめて、待つ" : "オモリの重さで、すき間から抜ける", "#2a9d5c", 1);
     khInset(T, { who: "z", lift: -0.15 * ease((t - 0.5) / 1), slack: t > 1, title: "竿先を少し下げる" });
@@ -25900,7 +25902,7 @@ Object.assign(SHOTS, {
     if (!two) { ngCountUI(Math.min(4, ts), 1, done); if (ts > sim.marks.stop && ts < sim.marks.ton) ngTag(R.top, "糸を止めて、たるみを取る", "", 1, { dx: 230, dy: -30, border: "#7fe3ff" }); }
     else { const a = sim.at(ts), up = (a[4] - sim.at(ts - 0.05)[4]) > 0.002; ngTag(R.B, up ? "ふわっ" : ts > sim.marks.h1 + 2 ? "止めて、待つ" : "", "", up || ts > sim.marks.h1 + 2 ? 1 : 0, { dx: -150, dy: -40, border: "#7fe3ff" }); }
     khInset(T, { who: "z", tap: !two && done && ts < sim.marks.ton + 0.4 ? 0.04 : 0, lift: two ? clamp01(sim.at(ts)[4] / 2) * 0.5 : 0 });
-    ngLost(1, two ? "やり直し 0" : "やり直し 0", 1);
+    ngLost(1, "やり直し 0", 1, "", PORTRAIT ? 0 : 160);
     ftNote(NG_NOTE_SIM.replace("。石のすき間に挟まる所は模式図", ""));
   },
   // ヒット：part 1＝ガシラが石の影から出て、エサを食う → ゴンゴン。part 2＝すぐ巻いて、底から離す（口に針）
@@ -25920,14 +25922,15 @@ Object.assign(SHOTS, {
     }
     if (two && s.view === "mouth" && hit) { look(hit.tip.clone().add(V(0.04, 0.02, 0.13)), hit.tip.clone().add(V(0.02, -0.01, 0)), 30, 0.01); dpEnd(hit.tip, 0); return; }
     const c = (hit ? hit.tip : R.hooks[0].e).clone();
-    if (hit) khHookCam(hit.tip, two ? 0.85 : 0.7); else { o_ntFocus = c; ntLook(c.clone().add(V(0.55, 0.1, -0.55)), c.clone().add(V(0, -0.04, 0)), 42, 5); }
+    if (hit) khHookCam(hit.tip, two ? 0.85 : 0.7); else { o_ntFocus = c; ntLook(c.clone().add(V(0.6, 0.0, -0.6)), c.clone().add(V(0.12, -0.17, -0.1)), 44, 5); }
     ftFlush();
     if (!two && ts > sim.marks.bite && ts < sim.marks.hook) ngChip("ゴンゴンッ！ 生きている重さ", "#e3412b", 1);
     if (two) ngChip("すぐ巻いて、底から離す", "#2a9d5c", 1);
     if (hit) ngTag(hit.tip, "口に針", "", fadeIn(t, two ? 0.6 : 1.2), { dx: -60, dy: -80, border: "#2ecc71" });
     khInset(T, { who: "z", tap: !two && ts > sim.marks.bite ? Math.min(0.06, 0.4 * Math.exp(-Math.pow(((ts - sim.marks.bite) % 0.47) / 0.08, 2))) : 0, lift: two ? 0.6 : 0 });
     ntShisho(s.shisho ?? "", fadeIn(t, 0.1), "きりたん");
-    ftNote("仕掛けの動きは簡単な物理モデルの計算（魚が引く力は仮の値）。ガシラの動きと針が掛かる所はイメージ。針とエサは実物大");
+    if (s.shisho) ntNoteTop("仕掛けの動きは簡単な物理モデルの計算。ガシラの動きと針が掛かる所はイメージ");
+    else ftNote("仕掛けの動きは簡単な物理モデルの計算（魚が引く力は仮の値）。ガシラの動きと針が掛かる所はイメージ。針とエサは実物大");
   },
   // 外：巻いて、上がった！ ガシラ
   ng_catch(t, d, s, k) {
@@ -25935,13 +25938,17 @@ Object.assign(SHOTS, {
     ngBase(T, { air: true });
     const r = khPeople(T, { liftZ: 0.3 + 0.4 * lift, bendZ: 0.18 * (1 - lift) * (1 + 0.15 * Math.sin(T * 8)), lookK: -0.5, hangZ: lift > 0.3 });
     const tip = r.tZ;
+    let fp = null;
     if (lift > 0.3) {
       const f = fkGet("kasago", 2490, 22);
-      if (f) { f.object.scale.setScalar(1.4); const p = tip.clone().add(V(0.15 + 0.05 * Math.sin(T * 2.3), -lerp(2.6, 0.9, lift), 0)); fkPlace(f, p, Math.PI / 2, 1.3 + 0.1 * Math.sin(T * 5), T, { freq: 4, amp: 0.12, seed: 2 }); ftPend.push(() => ftSeg(tip, p.clone().add(V(0, 0.2, 0)), "#f4f4f4", 2)); }
+      if (f) { f.object.scale.setScalar(1.4); const p = tip.clone().add(V(0.15 + 0.05 * Math.sin(T * 2.3), -lerp(2.6, 0.9, lift), 0)); fp = p; fkPlace(f, p, Math.PI / 2, 1.3 + 0.1 * Math.sin(T * 5), T, { freq: 4, amp: 0.12, seed: 2 }); ftPend.push(() => ftSeg(tip, p.clone().add(V(0, 0.2, 0)), "#f4f4f4", 2)); }
     } else ftPend.push(() => ftSeg(tip, V(tip.x + 0.2, DP.y + NT_SURF, tip.z), "#f4f4f4", 2));
-    khSide("z", 0.4, { ty: 1.8 + 0.6 * lift, dist: 5.2 });
+    // 人と、上がってくるガシラが両方入るように（竿先の下の魚を見上げる）
+    // 上がってくるガシラを大きく（竿先の下の魚と、ずんだもんの上半身）
+    const fq = tip.clone().add(V(0.15, -lerp(2.0, 0.9, lift), 0)), tg = fq.clone().lerp(r.hZ, 0.06);
+    ntLook(tg.clone().add(V(1.3, -0.15, 0.9)), tg, 46, 2);
     ftFlush();
-    ntName(r.hZ.clone().add(V(0, 0.95, 0)), "ずんだもん", "#2a9d5c", 1);
+    ntName(r.hZ.clone().add(V(0, 0.95, 0)), "ずんだもん", "#2a9d5c", 1 - clamp01(lift * 3));
     ntScore(9, lift > 0.6 ? 2 : 1, 1, lift > 0.6 ? "z" : ""); ngLost(1, "やり直し 0", 1);
     ftNote(ntWho() + "。魚の動きはイメージ");
   },
@@ -25953,7 +25960,7 @@ Object.assign(SHOTS, {
     const r = khPeople(T, { liftZ: 0.5, nod, lookK: -0.5 * ease((t - 1.8) / 0.6), hangZ: true });
     const f = fkGet("kasago", 2491, 22);
     if (f) { f.object.scale.setScalar(1.4); const p = r.tZ.clone().add(V(0.15 + 0.05 * Math.sin(T * 2.3), -0.85, 0)); fkPlace(f, p, Math.PI / 2, 1.3 + 0.1 * Math.sin(T * 5), T, { freq: 4, amp: 0.12, seed: 2 }); ftPend.push(() => ftSeg(r.tZ, p.clone().add(V(0, 0.2, 0)), "#f4f4f4", 2)); }
-    ntAir(T, 0.5, { cz: 0, du: 6.4, dy: 0.9, dz: -0.8, fov: 36 });
+    { const tg = r.tZ.clone().add(V(0.15, -0.85, 0)).lerp(r.hZ, 0.5).lerp(r.hK, 0.15); ntLook(tg.clone().add(V(2.4, -0.6, -5.0)), tg, 46, 2); }
     ftFlush();
     if (t > 2.7 && t < 5.2) ngTag(r.hK.clone().add(V(0, 0.7, 0)), "（小さく、うなずく）", "", fadeIn(t, 2.7) * (1 - fadeIn(t, 4.8)), { dx: 200, dy: 0, fs: 28 });
     ntScore(9, Math.min(4, 1 + Math.floor(t / 1.4)), 1, "z");
@@ -25998,7 +26005,7 @@ Object.assign(SHOTS, {
     ntAir(T, 0.5, { du: 7.6, dy: 1.2, dz: -1.2, fov: 38, ty: 0.3 });
     ftFlush();
     ngTag(r.tZ, "…動かない", "", fadeIn(t, 1.0), { dx: 80, dy: -40, bg: "rgba(160,30,20,.9)" });
-    if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 1060}px;top:${PORTRAIT ? 560 : 200}px;width:760px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:56px;font-weight:900;margin-top:14px">サビキで<br><span style="color:#c2410c">自分だけ釣れない</span></div></div>`;
+    if (k >= 2) html += `<div class="card" style="left:${PORTRAIT ? 100 : 1100}px;top:${PORTRAIT ? 560 : 120}px;width:720px;text-align:center;opacity:${fadeIn(t - (s._k2 ?? 99), 0.3)}"><b style="background:#10345a;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">次回</b><div style="font-size:52px;font-weight:900;margin-top:10px">サビキで<br><span style="color:#c2410c">自分だけ釣れない</span></div></div>`;
     ftNote(ntWho() + "。魚の動きはイメージ");
   },
   // サムネイル（three.js の控え。本番は Blender）：すき間に挟まったオモリのアップと、すぐ横の石の影から見ているガシラ
