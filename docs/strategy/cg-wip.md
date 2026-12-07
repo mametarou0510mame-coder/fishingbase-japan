@@ -12,7 +12,8 @@
 - [x] ブレードジグ：模型は 11/29 の makeBladeJig（ftJigBlade）を使用。FT_BODY.bladeJig（45g）・L（30g）・H（60g）、FT_SEQ.fsw_*（水深25m）、ヒットは rlHit の尾のフック（拡大でずれ 0.0mm）
 - [x] content/cg/cg-fune-sawara.json（26場面・台本どおり。silent 7分14秒 → 本番 約8分40秒の見込み。広告の切れ目＝fsw_q2 の頭 silent 3:30 → 本番 約4:12）・main.js の fsw_*・fsw_thumb・ショート short-cg-fune-sawara（5場面・silent 39秒）・Blender scenes/fune_sawara.py（opening.py に JIG_BLADE）
 - [x] 静止画を見て直した（2回）。--clear
-- [ ] 書き出し（cg-video chunks=8 → cg-compress）→ Blender test → full
+- [x] 1回目の書き出し 47769568308（chunks=8・約2時間半。dp の場面が重い）・圧縮 47792358361：本番 8分04秒、広告の切れ目 3:54 → 4:00 前なので、絵だけの間（min）を7場面に足して作り直し（見込み 8分28秒・切れ目 4:06）
+- [ ] 2回目の書き出し（chunks=16）→ 圧縮 → Blender test → full
 - [ ] オーナーに確認を頼む → go → weekly-slots.json の 12/15（火）
 - **次にやること**：書き出しの結果を確かめる（尺8分以上・chapters・広告の位置）→ cg-blender-open を mode=test（samples=24）→ 確認して full（samples=64）→ オーナーに確認を頼む。
 
