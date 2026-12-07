@@ -287,7 +287,7 @@ if ENV == "fad":   # 2026-11-27 浮魚礁の係留ロープ（場面に FAD_ROPE
     parts.build_fad(M.FAD_ROPES, mat)
 if ENV == "reef":
     import parts
-    parts.build_reef(M.reef_h, mat)
+    parts.build_reef(M.reef_h, mat, step=getattr(M, "REEF_STEP", 0.07), rough=getattr(M, "REEF_ROUGH", 1.0))   # 2026-12-07 REEF_STEP・REEF_ROUGH（cg-nayami-negakari）
     if not getattr(M, "NO_KELP", False):   # 2026-12-05 川（カワドキ）は海藻なし
         kelp = parts.Kelp(parts.kelp_roots(M.reef_h, keep_out=getattr(M, "kelp_keep_out", None)), mat)
 
@@ -626,7 +626,7 @@ if hasattr(M, "komase"):
 
 # 2026-12-03 cg-nayami-kakaranai：針に付けたエサ（アサリのむき身）。場面に N_BAIT と bait(t)（[(x, y, z, 半径x, 半径y, 半径z, 種類)]）を書いたときだけ。
 # 球を N_BAIT 個まとめた1つのメッシュ。種類（mantle・foot・wata・siph）で材質を毎コマ切りかえる
-bait_ob, BAIT_KIND = None, {"mantle": 0, "foot": 1, "wata": 2, "siph": 3}
+bait_ob, BAIT_KIND = None, {"mantle": 0, "foot": 1, "wata": 2, "siph": 3, "kirimi": 4, "kawa": 5}   # 2026-12-07 kirimi・kawa：身エサ（切り身の身と皮。cg-nayami-negakari）
 if hasattr(M, "bait"):
     def _b_bait(col, ss=0.3):
         def f(nt, n, l):
@@ -651,7 +651,7 @@ if hasattr(M, "bait"):
         pl.use_smooth = True
     bait_ob = bpy.data.objects.new("bait", _me)
     sc.collection.objects.link(bait_ob)
-    for nm, col, ss in (("b_mantle", (0.86, 0.74, 0.58, 1), 0.35), ("b_foot", (0.82, 0.44, 0.2, 1), 0.3), ("b_wata", (0.13, 0.12, 0.05, 1), 0.1), ("b_siph", (0.74, 0.55, 0.34, 1), 0.3)):
+    for nm, col, ss in (("b_mantle", (0.86, 0.74, 0.58, 1), 0.35), ("b_foot", (0.82, 0.44, 0.2, 1), 0.3), ("b_wata", (0.13, 0.12, 0.05, 1), 0.1), ("b_siph", (0.74, 0.55, 0.34, 1), 0.3), ("b_kirimi", (0.93, 0.84, 0.78, 1), 0.35), ("b_kawa", (0.5, 0.58, 0.66, 1), 0.05)):
         _me.materials.append(mat(nm, _b_bait(col, ss)))
 
 

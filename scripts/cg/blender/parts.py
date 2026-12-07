@@ -58,7 +58,7 @@ def b_reefrock(nt, n, l):
     l.new(bump.outputs["Normal"], p.inputs["Normal"])
 
 
-def build_reef(hfn, mat, x0=-7.0, x1=7.0, y0=-4.0, y1=10.0, step=0.07):
+def build_reef(hfn, mat, x0=-7.0, x1=7.0, y0=-4.0, y1=10.0, step=0.07, rough=1.0):
     """高さの式 hfn(x, y)（砂の底からの m）から、根の形を作る。高さ 0.02 未満の所は砂に沈める"""
     nx, ny = int((x1 - x0) / step) + 1, int((y1 - y0) / step) + 1
     verts = []
@@ -82,7 +82,7 @@ def build_reef(hfn, mat, x0=-7.0, x1=7.0, y0=-4.0, y1=10.0, step=0.07):
         tx.noise_scale = scale
         dm = ob.modifiers.new(nm, "DISPLACE")
         dm.texture = tx
-        dm.strength = strength
+        dm.strength = strength * rough   # 2026-12-07 rough：ごつごつの強さ（cg-nayami-negakari の丸い捨て石は小さく。ふだんは 1）
         dm.mid_level = 0.75
     return ob
 

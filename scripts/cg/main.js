@@ -25502,7 +25502,7 @@ function ngTrail(sim, z, t0, t1, col = "#ffd166", a = 1, n = 40) {
 function ngLost(lk, lz, a = 1, hi = "", sh = 0) {
   if (a <= 0.01) return;
   const P = PORTRAIT, bx = (nm, v, col, on) => `<span style="display:inline-flex;align-items:center;gap:10px;padding:2px 16px;border-radius:12px;background:${on ? "rgba(227,65,43,.35)" : "transparent"}"><b style="font-size:24px;color:${col}">${nm}</b><b style="font-size:38px;color:#fff">${v}</b><span style="font-size:22px;color:#cfe3f2">個</span></span>`;
-  html += `<div style="position:absolute;left:calc(50% - ${sh}px);top:${P ? 378 : 136}px;transform:translateX(-50%);opacity:${a};display:flex;gap:8px;align-items:center;background:rgba(60,14,10,.82);border:2px solid rgba(255,150,130,.55);border-radius:16px;padding:2px 14px;white-space:nowrap"><b style="font-size:24px;color:#ffb3a3;margin-right:6px">なくした仕掛け</b>${bx("きりたん", lk, "#ffb070", hi === "o")}<span style="color:#cfe3f2;font-size:28px">／</span>${bx("ずんだもん", lz, "#7ee08f", hi === "z")}</div>`;
+  html += `<div style="position:absolute;left:calc(50% - ${sh}px);top:${P ? 205 : 136}px;transform:translateX(-50%);opacity:${a};display:flex;gap:8px;align-items:center;background:rgba(60,14,10,.82);border:2px solid rgba(255,150,130,.55);border-radius:16px;padding:2px 14px;white-space:nowrap"><b style="font-size:24px;color:#ffb3a3;margin-right:6px">なくした仕掛け</b>${bx("きりたん", lk, "#ffb070", hi === "o")}<span style="color:#cfe3f2;font-size:28px">／</span>${bx("ずんだもん", lz, "#7ee08f", hi === "z")}</div>`;
 }
 const ngChip = (txt, col, a = 1) => ftChip(txt, col, a, PORTRAIT ? 640 : 200);
 const ngTag = (p, t, sub, a = 1, o = {}) => nwTag(p, t, sub, a, { border: "#ffd166", ...o });

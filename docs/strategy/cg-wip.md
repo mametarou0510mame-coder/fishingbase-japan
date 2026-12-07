@@ -25,10 +25,10 @@
 - [x] 静止画1回目（2026-12-06）：石を丸い岩の形に直した・数える場面と砂地と糸を切る場面のカメラを直した
 - [x] 静止画の直し（2026-12-07）：ng_ans・ng_aoru・ng_say(deep)・ng_free は ngGapCam（上から斜めにのぞく）でオモリがすき間に見える。ng_catch・ng_win は上がったガシラが映るカメラに。ng_hit part2 の注記を上へ・ng_redo の「なくした仕掛け」を左へ・ng_next の次回札を上へ。口と針の拡大（view=mouth）：針は口の端に掛かっている（__hitGap 0）
 - [ ] --clear（ガシラは石の上に乗るので neuo と同じく下限を下げ、静止画で埋まっていないか確かめる）
-- [ ] Blender の場面 scenes/negakari.py（オモリがすき間に落ちる・横の影のガシラ。サムネ「すぐ隣に、いる」）・check_scene
-- [ ] ショート short-cg-nayami-negakari.json（ng_drag→ng_vs の切り抜き案）・固定コメント data/sns/yt-comments/cg-nayami-negakari.txt
+- [x] Blender の場面 scenes/negakari.py（2026-12-07。胴付き＝kawahagi.py の形、捨て石＝丸い石の並び。0〜4.4秒ずるずる → 4.7秒すき間に挟まる → 合わせても動かない → 横の石の影のガシラ。身エサは opening.py の bait の新しい種類 kirimi・kawa。parts.build_reef に rough・step を足した（ふだんは変わらない））・check_scene 最小すきま 0.215m
+- [x] ショート short-cg-nayami-negakari.json（ng_snag→ng_drag→ng_vs→short_end、silent 約36秒。縦の静止画を確認、なくした仕掛けの行を縦では上へ）・固定コメント data/sns/yt-comments/cg-nayami-negakari.txt（道具は確かめ済みの ASIN だけ：ブラクリ・ライフジャケット）
 - [ ] cg-video → cg-compress（8分以上・広告の切れ目）→ Blender test → full → オーナーに確認 → go で weekly-slots の 2026-12-12
-- **次にやること**：--clear → Blender の場面 scenes/negakari.py → ショート・固定コメント → 書き出し
+- **次にやること**：--clear の結果を確かめる → cg-video（chunks=8）→ cg-compress → Blender test → full
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
 
