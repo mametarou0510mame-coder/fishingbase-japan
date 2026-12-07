@@ -40,8 +40,8 @@ T_FALL = (4.4, 4.7)     # すき間へ落ちる（4.7秒 コツッ）
 T_AWASE = (5.3, 6.3)    # 合わせる（少し動いて、また止まる）
 T_PEEK = (7.4, 9.0)     # ガシラが少し顔を出す
 T_THUMB = 9.8
-THUMB_K = 0.62
-THUMB_SHIFT = -0.2
+THUMB_K = 0.78
+THUMB_SHIFT = -0.3
 SCHOOL = []
 
 # 石：(x, y, 半径, 高さ)。y=0 の並びが糸の下（main.js の NG_ROW と同じ考え方）。A（x=0）と B（x=0.74）のすき間に挟まる
@@ -169,12 +169,12 @@ def bait(t):
 
 
 # ガシラ：手前の石（-0.36, -0.86）の影、A の石の手前。すき間（XW, 0）の方を向いている
-K_IN = Vector((0.12, -0.50, 0.26))
-K_OUT = Vector((0.22, -0.38, 0.265))
+K_IN = Vector((0.10, -0.42, 0.285))
+K_OUT = Vector((0.20, -0.38, 0.29))
 
 
 def heading(t):
-    tg = Vector((XW, 0.0, 0.22))
+    tg = Vector((XW + 0.15, -0.28, 0.24))   # すき間の方へ横を向く（カメラに横顔）
     d = (tg - snout(t))
     d.z = 0.0
     d = d.normalized() + Vector((0.0, 0.0, 0.05 + 0.02 * math.sin(0.5 * t)))
