@@ -16,7 +16,7 @@
 
 （2026-12-06 オーナー go で cg-nayami-asamazume（#3）を 2026-12-09（水）の slot に入れて完了。書き出し 47458266730・圧縮 47473945953・Blender full 47463905082・8分02秒・広告の切れ目 4:20。ショートは long-upload が投稿のあと cg-short で出す）
 
-## 制作中：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。12/12（土）の枠の予定）
+## 確認待ち：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。12/12（土）の枠の予定）
 - [x] 台本案1 docs/strategy/scripts/cg-nayami-negakari.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「根掛かり」
 - [x] content/cg/cg-nayami-negakari.json（2026-12-06。台本どおり。silent 7分37秒 → 本番 約8分35秒の見込み。差③の章の頭＝広告の切れ目 silent 3:49 → 本番 約4:20。直前の ng_count part3 に min 6.5 で間）
 - [x] ftSim に opt.wall（石の壁は横に進めない）・opt.wedge（すき間で壁に当たると「挟まった」で止める）を足した（ふだんの動きは変わらない）
@@ -27,9 +27,10 @@
 - [ ] --clear（ガシラは石の上に乗るので neuo と同じく下限を下げ、静止画で埋まっていないか確かめる）
 - [x] Blender の場面 scenes/negakari.py（2026-12-07。胴付き＝kawahagi.py の形、捨て石＝丸い石の並び。0〜4.4秒ずるずる → 4.7秒すき間に挟まる → 合わせても動かない → 横の石の影のガシラ。身エサは opening.py の bait の新しい種類 kirimi・kawa。parts.build_reef に rough・step を足した（ふだんは変わらない））・check_scene 最小すきま 0.215m
 - [x] ショート short-cg-nayami-negakari.json（ng_snag→ng_drag→ng_vs→short_end、silent 約36秒。縦の静止画を確認、なくした仕掛けの行を縦では上へ）・固定コメント data/sns/yt-comments/cg-nayami-negakari.txt（道具は確かめ済みの ASIN だけ：ブラクリ・ライフジャケット）
-- [ ] cg-video → cg-compress（8分以上・広告の切れ目）→ Blender test → full → オーナーに確認 → go で weekly-slots の 2026-12-12
+- [x] cg-video → cg-compress → Blender test → full 47734801502（1コマ平均 382秒・最小すきま 0.215m・差しかえ済み）
+- [ ] オーナーに確認を頼んだ（2026-12-07）→ go で weekly-slots の 2026-12-12
 - [x] 書き出し cg-video 47732245770（2026-12-07。前の 47728435975 はガシラが石に4cm埋まっていたので取り消し → 石の影のガシラを 6cm 上げて、すきま +0.016m（neuo と同じく石の上の魚の例外））。Blender test 3回（47728945435：暗い・オモリが小さい → 47730952096：明るく・オモリ1.6倍 → 47732981067：ガシラを横顔に。サムネ OK、最小すきま 0.218m）。圧縮 47752941345：8分37秒・広告の切れ目 4:17（差③の章の頭）。Blender full 47734801502（12/7 起動）
-- **次にやること**：Blender full 47734801502 の完了を待つ → cg/open/cg-nayami-negakari-check-*.jpg と summary（0.2m 以上）を確かめる → オーナーに確認を頼む（12/12（土）の枠の予定）
+- **次にやること**：オーナーの go を待つ（直しが来たら直す）。go が出たら weekly-slots.json の 2026-12-12 に cg-nayami-negakari を入れて push、この節を消して cg-video-plan.md の「制作済み」に1行
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
 
