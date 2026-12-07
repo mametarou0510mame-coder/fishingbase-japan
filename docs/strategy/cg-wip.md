@@ -28,7 +28,7 @@
 - [x] Blender の場面 scenes/negakari.py（2026-12-07。胴付き＝kawahagi.py の形、捨て石＝丸い石の並び。0〜4.4秒ずるずる → 4.7秒すき間に挟まる → 合わせても動かない → 横の石の影のガシラ。身エサは opening.py の bait の新しい種類 kirimi・kawa。parts.build_reef に rough・step を足した（ふだんは変わらない））・check_scene 最小すきま 0.215m
 - [x] ショート short-cg-nayami-negakari.json（ng_snag→ng_drag→ng_vs→short_end、silent 約36秒。縦の静止画を確認、なくした仕掛けの行を縦では上へ）・固定コメント data/sns/yt-comments/cg-nayami-negakari.txt（道具は確かめ済みの ASIN だけ：ブラクリ・ライフジャケット）
 - [ ] cg-video → cg-compress（8分以上・広告の切れ目）→ Blender test → full → オーナーに確認 → go で weekly-slots の 2026-12-12
-- [ ] 書き出し cg-video 47732245770（2026-12-07。前の 47728435975 はガシラが石に4cm埋まっていたので取り消し → 石の影のガシラを 6cm 上げて、すきま +0.016m（neuo と同じく石の上の魚の例外））。Blender test 47730952096（2回目：石を明るく・オモリ大きく）
+- [ ] 書き出し cg-video 47732245770（2026-12-07。前の 47728435975 はガシラが石に4cm埋まっていたので取り消し → 石の影のガシラを 6cm 上げて、すきま +0.016m（neuo と同じく石の上の魚の例外））。Blender test 3回（47728945435：暗い・オモリが小さい → 47730952096：明るく・オモリ1.6倍 → 47732981067：ガシラを横顔に。サムネ OK、最小すきま 0.218m）
 - **次にやること**：cg-video 47732245770 の完了を待つ → cg-compress（run_id=47732245770）→ 尺8分以上・広告の切れ目を確かめる → Blender test の絵を確かめる（video_run は 47732245770 に）→ full
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
