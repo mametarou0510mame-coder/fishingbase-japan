@@ -29,13 +29,13 @@ SINK = (0.07, 0.03)
 SPREAD = 0.22
 Z_TANA = 2.95
 SBL = 0.5
-T_SHAKE = (0.3, 1.5, 2.7, 6.4)          # 小さくゆする（最後は巻く前の「置き土産」）
+T_SHAKE = (0.3, 1.5, 2.7)               # 小さくゆする
 T_DASH, T_BITE = 3.0, 3.6
 # 追い食い：(ハリの番号, 食う時刻, 群れの中の番号)。主役のあと、少し待つ間に続けて掛かる
-FOLLOW = [(4, 5.0, 0), (0, 6.0, 1)]
-BITES = {HERO_J: T_BITE, 4: 5.0, 0: 6.0}
+FOLLOW = [(3, 5.0, 0), (1, 6.0, 1)]     # となりのハリ（3匹がまとまって画面に入るように）
+BITES = {HERO_J: T_BITE, 3: 5.0, 1: 6.0}
 T_THUMB = 6.75
-THUMB_K = 0.8
+THUMB_K = 0.6
 THUMB_SHIFT = -0.2
 LD = Vector((0.25, 0.0, -1.0)).normalized()
 HOOK_TIP = lures.hook_geo(**lures.SB_HOOK)[2]
@@ -44,7 +44,7 @@ CORNER = (0.024, -0.044, 0.08)
 SNOUT_FRAC = 0.4995
 
 # うしろの群れ：(x, y, z, 体長, 位相)。0・1 番は追い食いで掛かる魚（FOLLOW）
-SCHOOL = [(0.75, 0.45, 2.45, 0.24, 0.3), (0.85, 0.35, 1.55, 0.24, 1.1), (0.25, 1.1, 1.95, 0.23, 2.0), (1.2, 0.4, 1.85, 0.24, 2.9),
+SCHOOL = [(0.75, 0.45, 2.3, 0.24, 0.3), (0.85, 0.35, 1.85, 0.24, 1.1), (0.25, 1.1, 1.95, 0.23, 2.0), (1.2, 0.4, 1.85, 0.24, 2.9),
           (0.75, 1.4, 2.4, 0.22, 3.7), (1.5, 1.1, 2.05, 0.25, 4.4), (-0.2, 0.7, 2.3, 0.23, 5.2), (1.75, 0.7, 2.25, 0.24, 0.8),
           (0.45, 1.8, 1.75, 0.23, 1.6), (1.35, 1.7, 2.45, 0.22, 2.4), (-0.6, 1.2, 2.0, 0.24, 3.3), (-0.35, 0.3, 1.8, 0.23, 4.9)]
 
@@ -83,7 +83,8 @@ def free_dir(j, t):
 def pull_dir(j, t):
     """掛かった後、魚に引かれる枝の向き（潮下・下へ）。首を振る（ハリごとに位相をずらす）"""
     u = t - BITES[j]
-    return Vector((0.62 + 0.12 * math.sin(2 * math.pi * 2.1 * u + j), 0.10 * math.sin(2 * math.pi * 1.6 * u + 2 * j), -0.78)).normalized()
+    yb = {2: 0.4, 3: -0.4, 1: 0.0}.get(j, 0.0)     # 3匹が重ならないように、前後へ少しずらして垂れる
+    return Vector((0.62 + 0.12 * math.sin(2 * math.pi * 2.1 * u + j), yb + 0.10 * math.sin(2 * math.pi * 1.6 * u + 2 * j), -0.78)).normalized()
 
 
 def hooked_k(j, t):
@@ -253,7 +254,7 @@ def cam_target(t):
         body = snout(x) - heading(x) * 0.10
         wide = free_end(HERO_J, x) + Vector((0.35, 0.3, 0.05))
         hero = free_end(HERO_J, x) * 0.55 + body * 0.45
-        three = knot(HERO_J, x) + Vector((0.12, 0.0, -0.02))     # 3匹が入るように、仕掛けのまん中
+        three = knot(HERO_J, x) + Vector((0.14, 0.0, -0.05))     # 3匹が入るように、仕掛けのまん中
         p = wide.lerp(hero, sstep(1.0, 3.2, x))
         return p.lerp(three, sstep(T_BITE + 0.6, FOLLOW[0][1] + 0.4, x)) + Vector((0, 0, -0.04))
     acc = Vector((0, 0, 0))
@@ -264,7 +265,7 @@ def cam_target(t):
 
 def sep(t):
     """はじめは引き、食う前に寄り、追い食いが始まると3匹が入るように少し引く"""
-    return 3.6 * (1 - sstep(1.0, 3.2, t)) + 1.5 * sstep(T_BITE + 0.6, FOLLOW[0][1] + 0.4, t) + 0.6 * (lure_now(t) - snout(t)).length * (1 - sstep(T_BITE, T_BITE + 0.5, t))
+    return 3.6 * (1 - sstep(1.0, 3.2, t)) + 1.0 * sstep(T_BITE + 0.6, FOLLOW[0][1] + 0.4, t) + 0.6 * (lure_now(t) - snout(t)).length * (1 - sstep(T_BITE, T_BITE + 0.5, t))
 
 
 def lure_axis(t):
@@ -292,11 +293,14 @@ def school(i, t):
         if t < tb - 0.6:
             return p0, d0, (2.0 * t + ph, 0.06), ln
         if t < tb:
+            # 主役の体を避けて、手前（-y）か奥（+y）から回りこんで食う
             k = sstep(tb - 0.6, tb - 0.05, t)
             tgt = free_end(j, t) + Vector((0.01, 0.0, -0.004))
-            to = (tgt - p0)
-            dd = d0.lerp(to.normalized() if to.length > 1e-4 else d0, k).normalized()
-            return p0.lerp(tgt, k), dd, (2.0 * t + ph + 3.0 * k, 0.09), ln
+            side = tgt + Vector((0.18, 0.3 if j == 3 else -0.3, 0.0))
+            pos = p0.lerp(side, min(1.0, 2 * k)) if k < 0.5 else side.lerp(tgt, 2 * k - 1)
+            to = (tgt - pos) if k < 0.98 else (tgt - side)
+            dd = d0.lerp(to.normalized() if to.length > 1e-4 else d0, min(1.0, 1.5 * k)).normalized()
+            return pos, dd, (2.0 * t + ph + 3.0 * k, 0.09), ln
         dh = heading_j(j, t)
         hooked = mouth_corner_to_nose(hook_bite(j, t), dh, ln)
         pre = free_end(j, tb) + Vector((0.01, 0.0, -0.004))
