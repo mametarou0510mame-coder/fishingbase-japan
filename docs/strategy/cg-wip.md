@@ -11,10 +11,11 @@ R20「スズキは子どものとき川で育つ？」（A-2 の1番）。2026-1
 - [x] Blender の場面 scenes/suzuki_kawa.py（jiseki.py をもとに seabass・海藻なし・川の水の色。check_scene 最小すきま 0.524m）
 - [x] 静止画の確認（横は全セリフ、縦はショート）・--clear 最小 0.334m
 - [x] ショート short-cg-suzuki-kawa.json（silent 30.7秒）
-- [ ] 固定コメント
-- [ ] cg-video → cg-compress（8分以上）→ Blender test → full
+- [x] 固定コメント data/sns/yt-comments/cg-suzuki-kawa.txt
+- [x] A-2 に新しい企画3つ（R22 タチウオ・R23 メバル/カサゴ・R24 チヌ）と fish-knowledge の節
+- [ ] cg-video 48315141950 → cg-compress（8分以上）→ Blender test 48316485125（OK：サムネ良好・最小すきま 0.641m）→ full 48320340303
 - [ ] weekly-slots.json の 2026-12-14 に入れる・A-2 → 制作済み・A-2 に新しい企画3つ
-- **次にやること**：cg-video（slug cg-suzuki-kawa, chunks 8）を起動
+- **次にやること**：cg-video 48315141950 が終わったら cg-compress（run_id 48315141950）。Blender full 48320340303 の完了を待つ（apply は long-media の圧縮後の動画を使う）
 
 ## 作りかけ（どこに投げる）cg-doko-kado（2026-12-13（日）の枠）
 港の角（堤防が曲がる所）。2026-12-09 の定期タスクで開始（12/13 の日曜の枠が空いていて作りかけもなかったので、取りこぼしの補い）。
