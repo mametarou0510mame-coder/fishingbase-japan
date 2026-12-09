@@ -61,8 +61,12 @@ R20「スズキは子どものとき川で育つ？」（A-2 の1番）。2026-1
 - [x] 台本案1 docs/strategy/scripts/cg-nayami-sabiki.md（2026-12-09。セリフ本文 約2,610字＝本番 約9分15秒の見込み。広告の切れ目 約4:30＝差③の頭）・事実 fish-knowledge.md「サビキの追い食い・手返し・コマセ・絡み」
 - [x] オーナーに台本の全文を送って承認か直しを頼んだ（2026-12-09）→ **承認（2026-12-09）**。あわせて「サムネイルはこのシリーズであることが分かるように」→ apply_opening.py に series_band（左上の「釣れないのだ。#N」の緑の札・下の緑の帯。cg-nayami-* で自動）
 - [x] 承認前の部品：時計の輪 nsRing（main.js・見本 ns_ring_demo。横・縦の静止画で確認、cg-assets.md に追記。2026-12-09）。気づいたこと：縦では ntScore の名前が折り返す（前からの見た目。#5 のショートで直すか確かめる）
-- [ ] 承認 → content/cg/cg-nayami-sabiki.json・サビキの連（2〜3匹が順に掛かる）・Blender の場面・ショート・固定コメント
-- **次にやること**：オーナーの承認・直しを待つ。承認前でも進められる部品：サビキに2〜3匹が順に掛かる動き
+- [x] content/cg/cg-nayami-sabiki.json（2026-12-09。台本どおり 54場面・2,606字。silent 7分51秒 → 本番 約8分50秒の見込み。差③の章の頭＝広告の切れ目 silent 4:08 → 本番 約4:40。直前の ns_say（毒のある魚）に min 9.5 で間）
+- [x] main.js の ns_*（ns_open〜ns_thumb。nsKiri・nsHits（追い食い）・nsTangle（からまった仕掛け・模式図）・nsHud（スコア・時計の輪）・nsNote）。静止画を全部見て直した（からまりの位置・差①②のカメラ・掛かったアジを sc 1.6 に・札の重なり）。口と針の拡大（ns_redo part2・ns_up の view=mouth）：口の角に掛かっている
+- [x] ショート short-cg-nayami-sabiki.json（ns_up → ns_wait 2・3 → short_end、silent 約29秒。縦の静止画を確認。縦でスコアの名前が折り返すのを直した＝ntScore に nowrap、縦で会話の窓と注記が重なるのを nsNote で直した）・固定コメント data/sns/yt-comments/cg-nayami-sabiki.txt（道具は affiliate.py で確かめ済みの ASIN だけ：サビキ HS401・アミ姫・ライフジャケット）
+- [x] Blender の場面 scenes/sabiki.py（asamazume.py をもとに、主役 → 4番 → 0番のハリへ追い食い。口の角のずれ 0mm、check_scene 最小すきま 1.348m）
+- [ ] cg-video → cg-compress → Blender test → full → オーナーに確認（go で weekly-slots の 2026-12-16）
+- **次にやること**：書き出し（cg-video slug=cg-nayami-sabiki chunks=8）の結果を見て、圧縮・Blender test・full
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
 

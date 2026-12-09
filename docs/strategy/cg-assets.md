@@ -134,3 +134,4 @@
 | Blender のエサ | 場面に `N_BAIT` と `bait(t)`（球の列と種類）→ opening.py が球のメッシュを作る。`FISH_DIR = "fishkit2"` で新しいモデル集の魚。種類に `kirimi`・`kawa`（身エサの身と皮）も | scenes/kawahagi.py・negakari.py |
 | 根掛かり（three.js） | `ngLost`（なくした仕掛けの行。スコアの下、毎回同じ位置）・`ngGapCam`（石のすき間をのぞくカメラ）・ftSim の `opt.wall`／`opt.wedge`（石の壁・すき間に挟まる） | main.js の ng_*（cg-nayami-negakari） |
 | 時計の輪（釣れないのだ。#5〜） | `nsRing(m, 帯きりたん, 帯ずんだもん, a, o)`：群れがいた時間（既定15分）を輪にして、2人の「仕掛けが海の中にあった時間」を外の輪（きりたん・橙）／内の輪（ずんだもん・緑）で重ねる。m までだけ描き、下に合計の分。右上（横 top 128・縦 top 500＝スコアの下）。`o.span`・`o.title`・`o.hi`・`o.sub`。見本ショット `ns_ring_demo`。#5 の帯 `NS_SEG_K`（11分）・`NS_SEG_Z`（4分）・`NS_SEG_Z2`（やり直し10分） | amClock と同じ場所なので同時に出さない。表示は「模式図（この日の例）」 |
+| 釣れないのだ。#5（ns_*） | `nsKiri`（きりたんのサビキ・コマセ・追い食い）・`nsHits(units, T, t, [[j, t0]…])`（1本のサビキに順に掛かる。口の角に針）・`nsTangle(c, T, k)`（空中でからまった仕掛け・模式図）・`nsHud`（s.score・s.ring・s.rm0→s.rm）・`nsNote`（会話の窓があるときの注記の位置）。Blender は scenes/sabiki.py（FOLLOW で群れの魚を追い食いで掛ける） | 掛かったアジは sc 1.6（群れと同じくらいに見せる） |
