@@ -1,0 +1,1 @@
+frames 420  avg 330.3s/frame  min fish clearance 0.589 m
