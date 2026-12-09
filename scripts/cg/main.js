@@ -25524,6 +25524,57 @@ function ngCountUI(n, a = 1, done = false) {
 // 3つの札・まとめの札（am と同じ見た目）
 const ngCard = amCard;
 
+// =====================================================================
+// 2026-12-09 cg-nayami-sabiki（釣れないのだ。#5）用の連載部品：時計の輪 nsRing（cg-assets.md）
+//   群れがいた時間（既定15分）を輪にして、2人の「仕掛けが海の中にあった時間」を色の帯で重ねる（模式図・この日の例）。
+//   m：いまの分（0〜span。針が進み、帯は m までだけ描く）。sk・sz：[[始め, 終わり], …]（分）。きりたん＝外の輪、ずんだもん＝内の輪。
+//   右上（amClock と同じ位置。いっしょには出さない）。o.top・o.hi（"o"／"z" を光らせる）・o.title・o.span・o.sub
+// =====================================================================
+function nsRingSum(segs, m) { let v = 0; for (const [a, b] of segs) v += Math.max(0, Math.min(b, m) - a); return v; }
+function nsRing(m, sk, sz, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, span = o.span ?? 15, R0 = 104, R1 = 78, W = 20, C = 140;
+  const pt = (r, mm) => { const g = (mm / span) * Math.PI * 2 - Math.PI / 2; return [(C + r * Math.cos(g)).toFixed(1), (C + r * Math.sin(g)).toFixed(1)]; };
+  const arc = (r, a0, a1, col) => {
+    if (a1 - a0 <= 0.01) return "";
+    if (a1 - a0 >= span - 0.001) return `<circle cx="${C}" cy="${C}" r="${r}" fill="none" stroke="${col}" stroke-width="${W}"/>`;
+    const [x0, y0] = pt(r, a0), [x1, y1] = pt(r, a1), big = a1 - a0 > span / 2 ? 1 : 0;
+    return `<path d="M${x0} ${y0} A${r} ${r} 0 ${big} 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="${W}"/>`;
+  };
+  const mm = Math.max(0, Math.min(span, m));
+  let svg = arc(R0, 0, span, "rgba(255,255,255,.13)") + arc(R1, 0, span, "rgba(255,255,255,.13)");
+  for (const [x, y] of sk) svg += arc(R0, x, Math.min(y, mm), "#ff9a4a");
+  for (const [x, y] of sz) svg += arc(R1, x, Math.min(y, mm), "#5fd27a");
+  for (let i = 0; i < span; i += span >= 30 ? 5 : 1) { const [x0, y0] = pt(R0 + 16, i), [x1, y1] = pt(R0 + (i % 5 ? 22 : 28), i); svg += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#cfe3f2" stroke-width="${i % 5 ? 2 : 4}"/>`; }
+  const [hx0, hy0] = pt(R1 - W / 2 - 6, mm), [hx, hy] = pt(R0 + W / 2 + 10, mm); // 針：輪の上だけ（中の数字にかぶらない）
+  svg += `<line x1="${hx0}" y1="${hy0}" x2="${hx}" y2="${hy}" stroke="#ffd166" stroke-width="7" stroke-linecap="round"/>`;
+  const vk = nsRingSum(sk, mm), vz = nsRingSum(sz, mm), f = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v) : v.toFixed(1));
+  const row = (nm, v, col, on) => `<div style="display:flex;align-items:baseline;gap:10px;padding:2px 12px;border-radius:10px;background:${on ? "rgba(255,209,102,.25)" : "transparent"}"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${col}"></span><b style="font-size:26px;color:${col}">${nm}</b><b style="font-size:44px;color:#fff;margin-left:auto">${f(v)}</b><span style="font-size:22px;color:#cfe3f2">分</span></div>`;
+  html += `<div style="position:absolute;right:${P ? 50 : 60}px;top:${o.top ?? (P ? 500 : 128)}px;opacity:${a};background:rgba(6,22,42,.88);border:3px solid #ffd166;border-radius:22px;padding:10px 16px 12px;color:#fff;text-align:center;width:300px">
+    <div style="font-size:24px;font-weight:900;color:#ffd166">${o.title ?? `群れがいた${span}分`}</div>
+    <svg width="280" height="280" viewBox="0 0 280 280" style="display:block;margin:2px auto 0">${svg}<text x="${C}" y="${C + 16}" text-anchor="middle" font-size="44" font-weight="900" fill="#fff">${Math.floor(mm)}<tspan font-size="24">分</tspan></text></svg>
+    <div style="font-size:20px;color:#cfe3f2;margin:2px 0 4px">仕掛けが海の中にあった時間</div>
+    ${row("きりたん", vk, "#ff9a4a", o.hi === "o")}${row("ずんだもん", vz, "#5fd27a", o.hi === "z")}
+    <div style="font-size:18px;color:#9fb8cc;margin-top:4px">${o.sub ?? "模式図（この日の例）"}</div></div>`;
+}
+// #5 の「この日の例」：きりたん 11分／ずんだもん 4分（台本 cg-nayami-sabiki）。やり直しのずんだもんは10分
+const NS_SEG_K = [[0, 3.4], [4.0, 7.6], [8.1, 11.3], [11.8, 12.6]];
+const NS_SEG_Z = [[0, 1.2], [7.5, 9.2], [12.3, 13.4]];
+const NS_SEG_Z2 = [[0, 3.6], [4.3, 7.4], [8.1, 11.4]];
+Object.assign(SHOTS, {
+  // 時計の輪の見本（部品の確認用。s.m：分、s.z2：やり直しの帯）
+  ns_ring_demo(t, d, s) {
+    const T = t + 600;
+    amBase(T, 660);
+    const c = NTp(NT_U, NT_BAND, (NT_ZO + NT_ZZ) / 2);
+    o_ntFocus = c;
+    ntLook(c.clone().add(V(-0.2, 0.4, 3.2)), c, 44, 3);
+    ftFlush();
+    ntScore(24, s.z2 ? 19 : 7, 1);
+    nsRing((s.m ?? 15) * clamp01(t / Math.max(0.5, d - 0.5)), NS_SEG_K, s.z2 ? NS_SEG_Z2 : NS_SEG_Z, 1, { hi: s.z2 ? "z" : "" });
+  },
+});
+
 Object.assign(SHOTS, {
   // つかみ（Blender の冒頭に差しかわる。控え）：オモリが石の上を転がってすき間に落ちる → 糸が張って、プツン。横の影でガシラが見ている
   ng_open(t, d, s) {
