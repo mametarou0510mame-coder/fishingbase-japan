@@ -642,6 +642,8 @@ def main():
                 dur = synth(text, path, sp, spd)
             lines.append({"text": text, "wav": path, "dur": dur, **({"kana": KANA[-1]} if not silent and KANA else {})})
             print(f"{n:02d} {dur:5.2f}s {text}")
+            if not silent and KANA:
+                print(f"   kana: {KANA[-1]}")
         scenes.append({**{k: v for k, v in s.items() if k != "lines"}, "lines": lines})
     json.dump(
         {"slug": slug, "title": guide["title"], "sub": guide.get("sub", ""), "no": guide.get("no"), "tag": guide.get("tag"), "voice": None if silent else guide.get("voice_credit", VOICE_CREDIT), "scenes": scenes},
