@@ -20,14 +20,14 @@ R20「スズキは子どものとき川で育つ？」（A-2 の1番）。2026-1
 港の角（堤防が曲がる所）。2026-12-09 の定期タスクで開始（12/13 の日曜の枠が空いていて作りかけもなかったので、取りこぼしの補い）。
 題材の候補の順は 4（常夜灯）が後回し、6（ゴロタ浜・小さな磯）は cg-iso（沈み根・サラシ・溝）と答えが重なるので後回しにし、8 を先に作る。
 条件は uchisoto・kanman と同じ（8分以上の型の3本目。サムネ「9割が投げる／この場所」・間違いを先に言うタイトル）。12/12（土）の PDCA で「次に変えること」が決まったら、サムネ・タイトルだけ合わせる。
-- [ ] 事実の確認（よれ・角の流れ・泡やゴミのたまり。fish-knowledge.md に出典つきで追記）
-- [ ] 台本 content/cg/cg-doko-kado.json（8分以上・広告の切れ目 4:00〜5:00）
-- [ ] main.js の dc_* ショット・dc_thumb
-- [ ] 静止画（--stills・--thumb・--clear）
-- [ ] ショート short-cg-doko-kado.json（縦の静止画）
+- [x] 事実の確認：fish-knowledge.md「港の角（堤防が曲がる所）」（TSURI HACK 3182・9422・3695、BE-PAL、ダイワ用語集、Honda）
+- [x] 台本 content/cg/cg-doko-kado.json：silent 7分24秒（kanman 7分0秒→本番8分30秒なので、本番 約8分50秒の見込み）。広告の切れ目＝条件①の頭（silent 3:53 → 本番 約4:40）
+- [x] main.js の dc_*（流れは「正の向き」(a,o) で作り、潮が逆のときは角を通る斜めの線で折り返す。ヨレの静かな水面 dcCalm・泡とゴミ dcFoam・断面 dcSec・ドリフトの ftSim dc_hit）
+- [x] 静止画（--stills・--thumb・--clear 最小 0.340m）。直した：ヨレの水面の色・断面の速さの札・まとめの題・3択の札の重なり・失敗③の画角
+- [x] ショート short-cg-doko-kado.json（silent 27.6秒。縦の静止画を確認）
 - [ ] 書き出し cg-video → cg-compress（Blender の冒頭は使わない予定）
 - [ ] weekly-slots.json の 2026-12-13 に入れる・固定コメント・dokoni-nageru.md の制作済み
-- **次にやること**：事実の確認から。
+- **次にやること**：cg-video（slug cg-doko-kado, chunks 8）→ cg-compress → 尺8分以上を確かめて 12/13 の slot・固定コメント
 
 ## 公開：cg-kawa-amago（カワドキ＝ツレドキ川Ver. #1「禁漁中の渓流、アマゴは冬の間どこで何をしている？」。ブランチ kawadoki-amago。2026-12-05 オーナー依頼）
 - [x] 台本 docs/strategy/scripts/cg-kawa-amago.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「アマゴ・サツキマス」

@@ -28144,6 +28144,762 @@ Object.assign(SHOTS, {
     dkTideChip(tide, s.low ? "干潮" : "満潮");
   },
 });
+// 【どこに投げる？】港の角（cg-doko-kado、dc_*）2026-12-09 「どこに投げる？」8分以上の型の3本目（docs/strategy/dokoni-nageru.md）
+// 上空（du_* と同じL字の堤防 lpier）。腕1（x -2〜2、z 0〜24）と腕2（x -2〜26、z 20〜24）の外の角（-2, 24）が舞台。
+// 流れ（模式図）は「正の向き」の座標 (a, o) で作る：a＝角から腕2にそった距離（x+2）、o＝腕2の外の面からの距離（z-24）。
+// dir=1：左から来た流れが腕1の左の壁に当たり、角を回って右へ。角のすぐ先（腕2ぞい）がヨレ、その外に泡の筋（潮目）。
+// dir=-1：(a, o) → (x=-2-o, z=24-a) と、角を通る斜めの線で折り返す（右から来て角を回り、腕1の左の壁ぞいを下へ。ヨレは腕1ぞい）。
+// 断面 dcSec：腕2の外の壁（u=0）から沖へ、角のすぐ先（x=DC_X）で切る。足元の石・ヨレ（ゆるい）・泡の筋・速い流れ。
+// 事実は docs/research/fish-knowledge.md「港の角（堤防が曲がる所）」の節と、そこに書いた既存の節だけ。
+// 使わないこと：角の底がえぐれて深いという絵（底は平らな砂地＋足元の石）、流れの速さ・距離の数値、実在の釣り場の名前、消波ブロックの上に乗る場面。
+// =====================================================================
+const DC_X = 3; // 断面を切る線（上空の x）＝ a 5
+const DC_ZF = (a) => 0.4 + 0.43 * a; // 泡の筋（正の向きの o）。a 0〜16
+const DC_AF = 16;
+// 正の向き (a, o) → 上空 (x, z)
+const dcW = (a, o, dir = 1) => (dir > 0 ? [a - 2, o + 24] : [-2 - o, 24 - a]);
+const dcA = (x, z, dir = 1) => (dir > 0 ? [x + 2, z - 24] : [24 - z, -2 - x]);
+const dcV = (a, o, y = 0.4, dir = 1) => { const [x, z] = dcW(a, o, dir); return V(x, y, z); };
+const DC_PINS = { A: dcV(8, 11), B: dcV(5, 1.3), C: V(-3.4, 0.4, 12) };
+const DC_REV = { A: dcV(5, 1.3), B: dcV(5, 1.3, 0.4, -1), C: dcV(8, 11, 0.4, -1) };
+const DC_FOOT = V(-2.8, 0.4, 24.8); // 角の足元
+// 流れ（正の向き）：[va, vo]
+function dcFieldC(a, o) {
+  if (a < 0 && o < 0) { const k = smooth01(-a / 5); return [0.15 + 0.95 * k, 0.95 * (1 - k)]; } // 腕1の左の壁に当たって上へ
+  if (a < 0) return [0.85 + 0.25 * smooth01(o / 4), 0.45 * (1 - smooth01(o / 5))]; // 角を回る
+  if (a < DC_AF && o < DC_ZF(a)) return [-0.12, 0.05]; // ヨレ（ゆるく戻る）
+  return [1.1, 0.12 * (1 - smooth01((o - DC_ZF(Math.min(a, DC_AF))) / 3))];
+}
+FIELDS.dcCorner = (dir = 1, stop = 0) => (x, z) => {
+  if (z < 20 && x > 2 && x < 36) return [0.03, 0.01 * Math.sin(x * 0.3)]; // 港の中
+  const [a, o] = dcA(x, z, dir), [va, vo] = dcFieldC(a, o), k = 1 - stop;
+  const v = dir > 0 ? [va, vo] : [-vo, -va];
+  return [v[0] * k + 0.03 * stop * Math.sin(z * 0.4), v[1] * k + 0.03 * stop * Math.cos(x * 0.4)];
+};
+const dcFlow = (T, a = 0.35, dir = 1, stop = 0) => { FIELD = FIELDS.dcCorner(dir, stop); updateFlow(T, { x0: -34, x1: 46, z0: 1, z1: 62, solid: dgSolid, alpha: a * (1 - 0.7 * stop), speed: 2.4 }); };
+// 角のすぐ先の静かな水面（ヨレ）：波の筋を消す重ね
+const dcCalmU = { dir: { value: 1 }, op: { value: 0 }, time: U.time };
+const dcCalm = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  uniforms: dcCalmU, transparent: true, depthWrite: false,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `uniform float dir; uniform float op; uniform float time; varying vec3 vW;
+    void main(){ vec2 p = vW.xz; float a = dir > 0.0 ? p.x + 2.0 : 24.0 - p.y; float o = dir > 0.0 ? p.y - 24.0 : -2.0 - p.x;
+      if (o < 0.05 || a < -0.4) discard;
+      float zf = 0.4 + 0.43 * clamp(a, 0.0, ${DC_AF.toFixed(1)});
+      float inA = smoothstep(-0.4, 0.6, a) * (1.0 - smoothstep(${(DC_AF - 3).toFixed(1)}, ${DC_AF.toFixed(1)}, a));
+      float inO = 1.0 - smoothstep(zf - 0.9, zf - 0.1, o);
+      float m = inA * inO; if (m < 0.01) discard;
+      vec3 c = vec3(0.17,0.44,0.52) + vec3(0.03,0.05,0.05) * sin(p.x*0.8 + time*0.25) * sin(p.y*0.7 - time*0.2);
+      float edge = smoothstep(zf - 1.1, zf - 0.5, o) * inA; c = mix(c, vec3(0.16,0.46,0.54), 0.5*edge);
+      gl_FragColor = vec4(c, op * m); }`,
+}));
+dcCalm.position.set(0, 0.56, 24);
+dcCalm.renderOrder = 6.5;
+world.add(dcCalm);
+extras.push(dcCalm);
+// 泡とゴミ（正の向きで作って折り返す）：0〜109 泡の筋、110〜229 速い流れ、230〜269 ヨレ、270〜299 当たる面、ゴミ（茶色）は一部
+const DC_FN = 300;
+const dcFoam = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }), DC_FN);
+dcFoam.renderOrder = 7;
+dcFoam.frustumCulled = false;
+{
+  const cw = new THREE.Color(0xffffff), cg = new THREE.Color(0x8a6a3e);
+  for (let i = 0; i < DC_FN; i++) dcFoam.setColorAt(i, _fh(i * 4.1 + 0.9) < 0.14 ? cg : cw);
+}
+world.add(dcFoam);
+extras.push(dcFoam);
+// o：{dir, stop(0〜1：散る), line, fast, yore, hit}（各 0〜1 の濃さ）
+function dcFoamSet(T, o = {}) {
+  const dir = o.dir ?? 1, stop = o.stop ?? 0, A = { line: o.line ?? 1, fast: o.fast ?? 1, yore: o.yore ?? 1, hit: o.hit ?? 1 };
+  dcFoam.visible = true;
+  dcFoam.material.opacity = 0.92 * (o.a ?? 1);
+  for (let i = 0; i < DC_FN; i++) {
+    const h1 = _fh(i * 1.7 + 0.3), h2 = _fh(i * 2.9 + 1.1), h3 = _fh(i * 5.3 + 2.2);
+    let a, b, r, grp;
+    if (i < 110) { // 泡の筋：角から斜めに、ゆっくり右へ
+      grp = "line";
+      const s = (h1 + T * 0.022) % 1;
+      a = lerp(-0.6, DC_AF + 2, s); b = DC_ZF(Math.min(a, DC_AF)) + (h2 - 0.5) * 0.7 + 0.12 * Math.sin(T * 0.9 + i);
+      r = (0.16 + 0.2 * h3) * Math.min(1, s / 0.05, (1 - s) / 0.12);
+    } else if (i < 230) { // 速い流れ：ばらばらの泡が速く右へ
+      grp = "fast";
+      const s = (h1 + T * 0.07) % 1;
+      a = lerp(-14, 40, s); b = lerp(DC_ZF(Math.max(0, Math.min(a, DC_AF))) + 1.0, 16, h2);
+      if (a < 0) b = lerp(0.8, 16, h2);
+      r = (0.08 + 0.12 * h3) * Math.min(1, s / 0.06, (1 - s) / 0.1);
+    } else if (i < 270) { // ヨレ：ほとんど動かず、ゆっくり回る
+      grp = "yore";
+      const ang = h1 * 6.283 + T * 0.07 * (h3 > 0.5 ? 1 : -1), rr = 0.3 + 1.6 * h2;
+      a = 4.4 + rr * 1.9 * Math.cos(ang); b = 1.25 + rr * 0.42 * Math.sin(ang);
+      a = Math.max(0.6, a); b = Math.max(0.3, Math.min(DC_ZF(a) - 0.35, b));
+      r = (0.07 + 0.07 * h3) * (i % 2 ? 1 : 0);
+    } else { // 当たる面：腕1の左の壁に押しつけられて上へ
+      grp = "hit";
+      const s = (h1 + T * 0.03) % 1;
+      a = -0.35 - 0.9 * h2; b = lerp(-20, -0.5, s);
+      r = (0.12 + 0.14 * h3) * Math.min(1, s / 0.06, (1 - s) / 0.08);
+    }
+    if (stop > 0) { // 潮が止まると、決まった場所の泡が散って、ゆっくり漂う
+      const sa = lerp(-12, 30, _fh(i * 7.7)), sb = lerp(0.3, 16, _fh(i * 8.3));
+      a = lerp(a, sa + 0.3 * Math.sin(T * 0.1 + i), stop); b = lerp(b, sb + 0.3 * Math.cos(T * 0.1 + i), stop);
+      if (b < 0 && a > -0.3) b = 0.3;
+      r = lerp(r, 0.1 + 0.1 * h3, stop);
+    }
+    const [x, z] = dcW(a, b, dir);
+    const k = stop > 0 ? 1 : A[grp];
+    _p.set(x, 0.63, z);
+    _s.setScalar(Math.max(0.001, r * k));
+    _m.compose(_p, _q.identity(), _s);
+    dcFoam.setMatrixAt(i, _m);
+  }
+  dcFoam.instanceMatrix.needsUpdate = true;
+}
+function dcTopBase(o = {}) {
+  duTopBase({ wav: o.wav ?? 0.5, op: o.op ?? 0.82 });
+  dcCalm.visible = true;
+  dcCalmU.dir.value = o.dir ?? 1;
+  dcCalmU.op.value = (o.calm ?? 0.85) * (1 - (o.stop ?? 0));
+}
+// 全体を斜め上から（A・B・C が入る）。角の左も見えるように少し左寄り
+const dcWhole = (t = 0, d = 1) => { const k = ease(t / Math.max(d, 0.01)); if (PORTRAIT) look(V(3 - k * 1.5, 64, 58), V(3, 0, 22), 48); else look(V(6 - k * 3, 50, 58), V(4, 0, 22), 48); };
+// 角のまわりを近くから
+const dcNear = (t = 0) => (PORTRAIT ? look(V(4, 30, 42), V(2, 0, 25), 48) : look(V(6 + 0.4 * Math.sin(t * 0.1), 24, 42), V(3, 0, 25), 46));
+const dcLeft = (t = 0) => (PORTRAIT ? look(V(-14, 30, 30), V(-4, 0, 17), 48) : look(V(-16 + 0.3 * Math.sin(t * 0.1), 22, 28), V(-4, 0, 16), 46));
+const dcBig = (main, sub, a = 1) => bigText(PORTRAIT ? 1180 : 730, main, sub, a);
+const dcThink = (t, s) => duThink(t, s);
+// 流れの札（右上）
+function dcFlowChip(dir, a = 1, stop = false) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  html += `<div style="position:absolute;${P ? "right:40px;top:400px" : "right:60px;top:230px"};opacity:${a};background:rgba(6,22,42,.88);border:4px solid #4cc3ff;border-radius:22px;padding:12px 20px;z-index:5;color:#fff;font-weight:900;text-align:center">
+    <div style="font-size:24px;color:#9fdcff">潮の流れ（模式図）</div><div style="font-size:${P ? 46 : 48}px;line-height:1.2">${stop ? "止まった" : dir > 0 ? "左 → 右" : "右 → 左"}</div></div>`;
+}
+// 全体図（左上）：上から見た堤防・ヨレ・泡の筋・切る線
+function dcMini(a = 1, hi, dir = 1) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, S = 250;
+  const X = (x) => 40 + x * 1.7, Y = (z) => 4 + z * 1.15;
+  const ring = (p, col) => `<circle cx="${X(p.x)}" cy="${Y(p.z)}" r="6" fill="none" stroke="${col}" stroke-width="3"/>`;
+  const fl = [0, 4, 8, 12, 16].map((aa) => dcW(aa, DC_ZF(aa), dir)).map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(" ");
+  const yo = [[0, 0.2], [0, DC_ZF(0)], [13, DC_ZF(13)], [13, 0.2]].map(([aa, oo]) => dcW(aa, oo, dir)).map(([x, z]) => `${X(x).toFixed(1)},${Y(z).toFixed(1)}`).join(" ");
+  html += `<div style="position:absolute;left:${P ? 40 : 70}px;top:${P ? 250 : 190}px;width:${S}px;opacity:${a};background:rgba(255,255,255,.93);border-radius:22px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:4">
+    <div style="font-size:${P ? 24 : 22}px;font-weight:900;color:#10345a;margin:0 0 4px 6px">上から見ると</div>
+    <svg viewBox="0 0 100 72" width="100%"><rect x="0" y="0" width="100" height="72" fill="#0f3d62"/><rect x="${X(2)}" y="${Y(0)}" width="${X(36) - X(2)}" height="${Y(20) - Y(0)}" fill="#4f9ea6"/>
+    <polygon points="${yo}" fill="#2a6f86"/><polyline points="${fl}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2 1.5"/>
+    <rect x="0" y="0" width="100" height="${Y(0)}" fill="#9aa59a"/><rect x="${X(-2)}" y="${Y(0)}" width="${X(2) - X(-2)}" height="${Y(24) - Y(0)}" fill="#c9ced2"/><rect x="${X(-2)}" y="${Y(20)}" width="${X(26) - X(-2)}" height="${Y(24) - Y(20)}" fill="#c9ced2"/>
+    <line x1="${X(DC_X)}" y1="${Y(24)}" x2="${X(DC_X)}" y2="${Y(46)}" stroke="#ffd166" stroke-width="3" stroke-dasharray="5 3"/>
+    ${hi ? hi.map(([p, c]) => ring(p, c)).join("") : ""}</svg></div>`;
+}
+// 投げる線（上空）
+const dcArc = (p0, p1, hgt = 7, n = 20) => { const pts = []; for (let i = 0; i <= n; i++) { const f = i / n; const q = p0.clone().lerp(p1, f); q.y += Math.sin(f * Math.PI) * hgt; pts.push(q); } return pts; };
+// ルアーが流される道すじ（正の向きの [a, o] の列）を上空に描く。prog 0〜1 で先の点（ルアー）を動かす
+function dcRoute(pts, col, prog = 1, a = 1, dir = 1, dash = "") {
+  if (a <= 0.01) return null;
+  const n = pts.length - 1, f = clamp01(prog) * n, i = Math.min(n - 1, Math.floor(f)), e = f - i;
+  const W3 = pts.map(([aa, oo]) => dcV(aa, oo, 0.7, dir));
+  const head = W3[i].clone().lerp(W3[i + 1], e);
+  pathLine(W3.slice(0, i + 1).concat([head]), col, 1, 8, dash);
+  const q = project(head);
+  html += `<div style="position:absolute;left:${q.x}px;top:${q.y}px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:#ffb45e;border:4px solid #fff;opacity:${a};z-index:3"></div>`;
+  return head;
+}
+const DC_DRIFT = [[1.2, 3.4], [2.4, 3.2], [3.4, 2.8], [4.2, 2.2], [4.8, 1.6], [5.0, 1.2]]; // 上手の筋の外 → 筋ぞい → ヨレの中
+const DC_FAST = [[8, 11], [12, 10.2], [17, 8.8], [21, 6.4], [22.5, 3.0], [21.5, 1.0]]; // 流れのまん中に投げると、右へ流されて足元に戻る
+const DC_MAN = dcV(9, -1.6, 0); // 釣り人（腕2の上）
+
+// ---- 断面：腕2の外の壁（u=0）から沖へ（x=DC_X で切る）。u<0 は堤防 ----
+const DC = V(-3800, 0, -19600), DC_LZ = 1.5, DC_W = 4;
+const DC_UF = DC_ZF(DC_X + 2); // 泡の筋（断面の u）
+const dcBed = (u) => (u < -DC_W ? -3.0 : u < 0 ? 3.1 : -6.0 - 0.012 * u);
+const dcSec = makeSection({ origin: DC, bed: dcBed, kind: (u) => (u >= -DC_W - 0.05 && u < 0.2 ? 3 : 0), u0: -40, u1: 90, depth: 10, water0: -40 });
+const DCp = dcSec.P;
+const DC_ROCKS = dmRockList(5521, -3.4, -6.0, 3.4, [DC_LZ - 0.8, DC_LZ - 1.7, DC_LZ - 2.6, DC_LZ - 3.5, DC_LZ + 0.8]);
+dmRockMesh(dcSec, DC_ROCKS, 77);
+const dcRockTop = rockTopOf(DC_ROCKS);
+const dcFloor = (u, z = DC_LZ) => (u >= -DC_W && u < 0 ? 3.1 : Math.max(dcBed(u), dcRockTop(u, z)));
+const dcMan = secAngler(dcSec, -1.4, 3.1, DC_LZ - 0.3);
+function dcBase() { secBase(dcSec, 0); dcSec.uni.lv.value = 0; dcMan.man.visible = true; dcMan.man.rotation.y = Math.PI / 2; dcMan.rod.visible = false; dcSec.uni.lamp.value.set(0, 0, 1, 0); }
+function dcLook(cu, w, t = 0, cy = null) {
+  if (PORTRAIT) w = Math.min(w, 9);
+  const H = 0.56 * w, c = cy ?? (PORTRAIT ? 0.49 * w - 8.2 : 0.27 * H - 6.6);
+  dmSecLook(DCp, cu, c, w, t);
+}
+// 断面の上の帯：流れの速さ（ゆるい＝明るい青緑、速い＝濃い青）と泡の筋。mode：dir=1 ふつう／"rev" 逆（全部速い）／"stop" 止まった
+function dcSpeedStrip(a = 1, mode = "", u1 = 26) {
+  if (a <= 0.01 || PORTRAIT) return;
+  for (let u = 0; u <= u1; u += 0.5) {
+    const k = mode === "stop" ? 0 : mode === "rev" ? 1 : smooth01((u - DC_UF + 0.4) / 1.0);
+    const q = project(DCp(u, 0.15, DC_LZ)), r = project(DCp(u + 0.5, 0.15, DC_LZ)), top = project(DCp(u, 0.75, DC_LZ));
+    const col = `rgb(${Math.round(lerp(90, 10, k))},${Math.round(lerp(180, 60, k))},${Math.round(lerp(176, 140, k))})`;
+    html += `<div style="position:absolute;left:${q.x}px;top:${top.y}px;width:${Math.max(1, r.x - q.x + 1)}px;height:${Math.abs(q.y - top.y)}px;background:${col};opacity:${a}"></div>`;
+  }
+  if (mode === "") for (let i = 0; i < 9; i++) { // 泡の筋の白い泡
+    const u = DC_UF - 0.5 + _fh(i * 3.3) * 1.0, p = project(DCp(u, 0.2, DC_LZ)), p2 = project(DCp(u + 0.22, 0.2, DC_LZ)), rr = Math.max(3, Math.abs(p2.x - p.x));
+    lines += `<ellipse cx="${p.x}" cy="${p.y}" rx="${rr.toFixed(1)}" ry="${(rr * 0.55).toFixed(1)}" fill="#fff" opacity="${(0.9 * a).toFixed(2)}"/>`;
+  }
+}
+// 断面の速さの札（ゆるい／速い）
+function dcSpeedTags(a = 1, mode = "") {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  if (mode === "stop") { dmTag(DCp(5, -0.3, DC_LZ), "流れが止まった", "", a, { dy: 70, fs: P ? 28 : 30, bg: "rgba(60,80,100,.92)" }); return; }
+  if (mode === "rev") { dmTag(DCp(6, -0.3, DC_LZ), "流れがそのまま通る ⊗", "（さっきのヨレも速い）", a, { dy: 110, fs: P ? 28 : 30, bg: "rgba(10,60,140,.94)" }); return; }
+  dmTag(DCp(DC_UF * 0.45, -0.3, DC_LZ), "ゆるい（ヨレ）", "", a, { dy: 70, fs: P ? 26 : 30, bg: "rgba(30,120,125,.94)", dx: P ? -60 : 0 });
+  dmTag(DCp(DC_UF, -0.3, DC_LZ), "泡の筋", "", a, { dy: P ? 140 : 130, fs: P ? 26 : 28, bg: "#ffffff", color: "#06213a" });
+  dmTag(DCp(DC_UF + 5, -0.3, DC_LZ), "速い流れ ⊗", "", a, { dy: 70, fs: P ? 26 : 30, bg: "rgba(10,60,140,.94)", dx: P ? 40 : 0 });
+}
+const dcPath = (pts, col, a, w = 7, dash = "") => { if (a > 0.01) pathLine(pts.map(([u, y]) => DCp(u, y, DC_LZ)), col, a, w, dash); };
+const dcGreen = duGreen, dcRed = duRed, dcYel = duYel;
+const dcNote = (txt = "地形・流れ・断面は模式図。魚の動きはイメージ（魚は大きく表示）") => ftNote(txt);
+// 魚：泡の筋のまわりの小魚（アジ）、ヨレで待つスズキ、足元の石のガシラ、当たる面のチヌ
+function dcAji(T, o = {}) { fkSchool("aji", T, { at: DCp, floor: dcFloor, gap: 0.34, cx: o.cx ?? DC_UF + 1.4, sx: o.sx ?? 1.6, h0: 2.0, h1: 3.6, n: o.n ?? 10, cm: 20, sc: o.sc ?? 2.2, zc: DC_LZ - 0.9, sz: 0.6, face: 1, i0: 3640, freq: 1.8, amp: 0.05 }); }
+function dcSuzuki(T, o = {}) {
+  const x = (o.cx ?? 1.35) + (o.sx ?? 0.25) * Math.sin(T * 0.2), y = o.y ?? -2.2;
+  return fkPut("seabass", o.i ?? 3600, x, Math.max(y, dcFloor(x) + 0.9) + 0.08 * Math.sin(T * 0.5), 0.04, T, { at: DCp, floor: dcFloor, gap: 0.34, z: DC_LZ - 0.4, cm: 60, sc: o.sc ?? 1.5, freq: 0.8, amp: 0.04 });
+}
+const DC_KASA = [[0.9, 0.1], [2.2, 0.1]];
+function dcKasago(T, o = {}) {
+  return DC_KASA.slice(0, o.n ?? 2).map(([u, h], i) => fkPut("kasago", 3610 + i, u + 0.06 * Math.sin(T * 0.3 + i), dcFloor(u, DC_LZ - 0.8) + h + 0.35, i ? Math.PI - 0.15 : 0.12, T, { at: DCp, floor: (x) => dcFloor(x, DC_LZ - 0.8), gap: 0.34, z: DC_LZ + 0.3, cm: 24, sc: o.sc ?? 2.2, freq: o.slow ? 0.25 : 0.6, amp: 0.02 }));
+}
+
+// ---- 通し方 B（断面）：泡の筋の少し外に落とし、流れにのせてゆっくりヨレへ → 底の近くでスズキ ----
+const DC_TIP = [0.55, 4.9];
+const DC_CAST = DC_UF + 1.4;
+const DC_OPT = { x0: DC_CAST - DC_TIP[0], y0: -0.05, th0: -0.4, tip0: DC_TIP[1], top: -0.1, fric: 0.996, botf: (x) => dcFloor(x + DC_TIP[0]) };
+Object.assign(FT_SEQ, {
+  dc_hit: { body: "tpWorm", opt: DC_OPT, seq: [{ free: 5.5, thumb: 0.02 }, { mark: "land" }, { mark: "go" }, ...FT_REP(3, [{ reel: 0.3, dur: 1.4, lin: 1 }, { free: 1.2 }]), { mark: "yore" }, { reel: 0.25, dur: 1.6, lin: 1 }, { mark: "bite" }, { wait: 0.4, fish: [-0.05, -0.5] }, { mark: "hook" }, { jerk: 1.2, up: 0.3, down: 0.6, fish: [-0.05, -0.35] }, { mark: "reel" }, { reel: 2 * tpK, dur: 1.2, lin: 1, fish: [0, -0.25] }, { mark: "free" }, { wait: 1.5, fish: [0, -0.3] }] },
+});
+if (typeof window !== "undefined") window.__dc = { FT_SEQ, ftRun, dcFloor, DC_ROCKS, DC_UF };
+function dcTip(lift = 0) { const tip = DCp(DC_TIP[0], DC_TIP[1] + lift, DC_LZ); ftRodSet(dcMan.rod, DCp(-0.95, 4.05, DC_LZ - 0.3), tip); return tip; }
+function dcRig(T, sim, ts, o = {}) {
+  const a = sim.at(ts), u = a[0] + DC_TIP[0], y = a[1], th = a[2], vis = o.vis ?? 5, c0 = sim.ctl(ts);
+  const tip = dcTip(a[4]);
+  dmWorm.visible = true;
+  dmWorm.children[1].visible = true;
+  dmWorm.position.copy(DCp(u, y, DC_LZ));
+  dmWorm.rotation.set(0, 0, th);
+  dmWorm.scale.setScalar(vis);
+  dmWorm.updateMatrixWorld(true);
+  const eye = DCp(u + Math.cos(th) * 0.035 * vis, y + Math.sin(th) * 0.035 * vis, DC_LZ);
+  ftPend.push(() => ftSeg(tip, eye, "#ffb45e", o.lw ?? 4, a[3] < 0.02 && !c0.free ? "10 12" : ""));
+  return { u, y, th, c0, tip, hookW: dmWorm.localToWorld(DM_HOOK_LOCAL.clone()) };
+}
+function dcCard(title, sub, i, a = 1, col = "#2ecc71") {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  html += `<div class="card" style="${P ? `left:60px;right:60px;top:${430 + i * 170}px` : `right:70px;width:560px;top:${190 + i * 170}px`};opacity:${a};border-left:14px solid ${col};padding:12px 22px;z-index:4"><div style="font-size:40px;font-weight:900;color:#10345a">${title}</div><div style="font-size:28px;font-weight:800;color:#10345a">${sub}</div></div>`;
+}
+// 上空の3つのピン＋札
+function dcPins(P3, labels, a = 1, cols = {}, dx = {}) {
+  ["A", "B", "C"].forEach((n, i) => {
+    mapPin(P3[n], n, a, cols[n] ?? "#e3412b");
+    if (labels) dmTag(P3[n], labels[i], "", a, { dy: 0, dx: dx[n] ?? 0, fs: 28 });
+  });
+}
+// 上空の場面の共通（流れ・泡）
+function dcScene(T, o = {}) {
+  const dir = o.dir ?? 1, stop = o.stop ?? 0;
+  dcTopBase({ dir, stop, wav: o.wav, calm: o.calm });
+  dcFlow(T, o.flow ?? 0.3, dir, stop);
+  dcFoamSet(T, { dir, stop, ...o.foam });
+}
+
+Object.assign(SHOTS, {
+  // サムネ：上空から見た角＋光る流れ＋泡の筋＋A（流れのまん中）の赤い輪
+  dc_thumb(t, d, s) {
+    const T = 40;
+    dcScene(T, { flow: 0.5 });
+    look(V(16, 34, 50), V(4, 0, 27), 50);
+    dmHintRing(DC_PINS.A, 4.0, 1, 0, "#e3412b");
+    if (s.clean) return;
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.84),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:60px;top:46px;background:#ffd166;color:#06213a;font-weight:900;font-size:66px;padding:6px 30px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)">どこに投げる？</div>`;
+    html += `<div style="position:absolute;left:70px;top:300px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:150px;line-height:1.12;-webkit-text-stroke:3px #06213a;white-space:nowrap">${s.l1}<br><span style="color:#ff5a44">${s.l2}</span></div></div>`;
+  },
+  // つかみ：0秒から上空の角・A・B・C と問い → 予想
+  dc_hook(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30;
+    dcScene(T);
+    dcWhole(t, d);
+    ["A", "B", "C"].forEach((n) => mapPin(DC_PINS[n], n, 1));
+    if (k >= 1 || P) {
+      const a = P ? 1 : fadeIn(t - (s._k1 ?? 0), 0, 0.4);
+      dmTag(DC_PINS.A, "角の沖、流れのまん中", "", a, { dy: 0, dx: P ? 200 : 260, fs: 28 });
+      dmTag(DC_PINS.B, "角のすぐ先、泡の筋の内側", "", a, { dy: P ? 90 : 80, dx: P ? 150 : 200, fs: 28 });
+      dmTag(DC_PINS.C, "流れが当たる壁ぞい", "", a, { dy: 0, dx: P ? -210 : -240, fs: 28 });
+    }
+    if (P) bigText(1420, s.q1 ?? "港の角、<br>魚はどこ？", s.q2 ?? "", 1);
+    else if (k === 0) html += `<div style="position:absolute;left:60px;top:640px;width:1100px;color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:90px;line-height:1.15;white-space:nowrap">港の角、<br>投げるならどこ？</div></div>`;
+    dcFlowChip(1, P ? 1 : fadeIn(t, 0.6, 0.4));
+    if (!P) dcThink(t, { think_at: s._k2 != null ? s._k2 + 0.6 : null });
+  },
+  // よくある間違い：k0 A へ遠投 → k1 ルアーが流されて戻る → k2 ヒントを3つ探す
+  dc_miss(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dcScene(T, { flow: 0.3 });
+    if (k <= 1) {
+      if (P) look(V(10, 52, 60), V(9, 0, 28), 48); else look(V(14, 44, 62), V(10, 0, 29), 48);
+      placeMan(man, DC_MAN.x, DC_MAN.z, Math.PI);
+      mapPin(DC_PINS.A, "A", 1, "#e3412b");
+      pathLine(dcArc(V(DC_MAN.x, 3.4, DC_MAN.z), DC_PINS.A.clone().setY(0.6)), "#ff8a7a", fadeIn(t, 0.6, 1.4), 7, "14 10");
+      if (k === 0) dmTag(DC_PINS.A, "目立つ流れのまん中へ遠投", "", fadeIn(t, 1.6), { dy: -70, bg: "rgba(120,20,10,.88)" });
+      if (k === 1) {
+        dcRoute(DC_FAST, "#ff8a7a", clamp01((t1 - 0.3) / 4.5), 1);
+        dmTag(dcV(20, 7), "すぐ流されて、手前へ", "底まで沈む前に戻ってくる", fadeIn(t1, 1.2), { ...dcRed, dy: P ? -230 : -160 });
+      }
+    } else {
+      dcWhole(t2, d - t2);
+      ["A", "B", "C"].forEach((n) => mapPin(DC_PINS[n], n, 1, n === "A" ? "#8a96a3" : "#e3412b"));
+      if (P) bigText(1180, "上から見える", "3つのヒントを探そう", fadeIn(t2, 0.3));
+      else html += `<div style="position:absolute;left:60px;top:600px;width:760px;opacity:${fadeIn(t2, 0.3)};color:#fff;font-weight:900;text-shadow:0 6px 30px rgba(0,0,0,.7),0 0 3px #000"><div style="font-size:92px;line-height:1.15">上から見える</div><div style="font-size:60px;color:#ffd166;margin-top:10px">3つのヒントを探そう</div></div>`;
+    }
+    dcFlowChip(1);
+  },
+  // ヒント①：泡やゴミの流れる向き。k1 泡の動き＝潮の向き → k2 壁に当たって角を回り右へ
+  dc_h1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 70, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dcScene(T, { flow: k >= 2 ? 0.45 : 0.12, foam: { line: 0.4, yore: 0.4 } });
+    if (k >= 2) dcWhole(0, 1); else if (P) look(V(16, 26, 46), V(14, 0, 30), 48); else look(V(18, 20, 46), V(14, 0, 30), 46);
+    dmHintBadge(1, "泡やゴミの流れる向き", fadeIn(t, 0.1));
+    if (k <= 1) {
+      dmHintRing(V(14, 0.6, 31), 4.5, fadeIn(t, 0.6), T);
+      const a = fadeIn(t, 1.2);
+      pathLine([V(9, 1.2, 33.5), V(19, 1.2, 33.5)], "#4cc3ff", a, 10);
+      dmTag(V(19, 1.2, 33.5), "→", "", a, { dy: 30, dx: 10, fs: 54, bg: "rgba(0,0,0,0)", color: "#4cc3ff" });
+      if (k === 1) dcBig("泡やゴミの動き＝潮の動く向き", "と言われます", fadeIn(t1, 0.3));
+    }
+    if (k >= 2) {
+      pathLine([V(-14, 1.2, 12), V(-4.5, 1.2, 12), V(-4.2, 1.2, 22), V(-1, 1.2, 27.6), V(12, 1.2, 30.4)], "#4cc3ff", fadeIn(t2, 0.3, 2.0), 10);
+      dmTag(V(-8, 1.2, 12), "壁に当たって", "", fadeIn(t2, 0.8), { dy: -20, ...dcYel });
+      dmTag(V(10, 1.2, 30.2), "角を回って、右へ", "", fadeIn(t2, 2.0), { dy: -20, ...dcYel });
+    }
+    dcFlowChip(1);
+  },
+  // ヒント②：泡やゴミが筋になる線（潮目）
+  dc_h2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dcScene(T, { flow: 0.15 });
+    dcNear(t);
+    dmHintBadge(2, "泡やゴミが筋になる線", fadeIn(t, 0.1));
+    if (k >= 1) {
+      const pts = [];
+      for (let a = 0; a <= 14; a += 1) pts.push(dcV(a, DC_ZF(a), 1.0));
+      pathLine(pts, "#ffd166", fadeIn(t1, 0.2, 1.2), 8, "16 10");
+      dmTag(dcV(11, DC_ZF(11)), "角の先から、ななめに1本", "", fadeIn(t1, 1.0), { dy: P ? -120 : -90, ...dcYel });
+    }
+    if (k >= 2) dcBig("泡やゴミの筋＝潮目", "エサもたまりやすいと言われる", fadeIn(t2, 0.3));
+    dcFlowChip(1);
+  },
+  // ヒント③：角のすぐ先の静かな水面（ヨレ）
+  dc_h3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, t1 = t - (s._k1 ?? 99), t2 = t - (s._k2 ?? 99);
+    dcScene(T, { flow: 0.2, wav: 0.6 });
+    dcNear(t);
+    dmHintBadge(3, "角のすぐ先の静かな水面", fadeIn(t, 0.1));
+    const c = dcV(5, 1.2, 0.6);
+    if (k >= 1) { dmHintRing(c, 3.6, fadeIn(t1, 0.2), T); dmTag(c, "波が立たない・泡がゆっくり", "", fadeIn(t1, 0.8), { dy: P ? 200 : 160, ...dcYel }); }
+    if (k >= 2) dcBig(P ? "ここがヨレ" : "流れが当たらない所＝ヨレ", P ? "流れが当たらない所" : "角が流れをさえぎる", fadeIn(t2, 0.3));
+    dcFlowChip(1);
+  },
+  // 断面：上空から潜る → k0 切る → k1 足元の石・ヨレ・速い流れ → k2 流れが複雑＝プランクトン → k3 筋に小魚、ヨレに大きな魚
+  dc_sec(t, d, s, k) {
+    const P = PORTRAIT, T = t + 130;
+    const tc = s.dive ?? 1.6;
+    if (t < tc) {
+      dcScene(T, { flow: 0.2 });
+      dmDive(t, [V(14, 26, 46), V(4, 0, 26)], [V(DC_X + 3, 2.2, 30), V(DC_X, -4, 25.5)], tc);
+      return;
+    }
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dcBase();
+    dcKasago(T);
+    if (k >= 3) { dcAji(T); dcSuzuki(T); }
+    const views = [[7, 26, -3.0], [3.5, 14, -3.0], [5, 16, -3.0], [3.6, 12, -3.2]];
+    const kk = Math.min(k, 3), pk = Math.max(0, kk - 1), e = kk === 0 ? 1 : ease(clamp01(tk(kk) / 1.4));
+    const [cu, w, cy] = views[kk].map((v, i) => lerp(views[pk][i], v, e));
+    dcLook(cu, w, t, P ? null : cy);
+    ftFlush();
+    dmDive(t, null, null, tc);
+    dcSpeedStrip(1);
+    if (k === 0) bigText(P ? 1180 : 150, "角のすぐ先を、壁から沖へ切ると", "", fadeIn(t, tc + 0.2));
+    if (k >= 1) dcSpeedTags(k === 1 ? fadeIn(tk(1), 0.4) : 1);
+    if (k === 1) dmTag(DCp(1.4, -4.4, DC_LZ), "足元に沈んだ石", "", fadeIn(tk(1), 0.8), { ...dcYel, dy: -130, dx: P ? 60 : 120 });
+    if (k === 2) {
+      dmGlow(DCp, DC_UF, -2.4, 2.4, 1.8, fadeIn(tk(2), 0.3), "255,209,102");
+      dmTag(DCp(DC_UF, -2.4, DC_LZ), "流れが複雑な所", "エサになるプランクトンがわきやすいと言われる", fadeIn(tk(2), 0.6), { ...dcYel, dy: P ? 260 : 200 });
+    }
+    if (k >= 3) {
+      dmTag(DCp(DC_UF + 1.4, -2.0, DC_LZ), "泡の筋のあたりに小魚", "", fadeIn(tk(3), 0.5), { ...dcGreen, dy: P ? -230 : -150, dx: P ? 80 : 150 });
+      dmGlow(DCp, 1.35, -2.2, 1.1, 0.7, fadeIn(tk(3), 2.0));
+      dmTag(DCp(1.3, -2.8, DC_LZ), "ヨレで待つ大きな魚", "", fadeIn(tk(3), 2.2), { ...dcGreen, dy: P ? 230 : 170, dx: P ? -40 : -60 });
+    }
+    dcMini(1, [[DC_PINS.B, "#ffd166"]]);
+    dcNote();
+  },
+  // A・B・C の真下
+  dc_abc(t, d, s, k) {
+    const P = PORTRAIT, T = t + 160;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dcBase();
+    dcKasago(T); dcAji(T); dcSuzuki(T);
+    const views = [[6, 26, -3.0], [9, 14, -3.0], [1.8, 9, -2.4], [6, 26, -3.0]];
+    const kk = Math.min(k, 3), pk = Math.max(0, kk - 1), e = kk === 0 ? 1 : ease(clamp01(tk(kk) / 1.5));
+    const [cu, w, cy] = views[kk].map((v, i) => lerp(views[pk][i], v, e));
+    dcLook(cu, w, t, P ? null : cy);
+    ftFlush();
+    dcSpeedStrip(1);
+    dcSpeedTags(k === 0 ? 1 : 0.5);
+    const pins = { A: [11, -3.0], B: [1.3, -2.2] };
+    if (k === 1) {
+      dmDownLine(DCp, pins.A[0], 0.9, pins.A[1], "A", 1, "#ffd166");
+      const f = (tk(1) * 0.9) % 1;
+      [0, 1, 2].forEach((j) => { const p = project(DCp(11 + 0.8 * j, -1.5 - j * 0.6, DC_LZ)); html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-50%) scale(${(1 - 0.6 * ((f + j / 3) % 1)).toFixed(2)});opacity:${(1 - ((f + j / 3) % 1)).toFixed(2)};color:#bfe8ff;font-size:70px;font-weight:900">⊗</div>`; });
+      dmTag(DCp(11, -3.4, DC_LZ), "Aの真下：流れのまん中", "ルアーも小魚も、どんどん流される（⊗＝奥へ流れる）", fadeIn(tk(1), 0.8), { ...dcYel, dy: P ? 260 : 200 });
+    }
+    if (k === 2) {
+      dmDownLine(DCp, pins.B[0], 0.9, pins.B[1] + 0.8, "B", 1, "#ffd166");
+      dmTag(DCp(1.3, -3.0, DC_LZ), "Bの真下：ヨレ", "流れがゆるく、流されてくる小魚を待ちぶせ", fadeIn(tk(2), 0.8), { ...dcGreen, dy: P ? 260 : 190, dx: P ? 80 : 220 });
+    }
+    if (k >= 3) {
+      dcCard("C：流れが当たる壁", "ここも魚がつく所。でも今日のいちばんは別の場所", 0, fadeIn(tk(3), 0.4), "#ffd166");
+    }
+    dcMini(1, [[DC_PINS.A, "#ffd166"], [DC_PINS.B, "#ffd166"], [DC_PINS.C, "#ffd166"]]);
+    dcNote();
+  },
+  // ヨレを近くで：k1 ゆるい所で休みながら待つ → k2 筋＝さかい目で小魚がねらわれる → k3 上から：泡が止まって見える所
+  dc_yore(t, d, s, k) {
+    const P = PORTRAIT, T = t + 190;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (k >= 3) {
+      dcScene(T, { flow: 0.2, foam: { yore: 1.4 } });
+      dcNear(t);
+      const c = dcV(4.6, 1.2, 0.6);
+      dmHintRing(c, 3.4, fadeIn(tk(3), 0.2), T);
+      dcBig("上から：泡が止まって見える所", "そこがヨレの近道", fadeIn(tk(3), 0.5));
+      dcFlowChip(1);
+      return;
+    }
+    dcBase();
+    dcKasago(T);
+    dcAji(T, { cx: DC_UF + 1.0, sx: 1.2 });
+    dcSuzuki(T, { sc: 1.6 });
+    const e = ease(clamp01(t / 2));
+    dcLook(lerp(3.4, 2.6, e), lerp(12, 9, e), t, P ? null : -2.6);
+    ftFlush();
+    dcSpeedStrip(1);
+    dcSpeedTags(0.8);
+    if (k >= 1) dcCard("ヨレの中の魚", "速い流れの中で泳ぎ続けるのは大変。ゆるい所で休みながら、流れてくるエサを待つと言われる", 0, fadeIn(tk(1), 0.4));
+    if (k >= 2) { dmGlow(DCp, DC_UF, -1.8, 0.8, 1.8, fadeIn(tk(2), 0.3), "255,209,102"); dcCard("泡の筋＝さかい目", "流されてきた小魚が、ヨレの中の魚にねらわれる", 1, fadeIn(tk(2), 0.6), "#ffd166"); }
+    dcMini(1, [[DC_PINS.B, "#2ecc71"]]);
+    dcNote();
+  },
+  // 上と下を重ねる
+  dc_match(t, d, s, k) {
+    const P = PORTRAIT, T = t + 210;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dcBase();
+    dcKasago(T); dcAji(T); dcSuzuki(T);
+    dcLook(6, 22, t, P ? null : -3.0);
+    ftFlush();
+    dcSpeedStrip(1);
+    const rows = [["①", "泡の向き", "流れの来る方", [8, 0.9, -1.0]], ["②", "泡の筋", "さかい目・小魚", [DC_UF, 0.9, -2.0]], ["③", "静かな水面", "ヨレ・大きな魚", [1.3, 0.9, -1.8]]];
+    rows.forEach(([n, a1, b1, [u, y0, y1]], i) => {
+      if (k < i + 1) return;
+      const a = fadeIn(tk(i + 1), 0.2), on = k === i + 1;
+      if (on && i > 0) dmDownLine(DCp, u, y0, y1, "", a, "#ffd166");
+      if (on && i === 0) dmTag(DCp(10, 0.9, DC_LZ), "流れは画面の奥へ（左から来て角を回る）", "", a, { dy: -10, ...dcYel });
+      if (on && i === 2) dmGlow(DCp, 1.35, -2.2, 1.1, 0.7, a);
+      html += `<div class="card" style="${P ? `left:60px;right:60px;top:${330 + i * 150}px` : `right:70px;width:560px;top:${190 + i * 150}px`};opacity:${on ? a : 0.55};display:flex;align-items:center;gap:18px;padding:12px 22px;z-index:4"><b style="background:#ffd166;color:#06213a;font-size:36px;padding:2px 16px;border-radius:12px">${n}</b><div><div style="font-size:36px;font-weight:900">${a1}</div><div style="font-size:26px;color:#1d6b3e;font-weight:800">→ ${b1}</div></div></div>`;
+    });
+    if (k === 0) bigText(P ? 1180 : 120, "上のヒントと", "海の中を重ねる", fadeIn(t, 0.2));
+    if (k >= 4) bigText(P ? 1180 : 760, "上から見えるもの＝海の中の手がかり", "", fadeIn(tk(4), 0.2));
+    dcNote();
+  },
+  // 答え合わせ：k0 正解は B → k1 潮目＋ヨレ → k2 A は流される・C は別の条件 → k3 流れのすぐ横の静かな所
+  dc_ans(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dcScene(T);
+    dcWhole(t, d);
+    target(DC_PINS.B.x, DC_PINS.B.z, 2.2, fadeIn(t, 0.3), T);
+    mapPin(DC_PINS.B, "B", 1, "#2ecc71");
+    mapPin(DC_PINS.A, "A", 1, k >= 2 ? "#e3412b" : "#8a96a3");
+    mapPin(DC_PINS.C, "C", 1, k >= 2 ? "#ffd166" : "#8a96a3");
+    if (k === 0) bigText(P ? 1180 : 40, "正解は B", "泡の筋の内側のヨレ", 1);
+    if (k === 1) bigText(P ? 1180 : 40, "潮目＋ヨレが重なる所", "魚がついている見込みが高いと言われる", fadeIn(tk(1), 0.2));
+    if (k === 2) {
+      dmTag(DC_PINS.A, "A：目立つけれど、すぐ流される", "", fadeIn(tk(2), 0.2), { ...dcRed, dy: 0, dx: P ? 200 : 280 });
+      dmTag(DC_PINS.C, "C：別の条件のときの答え", "", fadeIn(tk(2), 1.2), { ...dcYel, dy: 0, dx: P ? -200 : -260 });
+    }
+    if (k >= 3) bigText(P ? 1180 : 40, "流れのまん中の、すぐ横", "静かな所に答えがある", fadeIn(tk(3), 0.2));
+    dcFlowChip(1);
+  },
+  // 通し方 B：k0 上空で泡の筋の少し上手へ → k1 流れにのせてヨレへ（ドリフト）→ k2 断面でゆっくり → k3 ヒット
+  dc_toshi(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (k <= 1 && !s.sec) {
+      dcScene(T, { flow: 0.25 });
+      if (P) look(V(6, 30, 44), V(3, 0, 25.5), 48); else look(V(8, 24, 42), V(3, 0, 26), 46);
+      placeMan(man, DC_MAN.x, DC_MAN.z, Math.PI);
+      const land = dcV(DC_DRIFT[0][0], DC_DRIFT[0][1], 0.6);
+      pathLine(dcArc(V(DC_MAN.x, 3.4, DC_MAN.z), land), "#ffb45e", fadeIn(t, 0.3, 1.2), 6, "14 10");
+      const pts = []; for (let a = 0; a <= 12; a += 1) pts.push(dcV(a, DC_ZF(a), 0.9));
+      pathLine(pts, "#ffffff", 0.7, 5, "10 8");
+      if (k === 0) { dmTag(land, "泡の筋の少し上手、筋の外へ", "", fadeIn(t, 1.4), { dy: -70, ...dcYel }); dmHintRing(DC_PINS.B, 1.6, 0.6, T, "#2ecc71"); }
+      if (k === 1) {
+        dcRoute(DC_DRIFT, "#ffb45e", clamp01((tk(1) - 0.3) / 5.0), 1);
+        dmTag(DC_PINS.B, "流れにのせて、ヨレへ流しこむ", "", fadeIn(tk(1), 1.2), { dy: P ? 200 : 150, ...dcGreen });
+      }
+      dmChip(k === 0 ? "ヨレの中に直接ではなく、少し上手へ" : "糸を張りすぎず、流れにのせる（ドリフト）", "#1f6fd1");
+      dcFlowChip(1);
+      return;
+    }
+    const sim = ftRun("dc_hit"), mk = sim.marks;
+    const t2 = s._k2 ?? 0, t3 = s._k3 ?? d;
+    let ts = k <= 2 ? Math.min((t - t2) * ((mk.bite - 0.2) / Math.max(2, t3 - t2)), mk.bite - 0.2) : Math.min(mk.bite - 0.2 + (t - t3) * 1.0, mk.free + 1);
+    if (s.ts0 != null) ts = Math.max(ts, s.ts0 + (t - (s._k0 ?? 0)) * (s.rate ?? 1));
+    ts = Math.max(0, Math.min(ts, mk.free + 1));
+    dcBase();
+    dcKasago(T);
+    const st = dcRig(T, sim, ts, { vis: 5 });
+    const on = ts >= mk.bite;
+    dmWorm.children[1].visible = !on;
+    let fishInfo = null;
+    if (on) {
+      const f = fkGet("seabass", 3620, 60);
+      if (f) { f.object.scale.setScalar(1.5); fkHookAt(f, st.hookW, Math.PI - 0.5 + 0.12 * Math.sin(T * 7), T, { freq: 3, amp: 0.12 }); fishInfo = f; }
+    } else if (ts > mk.bite - 1.0) {
+      const l = ease((ts - (mk.bite - 1.0)) / 1.0);
+      fkPut("seabass", 3620, lerp(st.u - 1.2, st.u - 0.05, l), Math.max(st.y, dcFloor(st.u - 0.5) + 0.8), 0.25, T, { at: DCp, floor: dcFloor, gap: 0.34, z: DC_LZ, cm: 60, sc: 1.5, freq: 2.2, amp: 0.05 });
+    } else {
+      fkPut("seabass", 3620, 1.1 + 0.15 * Math.sin(T * 0.3), -2.2, 0.05, T, { at: DCp, floor: dcFloor, gap: 0.34, z: DC_LZ, cm: 60, sc: 1.5, freq: 0.8, amp: 0.03 });
+    }
+    if (s.zoom) look(st.hookW.clone().add(V(0, 0.05, 1.2)), st.hookW, 30, 0.01);
+    else dcLook(Math.max(2.4, Math.min(4.6, st.u)), 9, t, P ? null : -2.4);
+    ftFlush();
+    dcSpeedStrip(1);
+    if (!on) dmChip(ts >= mk.yore ? "ヨレに入ったら、ゆっくり巻いて底の近くを" : "流れにのせて、泡の筋ぞいにヨレへ", "#10345a");
+    else dmChip("ヒット！ゆるい所に入った瞬間", "#c2410c");
+    if (typeof window !== "undefined" && fishInfo) window.__dcMouth = fkMouthAt(fishInfo).distanceTo(st.hookW);
+    if (typeof window !== "undefined") window.__dcW = [st.u, st.y, ts, mk.bite];
+    dcMini(1, [[DC_PINS.B, "#2ecc71"]]);
+    ftNote("ワームの動きは簡単な物理モデルの計算（重さ・水の抵抗・糸の張り）。流れは画面の奥へ（模式図）。ワームと魚は大きく表示。魚の動きはイメージ");
+  },
+  // まとめ（広告の切れ目の前）
+  dc_break(t, d, s, k) {
+    const P = PORTRAIT, T = t + 270;
+    dcScene(T);
+    dcWhole(0, 1);
+    target(DC_PINS.B.x, DC_PINS.B.z, 2.2, 1, T);
+    mapPin(DC_PINS.B, "B", 1, "#2ecc71");
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.35 * clamp01(t / 0.4)})"></div>`;
+    html += `<div class="big" style="top:${P ? 330 : 96}px;font-size:${P ? 60 : 54}px">流れている日：<span style="color:#2ecc71">泡の筋の内側・ヨレ</span></div>`;
+    [["①", "泡の向き"], ["②", "泡の筋"], ["③", "静かな水面"]].forEach(([n, a1], i) => {
+      html += `<div class="card" style="${P ? `left:${60 + i * 330}px;width:300px;top:560px` : `left:${330 + i * 430}px;width:400px;top:230px`};opacity:${clamp01((t - 0.4 - i * 0.3) / 0.3)};text-align:center;padding:12px 10px"><b style="background:#ffd166;color:#06213a;font-size:34px;padding:2px 14px;border-radius:12px">${n}</b><div style="font-size:${P ? 32 : 36}px;font-weight:900;margin-top:8px">${a1}</div></div>`;
+    });
+  },
+  // 条件① 潮の向きが逆：q 上空（泡が右から左へ）→ a 上空 → 断面 → B 角の反対側 → 答えが動く
+  dc_rev(t, d, s, k) {
+    const P = PORTRAIT, T = t + 300;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (s.mode === "q") {
+      dcScene(T, { dir: -1, flow: 0.35 });
+      dcWhole(0, 1);
+      if (k === 0) dcBig("では、潮の向きが逆になったら？", "条件① 潮の向きが逆", fadeIn(t, 0.2));
+      if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(DC_REV[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(DC_REV[n], ["さっきの角の右側のヨレ", "角を回った、左の壁ぞい", "流れのまん中"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: [0, 80, -60][i], dx: [P ? 210 : 260, P ? -200 : -240, P ? -120 : -150][i], fs: 28 }); });
+      dcFlowChip(-1);
+      dcThink(t, s);
+      return;
+    }
+    if (k === 0) {
+      dcScene(T, { dir: -1, flow: 0.3 });
+      if (P) look(V(-10, 34, 40), V(-3, 0, 21), 48); else look(V(-8, 30, 44), V(-2, 0, 21), 46);
+      const pts = []; for (let a = 0; a <= 12; a += 1) pts.push(dcV(a, DC_ZF(a), 1.0, -1));
+      pathLine(pts, "#ffd166", fadeIn(t, 0.3, 1.2), 8, "16 10");
+      dmTag(dcV(10, DC_ZF(10), 0.6, -1), "泡の筋が、左の壁ぞいに", "", fadeIn(t, 0.8), { dy: -80, ...dcYel });
+      dmHintRing(DC_REV.B, 3.0, fadeIn(t, 2.4), T);
+      dmTag(DC_REV.B, "静かな水面も、角の左側へ", "", fadeIn(t, 2.6), { dy: P ? 200 : 150, dx: P ? 120 : 150, ...dcYel });
+      dcFlowChip(-1);
+      return;
+    }
+    if (k === 1) {
+      const t1 = tk(1), tc = 1.2;
+      if (t1 < tc) { dcScene(T, { dir: -1 }); dmDive(t1, [V(10, 26, 46), V(4, 0, 26)], [V(DC_X + 3, 2.2, 30), V(DC_X, -4, 25.5)], tc); return; }
+      dcBase();
+      dcKasago(T);
+      dcLook(6, 22, t, P ? null : -3.0);
+      ftFlush();
+      dmDive(t1, null, null, tc);
+      dcSpeedStrip(1, "rev");
+      dcSpeedTags(1, "rev");
+      dmGlow(DCp, 1.4, -1.8, 1.3, 1.2, fadeIn(t1, tc + 0.3), "227,65,43");
+      dmTag(DCp(1.4, -2.6, DC_LZ), "さっきのヨレ：流れがまっすぐ通る", "", fadeIn(t1, tc + 0.6), { ...dcRed, dy: P ? 250 : 190, dx: P ? 60 : 200 });
+      dcMini(1, [[DC_REV.A, "#e3412b"]], -1);
+      dcNote();
+      return;
+    }
+    dcScene(T, { dir: -1 });
+    dcWhole(0, 1);
+    target(DC_REV.B.x, DC_REV.B.z, 2.2, fadeIn(tk(2), 0.2), T);
+    mapPin(DC_REV.B, "B", 1, "#2ecc71");
+    mapPin(DC_REV.A, "A", 1, "#8a96a3");
+    if (k === 2) bigText(P ? 1180 : 40, "答え B：角の反対側", "潮の向きが変わると、ヨレは反対側へ", fadeIn(tk(2), 0.2));
+    if (k >= 3) bigText(P ? 1180 : 40, "同じ角でも、潮の向きで答えが動く", "だから、最初に泡の向きを見る", fadeIn(tk(3), 0.2));
+    dcFlowChip(-1);
+  },
+  // 条件② 潮が止まった：q 泡が散る → a 上空 → 断面（角の足元の底・ガシラ）
+  dc_stop(t, d, s, k) {
+    const P = PORTRAIT, T = t + 340;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const pins = { A: dcV(8, DC_ZF(8)), B: DC_FOOT, C: dcV(14, 14) };
+    if (s.mode === "q" || k === 0) {
+      const stop = s.mode === "q" ? ease(clamp01((t - 0.3) / 2.5)) : 1;
+      dcScene(T, { stop, flow: 0.3 });
+      dcWhole(0, 1);
+      if (s.mode === "q") {
+        if (k === 0) dcBig("2つ目　潮が止まって", "泡が動かないとき", fadeIn(t, 0.2));
+        if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(pins[n], ["泡の筋のあった所", "角の足元の底", "とにかく遠く"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: 0, dx: [P ? 200 : 240, P ? -190 : -220, P ? 170 : 200][i], fs: 28 }); });
+        dcThink(t, s);
+      } else {
+        dcBig("泡がばらばら", "筋も静かな水面も、見分けがつかない", fadeIn(t, 0.4));
+      }
+      dcFlowChip(1, 1, true);
+      return;
+    }
+    const t1 = tk(1), tc = 1.2;
+    if (k === 1 && t1 < tc) { dcScene(T, { stop: 1 }); dmDive(t1, [V(4, 24, 42), V(-2, 0, 25)], [V(DC_X + 2, 1.2, 29), V(DC_X - 2, -4, 25)], tc); return; }
+    dcBase();
+    dcKasago(T, { slow: true, sc: 2.3 });
+    dcLook(k >= 2 ? 1.8 : 3.0, k >= 2 ? 8 : 12, t, P ? null : -3.0);
+    ftFlush();
+    if (k === 1) dmDive(t1, null, null, tc);
+    dcSpeedStrip(1, "stop");
+    dcSpeedTags(1, "stop");
+    dmGlow(DCp, 1.5, -4.0, 1.7, 0.9, fadeIn(t1, tc + 0.3));
+    if (k === 1) dmTag(DCp(1.5, -3.4, DC_LZ), "答え B：角の足元の底", "岸壁の角の底には、大きな根魚がひそむかもしれないと言われる", fadeIn(t1, tc + 0.5), { ...dcGreen, dy: P ? -330 : -260 });
+    if (k >= 2) dcCard("ガシラなど", "昼は石のすき間にかくれていることが多い。底まで沈めて、石のまわりをゆっくり", 0, fadeIn(tk(2), 0.4));
+    dcMini(1, [[DC_FOOT, "#2ecc71"]]);
+    dcNote();
+  },
+  // 条件③ ヨレで反応がない：q 3択 → a 当たる面（左の壁に泡が押しつけられる）→ B → ヨレ⇔当たる面
+  dc_ate(t, d, s, k) {
+    const P = PORTRAIT, T = t + 380;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (s.mode === "q") {
+      dcScene(T);
+      dcWhole(0, 1);
+      target(DC_PINS.B.x, DC_PINS.B.z, 2.2, 0.5, T);
+      if (k === 0) dcBig("3つ目　ヨレをねらっても", "反応がないとき", fadeIn(t, 0.2));
+      if (k >= 1) [["A", DC_PINS.B, "同じヨレに投げ続ける"], ["B", DC_PINS.C, "流れが当たる壁ぞい"], ["C", DC_MAN, "帰る"]].forEach(([n, p, txt], i) => { mapPin(p, n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(p, txt, "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: [90, 0, -60][i], dx: [P ? 60 : 80, P ? -200 : -240, 0][i], fs: 28 }); });
+      dcFlowChip(1);
+      dcThink(t, s);
+      return;
+    }
+    dcScene(T, { foam: { hit: 1.5, fast: 0.6 } });
+    dcLeft(t);
+    dmHintRing(DC_PINS.C, 3.4, fadeIn(t, 0.3), T);
+    if (k === 0) dmTag(DC_PINS.C, "流れが正面から当たり、泡が壁ぞいに", "", fadeIn(t, 0.6), { dy: -100, ...dcYel });
+    if (k >= 1) {
+      mapPin(DC_PINS.C, "B", 1, "#2ecc71");
+      dcBig(k === 1 ? "答え B：流れが当たる壁ぞい" : "壁に当たる潮の面にチヌ、とも", k === 1 ? "エサが流れてきて、やる気のある魚がつくとも言われる" : "ヨレがだめなら当たる面。逆もためす", fadeIn(tk(k), 0.2));
+    }
+    dcFlowChip(1);
+  },
+  // 失敗① 流れのまん中から巻くだけ → 直し方：上手に投げて流しこむ
+  dc_fail1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 420;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    dcScene(T, { flow: 0.25 });
+    if (P) look(V(10, 46, 56), V(9, 0, 28), 48); else look(V(12, 40, 58), V(10, 0, 29), 48);
+    placeMan(man, DC_MAN.x, DC_MAN.z, Math.PI);
+    if (k === 0) dcBig("よくある失敗と", "直し方", fadeIn(t, 0.2));
+    if (k === 1) {
+      dcRoute(DC_FAST, "#e3412b", clamp01((tk(1) - 0.3) / 4.5), 1);
+      dmTag(dcV(20, 7), "失敗①　流れのまん中から巻くだけ", "ヨレにも底にも届かない", fadeIn(tk(1), 0.8), { ...dcRed, dy: P ? 200 : 170 });
+    }
+    if (k >= 2) {
+      dcRoute(DC_FAST, "#e3412b", 1, 0.5, 1, "8 10");
+      dcRoute(DC_DRIFT, "#2ecc71", clamp01((tk(2) - 0.3) / 4.0), 1);
+      dmTag(DC_PINS.B, "直し方：上手に投げて、流しこむ", "", fadeIn(tk(2), 0.8), { ...dcGreen, dy: P ? 200 : 150 });
+    }
+    dcFlowChip(1);
+  },
+  // 失敗② 流れを見ないで同じ所 → 潮の向きでヨレが移る → 泡を10秒見る
+  dc_fail2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 460;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    const dir = k >= 1 ? -1 : 1;
+    dcScene(T, { dir });
+    dcWhole(0, 1);
+    if (k === 0) { mapPin(DC_PINS.B, "B", 1, "#2ecc71"); dcBig("失敗②　流れを見ないで", "いつも同じ所", fadeIn(t, 0.2)); }
+    if (k === 1) {
+      noMark(DC_PINS.B, "さっきの答え", fadeIn(tk(1), 0.4));
+      target(DC_REV.B.x, DC_REV.B.z, 2.0, fadeIn(tk(1), 1.4), T);
+      dmTag(DC_REV.B, "今のヨレ", "", fadeIn(tk(1), 1.6), { ...dcGreen, dy: P ? 170 : 130, dx: P ? 100 : 140 });
+      dcBig("さっきの答えが、今のまちがい", "潮の向きでヨレが移る", fadeIn(tk(1), 2.2));
+    }
+    if (k >= 2) {
+      dmHintRing(V(4, 0.6, 30), 7, fadeIn(tk(2), 0.2), T);
+      html += `<div style="position:absolute;${P ? "left:0;right:0;top:1100px;text-align:center" : "right:90px;top:430px"};opacity:${fadeIn(tk(2), 0.4)};z-index:5"><div style="display:inline-block;background:rgba(6,22,42,.9);border:5px solid #ffd166;border-radius:24px;padding:14px 30px;color:#fff;font-weight:900;text-align:center"><div style="font-size:34px;color:#ffd166">投げる前に</div><div style="font-size:72px">泡を10秒見る</div></div></div>`;
+    }
+    dcFlowChip(dir);
+  },
+  // 失敗③ 角の足元で根がかり（断面）→ 直し方：着いたらすぐ持ち上げる → 安全
+  dc_fail3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 500;
+    const tk = (i) => t - (s["_k" + i] ?? 99);
+    if (k >= 3) {
+      dcScene(T);
+      if (P) look(V(2, 30, 40), V(0, 0, 21), 48); else look(V(4, 24, 42), V(1, 0, 21), 46);
+      placeMan(man, 1, 21.2, Math.PI);
+      noMark(V(30, 1.2, 22), "立入禁止の場所", fadeIn(tk(3), 1.2));
+      dcBig("ライフジャケットは必ず", "立入禁止に入らない・消波ブロックに乗らない", fadeIn(tk(3), 0.2));
+      return;
+    }
+    dcBase();
+    dcLook(1.6, 7, t, P ? null : -4.6);
+    ftFlush();
+    const rt = (u) => dcFloor(u, DC_LZ - 0.8) + 0.12;
+    const drag = []; for (let u = 2.6; u >= 0.7; u -= 0.08) drag.push([u, rt(u)]);
+    if (k === 0) dcBig("失敗③　角の足元で", "根がかり", fadeIn(t, 0.2));
+    if (k === 1) {
+      dcPath(drag, "#e3412b", fadeIn(tk(1), 0.2, 2.0), 7);
+      dmTag(DCp(1.4, -4.0, DC_LZ), "ずるずる引くと、すき間にはさまる", "", fadeIn(tk(1), 1.6), { ...dcRed, dy: -10 });
+      dmGlow(DCp, 1.2, rt(1.2) - 0.1, 0.4, 0.3, fadeIn(tk(1), 1.6), "227,65,43");
+    }
+    if (k === 2) {
+      const hop = []; for (let u = 2.6; u >= 0.5; u -= 0.06) { const ph = ((2.6 - u) / 0.6) % 1; hop.push([u, rt(u) + 0.35 * Math.sin(Math.PI * ph)]); }
+      dcPath(drag, "#e3412b", 0.3, 5);
+      dcPath(hop, "#2ecc71", fadeIn(tk(2), 0.2, 2.2), 7);
+      dmTag(DCp(1.6, -3.8, DC_LZ), "直し方：着いたらすぐ持ち上げる", "石の上を跳ねるように", fadeIn(tk(2), 0.8), { ...dcGreen, dy: -10 });
+    }
+    dcNote("地形・断面は模式図");
+  },
+  // まとめ
+  dc_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 540;
+    dcScene(T, { flow: 0.2 });
+    dcWhole(0, 1);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.5 * clamp01(t / 0.4)})"></div>`;
+    html += `<div class="big" style="top:${P ? 300 : 50}px;font-size:${P ? 64 : 56}px"><span style="color:#ffd166">港の角</span>、投げる場所</div>`;
+    const rows = [["上から", "泡の向き・泡の筋・静かな水面"], ["流れている日", "泡の筋の内側のヨレ"], ["潮の向きが逆", "角の反対側"], ["潮が止まった", "角の足元の底"], ["反応がない", "流れが当たる壁"]];
+    rows.forEach(([a1, b1], i) => {
+      const a = clamp01((t - 0.4 - i * 0.5) / 0.3);
+      html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${(P ? 520 : 150) + i * (P ? 140 : 104)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:8px 24px"><b style="background:#ffd166;color:#06213a;font-size:${P ? 32 : 32}px;padding:2px 16px;border-radius:12px;white-space:nowrap">${a1}</b><div style="font-size:${P ? 36 : 38}px;font-weight:900">${b1}</div></div>`;
+    });
+    if (k >= 2) html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${P ? 1240 : 690}px;border-left:16px solid #4cc3ff;padding:12px 24px;opacity:${fadeIn(t - (s._k2 ?? 0), 0.3)}"><b style="font-size:40px">投げる前に、まず泡を見る</b></div>`;
+  },
+  // ショートの最後：答えの上空
+  dc_back(t, d, s) {
+    const P = PORTRAIT, T = t + 30;
+    dcScene(T);
+    dcWhole(0, 1);
+    target(DC_PINS.B.x, DC_PINS.B.z, 2.2, 1, T);
+    ["A", "B", "C"].forEach((n) => mapPin(DC_PINS[n], n, 1, n === "B" ? "#2ecc71" : "#8a96a3"));
+    bigText(P ? 1420 : 60, s.big1 ?? "答えは B", s.big2 ?? "泡の筋の内側のヨレ", 1);
+  },
+});
 // カワドキ（ツレドキ 川Ver.）#1 禁漁中のアマゴ（cg-kawa-amago、kd_*）2026-12-05
 // 舞台は奈良県天川村の天ノ川（模式図）。魚は Fish Kit（fishkit2）の amago / yamame。
 // セット：KDA・KDB＝川の縦断面（瀬・淵・平瀬）、KDC＝淵の底（寄り・魚の目線・産卵床）、KDE＝砂利の断面（卵）、KDV＝雪の渓谷（空撮）
