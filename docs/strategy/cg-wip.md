@@ -68,7 +68,7 @@ R20「スズキは子どものとき川で育つ？」（A-2 の1番）。2026-1
 - [x] ショート short-cg-nayami-sabiki.json（ns_up → ns_wait 2・3 → short_end、silent 約29秒。縦の静止画を確認。縦でスコアの名前が折り返すのを直した＝ntScore に nowrap、縦で会話の窓と注記が重なるのを nsNote で直した）・固定コメント data/sns/yt-comments/cg-nayami-sabiki.txt（道具は affiliate.py で確かめ済みの ASIN だけ：サビキ HS401・アミ姫・ライフジャケット）
 - [x] Blender の場面 scenes/sabiki.py（asamazume.py をもとに、主役 → 4番 → 0番のハリへ追い食い。口の角のずれ 0mm、check_scene 最小すきま 1.348m）
 - [x] 魚と海底のすきま（three.js、1秒おき）：最小 1.382m（ns_open）。全場面 0.3m 以上
-- [ ] cg-video 48320257940（2026-12-09 23時 JST 起動・ランナー待ちで遅い）→ cg-compress → Blender test 48321130191（samples 24）→ full → オーナーに確認（go で weekly-slots の 2026-12-16）
+- [ ] cg-video 48320257940（2026-12-09 23時 JST 起動・ランナー待ちで遅い）→ cg-compress → Blender test 48321130191（samples 24。3匹目が画面の外・コマセが多すぎ → 追い食いを隣のハリ 3・1 に、3匹が重ならないよう前後にずらす（体のすきま 0.11m）、最後のゆすりを外す、サムネを寄りに）→ test 2回目 48348579594 → full → オーナーに確認（go で weekly-slots の 2026-12-16）
 - **次にやること**：書き出し（cg-video slug=cg-nayami-sabiki chunks=8）の結果を見て、圧縮・Blender test・full
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
