@@ -29199,7 +29199,7 @@ function ktrSpoonAt(p, dir, s, T, o = {}) {
 function ktrLine(a, b, al = 0.8) {
   const q0 = project(a), q1 = project(b);
   if (q0.behind || q1.behind) return;
-  lines += `<line x1="${q0.x}" y1="${q0.y}" x2="${q1.x}" y2="${q1.y}" stroke="rgba(255,255,255,${al})" stroke-width="2"/>`;
+  lines += `<line x1="${q0.x}" y1="${q0.y}" x2="${q1.x}" y2="${q1.y}" stroke="rgba(230,240,255,${al * 0.6})" stroke-width="1.5"/>`;
 }
 // しぶき・渦の粒
 const ktrPts = kdPoints(400, { order: 15 });
@@ -29274,8 +29274,7 @@ function ktrSenpaiKDC(T, tin, extra) {
 function ktrSenpaiAt(i, x, z, T, a = 1, y = null, dx = -220, dy = -200) {
   const p = KDAp(x, y ?? kdBed(x) + 0.26, z);
   kdFishAt(i, p, 0.03 * Math.sin(T * 0.4), T, { freq: 0.9, amp: 0.04 });
-  label(p, "アマゴ先輩", "", a, "gold", PORTRAIT ? 0 : dx, dy);
-  kdSenpai(a, "（この川の先輩）");
+  label(p, "アマゴ先輩", "（この川の先輩）", a, "gold", PORTRAIT ? 0 : dx, dy);
 }
 const KTR_SRC_LEARN = "科研費 研究成果報告（学習魚の脳RNAによる学習行動の転移、1995）";
 const KTR_SRC_COLOR = "Nishidai & Maruyama（2017）魚類学雑誌 64(2)、ダイワ「水産学から学ぶ ニジマス」";
@@ -29357,7 +29356,7 @@ Object.assign(SHOTS, {
     }
     html += `<div style="position:absolute;left:${PORTRAIT ? 60 : 820}px;top:${PORTRAIT ? 1250 : 140}px;color:#fff;font-weight:900;font-size:30px;text-shadow:0 2px 8px rgba(0,0,0,.7);opacity:${fadeIn(t, 0.5)}">← 水の流れ（上流は右）</div>`;
     if (K === 4) {
-      ktrSenpaiAt(430, 2.3, 0.6, T, fadeIn(t, 0.1), -0.62, 200, -160);
+      ktrSenpaiAt(430, 2.3, 0.6, T, fadeIn(t, 0.1), -0.62, 360, 80);
     }
   },
   // 問題1：放流直後
@@ -29385,7 +29384,7 @@ Object.assign(SHOTS, {
         const z = KTR_SCHOOL[n][2] * 0.6;
         return [KDA.x + 1.9 + Math.cos(a) * v * ph * 0.5, KDA.y + up * ph - 1.6 * ph * ph, KDA.z + z + Math.sin(a) * v * ph * 0.5, 1, 1, 1, 0.85 * (1 - ph), 0.03];
       });
-      ktrClock("放流", fadeIn(t, 0.2), "朝、岸からバケツで");
+      ktrClock("放流", fadeIn(t, 0.2), "朝");
       return;
     }
     ktrPts.visible = false;
@@ -29423,16 +29422,15 @@ Object.assign(SHOTS, {
     [[1.3, 1.12, -0.45, 0.2], [1.0, 1.22, 0.5, 1.1], [1.9, 1.08, 0.25, 2.0], [1.6, 1.28, -0.05, 2.7], [2.4, 1.2, -0.6, 3.4]].forEach(([x, y, z, ph], i) =>
       ktrFish(440 + i, KDCp(x + 0.1 * Math.sin(T * 0.4 + ph), y + 0.03 * Math.sin(T * 0.7 + ph), z + 0.1 * Math.sin(T * 0.3 + ph)), 0.15 * Math.sin(T * 0.4 + ph), T, { cm: 30, freq: 1.8, amp: 0.08, seed: i * 2 }));
     // スプーン：7秒ごとに、左から右へ頭の上を横切る
-    const ph = (T % 7) / 7, sx = lerp(-1.6, 1.8, ph);
-    const sp = KDCp(0.9, 1.38 + 0.03 * Math.sin(T * 3), sx);
-    ktrSpoonAt(sp, Math.PI / 2, 0.05, T, { roll: 0.7, wob: 11 });
-    ktrLine(sp, KDCp(0.9, 1.6, sx + 1.4), 0.55);
+    const ph = (T % 5) / 5, sx = lerp(-0.9, 1.1, ph);
+    const sp = KDCp(0.75, 1.36 + 0.03 * Math.sin(T * 3), sx);
+    ktrSpoonAt(sp, Math.PI / 2, 0.08, T, { roll: 0.7, wob: 11 });
+    ktrLine(sp, KDCp(0.75, 1.6, sx + 1.0), 0.4);
     const eye = [0.0, 1.0, 0.0];
     kdcLook([eye[0] + 0.02 * Math.sin(T * 0.3), eye[1] + 0.01 * Math.sin(T * 0.4), eye[2]], [1.2, 1.55, 0.05 * Math.sin(T * 0.1)], 64);
     html += `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,12,30,.65) 100%)"></div>`;
     html += `<div style="position:absolute;right:${P ? 40 : 70}px;top:${P ? 300 : 140}px;background:rgba(6,22,42,.75);color:#fff;font-weight:900;font-size:28px;padding:8px 20px;border-radius:999px">放流されたニジマスの目線</div>`;
-    if (K >= 1) { const q = project(sp); if (!q.behind && ph > 0.15 && ph < 0.85) label(sp, "キラッ", "", 0.9, "gold", -160, -120); }
-    if (K === 3) html += `<div style="position:absolute;left:0;right:0;top:${P ? 1300 : 800}px;text-align:center;opacity:${fadeIn(kdKt(t, s, 3), 0.2)}"><span style="background:${KD_TEAL};color:#fff;font-weight:900;font-size:${P ? 44 : 50}px;padding:14px 36px;border-radius:20px">放流直後は 表層をゆっくり</span></div>`;
+    if (ph > 0.1 && ph < 0.9) label(sp, "キラッ", "", 0.9, "gold", -200, -140);
   },
   // スレ：見切る → 釣られて放される → 群れが散る
   kd_tr_sure(t, d, s, k) {
@@ -29462,9 +29460,9 @@ Object.assign(SHOTS, {
     if (K === 0) { const ph = (T % 6) / 6; ktrSpoonAt(KDCp(lerp(-1.2, 1.6, ph), 1.2, 0.35), 0, 0.05, T); } else ktrSpoon.visible = false;
     kdcLook([0.1, 0.85, 2.6], [0.2, 0.8, 0], P ? 55 : 44);
     if (K === 0) html += `<div style="position:absolute;left:0;right:0;top:${P ? 900 : 160}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 70 : 72}px;text-shadow:0 4px 20px rgba(0,0,0,.7);opacity:${fadeIn(t, 1.2)}">急に食わなくなる＝スレ</div>`;
-    if (K === 1) html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">ニジマスの研究：一度釣られた魚は</div><div style="font-size:${P ? 46 : 50}px;font-weight:900;color:#c2410c;margin-top:6px">そのあと、はっきり釣られにくくなった</div>${kdSrc(KTR_SRC_LEARN)}`, fadeIn(tk1, 0.4), P ? [60, 1250, 960] : [860, 110, 1000]);
-    if (K === 2) label(KDCp(-1.9, 0.4, -0.95), "それぞれ、落ち着ける場所へ", "", fadeIn(kdKt(t, s, 2), 3), "gold", P ? 0 : 200, -280);
-    if (K === 3) { kdFishAt(436, KDCp(-0.9, 0.32, 0.9), 0.1, T, { cm: 26, freq: 0.9, amp: 0.04 }); kdSenpai(fadeIn(t, 0.1), "（この川の先輩）"); }
+    if (K === 1) html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">ニジマスの研究：一度釣られた魚は</div><div style="font-size:${P ? 46 : 50}px;font-weight:900;color:#c2410c;margin-top:6px">そのあと、はっきり釣られにくくなった</div>${kdSrc(KTR_SRC_LEARN)}`, fadeIn(tk1, 0.4), P ? [60, 1250, 960] : [820, 110, 1000]);
+    if (K === 2) label(KDCp(lerp(0.9, 1.7, sc), lerp(0.9, 0.35, sc) + 0.05, lerp(0.7, 0.9, sc)), "それぞれ、落ち着ける場所へ", "", fadeIn(kdKt(t, s, 2), 3), "gold", P ? 0 : -300, -260);
+    if (K === 3) { kdFishAt(436, KDCp(-0.45, 0.5, -0.3), 0.1, T, { cm: 26, freq: 0.9, amp: 0.04 }); kdSenpai(fadeIn(t, 0.1), "（この川の先輩）"); }
   },
   // 問題2：2時間後
   kd_tr_q2(t, d, s, k) {
@@ -29498,10 +29496,10 @@ Object.assign(SHOTS, {
       const sp = KDAp(x, y, 0.6);
       ktrSpoonAt(sp, Math.PI, 0.3, T, { roll: 0.5 });
       ktrLine(sp, KDAp(x + 1.6, 1.2, 0.6), 0.55);
-      if (K === 4) label(KDAp(3.4, 0.0, KD_Z - 1.4), "ヨレの少し上流に投げる", "", fadeIn(t4, 0.3), "gold ans", P ? 0 : 260, -230);
+      if (K === 4) label(KDAp(3.4, 0.0, KD_Z - 1.4), "ヨレの少し上流に投げる", "", fadeIn(t4, 0.3), "gold ans", P ? 0 : -330, -200);
       if (K === 5) {
         mapPin(KDAp(2.3, 0.05, 0.6), "✕", fadeIn(kdKt(t, s, 5), 0.3), "#e3412b");
-        label(KDAp(2.3, 0.05, 0.6), "魚の真上に落とすと", "着水の音と影で警戒される", fadeIn(kdKt(t, s, 5), 0.6), "red", P ? 0 : -260, -200);
+        label(KDAp(2.3, 0.05, 0.6), "魚の真上に落とすと", "着水の音と影で警戒される", fadeIn(kdKt(t, s, 5), 0.6), "red", P ? 0 : -320, 170);
       }
     } else ktrSpoon.visible = false;
     if (K === 6) ktrSenpaiAt(432, 2.65, -0.2, T, fadeIn(t, 0.1), -0.47, 220, -150);
@@ -29512,11 +29510,11 @@ Object.assign(SHOTS, {
     const K = kdK(s, k), T = t + 380, P = PORTRAIT;
     kdcSet("winter", { surf: 1.6, fog: 0.12, snow: 0.4 });
     kdcMoteFill(T, 0.8);
-    ktrFish(460, KDCp(0.1, 0.4, 0.3), 0.1 * Math.sin(T * 0.3), T, { cm: 30, freq: 1.0, amp: 0.04 });
-    ktrSpoonAt(KDCp(0.55, 0.45, 0.3), Math.PI, 0.05, T, { col: K === 2 ? 0xff5fa2 : K >= 1 ? 0x3a3a2e : 0xd8a93c });
+    ktrFish(460, KDCp(0.1, 0.26, 0.3), 0.1 * Math.sin(T * 0.3), T, { cm: 30, freq: 1.0, amp: 0.04 });
+    ktrSpoonAt(KDCp(0.55, 0.3, 0.3), Math.PI, 0.05, T, { col: K === 2 ? 0xff5fa2 : K >= 1 ? 0x3a3a2e : 0xd8a93c });
     kdcLook([0.45, 0.55, 1.4], [0.3, 0.42, 0.3], P ? 45 : 30);
     html += acDim(0.25);
-    const sp = (c, ok) => `<div style="display:inline-flex;flex-direction:column;align-items:center;margin:0 10px"><div style="width:44px;height:88px;border-radius:50%;background:${c};box-shadow:inset -6px -8px 0 rgba(0,0,0,.18),inset 6px 6px 0 rgba(255,255,255,.35)"></div><b style="font-size:40px;color:${ok ? "#2a9d5c" : "#9aa6ae"}">${ok ? "◎" : "△"}</b></div>`;
+    const sp = (c, ok) => `<div style="display:inline-flex;flex-direction:column;align-items:center;margin:0 10px"><div style="width:44px;height:88px;border-radius:50%;background:${c};box-shadow:inset -6px -8px 0 rgba(0,0,0,.18),inset 6px 6px 0 rgba(255,255,255,.35)"></div><b style="margin-top:8px;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${ok ? 40 : 30}px;background:${ok ? "#fff" : "rgba(255,255,255,.18)"};color:${ok ? "#e3412b" : "rgba(255,255,255,.75)"}">${ok ? "◎" : "△"}</b></div>`;
     const panel = (bg, ttl, cols, a) => `<div style="flex:1;border-radius:18px;background:${bg};padding:16px;text-align:center;opacity:${a}"><div style="font-size:${P ? 32 : 34}px;font-weight:900;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.4)">${ttl}</div><div style="margin-top:12px">${cols.map(([c, ok]) => sp(c, ok)).join("")}</div></div>`;
     const a1 = K >= 1 ? 1 : 0.35, a2 = K >= 2 ? 1 : 0.35;
     html += acCard(`<div style="font-size:${P ? 36 : 38}px;font-weight:900">ニジマスとルアーの色の研究</div>
@@ -29541,7 +29539,7 @@ Object.assign(SHOTS, {
       const sp = far ? KDAp(lerp(-2.4, 0.6, u), -0.35, 0.3) : KDAp(lerp(-2.4, -0.2, u), kdBed(-1.0) + 0.42, 0.3);
       ktrSpoonAt(sp, 0, 0.3, T, { roll: far ? 0.3 : 0.6, wob: far ? 16 : 8 });
       ktrLine(sp, KDAp(sp.x - KDA.x + 1.8, 1.3, 0.3), 0.5);
-      label(sp, far ? "遠くを速く" : "目の前をゆっくり", far ? "追いかけるのは損" : "冬の基本", fadeIn(far ? t2 : t2 - 4.5, 0.3), far ? "red" : "gold ans", P ? 0 : 120, far ? -160 : -280);
+      label(sp, far ? "遠くを速く" : "目の前をゆっくり", far ? "追いかけるのは損" : "冬の基本", fadeIn(far ? t2 : t2 - 4.5, 0.3), far ? "red" : "gold ans", P ? 0 : -300, far ? -120 : -240);
     } else ktrSpoon.visible = false;
   },
   // 問題3：夕方
@@ -29587,7 +29585,7 @@ Object.assign(SHOTS, {
       ktrSpoonAt(sp, Math.PI / 2, 0.3, T, { roll: 0.9, wob: 7, pitch: 1.2 });
       ktrLine(sp, KDAp(X0 + 1.6, 1.0, 0.6), 0.5);
       const n = Math.floor(sec + 0.0001);
-      html += `<div style="position:absolute;left:${P ? 60 : 130}px;top:${P ? 380 : 220}px;width:220px;text-align:center;color:#fff;font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.7)"><div style="font-size:30px">カウント</div><div style="font-size:150px;line-height:1">${tc >= fall ? `<span style="color:#ffd166;font-size:90px">着底</span>` : n}</div></div>`;
+      html += `<div style="position:absolute;left:${P ? 60 : 110}px;top:${P ? 380 : 200}px;width:260px;padding:10px 0 16px;border-radius:22px;background:rgba(6,22,42,.72);text-align:center;color:#fff;font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.7)"><div style="font-size:30px">カウント</div><div style="font-size:150px;line-height:1">${tc >= fall ? `<span style="color:#ffd166;font-size:90px">着底</span>` : n}</div></div>`;
       if (K >= 2) html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">底まで <span style="color:#c2410c">${Math.round(fall)}秒</span>（この場所・このルアーで）</div><div style="font-size:26px;color:#3a5a78;margin-top:6px">沈む速さはルアーの重さで変わる（数字はイメージ）</div>`, fadeIn(kdKt(t, s, 2), 0.3), P ? [60, 1250, 960] : [860, 120, 980]);
       if (K === 3) for (let i = 1; i <= Math.floor(fall); i++) { const q = project(KDAp(X0 - 0.9, -sink * i, KD_Z)), q2 = project(KDAp(X0 + 0.9, -sink * i, KD_Z)); lines += `<line x1="${q.x}" y1="${q.y}" x2="${q2.x}" y2="${q2.y}" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-dasharray="8 8"/>`; html += `<div style="position:absolute;left:${q.x - 90}px;top:${q.y - 18}px;color:#fff;font-weight:900;font-size:26px;text-shadow:0 2px 6px rgba(0,0,0,.7)">${i}秒</div>`; }
       return;
@@ -29598,8 +29596,8 @@ Object.assign(SHOTS, {
       const sp = snag ? KDAp(X0 + 0.25, kdBed(X0 + 0.25) + 0.06, 0.6) : KDAp(lerp(X0, X0 + 1.2, clamp01((t4 - 4) / 4)), -sink * (Math.round(fall) - 1), 0.6);
       ktrSpoonAt(sp, 0, 0.3, T, { roll: snag ? 0 : 0.6, wob: 8 });
       ktrLine(sp, KDAp(X0 + 1.6, 1.0, 0.6), 0.5);
-      if (snag) label(sp, "底の石に引っかかる", "", fadeIn(t4, 0.3), "red", P ? 0 : 200, -200);
-      else label(sp, `${Math.round(fall) - 1}秒で止めて巻く`, "1つ減らす", fadeIn(t4 - 4, 0.3), "gold ans", P ? 0 : 220, -200);
+      if (snag) label(sp, "底の石に引っかかる", "", fadeIn(t4, 0.3), "red", P ? 0 : -260, -160);
+      else label(sp, `${Math.round(fall) - 1}秒で止めて巻く`, "1つ減らす", fadeIn(t4 - 4, 0.3), "gold ans", P ? 0 : -260, -180);
       return;
     }
     // K5〜6：底近くを、ゆっくり
@@ -29607,7 +29605,7 @@ Object.assign(SHOTS, {
     const sp = KDAp(lerp(X0, 0.0, u), kdBed(lerp(X0, 0.0, u)) + 0.5, 0.4);
     ktrSpoonAt(sp, 0, 0.3, T, { roll: 0.6, wob: 7 });
     ktrLine(sp, KDAp(sp.x - KDA.x + 1.6, 1.0, 0.4), 0.5);
-    if (K === 5) label(sp, "底近くを、ゆっくり", "魚の目の前を通す", fadeIn(kdKt(t, s, 5), 0.3), "gold ans", P ? 0 : 160, -260);
+    if (K === 5) label(sp, "底近くを、ゆっくり", "魚の目の前を通す", fadeIn(kdKt(t, s, 5), 0.3), "gold ans", P ? 0 : -260, -240);
     if (K === 6) ktrSenpaiAt(434, -0.4, -0.6, T, fadeIn(t, 0.1), null, 260, -220);
   },
   // まとめ：3つの時間の居場所を同じ断面に重ねる
@@ -29620,12 +29618,12 @@ Object.assign(SHOTS, {
     if (g(0)) KTR_SCHOOL.slice(0, 3).forEach(([x, y, z, ph], i) => ktrFish(400 + i, KDAp(x, y, z), 0.1 * Math.sin(T * 0.4 + ph), T, { freq: 1.8, amp: 0.08, seed: i }));
     if (K >= 1) KTR_YORE.slice(0, 3).forEach(([x, y, z, ph], i) => ktrFish(410 + i, KDAp(x, y, z), 0.05 * Math.sin(T * 0.6 + ph), T, { freq: 1.5, amp: 0.07, seed: i }));
     if (K >= 2) ktrBottomFish(KD_RA, T, 420, 3);
-    const chip = (p, txt, n, dx, dy) => label(p, txt, "", K === n ? fadeIn(kdKt(t, s, n), 0.2) : K > n ? 0.85 : 0, K === n ? "gold ans" : "", P ? 0 : dx, dy);
-    chip(KDAp(1.0, -0.3, KD_Z), "① 放流直後：淵の水面近く", 0, -120, -330);
-    chip(KDAp(2.4, -0.6, KD_Z), "② 2時間後：ヨレ", 1, 300, -300);
-    chip(KDAp(-0.8, -1.7, KD_Z), "③ 夕方：淵の底の石の陰", 2, -330, -120);
+    const chip = (p, txt, n, dx, dy) => label(p, txt, "", K >= 6 ? 0 : K === n ? fadeIn(kdKt(t, s, n), 0.2) : K > n ? 0.85 : 0, K === n ? "gold ans" : "", P ? 0 : dx, dy);
+    chip(KDAp(0.8, -0.38, -0.2), "① 放流直後：淵の水面近く", 0, -120, -330);
+    chip(KDAp(2.3, -0.62, 0.6), "② 2時間後：ヨレ", 1, 300, -300);
+    chip(KDAp(-0.75, kdBed(-0.75) + 0.24, 1.1), "③ 夕方：淵の底の石の陰", 2, -360, -160);
     if (K === 3) {
-      const a = project(KDAp(1.0, -0.3, KD_Z)), b = project(KDAp(2.4, -0.6, KD_Z)), c = project(KDAp(-0.8, -1.7, KD_Z)), al = fadeIn(kdKt(t, s, 3), 0.4);
+      const a = project(KDAp(0.8, -0.38, -0.2)), b = project(KDAp(2.3, -0.62, 0.6)), c = project(KDAp(-0.75, kdBed(-0.75) + 0.24, 1.1)), al = fadeIn(kdKt(t, s, 3), 0.4);
       lines += `<path d="M${a.x} ${a.y} Q ${(a.x + b.x) / 2} ${a.y - 120} ${b.x} ${b.y}" stroke="rgba(255,209,102,${al})" stroke-width="6" fill="none" stroke-dasharray="14 10"/><path d="M${b.x} ${b.y} Q ${(b.x + c.x) / 2 + 80} ${b.y + 160} ${c.x} ${c.y}" stroke="rgba(255,209,102,${al})" stroke-width="6" fill="none" stroke-dasharray="14 10"/>`;
       bigText(P ? 1450 : 690, "上から下へ、真ん中から端へ", "", al);
     }
