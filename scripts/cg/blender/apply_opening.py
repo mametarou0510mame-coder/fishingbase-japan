@@ -69,9 +69,41 @@ def title_png(path, lines, sub):
     img.save(path)
 
 
-def thumb_jpg(src_png, out, tag, l1, l2):
-    """サムネイル 1280x720：左に文字、右に魚（Blender の絵は魚を右寄せで書き出してある）"""
+NAYAMI = os.environ.get("S", "").startswith("cg-nayami-")   # 2026-12-09 オーナー指示：釣れないのだ。はサムネでシリーズが分かるように
+NAYAMI_GREEN = (42, 157, 92)
+
+
+def series_band(img, no=""):
+    """釣れないのだ。のシリーズ札（左上・毎回同じ位置と見た目）と、下の緑の帯"""
+    W, H = img.size
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, H - 16, W, H], fill=NAYAMI_GREEN + (255,))
+    f1, f2 = font(50), font(40)
+    t1 = "釣れないのだ。"
+    w1 = d.textlength(t1, font=f1)
+    w2 = d.textlength(no, font=f2) + (18 if no else 0)
+    x0, y0, h = 40, 34, 78
+    sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([x0, y0 + 6, x0 + w1 + w2 + 48, y0 + h + 6], radius=20, fill=(0, 0, 0, 140))
+    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(8)))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([x0, y0, x0 + w1 + w2 + 48, y0 + h], radius=20, fill=NAYAMI_GREEN + (255,), outline=(255, 255, 255, 255), width=4)
+    d.text((x0 + 24, y0 + h / 2 + 2), t1, font=f1, fill=(255, 255, 255, 255), anchor="lm")
+    if no:
+        d.text((x0 + 24 + w1 + 18, y0 + h / 2 + 4), no, font=f2, fill=YELLOW + (255,), anchor="lm")
+
+
+def thumb_jpg(src_png, out, tag, l1, l2, no=None):
+    """サムネイル 1280x720：左に文字、右に魚（Blender の絵は魚を右寄せで書き出してある）。
+    釣れないのだ。（slug が cg-nayami-）は左上にシリーズ札、下に緑の帯。番号は thumb_shot.no（なければ "#N" 型の tag）"""
     W, H = 1280, 720
+    if NAYAMI and no is None:
+        try:
+            no = json.load(open(f"{ROOT}/content/cg/{os.environ['S']}.json", encoding="utf-8")).get("thumb_shot", {}).get("no", "")
+        except Exception:
+            no = ""
+        if not no and tag.startswith("#"):
+            no, tag = tag, ""
     img = Image.open(src_png).convert("RGBA").resize((W, H), Image.LANCZOS)
     g = Image.new("L", (W, H), 0)
     gd = ImageDraw.Draw(g)
@@ -80,9 +112,13 @@ def thumb_jpg(src_png, out, tag, l1, l2):
     img.alpha_composite(Image.merge("RGBA", (Image.new("L", (W, H), 2), Image.new("L", (W, H), 12), Image.new("L", (W, H), 24), g)))
     d = ImageDraw.Draw(img)
     ft = font(40)
-    tw = d.textlength(tag, font=ft)
-    d.rounded_rectangle([48, 150, 48 + tw + 40, 150 + 62], radius=31, fill=((19, 163, 155) if KAWA else RED) + (255,))
-    d.text((48 + 20 + tw / 2, 150 + 31), tag, font=ft, fill=(255, 255, 255, 255), anchor="mm")
+    if NAYAMI:
+        series_band(img, no or "")
+        d = ImageDraw.Draw(img)
+    if tag:
+        tw = d.textlength(tag, font=ft)
+        d.rounded_rectangle([48, 150, 48 + tw + 40, 150 + 62], radius=31, fill=((19, 163, 155) if KAWA else RED) + (255,))
+        d.text((48 + 20 + tw / 2, 150 + 31), tag, font=ft, fill=(255, 255, 255, 255), anchor="mm")
     size = 128
     while size > 70 and max(d.textlength(l1, font=font(size)), d.textlength(l2, font=font(size))) > 700:
         size -= 4
