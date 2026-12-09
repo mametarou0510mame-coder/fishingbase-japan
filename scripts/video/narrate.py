@@ -570,6 +570,7 @@ def post(path, params, body=None):
 
 
 _SPK = {}
+KANA = []  # synth() が音声を作るたびに、エンジンの読み（AquesTalk風の記法）を入れる
 
 
 def speaker_id(sp):
@@ -593,6 +594,7 @@ def speaker_id(sp):
 def synth(text, out, speaker=None, speed=None):
     speaker = speaker_id(speaker) or SPEAKER
     q = json.loads(post("/audio_query", {"text": reading(text), "speaker": speaker}))
+    KANA.append(q.get("kana", ""))  # 2026-12-09 読み方チェック用（timeline.json の各セリフの "kana"）
     q["speedScale"] = speed or SPEED
     q["prePhonemeLength"] = 0.05
     q["postPhonemeLength"] = 0.1
@@ -638,7 +640,7 @@ def main():
                 path = None
             else:
                 dur = synth(text, path, sp, spd)
-            lines.append({"text": text, "wav": path, "dur": dur})
+            lines.append({"text": text, "wav": path, "dur": dur, **({"kana": KANA[-1]} if not silent and KANA else {})})
             print(f"{n:02d} {dur:5.2f}s {text}")
         scenes.append({**{k: v for k, v in s.items() if k != "lines"}, "lines": lines})
     json.dump(
