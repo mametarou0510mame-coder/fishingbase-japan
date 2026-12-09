@@ -3,34 +3,7 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
-## 作りかけ（アカデミー）cg-suzuki-kawa（12月14日（月）の枠）
-R20「スズキは子どものとき川で育つ？」（A-2 の1番）。2026-12-09 定期タスクで開始（今日＋7日は水曜なので、取りこぼしの補いとして 12/14（月）の空き枠の分）。
-- [x] 資料：京都大学ほか（Journal of Fish Biology 2026、由良川など）と KAKEN 20H00432 を WebFetch で確かめ、fish-knowledge.md に足した（2026-12-09）
-- [x] 台本 content/cg/cg-suzuki-kawa.json（silent 7分23秒 → 本番 約8分20秒の見込み。広告の切れ目＝章「大人になると」の頭 silent 3:47 → 本番 約4:17）
-- [x] main.js のショット（接頭辞 skw_。sk_ は別の回の関数名と近いので skw_）・skw_thumb。土台は cg-kakou の川の断面 kwGrp
-- [x] Blender の場面 scenes/suzuki_kawa.py（jiseki.py をもとに seabass・海藻なし・川の水の色。check_scene 最小すきま 0.524m）
-- [x] 静止画の確認（横は全セリフ、縦はショート）・--clear 最小 0.334m
-- [x] ショート short-cg-suzuki-kawa.json（silent 30.7秒）
-- [x] 固定コメント data/sns/yt-comments/cg-suzuki-kawa.txt
-- [x] A-2 に新しい企画3つ（R22 タチウオ・R23 メバル/カサゴ・R24 チヌ）と fish-knowledge の節
-- [ ] cg-video 48315141950 → cg-compress（8分以上）→ Blender test 48316485125（OK：サムネ良好・最小すきま 0.641m）→ full 48320340303
-- [ ] weekly-slots.json の 2026-12-14 に入れる・A-2 → 制作済み・A-2 に新しい企画3つ
-- **次にやること**：cg-video 48315141950 が終わったら cg-compress（run_id 48315141950）。Blender full 48320340303 の完了を待つ（apply は long-media の圧縮後の動画を使う）
-
-## 作りかけ（どこに投げる）cg-doko-kado（2026-12-13（日）の枠）
-港の角（堤防が曲がる所）。2026-12-09 の定期タスクで開始（12/13 の日曜の枠が空いていて作りかけもなかったので、取りこぼしの補い）。
-題材の候補の順は 4（常夜灯）が後回し、6（ゴロタ浜・小さな磯）は cg-iso（沈み根・サラシ・溝）と答えが重なるので後回しにし、8 を先に作る。
-条件は uchisoto・kanman と同じ（8分以上の型の3本目。サムネ「9割が投げる／この場所」・間違いを先に言うタイトル）。12/12（土）の PDCA で「次に変えること」が決まったら、サムネ・タイトルだけ合わせる。
-- [x] 事実の確認：fish-knowledge.md「港の角（堤防が曲がる所）」（TSURI HACK 3182・9422・3695、BE-PAL、ダイワ用語集、Honda）
-- [x] 台本 content/cg/cg-doko-kado.json：silent 7分24秒（kanman 7分0秒→本番8分30秒なので、本番 約8分50秒の見込み）。広告の切れ目＝条件①の頭（silent 3:53 → 本番 約4:40）
-- [x] main.js の dc_*（流れは「正の向き」(a,o) で作り、潮が逆のときは角を通る斜めの線で折り返す。ヨレの静かな水面 dcCalm・泡とゴミ dcFoam・断面 dcSec・ドリフトの ftSim dc_hit）
-- [x] 静止画（--stills・--thumb・--clear 最小 0.340m）。直した：ヨレの水面の色・断面の速さの札・まとめの題・3択の札の重なり・失敗③の画角
-- [x] ショート short-cg-doko-kado.json（silent 27.6秒。縦の静止画を確認）
-- [ ] 書き出し cg-video → cg-compress（Blender の冒頭は使わない予定）
-- [ ] weekly-slots.json の 2026-12-13 に入れる・固定コメント・dokoni-nageru.md の制作済み
-- [ ] cg-video 48316203197（2026-12-09 13:47 UTC 起動。render 8本は成功、finish は別タスクの Blender full 48320340303 が runner を使っていて 15:40 UTC 時点で待ち）
-- [x] 固定コメント data/sns/yt-comments/cg-doko-kado.txt
-- **次にやること**：cg-video 48316203197 の finish の結果を見る（失敗なら failed jobs を re-run）→ cg-compress（run_id 48316203197, slug cg-doko-kado）→ long-media の尺8分以上を確かめて 12/13 の slot・固定コメント
+（作りかけ（アカデミー）はなし。2026-12-09 アカデミー R20「スズキは子どものとき川で育つ？」cg-suzuki-kawa を 2026-12-14（月）の slot に入れて完了。書き出し 48315141950・圧縮 48320776134・Blender test 48316485125・full 48320340303（1コマ平均 330 秒・最小すきま 0.589m）・8分44秒・広告の切れ目 4:26（大人になると）。A-2 に R22〜R24 を追記）
 
 ## 公開：cg-kawa-amago（カワドキ＝ツレドキ川Ver. #1「禁漁中の渓流、アマゴは冬の間どこで何をしている？」。ブランチ kawadoki-amago。2026-12-05 オーナー依頼）
 - [x] 台本 docs/strategy/scripts/cg-kawa-amago.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「アマゴ・サツキマス」
