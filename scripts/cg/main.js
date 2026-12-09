@@ -14439,6 +14439,498 @@ Object.assign(SHOTS, {
 });
 
 
+// =====================================================================
+// アカデミー R20 スズキは子どものとき川で育つ？ 川で採れた大人の9割以上がメス（cg-suzuki-kawa、skw_*）2026-12-09
+// 事実は docs/research/fish-knowledge.md「スズキ（シーバス）と川・汽水域」だけ：
+//   茨城県（いばらき魚顔帳 048）：冬に海で産卵・越冬、春に稚魚が海から涸沼へ、霞ケ浦には2〜3月ごろ上げ潮で、20cm前後の若魚は秋に海へ。
+//     30cmまでセイゴ・60cmまでフッコ・それ以上スズキと呼ぶことが多い。幼魚には小さい黒い斑点（育つと消える）
+//   京都大学ほか（Journal of Fish Biology 2026、研究成果ニュース 2026-10-05）：仙台湾・丹後海・別府湾と流入河川。性比1,847尾、耳石Sr:Ca 206尾。
+//     川で採れ性別判定199尾＝メス182・オス17（海では偏りなし）。0歳の河川利用 メス54.5%・オス51.9%（82尾）、2歳まで50%前後。
+//     5歳 メス33.3%・オス6.7%・計24.4%。0歳で川→96%がその後も。43%が淡水域まで。9歳メスは毎年淡水へ。12〜2月中心に湾口のやや沖で産卵、春以降に川へ戻る。
+//     昔の川は餌が多くメスの利益が大きかったと「考えられる」。内水面漁獲量 2023年は1990年の19%・アユ10%。影響の「可能性」。部分回遊はリスク分散の「可能性」
+//   KAKEN 20H00432（2021年度実績・最終報告）：由良川 河口から48kmに受信機12か所、2020.10〜2021.10 成魚32尾に発信機。
+//     淡水域が14.5℃超で淡水へ、20℃未満で汽水へ。丹後海へ下った21尾中19尾は10〜1月。下ったのは全部30cm超、30cm未満の多くは汽水で越冬。
+//     安定同位体（丹後海86・由良川33）：川＝エビ・カニ類、海＝海の魚類、ジェネラリスト。0・1歳で川の魚は成長率が有意に高い、2歳以降不明瞭。
+//     東京湾など改変された沿岸にも多いのは餌や酸素の豊富な河川を使えるため。
+// 使わないこと：稚魚が何cm・何月に川へ（茨城の例だけ）、由良川の中の場所・釣り場、研究者名、成長率の値。
+// 土台：川を縦に切った断面（kwGrp・kwUpdate。cg-kakou の部品）、砂の海底（hmBase）、日本地図（mapBase・mapCam・mtag）。
+// 魚は Fish Kit の seabass（色は3Dモデルのまま）。断面では大きく表示（sc）。耳石の帯は模式図（色＝居場所）
+// 使い回せる部品：skwOto（耳石の断面を、色の帯＝居場所の記録で描く模式図）、skwGrid（点の数で割合を見せる）、skwMonths（12か月の帯）
+// =====================================================================
+const skwSrcK = "京都大学ほか（Journal of Fish Biology 2026年）";
+const skwSrcR = "京都大学ほか 科研費の研究報告（20H00432）";
+const skwSrcI = "茨城県「いばらき魚顔帳」スズキ";
+const SKW_F = "#d9467a", SKW_M = "#1f6fd1", SKW_SEA = "#4cc3ff", SKW_RIV = "#f2b35a", SKW_KI = "#6fd6a8";
+const SKW_LEG = [[SKW_SEA, "海の水"], [SKW_KI, "汽水（まじる）"], [SKW_RIV, "川の水（淡水）"]];
+const skwNote = (txt = "川の断面は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。動きはイメージ") => ftNote(txt);
+// 川の断面（左＝上流の川、右＝海）。tip：塩水が底をのぼる先
+function skwSec(T, tip = -6, o = {}) {
+  base(0);
+  show(kwGrp);
+  wall.visible = top.visible = false;
+  if (WALL_BAR) WALL_BAR.visible = false;
+  hideSurface = true;
+  U.under.value = 0;
+  kwUpdate(T, tip, false, { alpha: o.alpha ?? 0.42 });
+}
+// 断面のカメラ：cx を中心に。dist が小さいほど寄る
+function skwView(t, cx = 0, dist = 44, cy = -4.2, o = {}) {
+  const P = PORTRAIT;
+  const dx = Math.sin(t * 0.06) * 0.6;
+  dist *= 0.85; cx = Math.max(-1.5, Math.min(1.5, cx));
+  if (P) look(KWp(cx + dx, cy - 0.5, dist * 0.72), KWp(cx, cy + 1.2 + (o.py ?? 0), 0), 50);
+  else look(KWp(cx + dx, cy + 0.8, dist), KWp(cx, cy + (o.ly ?? 2.3), 0), 46);
+}
+// 断面の場所の名札（上流・汽水・海）
+function skwZones(a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  [[-18, "川（淡水）", SKW_RIV], [-2, "汽水", SKW_KI], [18, "海", SKW_SEA]].forEach(([x, txt, col]) => {
+    if (o.only && !o.only.includes(txt)) return;
+    const p = project(KWp(x, 0.4, 5));
+    html += `<div style="position:absolute;left:${p.x}px;top:${p.y - (P ? 60 : 56)}px;transform:translateX(-50%);opacity:${a};background:rgba(6,22,42,.85);border:3px solid ${col};color:#fff;font-weight:900;font-size:${P ? 30 : 28}px;padding:4px 18px;border-radius:999px;white-space:nowrap">${txt}</div>`;
+  });
+}
+// 断面のスズキ。x, y：口の位置（断面の座標。水面が y=0）、dir：1＝右（海へ）、-1＝左（上流へ）
+function skwFish(i, x, y, dir, T, o = {}) {
+  const cm = o.cm ?? 60; let sc = (o.sc ?? 5) * 1.7;
+  if ((cm * sc) / 100 < 2.2) sc = 220 / cm; // 小さい魚も見えるように（模式図）
+  return fkPut("seabass", 2400 + i, x, y, dir > 0 ? (o.pitch ?? 0.02) : Math.PI - (o.pitch ?? 0.02), T, { at: KWp, floor: (xx) => kwBed(xx), gap: o.gap ?? 0.6, z: o.z ?? 5.9, cm, sc, freq: o.freq ?? 1.1, amp: o.amp ?? 0.06 });
+}
+// 断面の魚の名札（背の上）
+function skwFTag(r, txt, col, a = 1, z = 5.9) {
+  if (!r || a <= 0.01) return;
+  const p = project(KWp(r.cx, r.cy + r.L * 0.28, z));
+  html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-100%);opacity:${a};background:${col};color:#fff;font-weight:900;font-size:${PORTRAIT ? 26 : 26}px;padding:4px 16px;border-radius:999px;white-space:nowrap">${txt}</div>`;
+}
+// 画面の上の矢印（3D の2点を結ぶ）
+function skwArrow(p0, p1, col, a = 1, w = 10) {
+  if (a <= 0.01) return;
+  const A = project(p0), B = project(p1), ang = Math.atan2(B.y - A.y, B.x - A.x), h = w * 2.6;
+  const bx = B.x - Math.cos(ang) * h, by = B.y - Math.sin(ang) * h;
+  lines += `<line x1="${A.x}" y1="${A.y}" x2="${bx}" y2="${by}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${a}"/>`;
+  lines += `<polygon points="${B.x},${B.y} ${bx + Math.sin(ang) * h * 0.7},${by - Math.cos(ang) * h * 0.7} ${bx - Math.sin(ang) * h * 0.7},${by + Math.cos(ang) * h * 0.7}" fill="${col}" opacity="${a}"/>`;
+}
+// 砂の海底のスズキ（寄り）。h：砂の面から体の中心まで
+function skwSea(i, x, h, z, yaw, T, o = {}) {
+  const f = fkGet("seabass", 2450 + i, o.cm ?? 70);
+  if (!f) return null;
+  f.object.scale.setScalar(1);
+  fkPlace(f, HMp(x, hmFloorY + h, z), yaw, o.pitch ?? 0.03 * Math.sin(T * 0.4 + i), T, { freq: o.freq ?? 1.1, amp: o.amp ?? 0.06, seed: i });
+  jzLow(f, h - f.length * 0.13);
+  return f;
+}
+// 耳石の断面（模式図）：bands＝[[色, 輪の数], …] を中心から外へ。prog：中心から測った所（0〜1）、scan：測る線を出す
+function skwOto(bands, sz = 420, o = {}) {
+  const W2 = sz, H2 = sz * 0.66, cx = W2 * 0.5, cy = H2 * 0.5, rx1 = W2 * 0.46, ry1 = H2 * 0.44;
+  const N = bands.reduce((a, b) => a + b[1], 0), cols = [];
+  bands.forEach(([c, n]) => { for (let i = 0; i < n; i++) cols.push(c); });
+  const shape = (rx, ry) => { let d = ""; for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2, w = 1 + 0.07 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5); d += `${i ? "L" : "M"} ${(cx + Math.cos(a) * rx * w).toFixed(1)} ${(cy + Math.sin(a) * ry * w).toFixed(1)} `; } return d + "Z"; };
+  const prog = o.prog ?? 1;
+  let g = `<svg width="${W2}" height="${H2 + 60}" style="overflow:visible;opacity:${o.a ?? 1}">`;
+  for (let i = N; i >= 1; i--) {
+    const k = i / N, rx = rx1 * k, ry = ry1 * k, on = (i - 1) / N < prog;
+    g += `<path d="${shape(rx, ry)}" fill="${on ? cols[i - 1] : "#e9d9b0"}" stroke="#5a3d12" stroke-width="2.5" opacity="${on ? 0.95 : 1}"/>`;
+  }
+  g += `<ellipse cx="${cx}" cy="${cy}" rx="7" ry="5" fill="#3a2a10"/>`;
+  if (o.scan) { const ex = cx + rx1 * 1.02 * Math.min(1, prog); g += `<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${cy}" stroke="#fff" stroke-width="5"/><circle cx="${ex}" cy="${cy}" r="11" fill="#fff" stroke="#c2410c" stroke-width="5"/>`; }
+  g += `<text x="${cx}" y="${H2 + 40}" text-anchor="middle" font-size="24" font-weight="900" fill="#3a5a78">中心＝生まれたころ　→　外側＝最近</text>`;
+  return g + `</svg>`;
+}
+// 点の数で割合を見せる：nA 個を colA、nB 個を colB（prog で左上から順に出す）
+function skwGrid(nA, nB, colA, colB, cols = 20, r = 11, prog = 1) {
+  const n = nA + nB, rows = Math.ceil(n / cols), gap = r * 2.5;
+  let g = `<svg width="${cols * gap}" height="${rows * gap}">`;
+  for (let i = 0; i < n; i++) {
+    if (i / n > prog) break;
+    g += `<circle cx="${(i % cols) * gap + gap / 2}" cy="${Math.floor(i / cols) * gap + gap / 2}" r="${r}" fill="${i < nA ? colA : colB}"/>`;
+  }
+  return g + `</svg>`;
+}
+// 12か月の帯（on：明るくする月の配列）
+function skwMonths(on, col, a = 1, w = 820) {
+  const bw = w / 12;
+  let g = `<svg width="${w}" height="86" style="opacity:${a}">`;
+  for (let m = 1; m <= 12; m++) {
+    const x = (m - 1) * bw, hi = on.includes(m);
+    g += `<rect x="${x + 2}" y="6" width="${bw - 4}" height="54" rx="8" fill="${hi ? col : "#e3ebf2"}"/><text x="${x + bw / 2}" y="44" text-anchor="middle" font-size="24" font-weight="900" fill="${hi ? "#fff" : "#6a8299"}">${m}</text>`;
+  }
+  return g + `<text x="${w / 2}" y="84" text-anchor="middle" font-size="20" font-weight="800" fill="#3a5a78">月</text></svg>`;
+}
+const skwBig = (txt, col = "#c2410c", fs = 72) => `<div style="font-size:${fs}px;font-weight:900;color:${col};line-height:1.1">${txt}</div>`;
+// 地図：3つの調査地
+const SKW_SITES = [[141.05, 38.2, "仙台湾（宮城県）"], [135.25, 35.62, "丹後海（京都府）"], [131.6, 33.32, "別府湾（大分県）"]];
+function skwMap(t, a = 1, hi = -1, cam = [136.2, 35.6, 46]) {
+  mapBase();
+  mapCam(cam, cam, 0, 45);
+  SKW_SITES.forEach(([lo, la, txt], i) => mtag(lo, la, txt, a * fadeIn(t, 0.3 + i * 0.35), hi === i || hi < 0 ? "ans" : "", 0));
+}
+// 断面の上の受信機（12か所。模式図）
+function skwRecv(a = 1) {
+  if (a <= 0.01) return;
+  for (let i = 0; i < 12; i++) {
+    const p = project(KWp(lerp(-29, -1, i / 11), -0.6, 5.2));
+    html += `<div style="position:absolute;left:${p.x - 9}px;top:${p.y - 9}px;width:18px;height:18px;border-radius:50%;background:#ffd166;border:3px solid #10345a;opacity:${a}"></div>`;
+  }
+}
+
+Object.assign(SHOTS, {
+  // サムネイル（本番は Blender）：川の水の中のスズキのアップ
+  skw_thumb(t, d, s) {
+    hmBase(); jzRockShow(1.2);
+    skwSea(0, 0.5, 0.75, 0, Math.PI - 0.45, 2, { cm: 80, pitch: 0.06 });
+    hmCam(t, HMp(0.45, hmFloorY + 0.78, 0), { dist: 1.45, up: 0.15, ang: -0.2, lx: -0.6, ly: 0.02 });
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ：川をのぼる大きなスズキ → 10尾のうち9尾がメス（本番は Blender の冒頭）
+  skw_hook(t, d, s, k) {
+    const P = PORTRAIT, T = t + 3;
+    skwSec(T, -8);
+    const r = skwFish(0, lerp(P ? 5 : 16, P ? -3 : -6, ease(t / 9)), -2.6, -1, T, { cm: 75, sc: P ? 5 : 6.5 });
+    skwView(t, P ? 4 : 2, P ? 46 : 42);
+    skwZones(fadeIn(t, 0.6));
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 380}px;background:linear-gradient(rgba(2,14,28,.6),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 40, "川のスズキ<br>9割以上がメス？", "京都大学などの研究から", P ? 1 : clamp01(t / 0.25));
+    if (k >= 1 || t > 6) {
+      const a = fadeIn(t - (s._k1 ?? 6), 0.2);
+      let ic = "";
+      for (let i = 0; i < 10; i++) ic += `<b style="display:inline-block;width:${P ? 70 : 64}px;height:${P ? 70 : 64}px;margin:0 6px;border-radius:50%;background:${i < 9 ? SKW_F : SKW_M};color:#fff;font-size:${P ? 30 : 28}px;line-height:${P ? 70 : 64}px;text-align:center;opacity:${fadeIn(t - (s._k1 ?? 6), 0.1 + i * 0.08)}">${i < 9 ? "♀" : "♂"}</b>`;
+      html += ftCard(P, `<div style="font-size:${P ? 28 : 28}px;font-weight:900;color:#3a5a78">川で採れた大人のスズキ（性別がわかった199尾）</div><div style="margin-top:12px;white-space:nowrap">${ic}</div><div style="font-size:${P ? 34 : 34}px;font-weight:900;margin-top:10px">メス<span style="color:${SKW_F}">182尾</span>・オス<span style="color:${SKW_M}">17尾</span></div>`, a, [70, 620, 980], [40, 1060, 1000]);
+    }
+    academyBadge();
+    skwNote();
+  },
+  // スズキの1年（茨城県）：k0 出世魚 → k1 冬は海で産卵 → k2 春に稚魚が汽水の湖へ → k3 霞ケ浦は2〜3月に上げ潮で → k4 秋に20cmで海へ → k5 黒い点
+  skw_intro(t, d, s, k) {
+    const P = PORTRAIT, T = t + 20, kk = Math.min(k, 5);
+    if (kk === 0) {
+      hmBase(); jzRockShow(2.4);
+      const fs = [[25, -0.75, "セイゴ", "30cmまで"], [48, 0.0, "フッコ", "60cmまで"], [80, 0.95, "スズキ", "それ以上"]];
+      const ff = fs.map(([cm, x], i) => skwSea(1 + i, (P ? 0 : 0.5) + x * (P ? 0.55 : 0.8), 0.55 + 0.05 * Math.sin(T * 0.5 + i), -0.1 * i, Math.PI - 0.05, T + i, { cm }));
+      hmCam(t, HMp(P ? 0 : 0.5, hmFloorY + 0.6, 0), { dist: P ? 3.2 : 2.6, up: 0.15, ly: P ? 0.6 : 0.25 });
+      ff.forEach((f, i) => jzTag(f, `${fs[i][2]}<small style="font-size:20px;margin-left:8px">${fs[i][3]}</small>`, ["#2f9e6e", "#1f6fd1", "#c2410c"][i]));
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 38}px">スズキは<span style="color:#c2410c">出世魚</span></b><div style="font-size:26px;font-weight:800;margin-top:8px;color:#3a5a78">育つにつれて呼び名が変わる（呼び方の例）</div>`, hrA(t, s, k, 0), [70, 190, 760], [40, 330, 1000]);
+      iwSrc(skwSrcI);
+      academyBadge();
+      jzNote("スズキは3Dモデル（Fish Kit）。大きさのちがいはイメージ");
+      return;
+    }
+    skwSec(T, kk >= 3 && kk <= 3 ? lerp(-4, -16, ease((t - (s._k3 ?? 0)) / 5)) : -6);
+    skwView(t, 0, P ? 50 : 46);
+    skwZones(1);
+    const sea = kk === 1 || kk === 4, sm = kk === 2 || kk === 3;
+    if (kk === 1) { skwFish(0, 18 + Math.sin(T * 0.2), -6.5, -1, T, { cm: 80, sc: 5 }); skwFish(1, 23 + Math.sin(T * 0.25), -7.6, 1, T, { cm: 70, sc: 5 }); }
+    if (sm) for (let i = 0; i < 7; i++) { const u = ((T * 0.9 + i * 4.3) % 30); skwFish(10 + i, 22 - u, -1.6 - (i % 3) * 1.3, -1, T + i, { cm: 8, sc: 7, z: 5.9 + (i % 2) * 0.4 }); }
+    if (kk >= 4) for (let i = 0; i < 4; i++) { const u = ((T * 1.0 + i * 6) % 30); skwFish(20 + i, -22 + u, -1.8 - (i % 2) * 1.6, 1, T + i, { cm: 20, sc: 6, z: 5.9 + (i % 2) * 0.4 }); }
+    if (sm) skwArrow(KWp(20, -0.2, 5.9), KWp(-8, -0.2, 5.9), SKW_KI, fadeIn(t - (s._k2 ?? 0), 0.4), 12);
+    if (kk >= 4) skwArrow(KWp(-10, -0.2, 5.9), KWp(18, -0.2, 5.9), SKW_SEA, fadeIn(t - (s._k4 ?? 0), 0.4), 12);
+    const msg = [null,
+      `<b style="font-size:${P ? 36 : 38}px"><span style="color:${SKW_SEA}">冬</span>：海で卵を産む・冬を越す</b>`,
+      `<b style="font-size:${P ? 36 : 38}px"><span style="color:#2f9e6e">春</span>：たくさんの稚魚が<br>海から<span style="color:#2f9e6e">汽水の湖</span>へ</b><div style="font-size:26px;font-weight:800;margin-top:8px;color:#3a5a78">茨城県の涸沼（海の水と川の水がまじる湖）</div>`,
+      `<b style="font-size:${P ? 34 : 36}px">霞ケ浦などには<br><span style="color:#2f9e6e">2〜3月ごろ</span>、<span style="color:#1f6fd1">上げ潮</span>に乗って入っていた</b>`,
+      `<b style="font-size:${P ? 36 : 38}px"><span style="color:#c2410c">秋</span>：全長20cm前後の<br>若い魚は、海へ</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">幼い魚には<span style="color:#c2410c">小さな黒い点</span><br>育つと消える</b>`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 5), [70, 190, 780], [40, 330, 1000]);
+    legend(SKW_LEG);
+    iwSrc(skwSrcI);
+    academyBadge();
+    skwNote(sea ? undefined : "川の断面は模式図。稚魚・若い魚はスズキの3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // クイズ1：0歳で川を使ったのは？ 答え B 半分くらい
+  skw_quiz1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 50;
+    skwSec(T, -6);
+    for (let i = 0; i < 6; i++) { const u = ((T * 0.7 + i * 5) % 34); const up = i % 2 === 0; skwFish(10 + i, up ? 20 - u : -14 + u, -1.8 - (i % 3) * 1.4, up ? -1 : 1, T + i, { cm: 15, sc: 6, z: 5.9 + (i % 2) * 0.4 }); }
+    skwView(t, 4, P ? 48 : 44);
+    const ans = hrQuiz(P, `0歳のスズキ<br><span style="color:#c2410c">川を使った</span>のは、どれくらい？`, [["A", "1割くらい"], ["B", "半分くらい"], ["C", "9割くらい"]], t, s, k, 1);
+    if (ans) html += ftCard(P, `<b style="font-size:28px">0歳で川を使った割合</b>${hrBar([["メス", 54.5, SKW_F, "54.5%"], ["オス", 51.9, SKW_M, "51.9%"]], 100, P ? 520 : 420, 110)}`, fadeIn(t - (s._k2 ?? 99), 0.5), [960, 190, 860], [60, 1000, 960]);
+    iwSrc(ans ? skwSrcK : "");
+    legend(SKW_LEG);
+    academyBadge();
+    skwNote("川の断面は模式図。若い魚はスズキの3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // 耳石でさかのぼる：k0 京都大学など → k1 3つの海と川（地図）→ k2 耳石 → k3 Sr:Ca → k4 1847・206
+  skw_oto(t, d, s, k) {
+    const P = PORTRAIT, T = t + 80, kk = Math.min(k, 4);
+    if (kk <= 1) {
+      skwMap(t - (s._k1 ?? 0), kk >= 1 ? 1 : 0);
+      html += ftCard(P, kk === 0 ? `<b style="font-size:${P ? 36 : 38}px"><span style="color:#c2410c">京都大学</span>などの研究グループ</b><div style="font-size:28px;font-weight:900;margin-top:8px;color:#3a5a78">2026年10月に論文を発表</div>` : `<b style="font-size:${P ? 32 : 34}px">調べた場所：3つの海と、<br>流れこむ川</b>`, hrA(t, s, k, 1), [70, 190, 700], [40, 330, 1000]);
+      iwSrc(skwSrcK);
+      academyBadge();
+      return;
+    }
+    hmBase(); jzRockShow(1.6);
+    const f = skwSea(0, P ? 0 : 0.55, 0.75, 0, Math.PI - 0.2, T, { cm: 70 });
+    hmCam(t, HMp(P ? 0 : 0.55, hmFloorY + 0.75, 0), { dist: P ? 2.4 : 1.7, up: 0.2, lx: P ? 0 : -0.5, ly: P ? 0.5 : 0.08 });
+    const p = jzOtoPut(f, 1, T);
+    if (p && !P && kk === 2) label(p, "耳石", "頭の中の小さな石", 1, "ans", 200, -140);
+    const pr = kk >= 3 ? clamp01((t - (s._k3 ?? 0) - 0.5) / 6) : 1;
+    const bands = [[SKW_SEA, 1], [SKW_KI, 2], [SKW_RIV, 2], [SKW_KI, 1], [SKW_SEA, 2]];
+    const oto = skwOto(kk === 2 ? [["#d8c08a", 8]] : bands, P ? 520 : 460, { prog: kk === 2 ? 1 : pr, scan: kk === 3 });
+    const tx = [null, null,
+      `<b style="font-size:${P ? 32 : 32}px">耳石は、中心から外へ<br><span style="color:#c2410c">輪を重ねて</span>大きくなる</b>`,
+      `<b style="font-size:${P ? 30 : 30}px"><span style="color:#c2410c">ストロンチウム</span>と<span style="color:#c2410c">カルシウム</span>の割合を<br>中心から外へ測る → どこにいたか</b><div style="margin-top:8px;font-size:24px;font-weight:900"><span style="color:${SKW_SEA}">■海</span>　<span style="color:#2f9e6e">■汽水</span>　<span style="color:#d08a1e">■川</span>（色分けは模式図）</div>`,
+      `<b style="font-size:${P ? 32 : 32}px">性別を調べた：<span style="color:#c2410c">1847尾</span><br>耳石で一生の記録：<span style="color:#c2410c">206尾</span></b>`][kk];
+    html += ftCard(P, `${tx}<div style="margin-top:14px;text-align:center">${oto}</div>`, hrA(t, s, k, 4), [70, 150, 620], [40, 900, 1000]);
+    iwSrc(skwSrcK);
+    academyBadge();
+    jzNote("スズキは3Dモデル（Fish Kit）。耳石の位置・大きさ・色の帯は模式図（見やすく大きく光らせた）");
+  },
+  // 0歳 メス54.5・オス51.9 → 2歳まで50%前後 → 96% → 43%
+  skw_oto2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, kk = Math.min(k, 3);
+    skwSec(T, -6);
+    skwView(t, 0, P ? 50 : 46);
+    skwZones(1);
+    for (let i = 0; i < 4; i++) { const u = ((T * 0.8 + i * 7) % 32); skwFish(10 + i, 18 - u, -1.7 - (i % 2) * 1.5, -1, T + i, { cm: 15, sc: 6, z: 5.9 + (i % 2) * 0.4 }); }
+    if (kk >= 3) { const x = lerp(-4, -24, ease((t - (s._k3 ?? 0)) / 6)); skwFish(20, x, -2.2, -1, T, { cm: 40, sc: 5.5 }); }
+    html += acDim(0);
+    const rows = [
+      `<b style="font-size:${P ? 30 : 30}px">0歳で川を使った（82尾の記録）</b>${hrBar([["メス", 54.5, SKW_F, "54.5%"], ["オス", 51.9, SKW_M, "51.9%"]], 100, P ? 520 : 380, 110)}`,
+      `<b style="font-size:${P ? 34 : 34}px">2歳までは、メスもオスも<br><span style="color:#c2410c">50%前後</span>が川を使った</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">0歳で川を使った魚の</b>${skwBig("96%", "#c2410c", P ? 80 : 76)}<b style="font-size:${P ? 30 : 30}px">は、そのあとも川を使った</b>`,
+      `<b style="font-size:${P ? 30 : 30}px">一生に一度でも川を使った魚の</b>${skwBig("43%", "#d08a1e", P ? 80 : 76)}<b style="font-size:${P ? 30 : 30}px">は、汽水をこえて<span style="color:#d08a1e">淡水</span>まで</b>`,
+    ];
+    html += ftCard(P, rows[kk], hrA(t, s, k, 3), [70, 170, 720], [40, 330, 1000]);
+    legend(SKW_LEG);
+    iwSrc(skwSrcK);
+    academyBadge();
+    skwNote("川の断面は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // 川を使うと何がいい？ k0 問い → k1 0・1歳で成長が速い → k2 丹後海・由良川 → k3 2歳から差がない → k4 東京湾 → k5 育ちの場所
+  skw_grow(t, d, s, k) {
+    const P = PORTRAIT, T = t + 140, kk = Math.min(k, 5);
+    skwSec(T, -6);
+    skwView(t, 0, P ? 50 : 46);
+    skwZones(1);
+    const g = kk >= 1 && kk <= 3 ? ease((t - (s[`_k${kk}`] ?? 0)) / 4) : 1;
+    const rv = skwFish(0, -16 + 2 * Math.sin(T * 0.2), -2.4, -1, T, { cm: 30, sc: lerp(5, kk >= 3 ? 7.5 : 10, kk >= 1 ? g : 0) });
+    const se = skwFish(1, 20 + 2 * Math.sin(T * 0.22), -6.0, 1, T, { cm: 30, sc: lerp(5, 6.5, kk >= 1 ? g : 0) });
+    if (kk >= 1 && kk <= 3) { skwFTag(rv, "川を使った魚", "#d08a1e"); skwFTag(se, "沿岸にとどまった魚", SKW_M); }
+    const msg = [
+      `<b style="font-size:${P ? 38 : 40}px">川を使うと、<br>何がいい？</b>`,
+      `<b style="font-size:${P ? 32 : 32}px"><span style="color:#c2410c">0歳・1歳</span>で川を使った魚は<br>沿岸にとどまった魚より<br><span style="color:#c2410c">成長が速い</span>（はっきりした差）</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">京都の丹後海と<span style="color:#c2410c">由良川</span>などでは<br>川にいた割合が高い魚ほど<br><span style="color:#c2410c">よく育つ</span>傾向</b>`,
+      `<b style="font-size:${P ? 34 : 34}px"><span style="color:#1f6fd1">2歳</span>を過ぎると<br>差は、はっきりしない</b>`,
+      `<b style="font-size:${P ? 30 : 30}px">東京湾のように人が大きく手を加えた海にも<br>スズキが多いのは、<span style="color:#c2410c">餌や酸素の多い川</span>を<br>使えるから</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">川の淡水・汽水は<br>若いスズキの<span style="color:#c2410c">大事な育ちの場所</span></b>`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 5), [70, 170, 780], [40, 330, 1000]);
+    legend(SKW_LEG);
+    iwSrc(skwSrcR);
+    academyBadge();
+    skwNote("川の断面は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。大きさのちがいはイメージ（研究の数値ではない）");
+  },
+  // クイズ2：川で何を食べていた？ 答え B エビ・カニ
+  skw_quiz2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 170;
+    hmBase(); jzRockShow(1.0);
+    skwSea(0, P ? 0 : 0.6, 0.7, 0, Math.PI - 0.15 + 0.1 * Math.sin(T * 0.2), T, { cm: 65 });
+    hmCam(t, HMp(P ? 0 : 0.6, hmFloorY + 0.7, 0), { dist: P ? 2.6 : 1.9, up: 0.22, lx: P ? 0 : -0.55, ly: P ? 0.5 : 0.05 });
+    const ans = hrQuiz(P, `由良川のスズキ、川で<br><span style="color:#c2410c">おもに何を食べていた</span>？`, [["A", "小さな魚"], ["B", "エビ・カニのなかま"], ["C", "海藻"]], t, s, k, 1);
+    iwSrc(ans ? skwSrcR : "");
+    academyBadge();
+    jzNote("スズキは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  // 何を食べてきたか：k0 86尾・33尾 → k1 川＝エビ・カニ、海＝海の魚 → k2 分かれる → k3 何でも屋
+  skw_esa(t, d, s, k) {
+    const P = PORTRAIT, T = t + 200, kk = Math.min(k, 3);
+    skwSec(T, -6);
+    skwView(t, 0, P ? 50 : 46);
+    skwZones(1);
+    const rv = skwFish(0, -16 + 2 * Math.sin(T * 0.2), -2.6, -1, T, { cm: 50, sc: 6 });
+    const se = skwFish(1, 19 + 2 * Math.sin(T * 0.22), -6.4, 1, T, { cm: 60, sc: 6 });
+    skwFTag(rv, "由良川 33尾", "#d08a1e", 1);
+    skwFTag(se, "丹後海 86尾", SKW_M, 1);
+    const col2 = (h1, b1, c1, h2, b2, c2) => `<div style="display:flex;gap:22px;margin-top:12px"><div style="flex:1;border-left:10px solid ${c1};padding-left:14px"><div style="font-size:26px;font-weight:900;color:#3a5a78">${h1}</div><div style="font-size:${P ? 34 : 34}px;font-weight:900;color:${c1}">${b1}</div></div><div style="flex:1;border-left:10px solid ${c2};padding-left:14px"><div style="font-size:26px;font-weight:900;color:#3a5a78">${h2}</div><div style="font-size:${P ? 34 : 34}px;font-weight:900;color:${c2}">${b2}</div></div></div>`;
+    const msg = [
+      `<b style="font-size:${P ? 30 : 30}px">2020・2021年の秋に採ったスズキの<br><span style="color:#c2410c">筋肉や肝臓の成分</span>で、食べてきたものを調べた</b>`,
+      `<b style="font-size:${P ? 30 : 30}px">おもに食べていたもの</b>${col2("川で採れた魚", "エビ・カニ", "#d08a1e", "海で採れた魚", "海の魚", SKW_M)}`,
+      `<b style="font-size:${P ? 32 : 34}px">同じスズキでも<br><span style="color:#c2410c">いる場所で食べ物が分かれる</span></b>`,
+      `<b style="font-size:${P ? 32 : 34}px">とりやすい餌に合わせて変える<br><span style="color:#c2410c">「何でも屋」</span>の食べ方</b>`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 3), [70, 170, 800], [40, 330, 1000]);
+    legend(SKW_LEG);
+    iwSrc(skwSrcR);
+    academyBadge();
+    skwNote("川の断面は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // だから釣りでは（若い魚）→ 大人になると？（ここで章を切る：広告の切れ目の前）
+  skw_mid(t, d, s, k) {
+    const P = PORTRAIT, T = t + 230;
+    skwSec(T, -6);
+    skwView(t, -4, P ? 48 : 42);
+    skwZones(1);
+    for (let i = 0; i < 6; i++) { const x = -14 + (i % 3) * 5 + 1.5 * Math.sin(T * 0.3 + i); skwFish(10 + i, x, -1.8 - Math.floor(i / 3) * 1.8, i % 2 ? 1 : -1, T + i, { cm: 30 + (i % 3) * 8, sc: 5.5, z: 5.9 + (i % 2) * 0.4 }); }
+    if (k === 0) html += ftCard(P, `<b style="background:#2ecc71;color:#fff;padding:2px 16px;border-radius:999px;font-size:26px">だから釣りでは</b><div style="font-size:${P ? 34 : 34}px;font-weight:900;margin-top:12px">河口・汽水の<span style="color:#c2410c">セイゴ・フッコ</span>は<br><span style="color:#c2410c">育ちの場所</span>にいる魚とも言えそう</div>`, fadeIn(t, 0.3), [70, 170, 860], [40, 330, 1000]);
+    if (k >= 1) {
+      const a = fadeIn(t - (s._k1 ?? 0), 0.4);
+      html += acDim(0.55 * a);
+      bigText(P ? 520 : 300, "大人になると？", "オスとメスで、ちがいが出る", a);
+    }
+    legend(SKW_LEG, k >= 1 ? 0 : 1);
+    academyBadge();
+    skwNote("川の断面は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // クイズ3：5歳のオスは？ 答え A 6.7%
+  skw_quiz3(t, d, s, k) {
+    const P = PORTRAIT, T = t + 260;
+    hmBase(); jzRockShow(1.4);
+    const fF = skwSea(0, P ? -0.25 : 0.25, 0.85, 0.0, Math.PI - 0.1, T, { cm: 80 });
+    const fM = skwSea(1, P ? 0.35 : 1.15, 0.55, -0.4, Math.PI + 0.1, T + 1, { cm: 65 });
+    hmCam(t, HMp(P ? 0.05 : 0.7, hmFloorY + 0.7, -0.2), { dist: P ? 3.2 : 2.3, up: 0.2, lx: P ? 0 : -0.7, ly: P ? 0.65 : 0.05 });
+    jzTag(fF, "メス", SKW_F); jzTag(fM, "オス", SKW_M);
+    const ans = hrQuiz(P, `5歳で川を使った：メス<span style="color:${SKW_F}">33%</span><br><span style="color:${SKW_M}">オス</span>は、どれくらい？`, [["A", "7%くらい"], ["B", "33%くらい"], ["C", "60%くらい"]], t, s, k, 0);
+    iwSrc(ans ? skwSrcK : "");
+    academyBadge();
+    jzNote("スズキは3Dモデル（Fish Kit）。オスとメスは見た目では分けていない（名札はイメージ）");
+  },
+  // 大人になると：k0 2〜3歳から → k1 5歳の割合 → k2 199尾の点 → k3 海では偏りなし → k4 メスの一部だけ川へ
+  skw_sex(t, d, s, k) {
+    const P = PORTRAIT, T = t + 290, kk = Math.min(k, 4);
+    skwSec(T, -6);
+    skwView(t, 0, P ? 50 : 46);
+    skwZones(1);
+    const go = kk >= 4 ? ease((t - (s._k4 ?? 0)) / 5) : 0;
+    const fF = skwFish(0, lerp(P ? 9 : 16, P ? -6 : -18, go) + Math.sin(T * 0.2), -2.6 - 1.5 * (1 - go), -1, T, { cm: 75, sc: P ? 4.5 : 5.5 });
+    const fM = skwFish(1, (P ? 11 : 21) + 1.5 * Math.sin(T * 0.25), -7.4, 1, T, { cm: 65, sc: P ? 4.5 : 5.5 });
+    skwFTag(fF, "メス", SKW_F); skwFTag(fM, "オス", SKW_M);
+    const msg = [
+      `<b style="font-size:${P ? 34 : 34}px">大人になる<span style="color:#c2410c">2〜3歳</span>ごろから<br><span style="color:${SKW_M}">オス</span>の川通いが大きく減る</b>`,
+      `<b style="font-size:${P ? 30 : 30}px">5歳で川を使った割合</b>${hrBar([["メス", 33.3, SKW_F, "33.3%"], ["オス", 6.7, SKW_M, "6.7%"], ["合わせて", 24.4, "#2f9e6e", "24.4%"]], 50, P ? 460 : 380, 150)}`,
+      `<b style="font-size:${P ? 30 : 30}px">川で採れて性別がわかった<span style="color:#c2410c">199尾</span></b><div style="margin-top:10px">${skwGrid(182, 17, SKW_F, SKW_M, 20, P ? 13 : 11, clamp01((t - (s._k2 ?? 0) - 0.3) / 3))}</div><div style="font-size:${P ? 32 : 32}px;font-weight:900">メス<span style="color:${SKW_F}">182尾</span>・オス<span style="color:${SKW_M}">17尾</span></div>`,
+      `<b style="font-size:${P ? 34 : 34}px"><span style="color:${SKW_SEA}">海</span>で採れたスズキでは<br>オスとメスの数に<span style="color:#c2410c">偏りなし</span></b>`,
+      `<b style="font-size:${P ? 34 : 34}px">大人になると、<br>川へ通うのは<span style="color:${SKW_F}">メスの一部</span></b>`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 170, kk === 2 ? 760 : 780], [40, 330, 1000]);
+    legend(SKW_LEG);
+    iwSrc(skwSrcK);
+    academyBadge();
+    skwNote("川の断面は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // クイズ4：由良川のスズキが海へ下ったのは？ 答え C 10〜1月
+  skw_quiz4(t, d, s, k) {
+    const P = PORTRAIT, T = t + 320;
+    skwSec(T, -6);
+    skwView(t, 0, P ? 50 : 46);
+    const ans = k >= 2 && t > (s._k2 ?? 99) + 0.3;
+    const x = ans ? lerp(-10, 18, ease((t - (s._k2 ?? 0)) / 6)) : -10 + 2 * Math.sin(T * 0.2);
+    skwFish(0, x, -2.8, ans ? 1 : -1, T, { cm: 70, sc: 5.5 });
+    hrQuiz(P, `由良川のスズキ<br><span style="color:#c2410c">海へ下った</span>のはいつ？`, [["A", "春"], ["B", "夏"], ["C", "秋〜冬"]], t, s, k, 2, "left:70px;top:170px;width:760px");
+    if (ans) html += ftCard(P, `<b style="font-size:28px">海へ下った月（21尾のうち19尾）</b><div style="margin-top:8px">${skwMonths([10, 11, 12, 1], "#c2410c", 1, P ? 860 : 720)}</div>`, fadeIn(t - (s._k2 ?? 99), 0.5), [960, 300, 800], [40, 1000, 1000]);
+    legend(SKW_LEG);
+    iwSrc(ans ? skwSrcR : "");
+    academyBadge();
+    skwNote();
+  },
+  // 由良川で追いかけた：k0 地図 → k1 受信機と発信機 → k2 水温 → k3 10〜1月に下る → k4 30cm
+  skw_yura(t, d, s, k) {
+    const P = PORTRAIT, T = t + 350, kk = Math.min(k, 4);
+    if (kk === 0) {
+      skwMap(t, 1, 1, [135.3, 35.5, 16]);
+      mtag(135.18, 35.33, "由良川", fadeIn(t, 1.2), "gold", 46);
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 38}px">京都府・<span style="color:#c2410c">由良川</span>で<br>スズキを追いかけた</b>`, fadeIn(t, 0.3), [70, 190, 700], [40, 330, 1000]);
+      iwSrc(skwSrcR);
+      academyBadge();
+      html += `<div style="position:absolute;${P ? "left:40px;top:1300px" : "left:70px;bottom:196px"};color:#eaf6ff;font-size:22px;font-weight:800;text-shadow:0 2px 6px #000">※地図の位置はおおよそ</div>`;
+      return;
+    }
+    skwSec(T, -6);
+    skwView(t, -4, P ? 50 : 46);
+    skwZones(1);
+    skwRecv(kk >= 1 ? fadeIn(t - (s._k1 ?? 0), 0.2, 1) : 0);
+    let x = -4, y = -2.6, dir = -1;
+    if (kk === 2) { const ph = ((t - (s._k2 ?? 0)) / 8) % 1; const up = ph < 0.5; x = up ? lerp(-4, -22, ease(ph * 2)) : lerp(-22, -4, ease((ph - 0.5) * 2)); dir = up ? -1 : 1; }
+    if (kk === 3) { x = lerp(-6, 22, ease((t - (s._k3 ?? 0)) / 6)); y = lerp(-2.6, -7, ease((t - (s._k3 ?? 0)) / 6)); dir = 1; }
+    const big = skwFish(0, x, y, dir, T, { cm: 60, sc: 5.5 });
+    if (kk >= 1 && kk <= 2) skwFTag(big, "発信機をつけたスズキ", "#c2410c");
+    if (kk === 4) { const sm = skwFish(1, -6 + 1.5 * Math.sin(T * 0.3), -3.4, -1, T, { cm: 25, sc: 5.5 }); skwFTag(sm, "30cm未満：冬も汽水", "#2f9e6e"); skwFTag(skwFish(2, 22 + Math.sin(T * 0.2), -7.2, 1, T, { cm: 60, sc: 5.5 }), "30cm超：海へ", SKW_M); }
+    if (kk === 1) label(KWp(-15, -0.6, 5.2), "受信機 12か所", "河口から48km上流まで（模式図）", fadeIn(t - (s._k1 ?? 0), 1.5), "gold", 0, -60);
+    const thermo = (v, txt, col) => `<span style="display:inline-block;background:${col};color:#fff;font-size:${P ? 34 : 34}px;font-weight:900;padding:4px 18px;border-radius:12px;margin:4px 8px 4px 0">${v}</span><b style="font-size:${P ? 28 : 28}px">${txt}</b>`;
+    const msg = [null,
+      `<b style="font-size:${P ? 30 : 30}px">2020年10月〜2021年10月<br>大人のスズキ<span style="color:#c2410c">32尾</span>に発信機をつけて放した</b>`,
+      `<div>${thermo("14.5℃をこえる", "→ 淡水へのぼる（春〜夏）", "#c2410c")}</div><div>${thermo("20℃を下回る", "→ 汽水へもどる（秋）", SKW_M)}</div><div style="font-size:22px;color:#3a5a78;font-weight:800">淡水の水温</div>`,
+      `<b style="font-size:${P ? 30 : 30}px">丹後海へ下った<span style="color:#c2410c">21尾</span>のうち<span style="color:#c2410c">19尾</span>は</b><div style="margin-top:8px">${skwMonths([10, 11, 12, 1], "#c2410c", 1, P ? 860 : 700)}</div><b style="font-size:26px">卵を産む時期の直前〜さかり</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">海へ下ったのは、全部<span style="color:#c2410c">体長30cm超</span><br>30cm未満の多くは<span style="color:#2f9e6e">冬も汽水</span></b>`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 150, 780], [40, 330, 1000]);
+    legend(SKW_LEG);
+    iwSrc(skwSrcR);
+    academyBadge();
+    skwNote("川の断面・受信機の位置は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // なぜメスだけ？ k0 冬に沖で産卵・春に戻る → k1 食べて大きくなる場所 → k2 大きいほど卵 → k3 9歳 → k4 リスクを分ける
+  skw_why(t, d, s, k) {
+    const P = PORTRAIT, T = t + 390, kk = Math.min(k, 4);
+    skwSec(T, -6);
+    skwView(t, 0, P ? 50 : 46);
+    skwZones(1);
+    let x = P ? -3 : -14, y = -2.6, dir = -1;
+    if (kk === 0) { const ph = ((t - (s._k0 ?? 0.6)) / 10) % 1, out = ph < 0.5; x = out ? lerp(-14, 22, ease(ph * 2)) : lerp(22, -14, ease((ph - 0.5) * 2)); y = out ? lerp(-2.6, -7.2, ease(ph * 2)) : lerp(-7.2, -2.6, ease((ph - 0.5) * 2)); dir = out ? 1 : -1; }
+    const f = skwFish(0, x + (kk ? 1.5 * Math.sin(T * 0.2) : 0), y, dir, T, { cm: 80, sc: kk === 2 ? lerp(5, 7, ease((t - (s._k2 ?? 0)) / 3)) : 5.5 });
+    skwFTag(f, kk === 3 ? "9歳のメス：一生、毎年淡水へ" : "メス", SKW_F);
+    if (kk === 4) skwFTag(skwFish(1, 21 + Math.sin(T * 0.22), -7.4, 1, T, { cm: 70, sc: 5.5 }), "川へ行かない魚", SKW_M);
+    const msg = [
+      `<b style="font-size:${P ? 30 : 30}px">メスも秋〜冬に川を下り<br><span style="color:#c2410c">12〜2月</span>を中心に、湾の入り口の少し沖で<span style="color:#c2410c">産卵</span><br>春以降、また<span style="color:#d08a1e">川へもどる</span></b>`,
+      `<b style="font-size:${P ? 34 : 34}px">川は、大人のメスが<br><span style="color:#c2410c">食べて大きくなる場所</span><br>と考えられる</b>`,
+      `<b style="font-size:${P ? 34 : 34}px">メスは体が大きいほど<br><span style="color:#c2410c">たくさんの卵</span>を産める</b>`,
+      `<b style="font-size:${P ? 32 : 32}px">一生、毎年、淡水まで通った<br><span style="color:${SKW_F}">9歳のメス</span>も</b>`,
+      `<b style="font-size:${P ? 30 : 30}px">川へ行く魚・行かない魚がいる<br>→ <span style="color:#c2410c">リスクを分ける</span>働きの可能性も</b>`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 150, 820], [40, 330, 1000]);
+    legend(SKW_LEG);
+    iwSrc(skwSrcK);
+    academyBadge();
+    skwNote("川の断面は模式図。スズキは3Dモデル（Fish Kit）を大きく表示。動きはイメージ");
+  },
+  // いまの川：k0 昔は餌が多かった → k1 19%・10% → k2 可能性
+  skw_kawa(t, d, s, k) {
+    const P = PORTRAIT, T = t + 420, kk = Math.min(k, 2);
+    skwSec(T, -6, { alpha: 0.3 });
+    skwView(t, -1.5, P ? 44 : 40);
+    skwZones(1, { only: ["川（淡水）", "汽水"] });
+    skwFish(0, -14 + 1.5 * Math.sin(T * 0.2), -2.6, -1, T, { cm: 75, sc: 5.5 });
+    const msg = [
+      `<b style="font-size:${P ? 32 : 32}px">昔の川は<span style="color:#c2410c">餌が多く</span><br>メスが川へ行く<span style="color:#c2410c">利益が大きかった</span><br>と考えられる</b>`,
+      `<b style="font-size:${P ? 28 : 28}px">川や湖でとれる魚の量（1990年＝100）</b>${hrBar([["1990年", 100, "#9fb3c6", "100"], ["2023年", 19, "#c2410c", "19%"], ["アユ 2023年", 10, "#d08a1e", "10%"]], 100, P ? 440 : 420, 190)}`,
+      `<b style="font-size:${P ? 30 : 30}px">スズキの川通いに<br>影響している<span style="color:#c2410c">可能性</span><br>実態を明らかにするのは<span style="color:#c2410c">これから</span></b>`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 2), [70, 150, 820], [40, 330, 1000]);
+    iwSrc(skwSrcK);
+    academyBadge();
+    skwNote();
+  },
+  // だから釣りでは：k0 大きなスズキはメスの可能性 → k1 秋冬に下るのは産卵 → k2 お母さん → k3 見え方 → k4 安全
+  skw_tsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 450, kk = Math.min(k, 4);
+    hmBase(); jzRockShow(1.2);
+    const f = skwSea(0, P ? 0 : 0.6, 0.8, 0, Math.PI - 0.3 + 0.1 * Math.sin(T * 0.15), T, { cm: 80 });
+    hmCam(t, HMp(P ? 0 : 0.6, hmFloorY + 0.8, 0), { dist: (P ? 2.6 : 1.8) + (kk % 2) * 0.4, up: 0.2 + 0.08 * (kk % 3), ang: -0.3 + 0.2 * kk, lx: P ? 0 : -0.55, ly: P ? 0.5 : 0.05 });
+    const tag = `<b style="background:#2ecc71;color:#fff;padding:2px 16px;border-radius:999px;font-size:26px">だから釣りでは</b>`;
+    const msg = [
+      `${tag}<div style="font-size:${P ? 32 : 32}px;font-weight:900;margin-top:12px">川・汽水の<span style="color:#c2410c">大きなスズキ</span>は<br><span style="color:${SKW_F}">メスの可能性が高い</span>と言えそう</div>`,
+      `${tag}<div style="font-size:${P ? 32 : 32}px;font-weight:900;margin-top:12px">秋〜冬に川を下るのは<br><span style="color:#c2410c">卵を産むため</span>と考えられる</div>`,
+      `${tag}<div style="font-size:${P ? 32 : 32}px;font-weight:900;margin-top:12px">何年も川と海を行き来してきた<br><span style="color:${SKW_F}">お母さん</span>かもしれない</div>`,
+      `${tag}<div style="font-size:${P ? 32 : 32}px;font-weight:900;margin-top:12px">川で出会う1尾の<br><span style="color:#c2410c">見え方が変わる</span></div>`,
+      `<div style="font-size:${P ? 34 : 34}px;font-weight:900;color:#c62828">⚠ 河口・川で気をつけること</div>${["雨のあとの増水に近づかない", "立入禁止の場所には入らない", "ライフジャケットを着ける"].map((x) => `<div style="font-size:${P ? 30 : 30}px;font-weight:800;color:#10345a;margin-top:10px">・${x}</div>`).join("")}`];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 170, 780], [40, 330, 1000]);
+    if (kk <= 1) iwSrc(skwSrcK);
+    academyBadge();
+    jzNote("スズキは3Dモデル（Fish Kit）。動きはイメージ");
+  },
+  skw_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 480;
+    hmBase(); jzRockShow(0.6);
+    skwSea(0, 0.0, 0.8, -0.3, Math.PI - 0.25, T, { cm: 80 });
+    skwSea(1, 1.0, 0.5, -0.7, Math.PI + 0.1, T + 1, { cm: 40 });
+    hmCam(t, HMp(0.4, hmFloorY + 0.65, 0), { dist: P ? 3.2 : 2.4, up: 0.3, ly: 0.05 });
+    html += acDim(0.45);
+    const rows = [["若い魚", "0歳はメスもオスも半分くらいが川を使う。川の魚ほどよく育つ傾向", "京都大学ほか", "#2f9e6e"], ["大人", "川へ通うのはメスの一部。川で採れた199尾のうち182尾がメス", "京都大学ほか", SKW_F], ["由良川", "淡水へのぼり、秋〜冬（10〜1月）に海へ下る", "京都大学ほか（科研費の報告）", SKW_M]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 58 : 60}px;opacity:${fadeIn(t, 0.1)}">スズキと川 まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 260}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1400}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 26 : 30}px;padding:10px 0;width:${P ? 200 : 240}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 30 : 34}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 26}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+    academyBadge();
+  },
+});
+
+
 let lastShot = null;
 window.ready = Promise.all(pending);
 // =====================================================================

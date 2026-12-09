@@ -5,15 +5,16 @@
 
 ## 作りかけ（アカデミー）cg-suzuki-kawa（12月14日（月）の枠）
 R20「スズキは子どものとき川で育つ？」（A-2 の1番）。2026-12-09 定期タスクで開始（今日＋7日は水曜なので、取りこぼしの補いとして 12/14（月）の空き枠の分）。
-- [ ] 資料の確かめ直し（fish-knowledge.md「スズキと川・汽水域」＋関西の調べがあれば足す）
-- [ ] 台本 content/cg/cg-suzuki-kawa.json（8分以上・広告の切れ目 4:00〜5:00）
-- [ ] main.js のショット（接頭辞 sk_）・sk_thumb
-- [ ] Blender の場面 scenes/suzuki_kawa.py
-- [ ] 静止画の確認（横・サムネ・ショート縦）
-- [ ] ショート short-cg-suzuki-kawa.json・固定コメント
+- [x] 資料：京都大学ほか（Journal of Fish Biology 2026、由良川など）と KAKEN 20H00432 を WebFetch で確かめ、fish-knowledge.md に足した（2026-12-09）
+- [x] 台本 content/cg/cg-suzuki-kawa.json（silent 7分23秒 → 本番 約8分20秒の見込み。広告の切れ目＝章「大人になると」の頭 silent 3:47 → 本番 約4:17）
+- [x] main.js のショット（接頭辞 skw_。sk_ は別の回の関数名と近いので skw_）・skw_thumb。土台は cg-kakou の川の断面 kwGrp
+- [x] Blender の場面 scenes/suzuki_kawa.py（jiseki.py をもとに seabass・海藻なし・川の水の色。check_scene 最小すきま 0.524m）
+- [x] 静止画の確認（横は全セリフ、縦はショート）・--clear 最小 0.334m
+- [x] ショート short-cg-suzuki-kawa.json（silent 30.7秒）
+- [ ] 固定コメント
 - [ ] cg-video → cg-compress（8分以上）→ Blender test → full
 - [ ] weekly-slots.json の 2026-12-14 に入れる・A-2 → 制作済み・A-2 に新しい企画3つ
-- **次にやること**：資料の確かめ直し
+- **次にやること**：cg-video（slug cg-suzuki-kawa, chunks 8）を起動
 
 ## 作りかけ（どこに投げる）cg-doko-kado（2026-12-13（日）の枠）
 港の角（堤防が曲がる所）。2026-12-09 の定期タスクで開始（12/13 の日曜の枠が空いていて作りかけもなかったので、取りこぼしの補い）。
