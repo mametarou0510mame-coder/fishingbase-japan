@@ -28,8 +28,9 @@ R20「スズキは子どものとき川で育つ？」（A-2 の1番）。2026-1
 - [x] ショート short-cg-doko-kado.json（silent 27.6秒。縦の静止画を確認）
 - [ ] 書き出し cg-video → cg-compress（Blender の冒頭は使わない予定）
 - [ ] weekly-slots.json の 2026-12-13 に入れる・固定コメント・dokoni-nageru.md の制作済み
-- [ ] cg-video 48316203197（2026-12-09 13:47 UTC 起動）
-- **次にやること**：cg-video 48316203197 の完了を待つ → cg-compress（run_id, slug）→ long-media の尺8分以上を確かめて 12/13 の slot・固定コメント
+- [ ] cg-video 48316203197（2026-12-09 13:47 UTC 起動。render 8本は成功、finish は別タスクの Blender full 48320340303 が runner を使っていて 15:40 UTC 時点で待ち）
+- [x] 固定コメント data/sns/yt-comments/cg-doko-kado.txt
+- **次にやること**：cg-video 48316203197 の finish の結果を見る（失敗なら failed jobs を re-run）→ cg-compress（run_id 48316203197, slug cg-doko-kado）→ long-media の尺8分以上を確かめて 12/13 の slot・固定コメント
 
 ## 公開：cg-kawa-amago（カワドキ＝ツレドキ川Ver. #1「禁漁中の渓流、アマゴは冬の間どこで何をしている？」。ブランチ kawadoki-amago。2026-12-05 オーナー依頼）
 - [x] 台本 docs/strategy/scripts/cg-kawa-amago.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「アマゴ・サツキマス」
