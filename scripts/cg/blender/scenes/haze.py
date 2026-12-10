@@ -21,6 +21,7 @@ CAM_KMAX = 2.0
 T_BITE = TT
 THUMB_SHIFT = -0.28
 THUMB_K = 0.55
+FSTOP = 5.0        # test 1（2026-12-10）：サムネイルの顔がぼけたので、ぼけを弱く
 SCHOOL = []
 A = Vector((0.34, 0.30, 0.30))    # 最初にいる所（奥）
 B = Vector((0.07, 0.05, 0.28))    # 手前に出てくる所
