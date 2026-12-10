@@ -1674,6 +1674,15 @@
    "id": "tomorrow-2026-12-11",
    "at": "2026-12-10T10:10+09:00",
    "instagram": "17901031140615733"
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-doko-kanman",
+   "id": "cg-doko-kanman-2026-12-10",
+   "at": "2026-12-10T10:46+09:00",
+   "youtube": "ddNjczbgIsM",
+   "youtube_publish_at": "2026-12-11T12:17:00Z",
+   "scheduled": true
   }
  ]
 }
