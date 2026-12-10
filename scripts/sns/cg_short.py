@@ -59,9 +59,13 @@ def main():
         print(f"::error::instagram: {e}")
         failed = True
     try:
-        yt = reels.yt_short(f"public/sns/{vid}.mp4", yt_long.yt_title(src["title"]), cap) if "youtube" in plats else None
+        pub_at = os.environ.get("YT_PUBLISH_AT", "").strip()  # 予約公開（long-upload の予約から。空ならすぐ公開）
+        yt = reels.yt_short(f"public/sns/{vid}.mp4", yt_long.yt_title(src["title"]), cap, pub_at) if "youtube" in plats else None
         if yt:
             rec["youtube"] = yt
+            if pub_at:
+                rec["youtube_publish_at"] = pub_at
+                rec["scheduled"] = True
             print(f"::notice::youtube ok {yt}")
     except Exception as e:
         print(f"::error::youtube: {e}")

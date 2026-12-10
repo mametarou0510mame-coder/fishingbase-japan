@@ -468,7 +468,8 @@ def ig_reel(video_url, cover_url, caption, trial=False, feed=True):
     return http("POST", f"{api}/{uid}/media_publish", {"creation_id": c["id"], "access_token": token}).get("id")
 
 
-def yt_short(path, title, caption):
+def yt_short(path, title, caption, publish_at=""):
+    """publish_at（RFC3339）を渡すと「非公開＋公開予約」で上げ、その時刻に YouTube が公開する（2026-12-10）"""
     cid, csec, rtok = (clean(os.environ.get(k)) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
     if not (cid and csec and rtok):
         return None
@@ -476,6 +477,8 @@ def yt_short(path, title, caption):
     desc = cap_tags(caption).replace("・プロフィールのリンクから\n", "").replace(SITE.replace("https://", ""), SITE)
     meta = {"snippet": {"title": f"{title}【ツレドキ関西】 #Shorts"[:100], "description": desc[:4900], "categoryId": "26", "defaultLanguage": "ja", "defaultAudioLanguage": "ja"},
             "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
+    if publish_at:
+        meta["status"] = {"privacyStatus": "private", "publishAt": publish_at, "selfDeclaredMadeForKids": False}
     size = os.path.getsize(path)
     r = http("POST", "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", json.dumps(meta).encode(),
              {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}, raw=True)

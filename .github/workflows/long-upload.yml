@@ -11,13 +11,22 @@ name: Long video upload
 #   カワドキの長尺が出たら、そのショートを Instagram リール（グリッドに出さない）に続けて出し、翌日 12:17 に YouTube ショートとして出す。
 #   カワドキ（cg-kawa-*）は本家の「1日1本・18:17」の数に入れない（yt_long.py の is_kawa）。
 # 全部投稿し終わったら何もしない。キューは yt_long.py の ORDER（long-* は APPROVED にあるものだけ）。
+# 2026-12-10 オーナー決定：予約投稿に切りかえ。cron が何時間も遅れて日付をまたぎ、翌日の枠の長尺を早朝に出していた（12/6〜12/9）。
+#   定時の実行はすべて「予約アップロード」：今日・明日の枠の長尺（本家 18:17・カワドキ 12:17）とショート（本家 21:17・カワドキは翌日 12:17）を
+#   「非公開＋公開予約（publishAt）」で上げる（yt_long.py reserve-longs / reserve-shorts）。公開の時刻は YouTube が守る。
+#   公開時刻をすでに過ぎていたら、今日の枠ならすぐ公開、日付を過ぎた枠は出さずに警告だけ（翌日の枠を前倒しで出すことはない）。
+#   Instagram は予約できないので、公開時刻を過ぎてから12時間以内にその場で出す（yt_long.py ig-due）。
+#   主な実行は 12:47 と 16:47（前日のうちに明日の分を予約）。18:17・20:17・21:17・23:17・12:17 は取りこぼしの補いと Instagram。
+#   手で slug を指定して起動したとき（オーナーの「今から投稿」など）だけ、これまでどおりその場で出す（publish_at を入れれば予約）。
 on:
   schedule:
-    - cron: "17 9 * * *" # 18:17 JST
-    - cron: "17 12 * * *" # 21:17 JST（18時に出せなかった日だけ）
-    - cron: "17 3 * * *" # 12:17 JST 12/5 まではどこに投げる？（DOKO・水・土）。12/6 からはカワドキ（水・土）と、前日のカワドキのショート（YouTube）
-    - cron: "17 11 * * *" # 20:17 JST 12/5 までは どこに投げる？の再試行。12/6 からは長尺の再試行（18時に出せなかった日だけ）
-    - cron: "17 14 * * *" # 23:17 JST どこに投げる？／12/6 からはカワドキ（12:17 に出せなかった日だけ）
+    - cron: "47 3 * * *" # 12:47 JST 予約アップロード（主）
+    - cron: "47 7 * * *" # 16:47 JST 予約アップロード（主）
+    - cron: "17 3 * * *" # 12:17 JST 予約の補い・カワドキの Instagram
+    - cron: "17 9 * * *" # 18:17 JST 予約の補い（今日の枠が未アップならすぐ公開）
+    - cron: "17 11 * * *" # 20:17 JST 同上
+    - cron: "17 12 * * *" # 21:17 JST 同上・本家ショートの Instagram
+    - cron: "17 14 * * *" # 23:17 JST 同上・Instagram の補い
   workflow_dispatch:
     inputs:
       force:
@@ -25,17 +34,17 @@ on:
         required: false
         default: "false"
       slug:
-        description: "この動画を出す（空なら列の次。道具紹介など時刻を決めて出すとき）"
+        description: "この動画をその場で出す（publish_at を入れれば予約）。空なら定時と同じ予約アップロード"
         required: false
         default: ""
       publish_at:
         description: "予約公開の時刻（例 2026-11-28T06:00:00+09:00）。入れると非公開で上げて、この時刻に公開される。公開までに Studio で収益化をオンにする"
         required: false
         default: ""
-      track:
-        description: "列の次を選ぶとき：cg（3DCG・アカデミー）/ long（どこに投げる？ DOKO）"
+      dry_run:
+        description: "true なら予約の計画を出すだけ（何も上げない）"
         required: false
-        default: "cg"
+        default: "false"
 
 permissions:
   contents: write
@@ -48,11 +57,15 @@ concurrency:
 jobs:
   upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      MANUAL: ${{ github.event.inputs.slug != '' && github.event.inputs.slug != null }}
+      DRY: ${{ github.event.inputs.dry_run == 'true' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Upload next
+      - name: Upload (slug を指定して手で起動したとき：その場で出す)
         id: up
+        if: env.MANUAL == 'true'
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -61,96 +74,86 @@ jobs:
         run: |
           set -o pipefail
           trap 'echo "::error::失敗した行: $BASH_COMMAND"' ERR
-          F=""; [ "${{ github.event.inputs.force }}" = "true" ] && F="--force"
-          # 続けて起動されたときに同じ動画を2回出さないよう、直前の投稿記録を取りこんでから選ぶ
-          sleep 20; git pull -q origin main || true
+          git pull -q origin main || true
           S="${{ github.event.inputs.slug }}"
-          if [ -n "$S" ]; then
-            python -c "import json,sys;sys.exit(0 if sys.argv[1] not in json.load(open('data/sns/long-posts.json')) else 1)" "$S" || { echo "::notice::$S は投稿済みです"; exit 0; }
-          else
-            N=next
-            case "${{ github.event.schedule }}" in "17 3 * * *"|"17 11 * * *"|"17 14 * * *") N=next-long ;; esac
-            # 12/6 から 20:17 は長尺（next）の再試行。next は今日の長尺がもう出ていれば空を返す（二重に出さない）
-            [ "${{ github.event.schedule }}" = "17 11 * * *" ] && [ "$(TZ=Asia/Tokyo date +%F)" \> "2026-12-05" ] && N=next
-            # 12/6 から 12:17・23:17 はカワドキ（kawa-slots.json の今日の slot。今日のカワドキがもう出ていれば空）
-            case "${{ github.event.schedule }}" in "17 3 * * *"|"17 14 * * *") [ "$(TZ=Asia/Tokyo date +%F)" \> "2026-12-05" ] && N=next-kawa ;; esac
-            [ "${{ github.event.inputs.track }}" = "long" ] && N=next-long
-            S=$(python scripts/sns/yt_long.py $N $F)
-          fi
-          [ -z "$S" ] && echo "::notice::長尺動画はすべて投稿済みです" && exit 0
-          git fetch -q --depth 1 origin +long-media:refs/remotes/origin/long-media
-          mkdir -p out
-          for f in "$S.jpg" "$S-chapters.txt"; do git show "origin/long-media:$f" > "out/$f"; done
-          # 100MB を超える動画は分割して保存してある（$S.mp4.part-00, -01 …）
-          if git cat-file -e "origin/long-media:$S.mp4" 2>/dev/null; then
-            git show "origin/long-media:$S.mp4" > "out/$S.mp4"
-          else
-            : > "out/$S.mp4"
-            for p in $(git ls-tree --name-only origin/long-media | grep "^$S.mp4.part-" | sort); do git show "origin/long-media:$p" >> "out/$S.mp4"; done
-          fi
-          [ -s "out/$S.mp4" ] || { echo "::error::動画がありません: $S"; exit 1; }
-          python scripts/sns/yt_long.py "$S" "out/$S.mp4" "out/$S.jpg" "out/$S-chapters.txt" --publish 2>&1 | tee /tmp/up.log || { echo "::error::$(tail -c 600 /tmp/up.log | tr '\n' ' ')"; exit 1; }
+          python -c "import json,sys;sys.exit(0 if sys.argv[1] not in json.load(open('data/sns/long-posts.json')) else 1)" "$S" || { echo "::notice::$S は投稿済みです"; exit 0; }
+          bash scripts/sns/long_upload_one.sh "$S" ""
           echo "slug=$S" >> $GITHUB_OUTPUT
-          git config user.name "github-actions[bot]"
-          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data/sns/long-posts.json data/sns/yt-comments 2>/dev/null; git commit -qm "長尺動画の投稿記録: $S" || exit 0
-          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done
-      - name: Post the CG short
-        # 2026-11-17 オーナー：長尺は 3DCG・アカデミーで毎日1本。長尺が出たら、そのショート版（content/cg/short-<slug>.json）を続けて出す。
-        # すでに出したショート（reels-log.json に同じ key）は出さない。
-        # 2026-12-05 オーナー：12/6 からの定時の投稿では、ショートは 21:17 に出す（下の Post today's CG shorts）。ここは 12/5 までと、手で起動したとき（例外の回）だけ。
-        if: steps.up.outputs.slug != ''
+      - name: Reserve longs（今日・明日の枠の長尺を予約アップロード）
+        if: env.MANUAL != 'true'
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          set -o pipefail
+          git pull -q origin main || true
+          echo "今（日本時間）: $(TZ=Asia/Tokyo date '+%F %T')"
+          PLAN=$(python scripts/sns/yt_long.py reserve-longs)
+          echo "$PLAN" | sed 's/^/予定: /'
+          [ "$DRY" = "true" ] && exit 0
+          F=0
+          while read -r S W; do
+            [ -z "$S" ] && continue
+            [ "$W" = "NOW" ] && W=""
+            # 直前の実行が同じ回を上げていないか、最新の記録で確かめる
+            git pull -q origin main || true
+            python -c "import json,sys;sys.exit(0 if sys.argv[1] not in json.load(open('data/sns/long-posts.json')) else 1)" "$S" || { echo "::notice::$S は上げ済みです"; continue; }
+            bash scripts/sns/long_upload_one.sh "$S" "$W" || F=1
+          done <<< "$PLAN"
+          exit $F
+      - name: Post the CG short（手で即時に出した長尺のショート）
+        if: steps.up.outputs.slug != '' && github.event.inputs.publish_at == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(TZ=Asia/Tokyo date +%F)" \> "2026-12-05" ]; then echo "::notice::ショートは 21:17 に出します"; exit 0; fi
           S="${{ steps.up.outputs.slug }}"; SH="short-$S"
           case "$S" in cg-*) ;; *) exit 0 ;; esac
           [ -f "content/cg/$SH.json" ] || { echo "::notice::$SH はありません"; exit 0; }
           git pull -q origin main || true
           python3 -c "import json,sys;sys.exit(1 if any(p.get('key')==sys.argv[1] for p in json.load(open('data/sns/reels-log.json'))['posts']) else 0)" "$SH" || { echo "::notice::$SH は投稿済みです"; exit 0; }
-          gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true
-          echo "::notice::$SH の投稿を起動しました"
-      - name: Post the カワドキ reel (Instagram)
-        # 2026-12-05 オーナー：カワドキの長尺が出たら、ショートを Instagram リールに続けて出す（グリッドには出さない）。YouTube ショートは翌日 12:17。
-        if: startsWith(steps.up.outputs.slug, 'cg-kawa-')
+          P="instagram,youtube"; case "$S" in cg-kawa-*) P=instagram ;; esac  # カワドキの YouTube ショートは翌日 12:17 に予約
+          gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true -f platforms=$P
+          echo "::notice::$SH の投稿を起動しました（$P）"
+      - name: Instagram（公開時刻を過ぎたショートをその場で出す）
+        if: env.MANUAL != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          SH="short-${{ steps.up.outputs.slug }}"
-          [ -f "content/cg/$SH.json" ] || { echo "::notice::$SH はありません"; exit 0; }
           git pull -q origin main || true
-          python3 -c "import json,sys;sys.exit(1 if any(p.get('key')==sys.argv[1] and p.get('instagram') for p in json.load(open('data/sns/reels-log.json'))['posts']) else 0)" "$SH" || { echo "::notice::$SH は Instagram に投稿済みです"; exit 0; }
-          gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true -f platforms=instagram
-          echo "::notice::$SH の Instagram リールを起動しました"
-      - name: Post yesterday's カワドキ shorts on YouTube (12:17)
-        # 2026-12-05 オーナー：カワドキのショートは、長尺の翌日（木・日）12:17 に YouTube ショートとして出す。
-        # 前日の Instagram リールでサイトに置いた動画を使う（skip_render）。
-        if: github.event.schedule == '17 3 * * *'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          T=$(TZ=Asia/Tokyo date +%F)
-          [ "$T" \> "2026-12-05" ] || exit 0
-          git pull -q origin main || true
-          for SH in $(python3 scripts/sns/yt_long.py kawa-shorts-yt "$T"); do
-            gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true -f platforms=youtube -f skip_render=true
-            echo "::notice::$SH の YouTube ショートを起動しました"
+          L=$(python3 scripts/sns/yt_long.py ig-due)
+          echo "予定: $L"
+          [ "$DRY" = "true" ] && exit 0
+          [ -z "$L" ] && exit 0
+          # cg-short が動いている最中は起動しない（reels-log.json の記録がぶつからないように。次の実行で）
+          R=$(gh api "repos/${{ github.repository }}/actions/workflows/cg-short.yml/runs?per_page=20" --jq '[.workflow_runs[]|select(.status!="completed")]|length' || echo 1)
+          [ "$R" = "0" ] || { echo "::notice::cg-short が動いているので Instagram は次の実行で"; exit 0; }
+          for SH in $L; do
+            STEM="cg-${SH#short-cg-}-"
+            # YouTube の予約のときにサイト（public/sns）へ置いた動画を使う。なければ作り直して出す
+            K=false; ls public/sns/${STEM}*.mp4 >/dev/null 2>&1 && K=true
+            gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true -f platforms=instagram -f skip_render=$K
+            echo "::notice::$SH の Instagram リールを起動しました（作り直し $([ $K = true ] && echo なし || echo あり)）"
+            break  # 1回の実行で1本だけ
           done
-      - name: Post today's CG shorts (21:17)
-        # 2026-12-05 オーナー：12/6 から、ショートは 21:17。今日 long-posts.json に記録された cg-* の長尺それぞれについて、
-        # short-<slug> があり、まだ出していなければ cg-short.yml を起動する（21:17 に長尺が出た日は、上の投稿のあと続けて）。
-        if: github.event.schedule == '17 12 * * *'
+      - name: Reserve shorts（今日・明日に公開する YouTube ショートを予約アップロード）
+        if: env.MANUAL != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=$(TZ=Asia/Tokyo date +%F)
-          [ "$T" \> "2026-12-05" ] || exit 0
           git pull -q origin main || true
-          # 手で起動したショートがまだ動いていれば、記録が付く前に二重に出さないよう今回は出さない
-          R=$(gh api "repos/${{ github.repository }}/actions/workflows/cg-short.yml/runs?per_page=20" --jq '[.workflow_runs[]|select(.status!="completed")]|length' || echo 0)
-          [ "$R" = "0" ] || { echo "::notice::cg-short が動いているので、今回はショートを出しません"; exit 0; }
-          for SH in $(python3 scripts/sns/yt_long.py shorts-today "$T"); do
-            gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true
-            echo "::notice::$SH の投稿を起動しました"
-          done
+          PLAN=$(python3 scripts/sns/yt_long.py reserve-shorts)
+          echo "$PLAN" | sed 's/^/予定: /'
+          [ "$DRY" = "true" ] && exit 0
+          [ -z "$PLAN" ] && exit 0
+          # cg-short が動いている最中は起動しない（記録が付く前の二重アップ・reels-log.json の記録のぶつかりを防ぐ。次の実行で）
+          R=$(gh api "repos/${{ github.repository }}/actions/workflows/cg-short.yml/runs?per_page=20" --jq '[.workflow_runs[]|select(.status!="completed")]|length' || echo 1)
+          [ "$R" = "0" ] || { echo "::notice::cg-short が動いているので、ショートの予約は次の実行で"; exit 0; }
+          while read -r SH W; do
+            [ -z "$SH" ] && continue
+            [ "$W" = "NOW" ] && W=""
+            gh workflow run cg-short.yml --repo "${{ github.repository }}" -f slugs="$SH" -f publish=true -f platforms=youtube -f publish_at="$W"
+            echo "::notice::$SH の YouTube ショートを起動しました（公開 ${W:-すぐ}）"
+            # 2本を同時に動かすと reels-log.json の記録がぶつかって消えることがあるので、1回の実行で1本だけ。残りは次の実行で
+            break
+          done <<< "$PLAN"

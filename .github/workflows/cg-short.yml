@@ -20,6 +20,10 @@ on:
         description: "true なら作り直さず、サイトに置いてある今日の動画を投稿する"
         required: false
         default: "false"
+      publish_at:
+        description: "YouTube の公開予約の時刻（RFC3339 例 2026-12-12T12:17:00Z）。入れると非公開で上げてこの時刻に公開。空ならすぐ公開（Instagram は予約できない）"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -129,6 +133,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PUBLISH_AT: ${{ github.event.inputs.publish_at }}
         run: |
           git pull -q origin main
           N=0

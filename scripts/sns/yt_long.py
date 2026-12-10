@@ -203,7 +203,148 @@ def shorts_today(today):
     return out
 
 
+# ── 予約投稿（2026-12-10 オーナー決定）────────────────────────────────
+# GitHub の cron が何時間も遅れて日付をまたぎ、翌日の枠を早朝に出してしまった（12/6〜12/9）。
+# 公開の時刻は YouTube に任せる：前日のうちに「非公開＋公開予約（publishAt）」で上げておく。
+#   本家の長尺＝枠の日 18:17 ／ 本家のショート（YouTube）＝同じ日 21:17
+#   カワドキの長尺＝枠の日 12:17 ／ カワドキのショート（YouTube）＝翌日 12:17
+# 予約できるのは「今日・明日」の枠だけ。公開時刻を過ぎていたら、今日の枠ならすぐ公開、日付を過ぎた枠は出さない（報告だけ）。
+# Instagram は予約できないので、公開時刻を過ぎてから（12時間以内）その場で出す（ig-due）。
+from datetime import date as _date, datetime as _dt, timedelta as _td, timezone as _tz  # noqa: E402
+
+JST = _tz(_td(hours=9))
+LONG_HM, SHORT_HM, KAWA_HM = "18:17", "21:17", "12:17"
+MARGIN = _td(minutes=5)  # 公開予約は少なくともこれだけ先の時刻にする（それより近ければ、今日の枠ならすぐ公開）
+IG_WINDOW = _td(hours=12)  # Instagram は公開時刻から12時間以内だけ出す（cron は数時間遅れることがあるので広め。古い回は出さない）
+
+
+def now_jst():
+    """確かめ用に YT_NOW（例 2026-12-10T12:47+09:00）で時刻を差しかえられる"""
+    s = os.environ.get("YT_NOW", "").strip()
+    return _dt.fromisoformat(s).astimezone(JST) if s else _dt.now(JST)
+
+
+def at_jst(d, hm):
+    return _dt.fromisoformat(f"{d}T{hm}:00+09:00")
+
+
+def utc_str(t):
+    return t.astimezone(_tz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def reels_posts():
+    try:
+        return json.load(open("data/sns/reels-log.json", encoding="utf-8"))["posts"]
+    except FileNotFoundError:
+        return []
+
+
+def _when(t, d, now):
+    """公開予約の時刻（UTC）か、すぐ公開なら ""、出さないなら None"""
+    if t - now > MARGIN:
+        return utc_str(t)
+    if d == now.date().isoformat():
+        return ""
+    return None
+
+
+def reserve_longs(now=None):
+    """今日・明日の枠の長尺のうち、まだ上げていないもの → [(slug, 公開予約UTC か "")]"""
+    now = now or now_jst()
+    done, out = posted(), []
+    for i in (0, 1):
+        d = (now.date() + _td(days=i)).isoformat()
+        for slug, hm in ((slots().get(d, ""), LONG_HM), (kawa().get("slots", {}).get(d, ""), KAWA_HM)):
+            if not slug or slug in done:
+                continue
+            if not is_kawa(slug) and any(v.get("at", "").startswith(d) and not v.get("extra") and not is_kawa(k) for k, v in done.items()):
+                print(f"::warning::{d} の長尺はもう出ている（または予約済み）ので {slug} は上げません", file=sys.stderr)
+                continue
+            w = _when(at_jst(d, hm), d, now)
+            if w is not None:
+                out.append((slug, w))
+    return out
+
+
+def missed_longs(now=None, days=3):
+    """日付を過ぎたのに出ていない枠（出さずに報告する）"""
+    now = now or now_jst()
+    done, out = posted(), []
+    for i in range(1, days + 1):
+        d = (now.date() - _td(days=i)).isoformat()
+        for slug in (slots().get(d, ""), kawa().get("slots", {}).get(d, "")):
+            if slug and slug not in done:
+                out.append((d, slug))
+    return out
+
+
+def _short_cands(d):
+    """d の日に公開するショート：[(short-slug, 長尺の slug, 公開時刻)]"""
+    out = []
+    s = slots().get(d, "")
+    if s and not is_kawa(s):
+        out.append((f"short-{s}", s, at_jst(d, SHORT_HM)))
+    k = kawa().get("slots", {}).get((_date.fromisoformat(d) - _td(days=1)).isoformat(), "")
+    if k:
+        out.append((f"short-{k}", k, at_jst(d, KAWA_HM)))
+    return out
+
+
+def reserve_shorts(now=None):
+    """今日・明日に公開する YouTube ショートのうち、長尺を上げ済みでショートはまだ YouTube に上げていないもの → [(short-slug, 公開予約UTC か "")]"""
+    now = now or now_jst()
+    done = posted()
+    yt = {p.get("key") for p in reels_posts() if p.get("youtube")}
+    out = []
+    for i in (0, 1):
+        d = (now.date() + _td(days=i)).isoformat()
+        for sh, full, t in _short_cands(d):
+            if sh in yt or full not in done or not os.path.exists(f"content/cg/{sh}.json"):
+                continue
+            w = _when(t, d, now)
+            if w is not None:
+                out.append((sh, w))
+    return out
+
+
+def ig_due(now=None):
+    """Instagram リールを今出すもの：公開時刻（本家 21:17・カワドキは長尺と同じ 12:17）を過ぎて12時間以内で、
+    長尺が上がっていて、Instagram にまだ出していないもの → [short-slug]"""
+    now = now or now_jst()
+    done = posted()
+    ig = {p.get("key") for p in reels_posts() if p.get("instagram")}
+    out = []
+    for i in (0, 1):
+        d = (now.date() - _td(days=i)).isoformat()
+        c = []
+        s = slots().get(d, "")
+        if s and not is_kawa(s):
+            c.append((f"short-{s}", s, at_jst(d, SHORT_HM)))
+        k = kawa().get("slots", {}).get(d, "")
+        if k:
+            c.append((f"short-{k}", k, at_jst(d, KAWA_HM)))
+        for sh, full, t in c:
+            if sh in ig or full not in done or not os.path.exists(f"content/cg/{sh}.json"):
+                continue
+            if t <= now < t + IG_WINDOW and _dt.fromisoformat(done[full].get("at") or "2999-01-01T00:00+09:00") <= now:
+                out.append(sh)
+    return out
+
+
 def main():
+    if sys.argv[1] == "reserve-longs":
+        for m in missed_longs():
+            print(f"::warning::{m[0]} の枠の {m[1]} は出ていません（日付を過ぎたので出しません。次の空いている枠へ回してください）", file=sys.stderr)
+        for s, w in reserve_longs():
+            print(s, w or "NOW")
+        return
+    if sys.argv[1] == "reserve-shorts":
+        for s, w in reserve_shorts():
+            print(s, w or "NOW")
+        return
+    if sys.argv[1] == "ig-due":
+        print(" ".join(ig_due()))
+        return
     if sys.argv[1] == "shorts-today":
         print(" ".join(shorts_today(sys.argv[2])))
         return
@@ -349,8 +490,10 @@ def main():
                 print("::notice::カワドキの再生リストに追加しました")
             except Exception as e:
                 print(f"::warning::再生リストに追加できませんでした（Studio で手で追加してください）: {str(e)[:200]}")
-    if pub_at:
+    if pub_at:  # 予約公開：at は公開される時刻（日本時間）。毎朝のお知らせ・PDCA は at を読む
         rec[slug]["publish_at"] = pub_at
+        rec[slug]["at"] = _dt.fromisoformat(pub_at.replace("Z", "+00:00")).astimezone(JST).isoformat(timespec="minutes")
+        rec[slug]["scheduled"] = True
     os.makedirs(os.path.dirname(REC), exist_ok=True)
     json.dump(rec, open(REC, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 

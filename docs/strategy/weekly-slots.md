@@ -2,7 +2,7 @@
 
 2026-12-03 オーナー変更。古い資料（ORDER・DOKO・NOT_BEFORE の運用）と食い違うときはこちらが優先。**12/5（土）の投稿まではこれまでどおり**（ORDER の 18:17・DOKO の水土 12:17）。
 
-## 曜日ごとのシリーズ（YouTube 長尺は1日1本・18:17（再試行 20:17・21:17）・ショート 21:17）
+## 曜日ごとのシリーズ（YouTube 長尺は1日1本・18:17 公開・ショート 21:17 公開。どちらも前日のうちに YouTube の公開予約で上げる）
 | 曜日 | シリーズ | 受け持ち |
 |---|---|---|
 | 日 | どこに投げる？ | どこに投げる？のタスク |
@@ -20,10 +20,11 @@
 ## ショートの決まり
 - 長尺と同じ日に1本以上。長尺からの切り抜きを主にする（いちばん伝わる場面を縦に、20〜50秒）。
 - 最初の3秒で問いと絵、bar で題名を出し続け、最後は「続きは長尺で」の short_end。
-- content/cg/short-<slug>.json として作る。long-upload.yml が **21:17** に出す（cg-short.yml を起動。長尺が 21:17 の再試行で出た日は、そのあと続けて）。
+- content/cg/short-<slug>.json として作る。long-upload.yml が前日のうちに YouTube に **21:17 公開の予約**で上げる（cg-short.yml を platforms=youtube・publish_at で起動）。Instagram リールは予約できないので 21:17 を過ぎた実行で出す。
 
 ## 新しい回を作り始めるのは土曜日だけ
 土曜日に、次の日曜〜土曜（7日分）のうち自分のシリーズの曜日に slot が入っていなければ、その分の制作を始める（早い日付から）。入っていれば新しく作らない。土曜以外は作りかけの続きとオーナーへの返事だけ。
+- ずんだもん・きりたん（水・土）は 2026-12-09 オーナー変更で **毎日、ちょうど1週間後（今日＋7日）の分を今日作り始める**（取りこぼしは早い日付から）。
 
 ## data/sns/weekly-slots.json の書き方（投稿予定の正本）
 ```json
@@ -33,21 +34,41 @@
 - **枠が埋まっている＝その日の slot があること。** 動画ができてオーナーの go が出たら、自分のシリーズの曜日の slot に slug を入れて push（git pull --rebase してから。ほかの日付・ほかのシリーズの slot は触らない）。go が枠の日に間に合わないときは次の空いている自分の曜日へ。
 - ORDER・DOKO・NOT_BEFORE には入れない。
 
-## 仕組み（scripts/sns/yt_long.py・.github/workflows/long-upload.yml）
-- 12/6 から、`yt_long.py next`（18:17 → 出ていなければ 20:17 → それでも出ていなければ 21:17）は今日の slot を出す。**今日の長尺（extra を除く）が long-posts.json にすでにあれば何もしない**（二重に出さない）。20:17 の cron（UTC 17 11）は 12/5 までは DOKO の再試行、12/6 から長尺の再試行。slot の無い日だけ ORDER の次の cg-*（在庫の消化。1日1本）。
-- `next-long`（12:17 の DOKO 枠）は 12/6 から何も出さない。DOKO の未投稿は 12/5 の cg-doko-gyoko で無くなる予定。残りが出たら日曜・金曜の空いた slot へ移す。
-- ショートは 21:17：`yt_long.py shorts-today <日付>` が、今日記録された cg-* の長尺のうち short-<slug> があってまだ出していない（reels-log.json にない）ものを返し、cg-short.yml で出す。cg-short が動いている最中は出さない。手で起動した長尺（例外の回）だけは、これまでどおり長尺のすぐあとにショートを出す。
-- 確かめ方：`YT_TODAY=2026-12-09 python scripts/sns/yt_long.py next` で、その日に選ばれる slug が出る。
-- 例外としてオーナーが出す回（long-upload を slug・force で起動）は、long-posts.json の記録に `"extra": true` を付けると1日の本数に数えない。
+## 仕組み（2026-12-10 から：YouTube の予約投稿。scripts/sns/yt_long.py・scripts/sns/long_upload_one.sh・.github/workflows/long-upload.yml）
+**わかったこと**：GitHub の予約実行（cron）は何時間も遅れて日付をまたぐことがある。12/6〜12/9 は前の日の夜の再試行が翌日の早朝に動き、翌日の枠の長尺を 3:00〜8:00 に出してしまった。
+そこで **公開の時刻は YouTube に任せる**。動画は前もって「非公開＋公開予約（status.privacyStatus=private, status.publishAt）」で上げ、YouTube がその時刻に公開する。GitHub の実行が遅れても公開時刻はずれない。
+
+| 出すもの | 公開 | 上げる時 |
+|---|---|---|
+| 本家の長尺 | 枠の日 18:17 | 前日（今日・明日の枠を毎回見る） |
+| 本家のショート（YouTube） | 枠の日 21:17 | 長尺を上げたあとの実行で（1回の実行で1本） |
+| 本家のショート（Instagram） | 21:17 を過ぎた実行で、その場で | 予約できないので12時間以内に |
+| カワドキの長尺 | 枠の日 12:17 | 前日 |
+| カワドキのショート（YouTube） | 枠の翌日 12:17 | 前日 |
+| カワドキのリール（Instagram） | 12:17 を過ぎた実行で、その場で（グリッドに出さない） | 12時間以内に |
+
+- 定時の実行（cron）：**12:47・16:47 が主**（明日の枠をここで予約）。12:17・18:17・20:17・21:17・23:17 は取りこぼしの補いと Instagram。どの実行も同じことをする：
+  1. `yt_long.py reserve-longs`：今日・明日の slot（weekly-slots.json・kawa-slots.json）のうち long-posts.json にないものを、公開時刻の予約で上げる。
+  2. `yt_long.py ig-due`：公開時刻を過ぎて12時間以内で、Instagram にまだ出していないショートをリールで出す（サイトに置いた動画を使う。なければ作り直す）。
+  3. `yt_long.py reserve-shorts`：今日・明日に公開する YouTube ショートのうち、長尺を上げ済みでショートはまだのものを予約で上げる。cg-short が動いている最中は起動しない・1回の実行で1本だけ（reels-log.json の記録がぶつからないように）。
+- **公開時刻をすでに過ぎていたら**（または5分を切っていたら）：今日（日本時間）の枠ならすぐ公開。**日付を過ぎた枠は出さない**（警告「〇月〇日の枠の 〜 は出ていません」だけ。次の空いている枠に入れ直す）。**翌日の枠を前倒しで公開することはない**（明日の分はいつ上げても公開予約になる）。
+- **二重に上げない**：上げた時点で long-posts.json に `{"youtube": "<ID>", "at": "<公開予約の時刻（日本時間）>", "scheduled": true, "publish_at": "<UTC>"}` を書いて push。上げる直前にも最新の記録を取りこんで確かめる。同じ日（extra を除く）にもう長尺があれば、その日の slot は上げない。ショートは reels-log.json に `youtube`（予約なら `youtube_publish_at`・`scheduled`）と `instagram` を別々に記録し、それぞれ無いものだけ出す。
+- long-posts.json の形は変えていない（項目を足しただけ）。`at` は公開される時刻なので、毎朝のお知らせ・PDCA はこれまでどおり読める（予約中の回は at が未来）。
+- サムネイル・カワドキの再生リストへの追加は予約アップロードのときにする（非公開のうちに設定できる）。固定コメントは data/sns/yt-comments/<slug>.txt をオーナーが公開後に貼る。
+- **収益化は API では変えられない**：予約中（非公開）の動画にも Studio で先に収益化・ミッドロールの位置を設定できる。
+- 手で出すとき：long-upload を **slug 指定**で起動するとその場で公開（publish_at を入れれば予約）。オーナーが「今から投稿」と言ったときだけ。slug を空で起動すると定時と同じ予約アップロード。`dry_run=true` なら計画を出すだけ。
+- 確かめ方（手元）：`YT_NOW=2026-12-10T12:47+09:00 python scripts/sns/yt_long.py reserve-longs`（reserve-shorts・ig-due も同じ）。
+- 例外としてオーナーが出す回は、long-posts.json の記録に `"extra": true` を付けると1日の本数に数えない。
+- 古い仕組み（`yt_long.py next`・`shorts-today`・`next-kawa`・`kawa-shorts-yt`）はコードに残っているが、定時の実行からは使っていない。
 
 ## カワドキ（ツレドキ川Ver.）の枠（2026-12-05 オーナー決定）
 本家と同じ自動投稿で出す。本家の長尺（18:17）・ショート（21:17）とぶつからない時刻にしてある。
 
 | 出すもの | 日時 | 仕組み |
 |---|---|---|
-| 長尺（8分以上） | 水・土 12:17（出せなかったら 23:17） | `yt_long.py next-kawa` が data/sns/kawa-slots.json の今日の slot を出す |
-| Instagram リール | 長尺のすぐあと | long-upload.yml が cg-short.yml を platforms=instagram で起動。**プロフィールのグリッドには出さない**（share_to_feed=false） |
-| YouTube ショート | 長尺の翌日（木・日）12:17 | `yt_long.py kawa-shorts-yt <日付>` → cg-short.yml を platforms=youtube・skip_render=true で起動 |
+| 長尺（8分以上） | 水・土 12:17 公開 | 前日のうちに `yt_long.py reserve-longs` が公開予約で上げる |
+| Instagram リール | 12:17 を過ぎた実行で | `yt_long.py ig-due` → cg-short.yml を platforms=instagram で起動。**プロフィールのグリッドには出さない**（share_to_feed=false） |
+| YouTube ショート | 長尺の翌日（木・日）12:17 公開 | `yt_long.py reserve-shorts` が前日のうちに公開予約で上げる |
 
 - slug は **cg-kawa-<短い英字>**（ショートは short-cg-kawa-<…>）。cg-kawa-* は本家の「1日1本」の数にも 21:17 のショートにも入らない（yt_long.py の is_kawa）。
 - data/sns/kawa-slots.json の書き方：`{"playlist": "<再生リストID>", "slots": {"2026-12-19": "cg-kawa-amago-fuyu"}}`。動画ができてオーナーの go が出たら、水か土の slot に slug を入れて push（git pull --rebase してから。weekly-slots.json には入れない）。
