@@ -9,8 +9,9 @@
 - [x] 台本 content/cg/cg-haze.json・ショート short-cg-haze.json
 - [x] main.js のショット hz_*・hz_thumb、Blender 冒頭
 - [x] 静止画の確認（全セリフ・縦・サムネ。すきま最小 0.319m、Blender 0.240m）→ push
-- [ ] cg-video → cg-compress → 尺8分以上
-- [ ] Blender test → full
+- [ ] cg-video 48474943427（実行中）→ cg-compress → 尺8分以上
+- 固定コメント data/sns/yt-comments/cg-haze.txt は作った
+- [ ] Blender test 48475777833（実行中）→ full
 - [ ] weekly-slots 2026-12-17 に入れる・固定コメント・制作済みへ
 
 （作りかけ（アカデミー）はなし。2026-12-09 アカデミー R20「スズキは子どものとき川で育つ？」cg-suzuki-kawa を 2026-12-14（月）の slot に入れて完了。書き出し 48315141950・圧縮 48320776134・Blender test 48316485125・full 48320340303（1コマ平均 330 秒・最小すきま 0.589m）・8分44秒・広告の切れ目 4:26（大人になると）。A-2 に R22〜R24 を追記）
