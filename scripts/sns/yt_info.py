@@ -21,8 +21,8 @@ def get(url):
 ch = get("https://www.googleapis.com/youtube/v3/channels?part=snippet,status&mine=true")
 for c in ch.get("items", []):
     print(f"::notice::channel id={c['id']} title={c['snippet']['title']} customUrl={c['snippet'].get('customUrl')} privacy={c['status'].get('privacyStatus')}")
-ids = ",".join(v["youtube"] for v in json.load(open("data/sns/long-posts.json")).values() if v.get("youtube"))
+ids = ",".join([v["youtube"] for v in json.load(open("data/sns/long-posts.json")).values() if v.get("youtube")][-50:])  # API は1回50本まで（新しい50本）
 vs = get(f"https://www.googleapis.com/youtube/v3/videos?part=status,snippet&id={ids}")
 for v in vs.get("items", []):
-    print(f"::notice::video {v['id']} {v['status'].get('privacyStatus')} {v['status'].get('uploadStatus')} {v['snippet']['title'][:40]}")
+    print(f"::notice::video {v['id']} {v['status'].get('privacyStatus')} {v['status'].get('uploadStatus')} publishAt={v['status'].get('publishAt', '-')} {v['snippet']['title'][:40]}")
 print(f"::notice::found {len(vs.get('items', []))} of {len(ids.split(','))}")
