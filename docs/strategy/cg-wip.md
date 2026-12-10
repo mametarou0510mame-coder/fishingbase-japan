@@ -18,35 +18,7 @@
 
 （2026-12-06 オーナー go で cg-nayami-asamazume（#3）を 2026-12-09（水）の slot に入れて完了。書き出し 47458266730・圧縮 47473945953・Blender full 47463905082・8分02秒・広告の切れ目 4:20。ショートは long-upload が投稿のあと cg-short で出す）
 
-## 確認待ち：cg-nayami-negakari（釣れないのだ。#4「根掛かりばかりする」。12/12（土）の枠の予定）
-- [x] 台本案1 docs/strategy/scripts/cg-nayami-negakari.md（オーナー承認 2026-12-05）・事実 fish-knowledge.md「根掛かり」
-- [x] content/cg/cg-nayami-negakari.json（2026-12-06。台本どおり。silent 7分37秒 → 本番 約8分35秒の見込み。差③の章の頭＝広告の切れ目 silent 3:49 → 本番 約4:20。直前の ng_count part3 に min 6.5 で間）
-- [x] ftSim に opt.wall（石の壁は横に進めない）・opt.wedge（すき間で壁に当たると「挟まった」で止める）を足した（ふだんの動きは変わらない）
-- [x] main.js の ng_*（捨て石の山 NG_ROW・ngFloor・FT_SEQ ng_drag/ng_slack/ng_kiri/ng_redo・身エサ・ngLost「なくした仕掛け」の行・ガシラ ngHomeFish/ngHitFish）。nt_talk に lost の行
-  - 計算の結果：ずるずる＝着底 u12.23 → 3.1秒で u11.59 のすき間に挟まる／たるみ＝流されて u13.08 のすき間へ／きりたん＝数えて u12.05 に着底 → ふわっと 10.43・9.71・9.27（挟まらない）／やり直し＝12.20 → 10.51 → 9.87
-- [x] 静止画1回目（2026-12-06）：石を丸い岩の形に直した・数える場面と砂地と糸を切る場面のカメラを直した
-- [x] 静止画の直し（2026-12-07）：ng_ans・ng_aoru・ng_say(deep)・ng_free は ngGapCam（上から斜めにのぞく）でオモリがすき間に見える。ng_catch・ng_win は上がったガシラが映るカメラに。ng_hit part2 の注記を上へ・ng_redo の「なくした仕掛け」を左へ・ng_next の次回札を上へ。口と針の拡大（view=mouth）：針は口の端に掛かっている（__hitGap 0）
-- [ ] --clear（ガシラは石の上に乗るので neuo と同じく下限を下げ、静止画で埋まっていないか確かめる）
-- [x] Blender の場面 scenes/negakari.py（2026-12-07。胴付き＝kawahagi.py の形、捨て石＝丸い石の並び。0〜4.4秒ずるずる → 4.7秒すき間に挟まる → 合わせても動かない → 横の石の影のガシラ。身エサは opening.py の bait の新しい種類 kirimi・kawa。parts.build_reef に rough・step を足した（ふだんは変わらない））・check_scene 最小すきま 0.215m
-- [x] ショート short-cg-nayami-negakari.json（ng_snag→ng_drag→ng_vs→short_end、silent 約36秒。縦の静止画を確認、なくした仕掛けの行を縦では上へ）・固定コメント data/sns/yt-comments/cg-nayami-negakari.txt（道具は確かめ済みの ASIN だけ：ブラクリ・ライフジャケット）
-- [x] cg-video → cg-compress → Blender test → full 47734801502（1コマ平均 382秒・最小すきま 0.215m・差しかえ済み）
-- [ ] オーナーに確認を頼んだ（2026-12-07）→ go で weekly-slots の 2026-12-12
-- [x] 書き出し cg-video 47732245770（2026-12-07。前の 47728435975 はガシラが石に4cm埋まっていたので取り消し → 石の影のガシラを 6cm 上げて、すきま +0.016m（neuo と同じく石の上の魚の例外））。Blender test 3回（47728945435：暗い・オモリが小さい → 47730952096：明るく・オモリ1.6倍 → 47732981067：ガシラを横顔に。サムネ OK、最小すきま 0.218m）。圧縮 47752941345：8分37秒・広告の切れ目 4:17（差③の章の頭）。Blender full 47734801502（12/7 起動）
-- **次にやること**：オーナーの go を待つ（直しが来たら直す）。go が出たら weekly-slots.json の 2026-12-12 に cg-nayami-negakari を入れて push、この節を消して cg-video-plan.md の「制作済み」に1行
-
-## 制作中：cg-nayami-sabiki（釣れないのだ。#5「サビキで自分だけ釣れない」。12/16（水）の枠）
-- [x] 台本案1 docs/strategy/scripts/cg-nayami-sabiki.md（2026-12-09。セリフ本文 約2,610字＝本番 約9分15秒の見込み。広告の切れ目 約4:30＝差③の頭）・事実 fish-knowledge.md「サビキの追い食い・手返し・コマセ・絡み」
-- [x] オーナーに台本の全文を送って承認か直しを頼んだ（2026-12-09）→ **承認（2026-12-09）**。あわせて「サムネイルはこのシリーズであることが分かるように」→ apply_opening.py に series_band（左上の「釣れないのだ。#N」の緑の札・下の緑の帯。cg-nayami-* で自動）
-- [x] 承認前の部品：時計の輪 nsRing（main.js・見本 ns_ring_demo。横・縦の静止画で確認、cg-assets.md に追記。2026-12-09）。気づいたこと：縦では ntScore の名前が折り返す（前からの見た目。#5 のショートで直すか確かめる）
-- [x] content/cg/cg-nayami-sabiki.json（2026-12-09。台本どおり 54場面・2,606字。silent 7分51秒 → 本番 約8分50秒の見込み。差③の章の頭＝広告の切れ目 silent 4:08 → 本番 約4:40。直前の ns_say（毒のある魚）に min 9.5 で間）
-- [x] main.js の ns_*（ns_open〜ns_thumb。nsKiri・nsHits（追い食い）・nsTangle（からまった仕掛け・模式図）・nsHud（スコア・時計の輪）・nsNote）。静止画を全部見て直した（からまりの位置・差①②のカメラ・掛かったアジを sc 1.6 に・札の重なり）。口と針の拡大（ns_redo part2・ns_up の view=mouth）：口の角に掛かっている
-- [x] ショート short-cg-nayami-sabiki.json（ns_up → ns_wait 2・3 → short_end、silent 約29秒。縦の静止画を確認。縦でスコアの名前が折り返すのを直した＝ntScore に nowrap、縦で会話の窓と注記が重なるのを nsNote で直した）・固定コメント data/sns/yt-comments/cg-nayami-sabiki.txt（道具は affiliate.py で確かめ済みの ASIN だけ：サビキ HS401・アミ姫・ライフジャケット）
-- [x] Blender の場面 scenes/sabiki.py（asamazume.py をもとに、主役 → 4番 → 0番のハリへ追い食い。口の角のずれ 0mm、check_scene 最小すきま 1.348m）
-- [x] 魚と海底のすきま（three.js、1秒おき）：最小 1.382m（ns_open）。全場面 0.3m 以上
-- [x] cg-video 48320257940 → cg-compress 48371009174（long-media に part-00・01・jpg・chapters。次回予告の章が 8:35 なので尺は約9分。**広告の切れ目 4:45**＝差③の頭）
-- [x] Blender： Blender test 48321130191（samples 24。3匹目が画面の外・コマセが多すぎ → 追い食いを隣のハリ 3・1 に、3匹が重ならないよう前後にずらす（体のすきま 0.11m）、最後のゆすりを外す、サムネを寄りに）→ test 2回目 48348579594（3匹が連なって掛かる・最小すきま 1.638m。サムネの3匹目が下の端で少し切れる → THUMB_K 0.7 に引く）→ full 48361532635（264コマ・1コマ平均 364秒・最小すきま 1.630m・差しかえ成功。**尺 9分07秒**・広告の切れ目 4:45）
-- [x] オーナーに確認を頼んだ（2026-12-10 早朝 JST）
-- **次にやること**：オーナーの go を待つ（直しが来たら直す）。go が出たら weekly-slots.json の 2026-12-16 に cg-nayami-sabiki を入れて push、この節を消して cg-video-plan.md の「制作済み」に1行
+（2026-12-10 オーナー go（「4.5OK」）で cg-nayami-negakari（#4）を 2026-12-12（土）、cg-nayami-sabiki（#5）を 2026-12-16（水）の slot に入れて完了。どちらも前日に予約投稿の仕組みが 18:17 公開で上げる。書き出し・Blender の実行IDは cg-video-plan.md の制作済みとこのファイルの履歴）
 
 （2026-12-05 週の投稿枠の切りかえ（yt_long.py の SLOTS_FROM=2026-12-06・weekly-slots.json・weekly-slots.md）は済んでいることを確かめた。12/6〜12/12 は slot も ORDER の在庫もなく、long は出ない見込み）
 

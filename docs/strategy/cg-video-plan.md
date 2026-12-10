@@ -115,6 +115,8 @@
 | 釣れないのだ。#1 | 隣だけ釣れる…同じ堤防・同じ仕掛けなのに、海の中では何が違う？（ずんだもん・東北きりたんの公式3Dモデル、8分02秒、ショートなし） | cg-nayami-tonari | 12/2 go・ORDER |
 | 釣れないのだ。#2 | アタリがあるのに掛からない（足元のカワハギ・アサリ。結論「待たずに聞き上げる」。9分05秒、広告の切れ目 4:01、ショート short-cg-nayami-kakaranai） | cg-nayami-kakaranai | 12/4 例外（extra）https://youtu.be/MU8iM586k7Y |
 | 釣れないのだ。#3 | 朝まずめを逃すと1日釣れない？ 寝坊した日の「逆転の時間」 | cg-nayami-asamazume | 12/9（枠） |
+| 釣れないのだ。#4 | 根掛かりばかりする（捨て石のすき間・数えてふわっと。8分37秒、広告の切れ目 4:17、ショート short-cg-nayami-negakari） | cg-nayami-negakari | 12/12（枠・予約投稿） |
+| 釣れないのだ。#5 | サビキで自分だけ釣れない（追い食い・手返し。9分07秒、広告の切れ目 4:45、ショート short-cg-nayami-sabiki） | cg-nayami-sabiki | 12/16（枠・予約投稿） |
 | 船のうえから #1 | 【船のうえから】船のサワラ、巻く速さで海の中はどう変わる？ ブレードジグを手元と真下で同時に見る（fsw_*。ブレードジグの計算 FT_BODY.bladeJig・FT_SEQ.fsw_*（水深25m）、竿先の小窓 fswTip、魚探 fswFinder、A・B・C のくらべ、尾のフックのヒット fswDpHit。約8分28秒・広告の切れ目 4:06。冒頭は Blender の fune_sawara（JIG_BLADE）。ショート short-cg-fune-sawara） | cg-fune-sawara | 2026-12-08（火）18:17 の枠（12/7 制作・オーナー go。12/8 オーナー指示で 12/15 から前倒し） |
 （実戦編の第1弾はショートだけ：short-cg-jissen 10/30）
 
