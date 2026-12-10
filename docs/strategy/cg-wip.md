@@ -5,10 +5,10 @@
 
 ## 作りかけ（アカデミー）cg-haze（2026-12-17（木）の枠。2026-12-10 開始）
 - 企画：A-2 の1番 R21「マハゼの1年」。fishkit2 に mahaze.glb がある（A-2 の「Fish Kit にない」は古い）。R22〜R24 は既存の R1 cg-tachiuo・R4 cg-rantai・R2 cg-chinu と内容が重なるので後回し（報告に書く）
-- [ ] 資料の追加調査（8分の厚み。関西＝大阪湾などの資料）→ fish-knowledge.md
-- [ ] 台本 content/cg/cg-haze.json・ショート short-cg-haze.json
-- [ ] main.js のショット hz_*・hz_thumb、Blender 冒頭
-- [ ] 静止画の確認 → push
+- [x] 資料の追加調査（8分の厚み。関西＝大阪湾などの資料）→ fish-knowledge.md
+- [x] 台本 content/cg/cg-haze.json・ショート short-cg-haze.json
+- [x] main.js のショット hz_*・hz_thumb、Blender 冒頭
+- [x] 静止画の確認（全セリフ・縦・サムネ。すきま最小 0.319m、Blender 0.240m）→ push
 - [ ] cg-video → cg-compress → 尺8分以上
 - [ ] Blender test → full
 - [ ] weekly-slots 2026-12-17 に入れる・固定コメント・制作済みへ

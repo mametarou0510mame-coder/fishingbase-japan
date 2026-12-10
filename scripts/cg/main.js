@@ -14930,6 +14930,463 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// アカデミー R21 マハゼの1年（cg-haze、hz_*）2026-12-10
+// 事実は docs/research/fish-knowledge.md「マハゼの1年」だけ：
+//   茨城県（いばらき魚顔帳 073）：冬、オスが砂泥底に穴を掘り、メスがその内壁に卵を産む。涸沼の産卵期は1〜3月とみられる（産卵場は不明）。
+//     5月ごろ体長20mm前後の稚魚、9月には10cm前後。夏は成長が止まりがち。全長13〜25cm。資源の年変動は激しい。
+//   東京都（内湾資源環境調査、5地点の小型底びき網）：仔魚は3〜4月に浮かびながら湾内に散らばる、5月以降だんだん底の暮らしへ、
+//     湾奥の浅瀬・運河・河口、一部は川の下流まで。仔魚の数は年により数百〜数万。夏は底層が貧酸素の地点がある。
+//   三重県水産研究所：伊勢湾・熊野灘に注ぐ川の河口を中心に分布、産卵期は冬、秋の北西風の日中に海面や波打ち際に集まることがある。
+//   北海道大学 星野ほか（北大水産彙報 1993）：函館湾 1991.5〜1992.8 1416尾、うろこの輪（年2本）、産卵期4〜6月、引用（宮崎1〜2・高知2〜3・東京3〜5・霞ヶ浦3〜4月）、
+//     オスはほぼ満1歳で成熟し放精後に死ぬ個体が多い（推察）、メスは大半が満2歳で産卵、2〜3歳魚が比較的多い、寿命1〜3年と推定、東京湾（宮崎1940）は約90%が満1歳で成熟、抱卵数平均 約2万5千〜2万8千。
+//   鳥取県（中海水産資源生産力回復調査）：造成浅場で5月から体長30mm前後の着底稚魚、7月ごろ70mm前後、8月以降は浅場で減り境水道などで採れる。
+//     産卵場の消失で漁獲が減ったと考えられる。令和元年度サーフネット11尾（前2年は約30尾・約3分の1）、ブロック礁62尾（前年205尾）。
+//   島根県水産技術センター（2011）：浅い砂泥底の拡大が繁殖域・産卵床の増加に寄与する、という見方。
+// 使わないこと：巣穴の形・深さの数値（絵は模式図）、オスが卵を守ること、函館の寿命を全国の寿命として言うこと、関西の釣り場の個別の状況。
+// 土台：砂の底（hmBase）。魚は fishkit2 の mahaze（content の "fish2"。色は3Dモデルのまま）。巣穴・1年の輪・地図の季節の帯・グラフは模式図（SVG）
+// 使い回せる部品：hzBurrow（砂の断面の巣穴と壁の卵の模式図）、hzRing（1年の輪。区切りを引数で）、hzSeason（場所ごとの12か月の帯）、hzGrowth（月と体長のグラフ）
+// =====================================================================
+const hzSrcI = "茨城県「いばらき魚顔帳」マハゼ";
+const hzSrcT = "東京都島しょ農林水産総合センター（内湾資源環境調査）";
+const hzSrcM = "三重県水産研究所";
+const hzSrcH = "北海道大学（北大水産彙報 1993年）";
+const hzSrcN = "鳥取県（中海水産資源生産力回復調査）";
+const hzSrcS = "島根県水産技術センター（研究報告 2011年）";
+const HZ_F = "#d9467a", HZ_M = "#1f6fd1", HZ_W = "#4c9dff", HZ_SP = "#2f9e6e", HZ_SU = "#ff9f6a";
+const hzNote = (txt = "マハゼは3Dモデル（Fish Kit）を大きく表示。動きはイメージ") => ftNote(txt);
+const HZ_K = 2.6; // 見やすさのための拡大（体長は cm のまま、表示だけ大きく）
+// 砂の上のマハゼ（fishkit2）。h：砂の面から体の中心まで。o.k：大きさの倍率（育つ様子。見やすさのための拡大）
+function hzFish(i, x, h, z, yaw, T, o = {}) {
+  const f = fkGet("mahaze", 2600 + i, o.cm ?? 15);
+  if (!f) return null;
+  const kk = (o.k ?? 1) * HZ_K;
+  f.object.scale.setScalar(kk);
+  fkPlace(f, HMp(x, hmFloorY + h, z), yaw, o.pitch ?? 0.04 * Math.sin(T * 0.5 + i), T, { freq: o.freq ?? 1.6, amp: o.amp ?? 0.07, seed: i });
+  jzLow(f, h - f.length * kk * 0.15);
+  return f;
+}
+// いつもの場面：砂の底に何尾か（右寄り）。カメラは c（砂の上の点）を見る
+function hzScene(t, T, o = {}) {
+  const P = PORTRAIT, x0 = o.x ?? (P ? 0 : 0.35), n = o.n ?? 4, out = [];
+  hmBase();
+  for (let i = 0; i < n; i++) {
+    const ph = i * 1.7, x = x0 + (i - (n - 1) / 2) * 0.6 + 0.06 * Math.sin(T * 0.3 + ph), z = -0.35 * (i % 2) - 0.15 * i;
+    out.push(hzFish(i, x, (o.h ?? 0.55) + 0.08 * (i % 3) + 0.02 * Math.sin(T * 0.6 + ph), z, (i % 2 ? 0.25 : Math.PI - 0.25) + 0.15 * Math.sin(T * 0.2 + ph), T + ph, { cm: o.cm ?? 14 }));
+  }
+  hmCam(t, HMp(x0, hmFloorY + (o.h ?? 0.55), -0.2), { dist: o.dist ?? (P ? 2.4 : 1.8), up: o.up ?? 0.2, ang: o.ang ?? 0, lx: P ? 0 : (o.lx ?? -0.7), ly: P ? (o.ly ?? 0.55) : 0.03 });
+  return out;
+}
+// 砂の断面の巣穴（模式図）。prog：0→1 で穴ができ、卵がつく。o.fish：オス・メスの札
+function hzBurrow(prog, w = 760, o = {}) {
+  const h = w * 0.56, sy = h * 0.2, p1 = clamp01(prog * 2), p2 = clamp01(prog * 2 - 1);
+  let g = `<svg width="${w}" height="${h}" style="overflow:visible">`;
+  g += `<rect x="0" y="0" width="${w}" height="${sy}" fill="#2a6f97" opacity="0.55"/><rect x="0" y="${sy}" width="${w}" height="${h - sy}" fill="#8a7458"/>`;
+  for (let i = 0; i < 70; i++) { const x = (i * 97.3) % w, y = sy + 8 + ((i * 53.1) % (h - sy - 14)); g += `<circle cx="${x}" cy="${y}" r="${2 + (i % 3)}" fill="#6f5c44"/>`; }
+  g += `<line x1="0" y1="${sy}" x2="${w}" y2="${sy}" stroke="#4a3a28" stroke-width="4"/>`;
+  // 穴（2つの入り口がつながる形。形と深さは模式図）
+  const L = w * 0.24, R = w * 0.7, B = h * 0.78, path = `M ${L} ${sy} C ${L} ${B}, ${L + 40} ${B + 10}, ${(L + R) / 2} ${B} C ${R - 40} ${B - 10}, ${R} ${B * 0.8}, ${R} ${sy}`;
+  g += `<path d="${path}" fill="none" stroke="#1d2a33" stroke-width="${46}" stroke-linecap="round" pathLength="1" stroke-dasharray="${p1} 1"/>`;
+  g += `<path d="${path}" fill="none" stroke="#3b4d58" stroke-width="${34}" stroke-linecap="round" pathLength="1" stroke-dasharray="${p1} 1"/>`;
+  // 壁の卵（下の曲がった所の壁に並ぶ）
+  for (let i = 0; i < 22; i++) {
+    const u = i / 21, a = fadeIn(p2 * 22 - i, 0, 1);
+    if (a <= 0) continue;
+    const x = lerp(L + 30, R - 40, u), y = B + 14 + 6 * Math.sin(u * 3.1) - 34 * Math.pow(Math.abs(u - 0.5) * 2, 3);
+    g += `<ellipse cx="${x}" cy="${y}" rx="8" ry="11" fill="#ffd166" stroke="#8a5a00" stroke-width="2" opacity="${a}"/>`;
+  }
+  if (p2 > 0.3) g += `<text x="${(L + R) / 2}" y="${B + 66}" text-anchor="middle" font-size="28" font-weight="900" fill="#ffd166" stroke="#3a2a10" stroke-width="6" paint-order="stroke" opacity="${clamp01((p2 - 0.3) * 3)}">卵（穴の内側の壁に産みつける）</text>`;
+  if (o.lab !== false) g += `<text x="${w - 12}" y="${sy - 14}" text-anchor="end" font-size="24" font-weight="900" fill="#fff">水</text><text x="${w - 12}" y="${sy + 34}" text-anchor="end" font-size="24" font-weight="900" fill="#fff">砂や泥の底</text>`;
+  return g + `</svg>`;
+}
+// 1年の輪（月は時計回り、1月が上）。segs：[[始め, 終わり, 色, 名, 説明]]、seg：描く段階の数（小数）
+function hzRing(cx, cy, R, segs, o = {}) {
+  const a = o.a ?? 1;
+  if (a <= 0.01) return;
+  const sw = 34, pad = 170;
+  let s = `<svg style="position:absolute;left:${cx - R - pad}px;top:${cy - R - pad}px;opacity:${a};overflow:visible" width="${2 * (R + pad)}" height="${2 * (R + pad)}" viewBox="${-R - pad} ${-R - pad} ${2 * (R + pad)} ${2 * (R + pad)}">`;
+  s += `<circle r="${R + 44}" fill="rgba(6,22,42,.86)" stroke="rgba(255,255,255,.25)" stroke-width="2"/><circle r="${R}" fill="none" stroke="#2c4a66" stroke-width="${sw}"/>`;
+  segs.forEach(([m0, m1, col, nm, sub], i) => {
+    const pr = clamp01((o.seg ?? 9) - i);
+    if (pr <= 0) return;
+    s += `<path d="${aoArc(m0, m1, R, pr)}" fill="none" stroke="${col}" stroke-width="${sw}"/>`;
+    if (pr > 0.6) {
+      const span = ((m1 - m0 + 12) % 12) + 1, am = aoAng(m0) + (span / 24) * Math.PI * 2, [x, y] = aoXY(am, R + 112);
+      s += `<g opacity="${clamp01((pr - 0.6) / 0.4) * (o.hi == null || o.hi === i ? 1 : 0.4)}"><text x="${x}" y="${y - 6}" text-anchor="middle" font-size="38" font-weight="900" fill="${col}" stroke="#06213a" stroke-width="6" paint-order="stroke">${nm}</text><text x="${x}" y="${y + 30}" text-anchor="middle" font-size="25" font-weight="800" fill="#fff" stroke="#06213a" stroke-width="5" paint-order="stroke">${sub}</text></g>`;
+    }
+  });
+  for (let m = 1; m <= 12; m++) { const [x, y] = aoXY(aoAng(m + 0.5), R); s += `<text x="${x}" y="${y + 10}" text-anchor="middle" font-size="27" font-weight="900" fill="#06213a">${m}</text>`; }
+  if (o.center) s += `<text y="-4" text-anchor="middle" font-size="50" font-weight="900" fill="#ffd166">${o.center}</text>`;
+  if (o.center2) s += `<text y="40" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">${o.center2}</text>`;
+  html += s + `</svg>`;
+}
+const HZ_RING = [[12, 3, HZ_W, "冬", "巣穴で卵を産む"], [4, 4, HZ_SP, "春", "子どもが浮かぶ"], [5, 6, "#2ecc71", "5月〜", "底の暮らしへ"], [7, 10, HZ_SU, "夏〜秋", "育つ（9月10cm前後）"]];
+// 場所ごとの産卵期の帯。rows：[[地名, 始め, 終わり]]、prog：上から順に出す
+function hzSeason(rows, prog = 9, w = 860, hi = -1) {
+  const lw = 150, bw = (w - lw) / 12, rh = 64;
+  let g = `<svg width="${w}" height="${rows.length * rh + 50}" style="overflow:visible">`;
+  for (let m = 1; m <= 12; m++) g += `<text x="${lw + (m - 0.5) * bw}" y="26" text-anchor="middle" font-size="22" font-weight="900" fill="#3a5a78">${m}</text>`;
+  rows.forEach(([nm, m0, m1], i) => {
+    const a = clamp01(prog - i), y = 40 + i * rh;
+    g += `<g opacity="${a < 0.01 ? 0.15 : 1}"><text x="${lw - 14}" y="${y + 36}" text-anchor="end" font-size="30" font-weight="900" fill="${hi === i ? "#c2410c" : "#10345a"}">${nm}</text>`;
+    for (let m = 1; m <= 12; m++) g += `<rect x="${lw + (m - 1) * bw + 2}" y="${y + 8}" width="${bw - 4}" height="${rh - 18}" rx="7" fill="#e3ebf2"/>`;
+    if (a > 0.01) g += `<rect x="${lw + (m0 - 1) * bw + 2}" y="${y + 8}" width="${((m1 - m0 + 1) * bw - 4) * clamp01(a * 1.5)}" height="${rh - 18}" rx="7" fill="${hi === i ? "#c2410c" : HZ_F}"/>`;
+    g += `</g>`;
+  });
+  return g + `<text x="${w}" y="${rows.length * rh + 48}" text-anchor="end" font-size="20" font-weight="800" fill="#3a5a78">月（産卵期）</text></svg>`;
+}
+const HZ_SEASON = [["宮崎", 1, 2], ["高知", 2, 3], ["霞ヶ浦", 3, 4], ["東京", 3, 5], ["函館", 4, 6]];
+// 月と体長のグラフ（5〜9月）。series：[{pts:[[月, mm]], col, name}]
+function hzGrowth(series, o = {}) {
+  const w = o.w ?? 760, h = o.h ?? 420, x0 = 100, y0 = h - 64, prog = o.prog ?? 1, ym = 120;
+  const X = (m) => x0 + ((m - 4.5) / 5) * (w - x0 - 30), Y = (v) => y0 - (v / ym) * (y0 - 24);
+  let g = `<svg width="${w}" height="${h}" style="overflow:visible">`;
+  [0, 30, 60, 90, 120].forEach((v) => { g += `<line x1="${x0}" y1="${Y(v)}" x2="${w - 30}" y2="${Y(v)}" stroke="#c8d6e2" stroke-width="2"/><text x="${x0 - 12}" y="${Y(v) + 8}" text-anchor="end" font-size="22" font-weight="800" fill="#3a5a78">${v}</text>`; });
+  [5, 6, 7, 8, 9].forEach((m) => { g += `<text x="${X(m)}" y="${y0 + 34}" text-anchor="middle" font-size="24" font-weight="900" fill="#3a5a78">${m}月</text>`; });
+  g += `<line x1="${x0}" y1="${y0}" x2="${w - 30}" y2="${y0}" stroke="#10345a" stroke-width="3"/><line x1="${x0}" y1="${y0}" x2="${x0}" y2="14" stroke="#10345a" stroke-width="3"/><text x="${x0 - 8}" y="0" font-size="21" font-weight="900" fill="#10345a">体長（mm）</text>`;
+  series.forEach(({ pts, col, name, a = 1 }) => {
+    const n = Math.max(1, Math.ceil(prog * pts.length));
+    const d = pts.slice(0, n).map(([m, v], i) => `${i ? "L" : "M"} ${X(m)} ${Y(v)}`).join(" ");
+    g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${o.dash ?? ""}" opacity="${a}"/>`;
+    pts.slice(0, n).forEach(([m, v, lab]) => { g += `<circle cx="${X(m)}" cy="${Y(v)}" r="10" fill="${col}" stroke="#fff" stroke-width="3" opacity="${a}"/>${lab ? `<text x="${X(m)}" y="${Y(v) - 22}" text-anchor="middle" font-size="26" font-weight="900" fill="${col}" stroke="#fff" stroke-width="6" paint-order="stroke" opacity="${a}">${lab}</text>` : ""}`; });
+    if (name && n === pts.length) { const [m, v] = pts[pts.length - 1]; g += `<text x="${X(m) + 4}" y="${Y(v) + 44}" text-anchor="end" font-size="24" font-weight="900" fill="${col}" opacity="${a}">${name}</text>`; }
+  });
+  return g + `</svg>`;
+}
+// 地図：調べた場所
+const HZ_SITES = [[140.72, 41.78, "函館湾（北海道）"], [140.4, 36.0, "霞ヶ浦", -44], [139.85, 35.55, "東京湾", 20], [133.53, 33.5, "高知"], [131.45, 31.9, "宮崎"]];
+const HZ_SITES2 = [[140.47, 36.3, "涸沼（茨城県）"], [139.85, 35.55, "東京湾"], [136.6, 34.6, "伊勢湾（三重県）"], [133.25, 35.48, "中海（鳥取県・島根県）"]];
+function hzMap(t, sites, a = 1, hi = -1, cam = [136.0, 35.2, 38]) {
+  mapBase();
+  mapCam(cam, cam, 0, 45);
+  sites.forEach(([lo, la, txt, dy], i) => mtag(lo, la, txt, a * fadeIn(t, 0.3 + i * 0.3), hi === i ? "ans" : "", dy ?? 0));
+}
+const hzBig = (txt, col = "#c2410c", fs = 72) => `<div style="font-size:${fs}px;font-weight:900;color:${col};line-height:1.1">${txt}</div>`;
+
+Object.assign(SHOTS, {
+  // サムネイル（本番は Blender）：砂の上のマハゼのアップ
+  hz_thumb(t, d, s) {
+    hmBase();
+    hzFish(0, 0.5, 0.55, 0, Math.PI - 0.5, 2, { cm: 16, pitch: 0.05 });
+    hmCam(t, HMp(0.45, hmFloorY + 0.56, 0), { dist: 1.05, up: 0.1, ang: -0.25, lx: -0.45, ly: 0.0 });
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+  // つかみ：小さな稚魚 → 10cm に育つ（大きさは倍率で見せる）→ 冬は？（本番は Blender の冒頭）
+  hz_hook(t, d, s, k) {
+    const P = PORTRAIT, T = t + 2, g = P ? ease(clamp01((t - 0.3) / 2.5)) : ease(clamp01((t - 1.5) / 4));
+    hmBase();
+    const x = P ? 0 : 0.9;
+    hzFish(0, x + 0.08 * Math.sin(T * 0.3), 0.55, 0, Math.PI - 0.3 + 0.12 * Math.sin(T * 0.25), T, { cm: 10, k: k >= 1 ? 1 : lerp(0.2, 1, g) });
+    hmCam(t, HMp(x, hmFloorY + 0.55, 0), { dist: P ? 1.15 : 1.3, up: 0.2, lx: P ? 0 : -0.5, ly: P ? 0.35 : 0.02 });
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.6),rgba(2,14,28,0))"></div>`;
+    if (k < 1) {
+      bigText(P ? 140 : 60, `5月 <span style="color:#9fe0ff">2cm</span> → 9月 <span style="color:#ffd166">10cm</span>`, "茨城県・涸沼のマハゼ", P ? 1 : clamp01(t / 0.25));
+    } else {
+      bigText(P ? 0 : 60, "では、冬のハゼは<br>どこで何をしている？", "研究機関の資料から", fadeIn(t - (s._k1 ?? 0), 0.3));
+    }
+    iwSrc(hzSrcI);
+    academyBadge();
+    hzNote("マハゼは3Dモデル（Fish Kit）を大きく表示。大きさの変化は見やすさのための表示。動きはイメージ");
+  },
+  // マハゼってどんな魚？ k0 代表 → k1 河口・浅い所・運河（地図）→ k2 川の下流 → k3 13〜25cm → k4 まじる所
+  hz_intro(t, d, s, k) {
+    const P = PORTRAIT, T = t + 20, kk = Math.min(k, 4);
+    if (kk === 1) {
+      hzMap(t - (s._k1 ?? 0), HZ_SITES2.filter((_, i) => i === 1 || i === 2));
+      html += ftCard(P, `<b style="font-size:${P ? 34 : 36}px">すみか：<span style="color:#c2410c">河口</span>・湾の奥の<span style="color:#c2410c">浅い所</span>・<span style="color:#c2410c">運河</span></b><div style="font-size:26px;font-weight:800;margin-top:8px;color:#3a5a78">三重県：伊勢湾・熊野灘に注ぐ川の河口を中心に<br>東京都：湾の奥の浅瀬・運河・河口</div>`, hrA(t, s, k, 1), [70, 190, 800], [40, 330, 1000]);
+      iwSrc(`${hzSrcM}／${hzSrcT}`);
+      academyBadge();
+      return;
+    }
+    const ff = hzScene(t, T, { n: kk === 0 ? 1 : 3, cm: 14, dist: kk === 0 ? (P ? 1.9 : 1.35) : undefined, lx: kk === 0 ? -0.55 : undefined });
+    if (kk === 0 && ff[0]) jzTag(ff[0], "マハゼ", "#c2410c");
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px">釣りで「ハゼ」と呼ばれる<br>魚の代表＝<span style="color:#c2410c">マハゼ</span></b>`,
+      null,
+      `<b style="font-size:${P ? 36 : 38}px">一部は<span style="color:#c2410c">川の下流</span>まで<br>のぼっていく</b><div style="font-size:26px;font-weight:800;margin-top:8px;color:#3a5a78">東京湾の調べ</div>`,
+      `<b style="font-size:${P ? 36 : 38}px">大きさ：全長<span style="color:#c2410c">13〜25cm</span></b><div style="font-size:26px;font-weight:800;margin-top:8px;color:#3a5a78">茨城県の資料（場所や資料で違う）</div>`,
+      `<b style="font-size:${P ? 36 : 38}px"><span style="color:#2f9e6e">海の水と川の水がまじる所</span>で<br>暮らす魚</b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(kk === 0 ? "" : kk === 3 ? hzSrcI : hzSrcT);
+    academyBadge();
+    hzNote();
+  },
+  // クイズ1：冬の卵はどこ？ 答え B 巣穴の壁
+  hz_quiz1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 40;
+    hzScene(t, T, { n: 2, lx: -0.9 });
+    const ans = hrQuiz(P, `冬、マハゼの<span style="color:#c2410c">卵</span>は<br>どこにある？`, [["A", "海藻にくっつける"], ["B", "砂や泥の巣穴の壁"], ["C", "水の中にただよう"]], t, s, k, 1);
+    if (ans) html += card(P ? 160 : 1100, P ? 1060 : 440, P ? 780 : 700, `<div style="text-align:center">${hzBurrow(1, P ? 720 : 640)}<div style="font-size:22px;font-weight:900;color:#3a5a78">巣穴（形と深さは模式図）</div></div>`, fadeIn(t - (s._k2 ?? 99), 0.4), "padding:14px 20px");
+    iwSrc(ans ? hzSrcI : "");
+    academyBadge();
+    hzNote();
+  },
+  // 冬：巣穴で卵を産む。k0 オスが掘る → k1 メスが壁に卵 → k2 涸沼 1〜3月 → k3 場所はまだ → k4 三重も冬
+  hz_ana(t, d, s, k) {
+    const P = PORTRAIT, T = t + 60, kk = Math.min(k, 4);
+    if (kk <= 1) {
+      hmBase();
+      hmCam(t, HMp(0, hmFloorY + 0.4, 0), { dist: 1.4, up: 0.35 });
+      html += acDim(0.45);
+      const pr = kk === 0 ? 0.5 * ease(clamp01(t / 4)) : 0.5 + 0.5 * ease(clamp01((t - (s._k1 ?? 0)) / 4));
+      html += card(P ? 60 : 160, P ? 420 : 150, P ? 960 : 1600, `<div style="display:flex;gap:40px;align-items:center;${P ? "flex-direction:column" : ""}">${hzBurrow(pr, P ? 880 : 900)}<div><b style="font-size:${P ? 36 : 40}px">${kk === 0 ? `冬、<span style="color:${HZ_M}">オス</span>が<br>砂や泥の底に<br><span style="color:#c2410c">穴を掘る</span>` : `<span style="color:${HZ_F}">メス</span>が<br>穴の<span style="color:#c2410c">内側の壁</span>に<br>卵を産む`}</b><div style="font-size:24px;font-weight:800;margin-top:14px;color:#3a5a78">穴の形と深さは模式図<br>（資料に数字はない）</div></div></div>`, 1, "padding:24px 30px");
+      iwSrc(hzSrcI);
+      academyBadge();
+      return;
+    }
+    if (kk === 2) {
+      hzMap(t - (s._k2 ?? 0), HZ_SITES2.slice(0, 1), 1, 0);
+      html += ftCard(P, `<b style="font-size:${P ? 34 : 36}px">茨城県・<span style="color:#c2410c">涸沼</span>（海の水と川の水がまじる湖）</b><div style="margin-top:14px">${skwMonths([1, 2, 3], HZ_W, 1, P ? 880 : 760)}</div><div style="font-size:28px;font-weight:900">産卵期は<span style="color:${HZ_W}">1〜3月</span>とみられる</div>`, hrA(t, s, k, 2), [70, 190, 820], [40, 330, 1000]);
+      iwSrc(hzSrcI);
+      academyBadge();
+      return;
+    }
+    hzScene(t, T, { n: 2 });
+    html += ftCard(P, kk === 3 ? `<b style="font-size:${P ? 34 : 36}px">涸沼の<span style="color:#c2410c">どこで</span>産んでいるか<br>（産卵場）は、<span style="color:#c2410c">まだはっきりしない</span></b>` : `<b style="font-size:${P ? 34 : 36}px">三重県の資料でも<br>産卵期は<span style="color:${HZ_W}">冬</span></b><div style="font-size:28px;font-weight:900;margin-top:10px">冷たい季節に、砂の中で<br>次の世代が生まれる</div>`, hrA(t, s, k, 4), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(kk === 3 ? hzSrcI : hzSrcM);
+    academyBadge();
+    hzNote();
+  },
+  // クイズ2：春の子どもはどこ？ 答え B 浮かんで広がる
+  hz_quizh(t, d, s, k) {
+    const P = PORTRAIT, T = t + 90;
+    hmBase();
+    const ans = t > (s._k2 ?? 99) + 0.3;
+    for (let i = 0; i < 12; i++) { const ph = i * 2.3; hzFish(10 + i, (P ? -0.3 : 0.1) + 0.22 * (i % 4) + 0.1 * Math.sin(T * 0.3 + ph), 1.0 + 0.2 * Math.floor(i / 4) + 0.05 * Math.sin(T * 0.5 + ph), -0.15 * (i % 3), (i % 2 ? 0.3 : Math.PI - 0.3) + 0.2 * Math.sin(T * 0.2 + ph), T + ph, { cm: 4, k: 0.9 }); }
+    hmCam(t, HMp(P ? 0 : 0.45, hmFloorY + 1.1, -0.15), { dist: P ? 1.8 : 1.35, up: 0.12, lx: P ? 0 : -0.5, ly: P ? 0.35 : 0 });
+    hrQuiz(P, `春、生まれたばかりの<br>マハゼの子どもは<span style="color:#c2410c">どこにいる</span>？`, [["A", "巣穴の中にとどまる"], ["B", "水の中を浮かんで広がる"], ["C", "すぐに川の上流へ"]], t, s, k, 1);
+    iwSrc(ans ? hzSrcT : "");
+    academyBadge();
+    hzNote("子どもはマハゼの3Dモデル（Fish Kit）で表示（形は大人のまま）。動きはイメージ");
+  },
+  // 春：浮かんで広がる。k0 3〜4月 浮かぶ → k1 5月から底へ → k2 浅瀬・運河・河口・川 → k3 数百〜数万 → k4 5地点
+  hz_haru(t, d, s, k) {
+    const P = PORTRAIT, T = t + 110, kk = Math.min(k, 4);
+    if (kk === 3) {
+      hmBase();
+      hmCam(t, HMp(0, hmFloorY + 0.6, 0), { dist: 1.4, up: 0.2 });
+      html += acDim(0.5);
+      const few = 4, many = 60, a = hrA(t, s, k, 3);
+      const dots = (n, col) => { let g = ""; for (let i = 0; i < n; i++) g += `<i style="display:inline-block;width:18px;height:18px;margin:3px;border-radius:50%;background:${col}"></i>`; return g; };
+      html += card(P ? 60 : 260, P ? 420 : 170, P ? 960 : 1400, `<b style="font-size:${P ? 36 : 40}px">仔魚の数は、年によって<span style="color:#c2410c">数百〜数万</span></b><div style="display:flex;gap:40px;margin-top:20px;${P ? "flex-direction:column" : ""}"><div style="flex:1"><b style="font-size:28px;color:#3a5a78">少ない年</b><div style="margin-top:8px">${dots(few, "#9fb7c9")}</div></div><div style="flex:2"><b style="font-size:28px;color:#c2410c">多い年</b><div style="margin-top:8px">${dots(many, "#c2410c")}</div></div></div><div style="font-size:22px;font-weight:800;margin-top:14px;color:#3a5a78">点の数は「大きく変わる」ことのイメージ（実際の数ではない）</div>`, a, "padding:24px 32px");
+      iwSrc(hzSrcT);
+      academyBadge();
+      return;
+    }
+    hmBase();
+    const down = kk >= 1 ? ease(clamp01((t - (s._k1 ?? 0)) / 6)) : 0;
+    for (let i = 0; i < 12; i++) {
+      const ph = i * 2.3, hy = lerp(1.0 + 0.2 * Math.floor(i / 4), 0.5 + 0.06 * (i % 3), kk >= 2 ? 1 : down);
+      const dx = kk === 0 ? 0.25 * Math.sin(T * 0.15 + ph) + (T * 0.03 % 0.3) : 0.08 * Math.sin(T * 0.3 + ph);
+      hzFish(10 + i, (P ? -0.3 : 0.05) + 0.22 * (i % 4) + dx, hy + 0.04 * Math.sin(T * 0.5 + ph), -0.1 * (i % 3), (i % 2 ? 0.3 : Math.PI - 0.3) + 0.2 * Math.sin(T * 0.2 + ph), T + ph, { cm: 4, k: lerp(0.9, 1.4, kk >= 1 ? down : 0) });
+    }
+    hmCam(t, HMp(P ? 0 : 0.4, hmFloorY + lerp(1.1, 0.6, kk >= 2 ? 1 : down), -0.15), { dist: P ? 1.9 : 1.45, up: 0.16, lx: P ? 0 : -0.55, ly: P ? 0.35 : 0 });
+    const msg = [
+      `<b style="font-size:${P ? 36 : 38}px"><span style="color:${HZ_SP}">3〜4月</span>：仔魚は<br><span style="color:#c2410c">浮かびながら</span>湾に広がる</b>`,
+      `<b style="font-size:${P ? 36 : 38}px"><span style="color:#2ecc71">5月</span>ごろから<br>だんだん<span style="color:#c2410c">海の底の暮らし</span>へ</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">行き先：湾の奥の<span style="color:#c2410c">浅瀬</span>・<span style="color:#c2410c">運河</span>・<span style="color:#c2410c">河口</span><br>一部は<span style="color:#c2410c">川の下流</span>まで</b>`,
+      null,
+      `<b style="font-size:${P ? 34 : 36}px">東京都の調べ</b><div style="font-size:28px;font-weight:900;margin-top:10px">東京湾の中の<span style="color:#c2410c">5つの地点</span>で<br>小さな底びき網を使って続けてきた</div>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 190, 760], [40, 330, 1000]);
+    iwSrc(hzSrcT);
+    academyBadge();
+    hzNote("子どもはマハゼの3Dモデル（Fish Kit）で表示（形は大人のまま）。動きはイメージ");
+  },
+  // クイズ3：9月は何cm？ 答え B 10cm前後
+  hz_quiz2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 140;
+    hzScene(t, T, { n: 3, cm: 10, lx: -0.9 });
+    const ans = hrQuiz(P, `5月に<span style="color:#1f6fd1">2cm</span>の稚魚。<br>9月には<span style="color:#c2410c">何cm</span>？`, [["A", "5cmくらい"], ["B", "10cmくらい"], ["C", "20cmくらい"]], t, s, k, 1);
+    if (ans) html += card(P ? 160 : 1100, P ? 1060 : 470, P ? 760 : 760, hzGrowth([{ pts: [[5, 20, "2cm前後"], [9, 100, "10cm前後"]], col: "#c2410c", name: "茨城県・涸沼" }], { w: P ? 700 : 700, h: 330, prog: clamp01((t - (s._k2 ?? 0)) / 1.2), dash: "12 10" }), fadeIn(t - (s._k2 ?? 99), 0.4), "padding:16px 22px");
+    iwSrc(ans ? hzSrcI : "");
+    academyBadge();
+    hzNote();
+  },
+  // 夏から秋：育つ。k0 涸沼 5倍 → k1 夏は止まりがち → k2 中海 30→70mm → k3 8月から境水道 → k4 東京湾 夏の酸素
+  hz_grow(t, d, s, k) {
+    const P = PORTRAIT, T = t + 160, kk = Math.min(k, 4);
+    if (kk <= 2) {
+      hmBase();
+      hmCam(t, HMp(0, hmFloorY + 0.5, 0), { dist: 1.3, up: 0.25 });
+      html += acDim(0.5);
+      const pr = kk === 2 ? clamp01((t - (s._k2 ?? 0)) / 2) : 0;
+      const ser = [{ pts: [[5, 20, "2cm前後"], [9, 100, "10cm前後"]], col: "#c2410c", name: "茨城県・涸沼", a: kk === 2 ? 0.35 : 1 }];
+      if (kk === 2) ser.push({ pts: [[5, 30, "30mm前後"], [7, 70, "70mm前後"]], col: HZ_M, name: "鳥取県・中海" });
+      const txt = [`<b style="font-size:${P ? 34 : 36}px">4か月ほどで、体の長さが<span style="color:#c2410c">5倍</span>ほどに</b>`, `<b style="font-size:${P ? 34 : 36}px">ただし<span style="color:${HZ_SU}">夏</span>は、成長が<span style="color:#c2410c">止まりがち</span></b><div style="font-size:24px;font-weight:800;color:#3a5a78;margin-top:6px">（茨城県の資料。点線はつないだだけ）</div>`, `<b style="font-size:${P ? 34 : 36}px">鳥取県・中海（米子市の浅場）：<br>5月<span style="color:${HZ_M}">30mm前後</span> → 7月<span style="color:${HZ_M}">70mm前後</span></b>`][kk];
+      html += card(P ? 60 : 380, P ? 380 : 120, P ? 960 : 1160, `${txt}<div style="margin-top:16px;text-align:center">${hzGrowth(ser, { w: P ? 880 : 900, h: P ? 440 : 470, dash: "12 10", prog: kk === 2 ? 1 : 1 })}</div>`, hrA(t, s, k, 2), "padding:22px 30px");
+      if (kk === 2 && pr < 0) return;
+      iwSrc(kk === 2 ? hzSrcN : hzSrcI);
+      academyBadge();
+      return;
+    }
+    if (kk === 3) {
+      hzMap(t - (s._k3 ?? 0), [[133.34, 35.43, "中海の浅場（米子市）"], [133.26, 35.56, "境水道"]], 1, 1, [133.3, 35.45, 6]);
+      html += ftCard(P, `<b style="font-size:${P ? 34 : 36}px"><span style="color:${HZ_SU}">8月</span>をすぎると、浅場のハゼは<span style="color:#c2410c">少なくなり</span><br>境水道など、まわりで見つかる</b>`, hrA(t, s, k, 3), [70, 190, 820], [40, 330, 1000]);
+      iwSrc(hzSrcN);
+      academyBadge();
+      return;
+    }
+    hzScene(t, T, { n: 3, h: 0.4 });
+    html += ftCard(P, `<b style="font-size:${P ? 34 : 36}px">東京湾：夏、底のほうの水の<br><span style="color:#c2410c">酸素がとても少なくなる</span>地点も</b><div style="font-size:26px;font-weight:800;margin-top:8px;color:#3a5a78">（底の水の酸素が 1Lに2mg 以下）</div>`, hrA(t, s, k, 4), [70, 190, 780], [40, 330, 1000]);
+    iwSrc(hzSrcT);
+    academyBadge();
+    hzNote();
+  },
+  // 秋：三重県 北西の風の日中に、海面や波打ちぎわに集まることがある
+  hz_aki(t, d, s, k) {
+    const P = PORTRAIT, T = t + 200;
+    hzScene(t, T, { n: 3, h: 0.45 });
+    html += ftCard(P, `<b style="font-size:${P ? 34 : 36}px"><span style="color:${HZ_SU}">秋</span>、<span style="color:#1f6fd1">北西の風</span>が吹く日の昼に<br><span style="color:#c2410c">海面や波打ちぎわ</span>に集まることも</b><div style="font-size:26px;font-weight:800;margin-top:8px;color:#3a5a78">三重県・伊勢湾の沿岸</div>`, fadeIn(t, 0.3), [70, 190, 800], [40, 330, 1000]);
+    iwSrc(hzSrcM);
+    academyBadge();
+    hzNote();
+  },
+  // マハゼの1年（まとめの輪）
+  hz_ring(t, d, s, k) {
+    const P = PORTRAIT, T = t + 220, kk = Math.min(k, 4);
+    hzScene(t, T, { n: 2, x: P ? 0 : -0.1 });
+    html += acDim(0.35);
+    const seg = kk === 4 ? 4 : kk + fadeIn(t - (s[`_k${kk}`] ?? 0), 0.2, 1.2);
+    hzRing(P ? 540 : 1220, P ? 820 : 560, P ? 230 : 250, HZ_RING, { seg, hi: kk === 4 ? null : Math.min(kk, 3), center: kk === 4 ? "また冬" : "マハゼ", center2: kk === 4 ? "巣穴の季節へ" : "の1年" });
+    iwSrc(`${hzSrcI}／${hzSrcT}`);
+    academyBadge();
+    hzNote("1年の輪は模式図（茨城県・東京都の資料から。場所によってずれる）。マハゼは3Dモデル（Fish Kit）");
+  },
+  // 広告の切れ目の前：1年で一生を終える？
+  hz_mid(t, d, s, k) {
+    const P = PORTRAIT, T = t + 250;
+    hzScene(t, T, { n: 3 });
+    html += acDim(0.5 * fadeIn(t, 0.2));
+    bigText(P ? 520 : 280, "ハゼは<br>1年で一生を終える？", k >= 1 ? "ヒントは北の海の研究に" : "", fadeIn(t, 0.3));
+    academyBadge();
+    hzNote();
+  },
+  // 北の海：k0 北海道大学・函館湾 → k1 1416尾 → k2 うろこの輪 → k3 産卵期 4〜6月
+  hz_kita(t, d, s, k) {
+    const P = PORTRAIT, T = t + 270, kk = Math.min(k, 3);
+    if (kk === 0) {
+      hzMap(t, HZ_SITES.slice(0, 1), 1, 0, [140.7, 41.8, 14]);
+      html += ftCard(P, `<b style="font-size:${P ? 36 : 38}px"><span style="color:#c2410c">北海道大学</span>などの研究</b><div style="font-size:28px;font-weight:900;margin-top:8px;color:#3a5a78">北海道・函館湾のマハゼ（1993年に報告）</div>`, fadeIn(t, 0.3), [70, 190, 760], [40, 330, 1000]);
+      iwSrc(hzSrcH);
+      academyBadge();
+      return;
+    }
+    if (kk === 2) {
+      const f = hzScene(t, T, { n: 1, dist: P ? 1.9 : 1.35, lx: -0.55 })[0];
+      const rings = (n) => { let g = `<svg width="300" height="300" viewBox="-150 -150 300 300"><path d="M -120 -110 L 120 -110 L 130 60 Q 0 150 -130 60 Z" fill="#e9eef2" stroke="#7d93a6" stroke-width="5"/>`; for (let i = 1; i <= n; i++) g += `<path d="M ${-120 + i * 22} ${-110 + i * 18} Q 0 ${-40 + i * 30} ${120 - i * 22} ${-110 + i * 18}" fill="none" stroke="#c2410c" stroke-width="5" opacity="0.85"/>`; return g + `<text y="140" text-anchor="middle" font-size="22" font-weight="900" fill="#3a5a78">うろこ（模式図）</text></svg>`; };
+      html += ftCard(P, `<div style="display:flex;gap:26px;align-items:center"><div>${rings(Math.min(4, Math.floor((t - (s._k2 ?? 0)) * 1.2)))}</div><div><b style="font-size:${P ? 34 : 36}px"><span style="color:#c2410c">うろこの輪</span>を数えて<br>1尾ずつ年齢を調べた</b><div style="font-size:28px;font-weight:900;margin-top:12px">函館湾では<span style="color:#c2410c">1年に2本</span></div></div></div>`, hrA(t, s, k, 2), [70, 190, 900], [40, 330, 1000]);
+      if (f) void 0;
+      iwSrc(hzSrcH);
+      academyBadge();
+      hzNote("うろこの輪は模式図。マハゼは3Dモデル（Fish Kit）");
+      return;
+    }
+    hzScene(t, T, { n: 4 });
+    html += ftCard(P, kk === 1 ? `<b style="font-size:${P ? 34 : 36}px">1991〜1992年、毎月とった</b>${hzBig("1416尾", "#c2410c", 86)}<div style="font-size:26px;font-weight:800;color:#3a5a78">オス547尾・メス869尾</div>` : `<b style="font-size:${P ? 34 : 36}px">函館湾で卵を産む時期</b><div style="margin-top:12px">${skwMonths([4, 5, 6], HZ_F, 1, P ? 880 : 760)}</div><div style="font-size:28px;font-weight:900">涸沼・三重の「冬」とは<span style="color:#c2410c">ずいぶん違う</span></div>`, hrA(t, s, k, 3), [70, 190, 840], [40, 330, 1000]);
+    iwSrc(hzSrcH);
+    academyBadge();
+    hzNote();
+  },
+  // クイズ4：産卵期がいちばん早いのは？ 答え A 宮崎
+  hz_quiz3(t, d, s, k) {
+    const P = PORTRAIT;
+    const ans = t > (s._k2 ?? 99) + 0.3;
+    hzMap(t, HZ_SITES, 1, ans ? 4 : -1, P ? [136.0, 36.0, 56] : [136.2, 36.0, 46]);
+    hrQuiz(P, `産卵期が<span style="color:#c2410c">いちばん早い</span>のは？`, [["A", "宮崎"], ["B", "東京"], ["C", "函館"]], t, s, k, 0);
+    iwSrc(ans ? hzSrcH : "");
+    academyBadge();
+  },
+  // 場所で変わる産卵期：上から（南→北）帯が出る
+  hz_map(t, d, s, k) {
+    const P = PORTRAIT, kk = Math.min(k, 3);
+    hzMap(t, HZ_SITES, 1, -1, P ? [136.0, 35.4, 56] : [133.2, 36.0, 46]);
+    html += acDim(0.15);
+    const prog = [2, 4, 5, 5][kk] + 0 * t;
+    html += card(P ? 60 : 900, P ? 1000 : 150, P ? 960 : 960, `<b style="font-size:${P ? 34 : 36}px">場所ごとの産卵期（報告の引用）</b><div style="margin-top:14px">${hzSeason(HZ_SEASON, Math.min(prog, kk === 0 ? 2 : kk === 1 ? 4 : 5) - 1 + fadeIn(t - (s[`_k${kk}`] ?? 0), 0, 1), P ? 880 : 880)}</div>${kk === 3 ? `<div style="font-size:30px;font-weight:900;margin-top:8px">南は<span style="color:${HZ_W}">冬</span>、北は<span style="color:${HZ_SP}">春から初夏</span>。<span style="color:#c2410c">場所でずれる</span></div>` : ""}`, fadeIn(t, 0.3), "padding:20px 28px");
+    iwSrc(hzSrcH);
+    academyBadge();
+  },
+  // 何年生きる？ k0 オス1歳 → k1 メス2歳 → k2 2〜3歳 多い → k3 寿命1〜3年 → k4 東京湾 90%
+  hz_age(t, d, s, k) {
+    const P = PORTRAIT, T = t + 330, kk = Math.min(k, 4);
+    const ff = hzScene(t, T, { n: 2, cm: kk >= 2 ? 18 : 14 });
+    if (kk <= 1 && ff[0] && ff[1]) { jzTag(ff[0], "オス", HZ_M); jzTag(ff[1], "メス", HZ_F); }
+    const msg = [
+      `<b style="font-size:${P ? 34 : 36}px"><span style="color:${HZ_M}">オス</span>：ほぼ<span style="color:#c2410c">満1歳</span>で大人に</b><div style="font-size:28px;font-weight:900;margin-top:10px">卵の季節のあと、<span style="color:#c2410c">死ぬものが多い</span><br>と考えられている</div>`,
+      `<b style="font-size:${P ? 34 : 36}px"><span style="color:${HZ_F}">メス</span>：大半が<span style="color:#c2410c">満2歳</span>で<br>卵を産む</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">体の大きな<span style="color:#c2410c">2歳・3歳</span>の魚も<br>比較的多い</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">函館湾のマハゼの寿命は</b>${hzBig("1〜3年", "#c2410c", 80)}<div style="font-size:26px;font-weight:800;color:#3a5a78">と推定（函館湾の研究）</div>`,
+      `<b style="font-size:${P ? 32 : 34}px">東京湾の古い報告（1940年）では</b>${hzBig("約90%", HZ_M, 80)}<div style="font-size:28px;font-weight:900">が<span style="color:#c2410c">満1歳</span>で大人に</div><div style="font-size:24px;font-weight:800;color:#3a5a78;margin-top:6px">函館湾の研究が、報告の中でくらべている</div>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 190, 780], [40, 330, 1000]);
+    iwSrc(hzSrcH);
+    academyBadge();
+    hzNote();
+  },
+  // 卵の数・場所によって違う
+  hz_age2(t, d, s, k) {
+    const P = PORTRAIT, T = t + 360;
+    hzScene(t, T, { n: 3, cm: 16 });
+    html += ftCard(P, k < 1 ? `<b style="font-size:${P ? 34 : 36}px">1尾のメスがお腹に持つ卵</b>${hzBig("約2万5千〜2万8千粒", "#c2410c", P ? 60 : 62)}<div style="font-size:26px;font-weight:800;color:#3a5a78">平均（函館湾）</div>` : `<b style="font-size:${P ? 36 : 38}px">1年で一生を終える？</b>${hzBig("場所によって違う", "#c2410c", P ? 64 : 68)}`, hrA(t, s, k, 1), [70, 190, 800], [40, 330, 1000]);
+    iwSrc(hzSrcH);
+    academyBadge();
+    hzNote();
+  },
+  // 育つ場所が減ると（中海）：k0 浅場の調べ → k1 産卵場の消失 → k2 11尾 → k3 205→62 → k4 島根の見方
+  hz_naka(t, d, s, k) {
+    const P = PORTRAIT, T = t + 380, kk = Math.min(k, 4);
+    if (kk <= 1) {
+      hzMap(t, [[133.25, 35.45, "中海（鳥取県・島根県）"]], 1, 0, [133.25, 35.47, 12]);
+      html += ftCard(P, kk === 0 ? `<b style="font-size:${P ? 34 : 36}px">鳥取県：中海に<span style="color:#c2410c">浅場</span>をつくり<br>稚魚の育つ場所として調べている</b>` : `<b style="font-size:${P ? 34 : 36}px"><span style="color:#c2410c">産卵場がなくなった</span>ことで<br>とれる量が減っていると<br>考えられている</b>`, hrA(t, s, k, 1), [70, 190, 800], [40, 330, 1000]);
+      iwSrc(hzSrcN);
+      academyBadge();
+      return;
+    }
+    hmBase();
+    hmCam(t, HMp(0, hmFloorY + 0.5, 0), { dist: 1.3, up: 0.25 });
+    html += acDim(0.5);
+    const a = hrA(t, s, k, 4);
+    const body = kk === 2 ? `<b style="font-size:${P ? 34 : 36}px">網でとれたマハゼ（4〜9月、月1回）</b>${hrBar([["前の2年", 30, "#9fb7c9", "約30尾"], ["2019年度", 11, "#c2410c", "11尾（約3分の1）"]], 30, P ? 420 : 560, 200)}`
+      : kk === 3 ? `<b style="font-size:${P ? 34 : 36}px">沈めたブロックのまわり</b>${hrBar([["前の年", 205, "#9fb7c9", "205尾"], ["2019年度", 62, "#c2410c", "62尾（7割ほど減少）"]], 205, P ? 420 : 560, 200)}`
+      : `<b style="font-size:${P ? 34 : 36}px">島根県水産技術センターの報告</b><div style="font-size:30px;font-weight:900;margin-top:12px">浅い<span style="color:#c2410c">砂や泥の底</span>が広がると<br>繁殖する場所・<span style="color:#c2410c">産卵床</span>が<br>増えるのに役立つ、という見方</div>`;
+    html += card(P ? 60 : 380, P ? 420 : 200, P ? 960 : 1160, body + `<div style="font-size:22px;font-weight:800;color:#3a5a78;margin-top:14px">${kk === 4 ? "（見方として示されたもの）" : "1か所の調べ。資源全体の増え減りを言うものではない"}</div>`, a, "padding:24px 32px");
+    iwSrc(kk === 4 ? hzSrcS : hzSrcN);
+    academyBadge();
+  },
+  // だから釣りでは
+  hz_tsuri(t, d, s, k) {
+    const P = PORTRAIT, T = t + 420, kk = Math.min(k, 4);
+    hzScene(t, T, { n: kk === 2 ? 2 : 4, cm: kk === 1 ? 12 : 10 });
+    const msg = [
+      `<b style="background:#2ecc71;color:#fff;padding:2px 16px;border-radius:999px;font-size:26px">だから釣りでは</b><div style="font-size:${P ? 34 : 34}px;font-weight:900;margin-top:12px">夏〜秋の河口・運河の浅い所は<br><span style="color:#c2410c">育ち盛りのハゼ</span>のすみか</div>`,
+      `<b style="font-size:${P ? 34 : 36}px">秋に<span style="color:#c2410c">10cm前後</span>に育つ<br>→ 秋は<span style="color:#c2410c">ハゼ釣りの季節</span>と言われる</b>`,
+      `<b style="font-size:${P ? 34 : 36}px"><span style="color:${HZ_W}">冬</span>は、砂の中で<br><span style="color:#c2410c">次の世代</span>を残す大事な季節</b>`,
+      `<b style="font-size:${P ? 34 : 36}px">子どもの数が<span style="color:#c2410c">年で大きく変わる</span>魚<br>育つ場所・卵を産む場所が大切</b>`,
+      `<b style="font-size:${P ? 32 : 34}px">河口は<span style="color:#c2410c">雨のあとの増水</span>に近づかない<br><span style="color:#c2410c">立入禁止</span>に入らない・<span style="color:#c2410c">ライフジャケット</span></b>`,
+    ];
+    html += ftCard(P, msg[kk], hrA(t, s, k, 4), [70, 170, 820], [40, 330, 1000]);
+    iwSrc(kk === 1 ? hzSrcI : kk === 3 ? hzSrcT : "");
+    academyBadge();
+    hzNote();
+  },
+  hz_sum(t, d, s, k) {
+    const P = PORTRAIT, T = t + 480;
+    hzScene(t, T, { n: 3 });
+    html += acDim(0.45);
+    const rows = [["冬", "オスが掘った砂や泥の巣穴の壁に、メスが卵を産む", "茨城県・三重県", HZ_W], ["春〜秋", "子どもは浮かんで広がり、5月2cm → 9月10cm前後", "東京都・茨城県", HZ_SP], ["北の海", "函館湾は産卵が4〜6月。2〜3歳の魚も、寿命は1〜3年と推定", "北海道大学", HZ_F]];
+    html += `<div class="big" style="top:${P ? 560 : 110}px;font-size:${P ? 58 : 60}px;opacity:${fadeIn(t, 0.1)}">マハゼの1年 まとめ</div>`;
+    rows.forEach(([a1, b1, c1, col], i) => {
+      const a = fadeIn(t, 0.4 + i * 0.45);
+      html += `<div class="card" style="left:${P ? 70 : 260}px;top:${(P ? 780 : 240) + i * (P ? 240 : 200)}px;width:${P ? 880 : 1400}px;padding:20px 30px;opacity:${a};transform:translateY(${(1 - a) * 30}px);display:flex;align-items:center;gap:26px"><b style="background:${col};color:#fff;font-size:${P ? 26 : 30}px;padding:10px 0;width:${P ? 200 : 240}px;text-align:center;border-radius:18px;flex:none">${a1}</b><div><div style="font-size:${P ? 30 : 34}px;font-weight:900">${b1}</div><div style="font-size:${P ? 24 : 26}px;color:#3a5a78">${c1}</div></div></div>`;
+    });
+    academyBadge();
+  },
+});
+
+
 
 let lastShot = null;
 window.ready = Promise.all(pending);
