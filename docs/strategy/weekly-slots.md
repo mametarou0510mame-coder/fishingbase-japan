@@ -1,4 +1,32 @@
-# 週の投稿枠（2026-12-06 から）
+# 週の投稿枠（2026-12-12 から。2026-12-11 オーナー方針）
+
+**この節がいちばん優先。** 下の古い節（12/6〜12/11 の毎日1本の枠）と食い違うときはこちら。
+
+## 枠と時刻
+| 種類 | 曜日・時刻 | 正本 | 仕組み |
+|---|---|---|---|
+| YouTube 長尺 | 水・土 18:17（予約公開） | data/sns/weekly-slots.json | long-upload.yml（前日のうちに予約） |
+| カワドキ | 土 12:17（予約公開） | data/sns/kawa-slots.json | 同上 |
+| YouTube ショート | 日・月（前の土の長尺の1本目・2本目）、木・金（前の水の長尺の1本目・2本目）21:17 | content/cg/short-<slug>.json・short-<slug>-b.json | long-upload の reserve-shorts → cg-short.yml |
+| Instagram 3Dリール | 毎日1本 21:17 以降（日・月・木・金は YouTube ショートと同じもの。火・水・土は過去の3D動画の新しい切り抜き＝data/sns/ig-clips.json、土はカワドキのショートも） | 同上 | long-upload の ig-due |
+| Instagram カルーセル | 1日2件：12:30（day）・23:00（night）。まだ出していない題材 | ig_images.py | ig-images.yml |
+| 明日の釣れる時間（カルーセル） | 毎日 18:07（だめなら 21:07）。金曜は週末版（土・日）。1つの日付につき1回 | ig_images.py jikan | ig-images.yml |
+
+- 長尺・カワドキは **オーナーが最終チェックで go を出した回だけ** 枠に入れる。ORDER（在庫）から自動では出さない。ほかの曜日に長尺の slot を入れない。
+- 豆知識・ガイドなど、長尺から作ったもの以外のショートは YouTube に出さない。Instagram の予告リール（ig-yt-promo）は止めた。
+- ずんだもん・きりたん（釣れないのだ。）は打ち切り（#4 negakari・#5 sabiki も出さない）。
+
+## 重複を出さない（投稿の関所 scripts/sns/dedupe.py）
+- Instagram・YouTube に投稿する処理は全部、API の直前に関所を通る。内容キー（trivia-<id>・guide-<slug>・column-<slug>・jikan-<日付>・short-cg-<slug>・長尺の slug）が同じプラットフォームに出ていれば出さない。リールとカルーセルで同じ題材は同じキー。
+- 記録は data/sns/posted.json（投稿中→済み。GitHub Actions では API で main に直接書く）。本物のアカウント（IG 最近50件の1行目・YT 最近の動画のタイトル）でも止める。
+- 決まった時刻から12時間（釣れる時間は当日になったら）を過ぎた回は出さない。出し切ったらその枠は出さない（出し直さない）。
+- 新しい投稿の処理を作るときも、必ず dedupe.run を通す（tests/test_dedupe.py が push のたびに確かめる）。
+- 毎朝 sns-dup-check.yml が data/sns/dup-audit.json に重複の見張りの結果を書く。
+- 1週間の予定の確かめ：`python scripts/sns/yt_long.py week-plan 2026-12-12 7`
+
+---
+
+# （古い）週の投稿枠（2026-12-06〜12-11）
 
 2026-12-03 オーナー変更。古い資料（ORDER・DOKO・NOT_BEFORE の運用）と食い違うときはこちらが優先。**12/5（土）の投稿まではこれまでどおり**（ORDER の 18:17・DOKO の水土 12:17）。
 
