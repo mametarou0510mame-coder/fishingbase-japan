@@ -468,6 +468,8 @@ def main():
     chapters = open(chap, encoding="utf-8").read().strip()
     # 2026-11-04 スマホのアプリでは、目次（0:00 …）から後ろの文が概要欄に出ないので、目次はいちばん最後に置く
     desc = [" ".join(src["video"]["scenes"][0]["lines"]), ""]
+    if src.get("yt_lead"):  # 説明欄の頭（その回の視聴者に向けた1〜2行と出典。2026-12-11 オーナー：回ごとに作る）
+        desc = list(src["yt_lead"]) + [""]
     if src.get("pr"):  # 道具紹介の動画：冒頭で広告であることを示す（ステルスマーケティング規制）
         desc = ["【PR】この動画は広告リンクを含みます。", ""] + desc
     # 2026-11-04 YouTube も Amazon（もしも、a_id 5877693）の提携が承認されたので、楽天と Amazon の両方を出す
@@ -496,7 +498,7 @@ def main():
     base_tags = ["カワドキ", "川釣り", "釣り", "関西 釣り", "ツレドキ", "ツレドキ関西"] if is_kawa(slug) else ["釣り", "釣り初心者", "関西 釣り", "堤防釣り", "釣り方", "ツレドキ関西"]
     tags = base_tags + [t for g in gs for t in g["targets"][:2]] + src.get("tags", [])
     meta = {
-        "snippet": {"title": yt_title(src["title"])[:100], "description": desc_fit(desc), "tags": tags[:25], "categoryId": "26", "defaultLanguage": "ja", "defaultAudioLanguage": "ja"},
+        "snippet": {"title": (src.get("yt_title") or yt_title(src["title"]))[:100], "description": desc_fit(desc), "tags": tags[:25], "categoryId": "26", "defaultLanguage": "ja", "defaultAudioLanguage": "ja"},
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False},
     }
     # 2026-11-28 オーナー：API で上げた動画は Studio の「アップロードのデフォルト設定」（収益化オンなど）が効かず、

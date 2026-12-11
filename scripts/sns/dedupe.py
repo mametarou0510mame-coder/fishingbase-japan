@@ -220,15 +220,22 @@ def yt_recent(limit=50):
             return None
         H = {"Authorization": f"Bearer {tok}"}
         up = _http_json("https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true", headers=H)["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
-        items = _http_json(f"https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults={limit}&playlistId={up}", headers=H).get("items", [])
-        ids = [i["contentDetails"]["videoId"] for i in items]
+        # アップロードの再生リストは日付順とはかぎらない（予約中・非公開が先に来ることがある）ので、200件読んで新しい順にならべる
+        ids, page = [], ""
+        for _ in range(4):
+            r = _http_json(f"https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId={up}{page}", headers=H)
+            ids += [i["contentDetails"]["videoId"] for i in r.get("items", [])]
+            if not r.get("nextPageToken"):
+                break
+            page = f"&pageToken={r['nextPageToken']}"
         out = []
-        if ids:
-            vs = _http_json(f"https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id={','.join(ids)}", headers=H).get("items", [])
+        for k in range(0, len(ids), 50):
+            vs = _http_json(f"https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id={','.join(ids[k:k + 50])}", headers=H).get("items", [])
             for v in vs:
                 st = v.get("status", {})
-                out.append((v["snippet"]["title"].strip(), st.get("publishAt") or v["snippet"].get("publishedAt", ""), v["id"], st.get("privacyStatus", "")))
-        _live["youtube"] = out
+                out.append((v["snippet"]["title"].strip(), st.get("publishAt") or v["snippet"].get("publishedAt", ""), v["id"], st.get("privacyStatus", ""), v["snippet"].get("publishedAt", "")))
+        out.sort(key=lambda x: x[4], reverse=True)  # 上げた日時の新しい順
+        _live["youtube"] = [x[:4] for x in out]
     except Exception as e:
         warn(f"YouTube の最近の動画を読めませんでした（記録だけで確かめます）: {str(e)[:200]}")
         _live["youtube"] = None
@@ -431,10 +438,11 @@ def audit():
             g.setdefault(line, []).append({"id": mid, "at": ts, "type": mt, "url": link})
         out["instagram"] = [{"line": k, "posts": v} for k, v in g.items() if k and len(v) > 1]
         out["instagram_n"] = len(ig)
-    yt = yt_recent(50)
+    yt = yt_recent()
     if yt is None:
         out["youtube_error"] = "読めませんでした"
     else:
+        yt = yt[:50]  # 上げた日時が新しい50件（予約中・非公開も含む）
         g = {}
         for t, ts, vid, st in yt:
             g.setdefault(t, []).append({"id": vid, "at": ts, "status": st})
