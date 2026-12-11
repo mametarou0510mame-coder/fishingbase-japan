@@ -14591,7 +14591,7 @@ Object.assign(SHOTS, {
     skwView(t, P ? 4 : 2, P ? 46 : 42);
     skwZones(fadeIn(t, 0.6));
     html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 380}px;background:linear-gradient(rgba(2,14,28,.6),rgba(2,14,28,0))"></div>`;
-    bigText(P ? 0 : 40, "川のスズキ<br>9割以上がメス？", "京都大学などの研究から", P ? 1 : clamp01(t / 0.25));
+    bigText(P ? 0 : 40, s.big || "川のスズキ<br>9割以上がメス？", s.bigsub || "京都大学などの研究から", P ? 1 : clamp01(t / 0.25));  // s.big：ショートごとの問い（2026-12-11）
     if (k >= 1 || t > 6) {
       const a = fadeIn(t - (s._k1 ?? 6), 0.2);
       let ic = "";
