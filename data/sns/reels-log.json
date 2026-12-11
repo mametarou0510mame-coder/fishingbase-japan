@@ -1714,6 +1714,13 @@
    "youtube": "hXEOc_sDcyo",
    "youtube_publish_at": "2026-12-12T12:17:00Z",
    "scheduled": true
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-doko-kanman",
+   "id": "cg-doko-kanman-2026-12-10",
+   "at": "2026-12-12T04:43+09:00",
+   "instagram": "17980922678935059"
   }
  ]
 }
