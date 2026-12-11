@@ -1,0 +1,26 @@
+name: YouTube unschedule
+
+# 予約中の動画の予約を取り消して、非公開のままにする（動画は消さない。公開済みの動画には何もしない）。
+# 2026-12-11 オーナー：打ち切りにした連載の予約（#4 cg-nayami-negakari の長尺・ショート）を取り消す。
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "YouTube の動画ID（空白区切り）"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  unschedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unschedule
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python scripts/sns/yt_unschedule.py ${{ github.event.inputs.ids }}

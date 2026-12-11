@@ -1,8 +1,12 @@
-# Instagram の画像投稿（カルーセル＝スワイプで見る複数枚）。1日2回。
-#   6:00  今アツい釣り場（最近の釣果が多い釣り場と、今日のねらい目）
-#   23:00 釣り方（ガイド）・釣りの豆知識・サイトの機能紹介 を順番に
+# Instagram の画像投稿（カルーセル＝スワイプで見る複数枚）。
+#   night 23:00 釣り方（ガイド）・釣りの豆知識・サイトの機能紹介・コラム のうち、まだ出していない題材（1日2件の1件目）
+#   day   12:30 同じく、まだ出していない題材（1日2件の2件目。2026-12-11 オーナー決定）
+#   jikan 18:00〜23:59 明日の釣れる時間（金曜は週末＝土・日）。1つの日付につき1回だけ（2026-12-11 オーナー：釣れる時間はすべてカルーセル）
+#   morning 今アツい釣り場（手動だけ）
+# 題材は内容キー（trivia-<id>・guide-<slug>・column-<slug>・jikan-<日付> など）で、リールとカルーセルで共通。
+# 出し切ったらその枠は出さない（同じものを出し直さない。2026-12-11 オーナー「ダブりは確実にないように」）。投稿は関所（dedupe.py）を通す。
 # 使い方:
-#   python scripts/sns/ig_images.py make <morning|night> <outdir>   … 画像とキャプションを作る
+#   python scripts/sns/ig_images.py make <night|day|jikan|morning> <outdir>   … 画像とキャプションを作る
 #   python scripts/sns/ig_images.py publish <outdir> <画像のURLの頭>  … Instagram に投稿する
 import json, os, sys, time
 from datetime import datetime, timedelta, timezone
@@ -10,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(__file__))
+import dedupe  # noqa: E402
 import discuss  # noqa: E402
 import reels  # noqa: E402
 from draw import FONT_BLACK, FONT_BOLD, FONT_REG, GLOW, MUTED, NAVY, NAVY2, RED, TEAL, WHITE, font, logo, wave_fill  # noqa: E402
@@ -282,11 +287,16 @@ def make_notes_feature(out, n, day):
     return files, "\n".join(cap), n["key"]
 
 
-def make_guide(out, log):
+def pick_guide(used):
     import glob
-    done = {p["key"] for p in log["posts"]}
     gs = sorted((json.load(open(f, encoding="utf-8")) for f in glob.glob("content/guides/*.json") if not os.path.basename(f).startswith("_")), key=lambda g: g["no"])
-    g = next((x for x in gs if f"guide-{x['slug']}" not in done), gs[len(done) % len(gs)])
+    return next((x for x in gs if f"guide-{x['slug']}" not in used), None)
+
+
+def make_guide(out, used):
+    g = pick_guide(used)
+    if not g:
+        return None
     files = []
     cover(f"{out}/1.jpg", f"釣り方ガイド No.{g['no']}", g["title"], g["sub"])
     files.append("1.jpg")
@@ -306,10 +316,10 @@ def make_guide(out, log):
     return files, "\n".join(cap), f"guide-{g['slug']}"
 
 
-def make_trivia(out, log):
-    items = json.load(open("content/trivia.json", encoding="utf-8"))
-    done = {p["key"] for p in log["posts"]}
-    t = next((x for x in items if f"trivia-{x['id']}" not in done), items[len(done) % len(items)])
+def make_trivia(out, used):
+    t = reels.pick_trivia(used)
+    if not t:
+        return None
     cover(f"{out}/1.jpg", f"釣りの豆知識 No.{t['no']}", "Q. " + t["title"], "答えはスワイプ →", page_hint=False)
     def body(d, y):
         y = text_body(t["lines"], 44)(d, y)
@@ -441,9 +451,8 @@ FEATURES = [
 ]
 
 
-def make_feature(out, log):
-    done = {p["key"] for p in log["posts"]}
-    ft = next((x for x in FEATURES if x["key"] not in done), None)
+def make_feature(out, used):
+    ft = next((x for x in FEATURES if x["key"] not in used), None)
     if not ft:
         return None
     cover(f"{out}/1.jpg", ft["tag"], ft["title"], ft["sub"])
@@ -468,52 +477,220 @@ def urllib_get(url):
     return urllib.request.urlopen(url, timeout=60)
 
 
+# コラム（サイトの「釣りの疑問」。出典つきで事実を確かめたもの）。同じ題材の豆知識が出ていれば出さない
+COLUMN_ALIAS = {"ooshio-koshio-naze": ["trivia-oshio"]}
+
+
+def column_keys(c):
+    return [f"column-{c['slug']}"] + COLUMN_ALIAS.get(c["slug"], [])
+
+
+def pick_column(used):
+    import glob
+    cs = sorted((json.load(open(f, encoding="utf-8")) for f in glob.glob("content/columns/*.json") if not os.path.basename(f).startswith("_")), key=lambda c: c["no"])
+    return next((c for c in cs if not set(column_keys(c)) & used), None)
+
+
+def make_column(out, used):
+    c = pick_column(used)
+    if not c:
+        return None
+    cover(f"{out}/1.jpg", f"釣りの疑問 No.{c['no']}", c["title"].split(" ")[0], "答えはスワイプ →", page_hint=False)
+    card(f"{out}/2.jpg", 0, "A. 結論から", text_body([c["answer"]], 40))
+    files = ["1.jpg", "2.jpg"]
+    for i, sec in enumerate(c["sections"][:4], 1):
+        paras = [p for p in sec.get("p", [])][:2]
+        if sec.get("list"):
+            card(f"{out}/{i + 2}.jpg", i, sec["h"], rows_body([(x, "") for x in sec["list"][:5]], 38, 28))
+        else:
+            card(f"{out}/{i + 2}.jpg", i, sec["h"], text_body(paras, 40))
+        files.append(f"{i + 2}.jpg")
+    card(f"{out}/{len(files) + 1}.jpg", 0, "持ち帰りたい1つ", text_body([c.get("takeaway") or c["description"]], 44))
+    files.append(f"{len(files) + 1}.jpg")
+    cap = [f"【釣りの疑問】{c['title']}", "", c["answer"], ""]
+    cap += [f"・{sec['h']}" for sec in c["sections"][:5]]
+    if c.get("video", {}).get("youtube"):
+        cap += ["", "▼海の中の動き（3DCG）はYouTubeで", f"https://youtu.be/{c['video']['youtube']}"]
+    cap += site_lead(f"/column/{c['slug']}/", "出典つきのくわしい解説")
+    cap += ["", TAGS + " #釣りの疑問"]
+    return files, "\n".join(cap), column_keys(c)
+
+
+# ---------- 明日の釣れる時間（2026-12-11 オーナー：釣れる時間はすべてカルーセル。前の日の 18:00〜23:59 に1回だけ） ----------
+def jikan_targets(t):
+    """t（日本時間）に出す「明日の釣れる時間」の対象日。18時より前なら []（遅れた回は出さない）。金曜は土・日"""
+    if t.hour < 18:
+        return []
+    d1 = (t + timedelta(days=1)).date()
+    ds = [d1.isoformat()]
+    if t.weekday() == 4:  # 金曜は週末版
+        ds.append((d1 + timedelta(days=1)).isoformat())
+    return ds
+
+
+def make_jikan(out, dates):
+    data = json.load(open(os.environ["TODAY_JSON"])) if os.environ.get("TODAY_JSON") else json.load(urllib_get(f"{SITE}/sns/today.json"))
+    have = [d["date"] for d in data["dates"]]
+    dates = [d for d in dates if d in have]
+    if not dates:
+        raise SystemExit("サイトのデータに対象の日付がありません")
+    tide = {d["date"]: d.get("tideName", "") for d in data["dates"]}
+
+    def best(s, date):
+        ws = s["days"].get(date, {}).get("windows", [])
+        return max(ws, key=lambda w: w["score"]) if ws else None
+
+    weekend = len(dates) > 1
+    md2 = reels.md
+    label = "週末の釣れる時間" if weekend else "明日の釣れる時間"
+    sub = "・".join(f"{md2(d)}・{tide[d]}" for d in dates)
+    cover(f"{out}/1.jpg", "前の日のうちに釣行計画", label, sub)
+    files = ["1.jpg"]
+    cap = [f"【{label}】{' '.join(md2(d) + ' ' + tide[d] for d in dates)}", "", "前の日のうちに、釣行計画にどうぞ。", ""]
+    no = 1
+    for date in dates:
+        ranked = sorted([s for s in data["spots"] if best(s, date)], key=lambda s: (-best(s, date)["score"], -s.get("recentReports", 0)))[:5]
+        # 時間帯ごとのねらい目（始まる時間の順）
+        rows = sorted(((best(s, date)["from"], f"{best(s, date)['from']}:00〜{best(s, date)['to']}:00　{best(s, date)['grade']}", f"{s['name']}" + (f"（{'・'.join(best(s, date)['reasons'])}）" if best(s, date).get("reasons") else "")) for s in ranked))
+        head = f"{md(date)}{tide[date]}のねらい目" if weekend else "時間帯ごとのねらい目"
+        card(f"{out}/{len(files) + 1}.jpg", no, head, rows_body([(a, b) for _, a, b in rows], 40, 28) if rows else text_body(["営業時間内に目立つねらい目が少ない日です。"], 44))
+        files.append(f"{len(files) + 1}.jpg")
+        no += 1
+        windy = sum(1 for s in data["spots"] if (s["days"].get(date, {}).get("maxWind") or 0) >= 10)
+        cap.append(f"▼{md2(date)} {tide[date]}" + (f"（⚠ {windy}か所で風速10m以上の予報）" if windy else ""))
+        cap += [f"・{a}　{b}" for _, a, b in rows] or ["・目立つねらい目が少ない日です"]
+        cap.append("")
+        td = reels.tide_day("OS", date)
+        if td:
+            hm = lambda e: f"{int(e['time'][:2])}:{e['time'][3:]}"  # noqa: E731
+            trows = [(f"満潮 {hm(e)}", f"{e['cm']}cm") for e in td["high"]] + [(f"干潮 {hm(e)}", f"{e['cm']}cm") for e in td["low"]]
+            trows.sort(key=lambda r: int(r[0].split(" ")[1].replace(":", "")))
+            card(f"{out}/{len(files) + 1}.jpg", no, f"{md(date)}の潮（大阪）" if weekend else "明日の潮（大阪）", rows_body(trows, 44, 30))
+            files.append(f"{len(files) + 1}.jpg")
+            no += 1
+            if not weekend:
+                cap += ["▼明日の潮（大阪・気象庁の推算潮位）", "満潮 " + "・".join(f"{e['time']}（{e['cm']}cm）" for e in td["high"]), "干潮 " + "・".join(f"{e['time']}（{e['cm']}cm）" for e in td["low"]), ""]
+    # 最近の釣果（直近の日の、釣り場ごとに一番の釣果）
+    cdays = sorted(data.get("catches", {}).keys(), reverse=True)
+    crow = []
+    if cdays:
+        seen = {}
+        for it in data["catches"][cdays[0]]:
+            if "種類不明" in it["species"]:
+                continue
+            sc = (it["sizeCm"] or 0) * 10 + min(it["count"] or 0, 500)
+            if it["spot"] not in seen or sc > seen[it["spot"]][0]:
+                seen[it["spot"]] = (sc, it)
+        for _, it in sorted(seen.values(), key=lambda x: -x[0])[:5]:
+            cnt, size = it["count"] or 0, it["sizeCm"]
+            val = f"{cnt}匹" if cnt >= 10 else (f"{size:g}cm" if size else (f"{cnt}匹" if cnt else ""))
+            crow.append((it["name"], f"{it['species'].split('（')[0]} {val}".strip()))
+    if crow:
+        card(f"{out}/{len(files) + 1}.jpg", no, f"最近の釣果（{md2(cdays[0])}）", rows_body(crow, 40, 30))
+        files.append(f"{len(files) + 1}.jpg")
+        no += 1
+        cap += [f"▼最近の釣果（{md2(cdays[0])}）"] + [f"・{a}：{b}" for a, b in crow] + [""]
+    card(f"{out}/{len(files) + 1}.jpg", 0, "釣り場ごとの潮・風・波はサイトで", text_body([
+        "釣り場ごとのタイドグラフ・天気・風・波と、最近の釣果は「ツレドキ関西」で見られます。",
+        "プロフィールのリンクから開けます（無料・登録なし）。",
+        "出かける前に、風と波の予報・注意報と、釣り場のルールを確かめてください。ライフジャケットを着ましょう。"], 42))
+    files.append(f"{len(files) + 1}.jpg")
+    cap += ["潮の動き・朝夕のまずめ・営業時間・風の予報（気象庁）から計算した目安です。釣果は各施設・釣具店の発表より。予報は変わることがあるので、出かける前にもう一度確認してください。"]
+    cap += site_lead("/", "釣り場ごとのタイドグラフ・天気・最近の釣果")
+    cap += ["", TAGS + " #釣り情報 #釣果情報"]
+    return files, "\n".join(cap), dedupe.jikan_keys(dates)
+
+
+def set_deadline(info, deadline):
+    if deadline:
+        info["deadline"] = deadline.isoformat(timespec="minutes")
+
+
 def make(slot, out):
     os.makedirs(out, exist_ok=True)
-    log = load_log()
+    used = dedupe.used("instagram")
     day = now()
     if day.hour >= 20:
         day = day + timedelta(days=1)
     ds = day.strftime("%Y-%m-%d")
+    deadline = None
     if slot.startswith("feature"):  # 機能紹介をすぐ出す（feature または feature:<key>）
         want = slot.split(":", 1)[1] if ":" in slot else None
         if want:
-            log = {"posts": [p for p in log["posts"] if p["key"] != want]}
             global FEATURES
             FEATURES = [f for f in FEATURES if f["key"] == want]
-        files, cap, key = make_feature(out, log)
+        res = make_feature(out, used)
+    elif slot == "jikan":
+        t = now()
+        dates = [d for d in jikan_targets(t) if f"jikan-{d}" not in used]
+        if not dates:
+            print("::notice::明日の釣れる時間：出す日付がありません（18時より前・または出し済み）")
+            return
+        res = make_jikan(out, dates)
+        deadline = datetime.fromisoformat(f"{dates[0]}T00:00:00+09:00")  # 当日になったら出さない
+        ds = dates[0]
     elif slot == "morning":
         notes = load_notes(ds)
-        if notes and notes["key"] not in {p["key"] for p in log["posts"]}:
-            files, cap, key = make_notes_feature(out, notes, ds)  # 運営の現場情報の特集（初回）
+        if notes and notes["key"] not in used:
+            res = make_notes_feature(out, notes, ds)  # 運営の現場情報の特集（初回）
         else:
-            files, cap, key = make_hot(out, ds, notes)
+            res = make_hot(out, ds, notes)
     else:
-                # 3日ごとに「機能紹介」を入れる（紹介し終わったら、釣り方と豆知識を1日おきに）
-        k = day.toordinal() % 3
-        res = make_feature(out, log) if k == 2 else None
-        if not res:
-            res = make_guide(out, log) if k == 0 or (k == 2 and day.toordinal() % 2 == 0) else make_trivia(out, log)
-        files, cap, key = res
+        # night（23:00）・day（12:30）：まだ出していない題材を、機能紹介 → 釣り方・豆知識（1日おき）→ コラム の順で
+        k = day.toordinal() % 2
+        order = [make_feature] + ([make_guide, make_trivia] if (k == 0) == (slot == "night") else [make_trivia, make_guide]) + [make_column]
+        res = None
+        for fn in order:
+            res = fn(out, used)
+            if res:
+                break
+        base = now().replace(hour=23 if slot == "night" else 12, minute=0 if slot == "night" else 30, second=0, microsecond=0)
+        if (slot == "night" and now().hour < 12) or (slot == "day" and now().hour < 6):
+            base -= timedelta(days=1)  # 日付をまたいで遅れた回
+        deadline = base + timedelta(hours=12)
+    if not res:
+        print(f"::warning::{slot}：まだ出していない題材がありません。この枠は出しません（同じものを出し直さない）。新しい題材を足してください")
+        return
+    files, cap, keys = res
+    keys = [keys] if isinstance(keys, str) else keys
     stamp = f"{slot}-{ds}"
-    json.dump({"key": key, "stamp": stamp, "files": files, "caption": cap}, open(f"{out}/post.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    info = {"key": keys[0], "keys": keys, "stamp": stamp, "files": files, "caption": cap}
+    set_deadline(info, deadline)
+    json.dump(info, open(f"{out}/post.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(cap)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
-        open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(f"## {key}\n```\n{cap}\n```\n")
+        open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write(f"## {keys}\n```\n{cap}\n```\n")
 
 
 def publish(out, base):
+    if not os.path.exists(f"{out}/post.json"):
+        print("::notice::出すものがありません")
+        return
     p = json.load(open(f"{out}/post.json", encoding="utf-8"))
     uid, tok = clean(os.environ.get("IG_USER_ID")), clean(os.environ.get("IG_TOKEN"))
     if not uid or not tok:
         print("::warning::IG_USER_ID / IG_TOKEN が未設定です")
         return
+    if p.get("deadline") and not os.environ.get("POST_DEADLINE"):
+        os.environ["POST_DEADLINE"] = p["deadline"]
+    cap = reels.cap_tags(discuss.with_yt(p["caption"]))
+    pid = dedupe.run("instagram", p.get("keys") or [p["key"]], cap, lambda: _publish(p, base, uid, tok, cap), kind="carousel")
+    if not pid:
+        return
+    print(f"::notice::Instagram 画像投稿 ok {pid}（{p['key']}）")
+    log = load_log()
+    log["posts"].append({"key": p["key"], "keys": p.get("keys", [p["key"]]), "id": pid, "at": now().isoformat(timespec="minutes")})
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    json.dump(log, open(LOG, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def _publish(p, base, uid, tok, cap):
     api = "https://graph.facebook.com/v21.0"
     kids = []
     for f in p["files"]:
         c = http("POST", f"{api}/{uid}/media", {"image_url": f"{base}/{p['stamp']}-{f}", "is_carousel_item": "true", "access_token": tok})
         kids.append(c["id"])
-    parent = http("POST", f"{api}/{uid}/media", {"media_type": "CAROUSEL", "children": ",".join(kids), "caption": reels.cap_tags(discuss.with_yt(p["caption"])), "access_token": tok})
+    parent = http("POST", f"{api}/{uid}/media", {"media_type": "CAROUSEL", "children": ",".join(kids), "caption": cap, "access_token": tok})
     for _ in range(30):
         st = http("GET", f"{api}/{parent['id']}?fields=status_code&access_token={tok}")
         if st.get("status_code") == "FINISHED":
@@ -522,11 +699,7 @@ def publish(out, base):
             raise RuntimeError(f"Instagram の処理に失敗: {st}")
         time.sleep(5)
     r = http("POST", f"{api}/{uid}/media_publish", {"creation_id": parent["id"], "access_token": tok})
-    print(f"::notice::Instagram 画像投稿 ok {r.get('id')}（{p['key']}）")
-    log = load_log()
-    log["posts"].append({"key": p["key"], "id": r.get("id"), "at": now().isoformat(timespec="minutes")})
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
-    json.dump(log, open(LOG, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return r.get("id")
 
 
 if __name__ == "__main__":

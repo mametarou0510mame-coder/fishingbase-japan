@@ -5,12 +5,13 @@ name: SNS reels
 #   20:00 明日の釣れる時間（tomorrow）、金曜は週末の釣れる時間（weekend）
 # 18:00 お得情報（deals）の定期投稿は 2026-11-14 オーナー判断で停止（手動の workflow_dispatch では作れる）。
 # 定期投稿は data/sns/video-posts.json の enabled が true の時だけ。
+# 2026-12-11 オーナー：釣れる時間（spots・tomorrow・weekend）はすべてカルーセル（ig-images.yml の jikan）にした。ここでの定期投稿は止めた（手動は残す）。
+#   豆知識・ガイドは YouTube に出さない（YouTube ショートは長尺からの週4本だけ）。題材を出し切ったら出さない（同じものを出し直さない）。
+#   投稿は関所（scripts/sns/dedupe.py）を通す。決まった時刻から12時間を過ぎた回は出さない（POST_DEADLINE）。
 on:
   schedule:
-    - cron: "40 20 * * *" # 05:40 JST → 06:00 spots
-    - cron: "40 2 * * *" # 11:40 JST → 12:00 guide
-    - cron: "40 14 * * *" # 23:40 JST → 00:00 trivia
-    - cron: "40 10 * * *" # 19:40 JST → 20:00 明日の釣れる時間（金曜は週末の釣れる時間）
+    - cron: "40 2 * * *" # 11:40 JST → 12:00 guide（Instagram だけ。まだ出していないガイドがあれば）
+    - cron: "40 14 * * *" # 23:40 JST → 00:00 trivia（Instagram だけ。まだ出していない豆知識があれば）
   workflow_dispatch:
     inputs:
       slot:
@@ -33,9 +34,15 @@ concurrency:
   group: sns-reels
   cancel-in-progress: false
 
+env:
+  GITHUB_TOKEN: ${{ github.token }} # 投稿の関所（scripts/sns/dedupe.py）が「投稿中・済み」の記録を main に書く
+
 jobs:
   reel:
     runs-on: ubuntu-latest
+    concurrency:
+      group: ig-post # Instagram に投稿する workflow は全部この group（同時に2つ投稿しない。2026-12-11）
+      cancel-in-progress: false
     timeout-minutes: 75
     services:
       voicevox:
@@ -57,35 +64,46 @@ jobs:
             SLOT="${{ github.event.inputs.slot }}"; PUB="${{ github.event.inputs.publish }}"; WAIT="${{ github.event.inputs.wait }}"
           else
             case "${{ github.event.schedule }}" in
-              "40 20 * * *") SLOT=spots ;;
               "40 2 * * *") SLOT=guide ;;
               "40 14 * * *") SLOT=trivia ;;
-              "40 10 * * *") [ "$(TZ=Asia/Tokyo date +%u)" = 5 ] && SLOT=weekend || SLOT=tomorrow ;;
+              *) echo "::notice::この時刻の定期投稿は止めた（${{ github.event.schedule }}）"; SLOT=none ;;
             esac
             PUB=$(python3 -c "import json;print('true' if json.load(open('data/sns/video-posts.json')).get('enabled') else 'false')")
             WAIT=true
+            # 決まった時刻から12時間を過ぎたら出さない（遅れた回を翌日にずらさない）
+            DL=$(python3 -c "
+          from datetime import datetime, timedelta, timezone
+          j = timezone(timedelta(hours=9)); n = datetime.now(j)
+          h = 12 if '$SLOT' == 'guide' else 0
+          t = n.replace(hour=h, minute=0, second=0, microsecond=0)
+          if h == 0 and n.hour >= 12: t += timedelta(days=1)
+          if h == 12 and n.hour < 6: t -= timedelta(days=1)
+          print((t + timedelta(hours=12)).isoformat())")
+            echo "POST_DEADLINE=$DL" >> $GITHUB_ENV
           fi
           case "$SLOT" in spots) H=6 ;; guide) H=12 ;; deals) H=18 ;; trivia) H=0 ;; weekend|tomorrow) H=20 ;; *) H=$(TZ=Asia/Tokyo date +%-H) ;; esac
           echo "slot=$SLOT" >> $GITHUB_OUTPUT; echo "publish=$PUB" >> $GITHUB_OUTPUT; echo "wait=$WAIT" >> $GITHUB_OUTPUT; echo "hour=$H" >> $GITHUB_OUTPUT
           echo "::notice::slot=$SLOT publish=$PUB"
       - name: Install fonts, ffmpeg, Python packages
-        if: steps.s.outputs.slot != 'guide'
+        if: steps.s.outputs.slot != 'guide' && steps.s.outputs.slot != 'none'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra ffmpeg > /dev/null
           pip install --quiet pillow numpy
       - name: Make video
         id: make
-        if: steps.s.outputs.slot != 'guide'
+        if: steps.s.outputs.slot != 'guide' && steps.s.outputs.slot != 'none'
         run: |
           python scripts/sns/reels.py make ${{ steps.s.outputs.slot }} build/reels
+          # 出す題材がない（出し切った・もう出ている）ときは何もしない
+          [ -f build/reels/post.json ] || { echo "id=" >> $GITHUB_OUTPUT; exit 0; }
           ID=$(python3 -c "import json;print(json.load(open('build/reels/post.json'))['id'])")
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:50021/version >/dev/null && break; sleep 5; done
           python scripts/video/narrate.py build/reels/$ID.json
           python scripts/video/render.py $ID --outdir public/sns
           echo "id=$ID" >> $GITHUB_OUTPUT
       - name: Save preview (publish=false)
-        if: steps.s.outputs.slot != 'guide' && steps.s.outputs.publish != 'true'
+        if: steps.s.outputs.slot != 'guide' && steps.make.outputs.id != '' && steps.s.outputs.publish != 'true'
         run: |
           ID=${{ steps.make.outputs.id }}
           git config user.name "tsuredoki-bot"
@@ -96,7 +114,7 @@ jobs:
           git add -A && git commit -qm "reel preview: $ID"
           for i in 1 2 3 4 5; do git push origin long-media && exit 0; sleep 15; git pull --rebase origin long-media; done; exit 1
       - name: Put video on the site
-        if: steps.s.outputs.slot != 'guide' && steps.s.outputs.publish == 'true'
+        if: steps.s.outputs.slot != 'guide' && steps.make.outputs.id != '' && steps.s.outputs.publish == 'true'
         run: |
           # 3日より前のリール動画はサイトから消す（投稿済みのSNS側には残る）
           python3 - <<'EOF'
@@ -114,7 +132,7 @@ jobs:
           for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done
           exit 1
       - name: Wait until posting time
-        if: steps.s.outputs.wait == 'true' && steps.s.outputs.publish == 'true'
+        if: steps.s.outputs.wait == 'true' && steps.s.outputs.publish == 'true' && (steps.s.outputs.slot == 'guide' || steps.make.outputs.id != '')
         run: |
           python3 - <<'EOF'
           import datetime, time
@@ -133,14 +151,13 @@ jobs:
         if: steps.s.outputs.slot == 'guide' && steps.s.outputs.publish == 'true'
         # SNSごとに「次の未投稿」を選ぶ（片方が遅れていても、もう片方は止まらない）
         run: |
-          python scripts/sns/video_post.py --publish --platforms instagram || F=1
-          python scripts/sns/video_post.py --publish --platforms youtube || F=1
-          exit ${F:-0}
+          # 2026-12-11 オーナー：YouTube には出さない（YouTube ショートは長尺からの週4本だけ）
+          python scripts/sns/video_post.py --publish --platforms instagram
       - name: Publish reel
-        if: steps.s.outputs.slot != 'guide' && steps.s.outputs.publish == 'true'
+        if: steps.s.outputs.slot != 'guide' && steps.make.outputs.id != '' && steps.s.outputs.publish == 'true'
         run: python scripts/sns/reels.py publish build/reels
       - name: Save posting record
-        if: always() && steps.s.outputs.publish == 'true'
+        if: always() && steps.s.outputs.publish == 'true' && steps.s.outputs.slot != 'none'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

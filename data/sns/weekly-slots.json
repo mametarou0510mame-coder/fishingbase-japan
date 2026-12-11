@@ -1,16 +1,11 @@
 {
- "_note": "週の投稿枠（2026-12-06 から）。日付（日本時間）→ その日 18:17 に出す長尺の slug。書き方は docs/strategy/weekly-slots.md",
+ "_note": "週の投稿枠。日付（日本時間）→ その日 18:17 に出す長尺の slug。2026-12-12 からは水・土だけ（オーナーの最終チェックで go が出た回だけ入れる）。書き方は docs/strategy/weekly-slots.md",
  "slots": {
   "2026-12-06": "cg-doko-uchisoto",
   "2026-12-07": "cg-houryu",
   "2026-12-08": "cg-fune-sawara",
   "2026-12-09": "cg-nayami-asamazume",
   "2026-12-10": "cg-jiseki",
-  "2026-12-11": "cg-doko-kanman",
-  "2026-12-12": "cg-nayami-negakari",
-  "2026-12-13": "cg-doko-kado",
-  "2026-12-14": "cg-suzuki-kawa",
-  "2026-12-16": "cg-nayami-sabiki",
-  "2026-12-17": "cg-haze"
+  "2026-12-11": "cg-doko-kanman"
  }
 }

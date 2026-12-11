@@ -13,6 +13,12 @@ def main():
     sha = os.environ.get("GITHUB_SHA", "main")
     files = sorted([f for f in os.listdir(d) if f[:-4].isdigit() and f.endswith(".jpg")], key=lambda f: int(f[:-4]))
     cap = open(f"{d}/caption.txt", encoding="utf-8").read().strip()
+    import dedupe  # 投稿の関所（2026-12-11）
+    r = dedupe.run("instagram", [f"ig-manual-{name}"], cap, lambda: _post(d, files, cap, repo, sha, name), kind="carousel")
+    print(f"::notice::Instagram カルーセル {'投稿 ok ' + r if r else '関所で止めた'}（{name}）")
+
+
+def _post(d, files, cap, repo, sha, name):
     uid, tok = clean(os.environ.get("IG_USER_ID")), clean(os.environ.get("IG_TOKEN"))
     api = "https://graph.facebook.com/v21.0"
     kids = []
@@ -28,7 +34,7 @@ def main():
             raise RuntimeError(f"Instagram の処理に失敗: {st}")
         time.sleep(5)
     r = http("POST", f"{api}/{uid}/media_publish", {"creation_id": parent["id"], "access_token": tok})
-    print(f"::notice::Instagram カルーセル投稿 ok {r.get('id')}（{name}・{len(files)}枚）")
+    return r.get("id")
 
 
 if __name__ == "__main__":

@@ -210,6 +210,13 @@ def post_instagram(caption, image_url):
     uid, token = os.environ.get("IG_USER_ID"), os.environ.get("IG_TOKEN")
     if not uid or not token:
         return "skip（キー未設定）"
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import dedupe  # 投稿の関所（2026-12-11）。内容キーはキャプションの1行目
+    r = dedupe.run("instagram", None, caption, lambda: _post_instagram(caption, image_url, uid, token), kind="image")
+    return f"ok {r}" if r else "skip（関所で止めた）"
+
+
+def _post_instagram(caption, image_url, uid, token):
     c = http("POST", f"https://graph.facebook.com/v21.0/{uid}/media", {"image_url": image_url, "caption": caption, "access_token": token})
     for _ in range(20):
         st = http("GET", f"https://graph.facebook.com/v21.0/{c['id']}?fields=status_code&access_token={token}")
@@ -217,7 +224,7 @@ def post_instagram(caption, image_url):
             break
         time.sleep(5)
     r = http("POST", f"https://graph.facebook.com/v21.0/{uid}/media_publish", {"creation_id": c["id"], "access_token": token})
-    return f"ok {r.get('id')}"
+    return r.get("id")
 
 
 def oauth1_header(method, url, ck, cs, at, ats):

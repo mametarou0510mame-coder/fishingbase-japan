@@ -5,9 +5,7 @@ name: Instagram YouTube promo
 # 2026-11-09〜 長尺1本につき2本：21:30 にその日の長尺の1本目、翌日 15:30 に2本目（まん中の章）。空いた回は予告がまだの古い長尺。
 # まだ紹介していない動画がなければ何もしない。
 on:
-  schedule:
-    - cron: "7 6 * * *" # 15:07 JST に作り始め、15:30 に投稿
-    - cron: "7 12 * * *" # 21:07 JST に作り始め、21:30 に投稿
+  # 定期投稿は止めた（2026-12-11 オーナー：Instagram の予告リール（ig-yt-promo）は復活させない）
   workflow_dispatch:
     inputs:
       slot:
@@ -23,8 +21,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: ig-yt-promo
+  group: ig-post # Instagram に投稿する workflow は全部この group（同時に2つ投稿しない。2026-12-11）
   cancel-in-progress: false
+
+env:
+  GITHUB_TOKEN: ${{ github.token }} # 投稿の関所（scripts/sns/dedupe.py）が「投稿中・済み」の記録を main に書く
 
 jobs:
   post:

@@ -110,6 +110,12 @@ def clean(v):
 
 
 def post_instagram(g):
+    import dedupe  # 投稿の関所（2026-12-11）。内容キーは guide-<slug>（ガイドのカルーセルと同じ題材）
+    r = dedupe.run("instagram", [f"guide-{g['slug']}"], caption_instagram(g), lambda: _post_instagram(g)[0], kind="guide-video")
+    return (r, "ok") if r else (None, "skip（関所で止めた・またはキー未設定）")
+
+
+def _post_instagram(g):
     uid, token = clean(os.environ.get("IG_USER_ID")), clean(os.environ.get("IG_TOKEN"))
     if token and token.lower().startswith("bearer "):
         token = token[7:].strip()
@@ -141,6 +147,12 @@ def post_instagram(g):
 
 
 def post_youtube(g):
+    import dedupe  # 投稿の関所（2026-12-11）
+    r = dedupe.run("youtube", [f"guide-{g['slug']}"], youtube_meta(g)["snippet"]["title"], lambda: _post_youtube(g)[0], kind="guide-video")
+    return (r, "ok") if r else (None, "skip（関所で止めた・またはキー未設定）")
+
+
+def _post_youtube(g):
     cid, csec, rtok = (clean(os.environ.get(k)) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
     if not (cid and csec and rtok):
         return None, "skip（YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN 未設定）"

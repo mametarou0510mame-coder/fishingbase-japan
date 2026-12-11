@@ -29,7 +29,9 @@ def main():
     if cmd == "id":
         stem = f"cg-{slug.replace('short-cg-', '')}-"
         if "--existing" in sys.argv:  # サイトに置いてある一番新しい動画を使う
-            have = sorted(f[:-4] for f in os.listdir("public/sns") if f.startswith(stem) and f.endswith(".mp4"))
+            import re
+            # stem のすぐ後ろが日付のものだけ（short-cg-x と short-cg-x-b のような2本目を取りちがえない）
+            have = sorted(f[:-4] for f in os.listdir("public/sns") if re.fullmatch(re.escape(stem) + r"\d{4}-\d{2}-\d{2}\.mp4", f))
             if have:
                 print(have[-1])
                 return
@@ -51,7 +53,7 @@ def main():
     rec = {"slot": "cg-short", "key": slug, "id": vid, "at": reels.now().isoformat(timespec="minutes")}
     failed = False
     try:
-        ig = reels.ig_reel(url, cover, cap, trial=bool(src.get("trial")), feed=not yt_long.is_kawa(slug)) if "instagram" in plats else None
+        ig = reels.ig_reel(url, cover, cap, trial=bool(src.get("trial")), feed=not yt_long.is_kawa(slug), key=slug) if "instagram" in plats else None
         if ig:
             rec["instagram"] = ig
             print(f"::notice::instagram ok {ig}")
@@ -60,7 +62,7 @@ def main():
         failed = True
     try:
         pub_at = os.environ.get("YT_PUBLISH_AT", "").strip()  # 予約公開（long-upload の予約から。空ならすぐ公開）
-        yt = reels.yt_short(f"public/sns/{vid}.mp4", yt_long.yt_title(src["title"]), cap, pub_at) if "youtube" in plats else None
+        yt = reels.yt_short(f"public/sns/{vid}.mp4", yt_long.yt_title(src["title"]), cap, pub_at, key=slug) if "youtube" in plats else None
         if yt:
             rec["youtube"] = yt
             if pub_at:
@@ -70,8 +72,9 @@ def main():
     except Exception as e:
         print(f"::error::youtube: {e}")
         failed = True
-    log["posts"].append(rec)
-    reels.save_log(log)
+    if rec.get("instagram") or rec.get("youtube"):
+        log["posts"].append(rec)
+        reels.save_log(log)
     if failed:
         sys.exit(1)
 

@@ -9,11 +9,14 @@ on:
         required: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: ig-images
+  group: ig-post # Instagram に投稿する workflow は全部この group（同時に2つ投稿しない。2026-12-11）
   cancel-in-progress: false
+
+env:
+  GITHUB_TOKEN: ${{ github.token }} # 投稿の関所（scripts/sns/dedupe.py）が「投稿中・済み」の記録を main に書く
 
 jobs:
   post:

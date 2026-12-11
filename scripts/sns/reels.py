@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(__file__))
 from video_post import SITE, clean, http, site_lead  # noqa: E402
 import discuss  # noqa: E402
+import dedupe  # noqa: E402  投稿の関所（2026-12-11）
 
 JST = timezone(timedelta(hours=9))
 WEEK = "月火水木金土日"
@@ -241,10 +242,17 @@ def make_deals(day):
 
 
 # ---------- 00:00 豆知識 ----------
-def make_trivia(day, log):
+def pick_trivia(used=None):
+    """まだ Instagram に出していない豆知識（リール・カルーセル共通の内容キー trivia-<id>）。出し切ったら None（同じものを出し直さない。2026-12-11）"""
     items = json.load(open("content/trivia.json", encoding="utf-8"))
-    done = {p["key"] for p in log["posts"] if p["slot"] == "trivia"}
-    t = next((x for x in items if f"trivia-{x['id']}" not in done), None) or items[len(done) % len(items)]
+    used = dedupe.used("instagram") if used is None else used
+    return next((x for x in items if f"trivia-{x['id']}" not in used), None)
+
+
+def make_trivia(day, log):
+    t = pick_trivia()
+    if not t:
+        return None, None
     scenes = [
         {"type": "title", "lines": [t["title"]]},
         {"type": "points", "heading": "答え", "items": t["points"], "lines": t["lines"]},
@@ -368,7 +376,7 @@ def make_flash(day):
     return guide, "\n".join(cap)
 
 
-YT_SLOTS = {"trivia"}  # YouTube ショートにも出す枠（定型の枠は同じ型・同じ声のくり返しになるので YouTube には出さない）
+YT_SLOTS = set()  # YouTube ショートにも出す枠。2026-12-11 オーナー：豆知識も YouTube に出さない（YouTube ショートは長尺からの週4本だけ）
 
 
 def make(slot, outdir):
@@ -398,13 +406,26 @@ def make(slot, outdir):
         g, cap = make_update(day)
     else:
         raise SystemExit(f"unknown slot {slot}")
+    if g is None:
+        print(f"::warning::{slot}：まだ出していない題材がありません。この回は出しません（同じものを出し直さない）")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("id=\n")
+        return
     vid = f"{slot}-{day}"
     g.setdefault("key", vid)
+    keys = dedupe.legacy_reel_keys(slot, g["key"])
+    if not all(dedupe.check("instagram", [k]) for k in keys):
+        print(f"::warning::{slot}：{keys} はもう Instagram に出ています。この回は出しません")
+        if os.environ.get("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                f.write("id=\n")
+        return
     json.dump(g, open(f"{outdir}/{vid}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     plat = json.load(open("content/hot-flash.json", encoding="utf-8")).get("platforms") if slot == "flash" else None
     # 2026-11-01 オーナー判断：毎日の定型リール（釣れる時間・お得情報・予報など）は Instagram だけ。YouTube は豆知識（trivia）だけ出す
     plat = [x for x in (plat or ["instagram", "youtube"]) if x != "youtube" or slot in YT_SLOTS] or ["instagram"]
-    json.dump({"id": vid, "slot": slot, "key": g["key"], "caption": cap, "title": g["title"], "platforms": plat}, open(f"{outdir}/post.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump({"id": vid, "slot": slot, "key": g["key"], "keys": keys, "caption": cap, "title": g["title"], "platforms": plat}, open(f"{outdir}/post.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(cap)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
@@ -446,7 +467,13 @@ def wait_url(url, minutes=15):
     return False
 
 
-def ig_reel(video_url, cover_url, caption, trial=False, feed=True):
+def ig_reel(video_url, cover_url, caption, trial=False, feed=True, key=None):
+    """key：内容キー（題材）。関所（dedupe.py）で同じ内容キー・同じ1行目の投稿があれば出さずに None"""
+    keys = [key] if isinstance(key, str) else key
+    return dedupe.run("instagram", keys, caption, lambda: _ig_reel(video_url, cover_url, caption, trial, feed), kind="reel")
+
+
+def _ig_reel(video_url, cover_url, caption, trial=False, feed=True):
     uid, token = clean(os.environ.get("IG_USER_ID")), clean(os.environ.get("IG_TOKEN"))
     if not uid or not token:
         return None
@@ -468,8 +495,15 @@ def ig_reel(video_url, cover_url, caption, trial=False, feed=True):
     return http("POST", f"{api}/{uid}/media_publish", {"creation_id": c["id"], "access_token": token}).get("id")
 
 
-def yt_short(path, title, caption, publish_at=""):
-    """publish_at（RFC3339）を渡すと「非公開＋公開予約」で上げ、その時刻に YouTube が公開する（2026-12-10）"""
+def yt_short(path, title, caption, publish_at="", key=None):
+    """publish_at（RFC3339）を渡すと「非公開＋公開予約」で上げ、その時刻に YouTube が公開する（2026-12-10）
+    key：内容キー。関所（dedupe.py）で同じ内容キー・同じタイトルの動画があれば出さずに None"""
+    keys = [key] if isinstance(key, str) else key
+    full = f"{title}【ツレドキ関西】 #Shorts"[:100]
+    return dedupe.run("youtube", keys, full, lambda: _yt_short(path, title, caption, publish_at), kind="short")
+
+
+def _yt_short(path, title, caption, publish_at=""):
     cid, csec, rtok = (clean(os.environ.get(k)) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
     if not (cid and csec and rtok):
         return None
@@ -495,8 +529,12 @@ def yt_short(path, title, caption, publish_at=""):
 
 
 def publish(outdir):
+    if not os.path.exists(f"{outdir}/post.json"):
+        print("::notice::出すものがありません")
+        return
     p = json.load(open(f"{outdir}/post.json", encoding="utf-8"))
     vid = p["id"]
+    keys = p.get("keys") or dedupe.legacy_reel_keys(p["slot"], p["key"])
     url = f"{SITE}/sns/{vid}.mp4"
     if not wait_url(url):
         raise SystemExit(f"動画がサイトに公開されていません: {url}")
@@ -504,7 +542,7 @@ def publish(outdir):
     rec = {"slot": p["slot"], "key": p["key"], "id": vid, "at": now().isoformat(timespec="minutes")}
     failed = False
     try:
-        ig = ig_reel(url, f"{SITE}/sns/{vid}.jpg", discuss.with_yt(p["caption"])) if "instagram" in p.get("platforms", ["instagram"]) else None
+        ig = ig_reel(url, f"{SITE}/sns/{vid}.jpg", discuss.with_yt(p["caption"]), key=keys) if "instagram" in p.get("platforms", ["instagram"]) else None
         if ig:
             rec["instagram"] = ig
             print(f"::notice::instagram ok {ig}")
@@ -512,7 +550,7 @@ def publish(outdir):
         print(f"::error::instagram: {e}")
         failed = True
     try:
-        yt = yt_short(f"public/sns/{vid}.mp4", p["title"], p["caption"]) if "youtube" in p.get("platforms", ["youtube"]) else None
+        yt = yt_short(f"public/sns/{vid}.mp4", p["title"], p["caption"], key=keys) if "youtube" in p.get("platforms", ["instagram"]) else None
         if yt:
             rec["youtube"] = yt
             print(f"::notice::youtube ok {yt}")
@@ -523,8 +561,9 @@ def publish(outdir):
         else:
             print(f"::error::youtube: {e}")
             failed = True
-    log["posts"].append(rec)
-    save_log(log)
+    if rec.get("instagram") or rec.get("youtube"):
+        log["posts"].append(rec)
+        save_log(log)
     if failed:
         sys.exit(1)
 

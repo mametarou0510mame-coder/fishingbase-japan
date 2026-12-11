@@ -190,7 +190,10 @@ def publish(out):
     failed = False
     if "instagram" in p.get("platforms", ["instagram"]):
         try:
-            rec["instagram"] = ig_reel(url, f"{SITE}/sns/{p['id']}.jpg", p["caption"])
+            ig = ig_reel(url, f"{SITE}/sns/{p['id']}.jpg", p["caption"], key=f"promo-{p['slug']}-{p.get('part', 1)}")
+            if not ig:
+                raise SystemExit(0)  # 関所で止めた（::warning:: は関所が出す）
+            rec["instagram"] = ig
             rec["at"] = datetime.now(JST).isoformat(timespec="minutes")
             print(f"::notice::Instagram で YouTube 動画を紹介しました {rec['instagram']}（{p['slug']}）")
         except Exception as e:
@@ -198,7 +201,7 @@ def publish(out):
             failed = True
     if "youtube" in p.get("platforms", []) and p.get("yt_caption"):
         try:
-            yt = yt_short(f"public/sns/{p['id']}.mp4", p["yt_title"], p["yt_caption"])
+            yt = yt_short(f"public/sns/{p['id']}.mp4", p["yt_title"], p["yt_caption"], key=f"promo-{p['slug']}-{p.get('part', 1)}")
             if yt:
                 rec["youtube"] = yt
                 print(f"::notice::youtube ok {yt}（{p['slug']}）")

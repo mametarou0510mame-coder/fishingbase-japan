@@ -54,6 +54,9 @@ concurrency:
   group: long-upload
   cancel-in-progress: false
 
+env:
+  GITHUB_TOKEN: ${{ github.token }} # 投稿の関所（scripts/sns/dedupe.py）が「投稿中・済み」の記録を main に書く
+
 jobs:
   upload:
     runs-on: ubuntu-latest
@@ -102,8 +105,10 @@ jobs:
             bash scripts/sns/long_upload_one.sh "$S" "$W" || F=1
           done <<< "$PLAN"
           exit $F
-      - name: Post the CG short（手で即時に出した長尺のショート）
-        if: steps.up.outputs.slug != '' && github.event.inputs.publish_at == ''
+      # 2026-12-11 オーナー：ショートは長尺1本につき2本、決まった曜日（土の長尺→日・月、水の長尺→木・金の 21:17）に出す。
+      #   手で即時に出した長尺でも、ショートをすぐには出さない（下の Reserve shorts・Instagram の定時の仕組みに任せる）
+      - name: Post the CG short（止めた）
+        if: false
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

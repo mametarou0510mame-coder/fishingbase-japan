@@ -12,6 +12,12 @@ def main():
     sha = os.environ.get("GITHUB_SHA", "main")
     url = f"https://raw.githubusercontent.com/{repo}/{sha}/content/sns/ig/{name}.jpg"
     cap = open(f"content/sns/ig/{name}.txt", encoding="utf-8").read().strip()
+    import dedupe  # 投稿の関所（2026-12-11）
+    r = dedupe.run("instagram", [f"ig-manual-{name}"], cap, lambda: _post(url, cap), kind="single")
+    print(f"::notice::Instagram {'投稿 ok ' + r if r else '関所で止めた'}（{name}）")
+
+
+def _post(url, cap):
     uid, tok = clean(os.environ.get("IG_USER_ID")), clean(os.environ.get("IG_TOKEN"))
     api = "https://graph.facebook.com/v21.0"
     c = http("POST", f"{api}/{uid}/media", {"image_url": url, "caption": cap, "access_token": tok})
@@ -23,7 +29,7 @@ def main():
             raise RuntimeError(f"Instagram の処理に失敗: {st}")
         time.sleep(5)
     r = http("POST", f"{api}/{uid}/media_publish", {"creation_id": c["id"], "access_token": tok})
-    print(f"::notice::Instagram 投稿 ok {r.get('id')}（{name}）")
+    return r.get("id")
 
 
 if __name__ == "__main__":

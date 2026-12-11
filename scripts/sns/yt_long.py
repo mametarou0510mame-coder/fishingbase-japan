@@ -257,6 +257,10 @@ def reserve_longs(now=None):
         for slug, hm in ((slots().get(d, ""), LONG_HM), (kawa().get("slots", {}).get(d, ""), KAWA_HM)):
             if not slug or slug in done:
                 continue
+            import dedupe
+            if not dedupe.check("youtube", [slug]):
+                print(f"::warning::{slug} は関所の記録で出せません（出し済み・投稿中・取り消し）", file=sys.stderr)
+                continue
             if not is_kawa(slug) and any(v.get("at", "").startswith(d) and not v.get("extra") and not is_kawa(k) for k, v in done.items()):
                 print(f"::warning::{d} の長尺はもう出ている（または予約済み）ので {slug} は上げません", file=sys.stderr)
                 continue
@@ -278,23 +282,66 @@ def missed_longs(now=None, days=3):
     return out
 
 
-def _short_cands(d):
-    """d の日に公開するショート：[(short-slug, 長尺の slug, 公開時刻)]"""
+NEW_FROM = "2026-12-12"  # 2026-12-11 オーナー：長尺は水・土。ショートは長尺1本につき2本（土の長尺→日・月、水の長尺→木・金の 21:17）
+
+
+def shorts_of(long_slug):
+    """長尺1本のショート（1本目 short-<slug>・2本目 short-<slug>-b）。ファイルがあるものだけ"""
+    return [x for x in (f"short-{long_slug}", f"short-{long_slug}-b") if os.path.exists(f"content/cg/{x}.json")]
+
+
+def _short_plan(d):
+    """d の日に公開するショート：[(short-slug, 長尺の slug, 公開時刻, YouTube にも出すか)]"""
+    dd = _date.fromisoformat(d)
     out = []
-    s = slots().get(d, "")
-    if s and not is_kawa(s):
-        out.append((f"short-{s}", s, at_jst(d, SHORT_HM)))
-    k = kawa().get("slots", {}).get((_date.fromisoformat(d) - _td(days=1)).isoformat(), "")
-    if k:
-        out.append((f"short-{k}", k, at_jst(d, KAWA_HM)))
+    if d < NEW_FROM:  # 12/11 までの枠：その日の長尺のショートを同じ日の 21:17
+        s = slots().get(d, "")
+        if s and not is_kawa(s):
+            out.append((f"short-{s}", s, at_jst(d, SHORT_HM), True))
+        k = kawa().get("slots", {}).get((dd - _td(days=1)).isoformat(), "")
+        if k:
+            out.append((f"short-{k}", k, at_jst(d, KAWA_HM), True))
+        return out
+    # 日・木は前の長尺の1本目、月・金は2本目（土の長尺→日・月、水の長尺→木・金）
+    back = {6: (1, 0), 0: (2, 1), 3: (1, 0), 4: (2, 1)}.get(dd.weekday())
+    if back:
+        n, i = back
+        s = slots().get((dd - _td(days=n)).isoformat(), "")
+        if s and not is_kawa(s):
+            sh = [f"short-{s}", f"short-{s}-b"][i]
+            if os.path.exists(f"content/cg/{sh}.json"):
+                out.append((sh, s, at_jst(d, SHORT_HM), True))
+    # カワドキ（土 12:17）のショートは、長尺と同じ日に Instagram だけ（YouTube ショートは本家の長尺からの週4本だけ）
+    k = kawa().get("slots", {}).get(d, "")
+    if k and os.path.exists(f"content/cg/short-{k}.json"):
+        out.append((f"short-{k}", k, at_jst(d, KAWA_HM), False))
+    # 火・水・土の Instagram の3Dリール（過去の3D動画から、まだ出していない場面を切り抜いたもの）：data/sns/ig-clips.json
+    c = ig_clips().get(d, "")
+    if c and os.path.exists(f"content/cg/{c}.json"):
+        out.append((c, "", at_jst(d, SHORT_HM), False))
     return out
+
+
+IG_CLIPS = "data/sns/ig-clips.json"  # {"slots": {"YYYY-MM-DD": "<content/cg の slug>"}}：Instagram だけに出す3Dリール（火・水・土 21:17）
+
+
+def ig_clips():
+    try:
+        return json.load(open(IG_CLIPS, encoding="utf-8")).get("slots", {})
+    except FileNotFoundError:
+        return {}
+
+
+def _short_cands(d):
+    return [(sh, full, t) for sh, full, t, yt in _short_plan(d) if yt]
 
 
 def reserve_shorts(now=None):
     """今日・明日に公開する YouTube ショートのうち、長尺を上げ済みでショートはまだ YouTube に上げていないもの → [(short-slug, 公開予約UTC か "")]"""
     now = now or now_jst()
     done = posted()
-    yt = {p.get("key") for p in reels_posts() if p.get("youtube")}
+    import dedupe
+    yt = {p.get("key") for p in reels_posts() if p.get("youtube")} | dedupe.used("youtube")
     out = []
     for i in (0, 1):
         d = (now.date() + _td(days=i)).isoformat()
@@ -309,26 +356,37 @@ def reserve_shorts(now=None):
 
 def ig_due(now=None):
     """Instagram リールを今出すもの：公開時刻（本家 21:17・カワドキは長尺と同じ 12:17）を過ぎて12時間以内で、
-    長尺が上がっていて、Instagram にまだ出していないもの → [short-slug]"""
+    長尺が上がっていて（切り抜きのリールは長尺なし）、Instagram にまだ出していないもの → [short-slug]"""
     now = now or now_jst()
     done = posted()
-    ig = {p.get("key") for p in reels_posts() if p.get("instagram")}
+    import dedupe
+    ig = {p.get("key") for p in reels_posts() if p.get("instagram")} | dedupe.used("instagram")
     out = []
     for i in (0, 1):
         d = (now.date() - _td(days=i)).isoformat()
-        c = []
-        s = slots().get(d, "")
-        if s and not is_kawa(s):
-            c.append((f"short-{s}", s, at_jst(d, SHORT_HM)))
-        k = kawa().get("slots", {}).get(d, "")
-        if k:
-            c.append((f"short-{k}", k, at_jst(d, KAWA_HM)))
-        for sh, full, t in c:
-            if sh in ig or full not in done or not os.path.exists(f"content/cg/{sh}.json"):
+        for sh, full, t, _yt in _short_plan(d):
+            if sh in ig or (full and full not in done) or not os.path.exists(f"content/cg/{sh}.json"):
                 continue
-            if t <= now < t + IG_WINDOW and _dt.fromisoformat(done[full].get("at") or "2999-01-01T00:00+09:00") <= now:
+            if t <= now < t + IG_WINDOW and (not full or _dt.fromisoformat(done[full].get("at") or "2999-01-01T00:00+09:00") <= now):
                 out.append(sh)
     return out
+
+
+def week_plan(start, days=7):
+    """確かめ用：start から days 日分の予定（長尺・カワドキ・ショート・Instagram の3Dリール）"""
+    rows = []
+    for i in range(days):
+        d = (_date.fromisoformat(start) + _td(days=i)).isoformat()
+        if slots().get(d):
+            rows.append((d, LONG_HM, "youtube", "long", slots()[d]))
+        if kawa().get("slots", {}).get(d):
+            rows.append((d, KAWA_HM, "youtube", "kawa", kawa()["slots"][d]))
+        for sh, full, t, yt in _short_plan(d):
+            hm = t.strftime("%H:%M")
+            if yt:
+                rows.append((d, hm, "youtube", "short", sh))
+            rows.append((d, hm, "instagram", "reel", sh))
+    return rows
 
 
 def main():
@@ -341,6 +399,10 @@ def main():
     if sys.argv[1] == "reserve-shorts":
         for s, w in reserve_shorts():
             print(s, w or "NOW")
+        return
+    if sys.argv[1] == "week-plan":
+        for r in week_plan(sys.argv[2] if len(sys.argv) > 2 else now_jst().date().isoformat(), int(sys.argv[3]) if len(sys.argv) > 3 else 7):
+            print(*r)
         return
     if sys.argv[1] == "ig-due":
         print(" ".join(ig_due()))
@@ -459,16 +521,23 @@ def main():
     cid, csec, rtok = (clean(os.environ.get(k)) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"))
     tok = http("POST", "https://oauth2.googleapis.com/token", {"client_id": cid, "client_secret": csec, "refresh_token": rtok, "grant_type": "refresh_token"})["access_token"]
     size = os.path.getsize(mp4)
-    try:
-        r = http("POST", "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", json.dumps(meta).encode(),
-                 {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}, raw=True)
-        f = open(mp4, "rb")
-        vid = http("PUT", r.headers["Location"], f.read(), {"Authorization": f"Bearer {tok}", "Content-Type": "video/mp4"})["id"]
-    except RuntimeError as e:
-        if "uploadLimitExceeded" in str(e):
-            print("::warning::YouTube の1日の投稿上限に達したため、次の回に投稿します")
-            return
-        raise
+
+    def upload():
+        try:
+            r = http("POST", "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", json.dumps(meta).encode(),
+                     {"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}, raw=True)
+            f = open(mp4, "rb")
+            return http("PUT", r.headers["Location"], f.read(), {"Authorization": f"Bearer {tok}", "Content-Type": "video/mp4"})["id"]
+        except RuntimeError as e:
+            if "uploadLimitExceeded" in str(e):
+                print("::warning::YouTube の1日の投稿上限に達したため、次の回に投稿します")
+                return None
+            raise
+
+    import dedupe  # 投稿の関所（2026-12-11）：同じ slug・同じタイトルの動画があれば上げない
+    vid = dedupe.run("youtube", [slug], meta["snippet"]["title"], upload, kind="long")
+    if not vid:
+        return
     print(f"::notice::youtube ok {vid}")
     try:  # サムネイルは電話番号の確認が済んだチャンネルだけ設定できる
         with open(thumb, "rb") as f:
