@@ -229,3 +229,42 @@ def test_every_sender_goes_through_the_gate():
         for m in pat.finditer(src):
             owner = [n for pos, n in funcs if pos < m.start()][-1]
             assert owner in senders[f], f"{f} の {owner} が関所を通さずに投稿の API を呼んでいる"
+
+
+def _ig_publishers():
+    """Instagram に投稿する処理を持つスクリプト（media_publish・ig_reel(・post_instagram などを呼ぶもの）"""
+    import glob, re
+    pat = re.compile(r'media_publish|ig_reel\(|dedupe\.run\("instagram"|_publish\(|post_instagram')
+    return {os.path.basename(f)[:-3] for f in glob.glob("scripts/sns/*.py")
+            if pat.search(open(f, encoding="utf-8").read())}
+
+
+def test_every_ig_workflow_is_in_ig_post():
+    """Instagram の API で投稿する job は、全部 concurrency group「ig-post」（同時に2つ投稿しない。2026-12-12）"""
+    import glob, re
+    import yaml
+    pubs = _ig_publishers() - {"dedupe"}  # 関所そのもの（読むだけの確認）は除く
+    pat = re.compile(r"scripts/sns/(" + "|".join(sorted(pubs)) + r")\.py\b[^\n]*")
+    read_only = re.compile(r"\b(id|compose|make|dry|plan|check|list|due)\b")
+
+    def group(c):
+        if isinstance(c, str):
+            return c
+        return (c or {}).get("group")
+
+    checked = 0
+    for wf in sorted(glob.glob(".github/workflows/*.yml")):
+        y = yaml.safe_load(open(wf, encoding="utf-8"))
+        wg = group(y.get("concurrency"))
+        for name, job in (y.get("jobs") or {}).items():
+            text = yaml.safe_dump(job, allow_unicode=True)
+            if "secrets.IG_TOKEN" not in text:
+                continue  # Instagram の鍵を渡していない job は投稿できない
+            posts = [m.group(0) for m in pat.finditer(text)]
+            posts = [p for p in posts if not read_only.match(p.split(".py", 1)[1].strip() or "x")]
+            if not posts:
+                continue
+            checked += 1
+            jg = group(job.get("concurrency"))
+            assert "ig-post" in (jg, wg), f"{wf} の job「{name}」が Instagram に投稿するのに concurrency group が ig-post でない（job={jg}, workflow={wg}）: {posts[0]}"
+    assert checked >= 8, f"確かめた job が少なすぎる（{checked}）"
