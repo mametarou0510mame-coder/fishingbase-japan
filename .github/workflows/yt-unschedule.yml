@@ -8,6 +8,10 @@ on:
       ids:
         description: "YouTube の動画ID（空白区切り）"
         required: true
+      check_only:
+        description: "true なら読むだけ（今の公開設定・予約時刻・サムネを確かめる。何も変えない）"
+        required: false
+        default: "false"
 
 permissions:
   contents: read
@@ -23,4 +27,10 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: python scripts/sns/yt_unschedule.py ${{ github.event.inputs.ids }}
+        run: python scripts/sns/yt_unschedule.py ${{ github.event.inputs.check_only == 'true' && '--check' || '' }} ${{ github.event.inputs.ids }}
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.check_only == 'true'
+        with:
+          name: yt-check
+          path: out/yt-check
+          if-no-files-found: ignore
