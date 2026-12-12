@@ -1730,6 +1730,15 @@
    "youtube": "7AJnl81BT9A",
    "youtube_publish_at": "2026-12-13T12:17:00Z",
    "scheduled": true
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-suzuki-kawa-b",
+   "id": "cg-suzuki-kawa-b-2026-12-13",
+   "at": "2026-12-13T03:34+09:00",
+   "youtube": "og_gXlv9GW0",
+   "youtube_publish_at": "2026-12-14T12:17:00Z",
+   "scheduled": true
   }
  ]
 }
