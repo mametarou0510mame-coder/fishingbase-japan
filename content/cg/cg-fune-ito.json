@@ -362,5 +362,15 @@
     ]
    }
   ]
- }
+ },
+ "yt_lead": [
+  "船のタチウオで、リールのカウンターが70m。そのとき、糸の先のテンヤは本当に70mにいるのか。船の上の数字と、真下のテンヤを同じ時刻で3DCGにしました。",
+  "糸とテンヤの動きは簡単な物理モデルの計算（重さ・水の抵抗・潮の速さ。数値は目安）、魚の動きはイメージです。",
+  "",
+  "▼参考にした資料",
+  "シマノ「24オシアコンクエストCT」取扱説明書（カウンターの表示と誤差） https://www.shimanofishingservice.jp/img/product/manual/manual_24ocea_conquest_ct_300_q.pdf",
+  "Honda釣り倶楽部（船テンヤタチウオの釣り方） https://www.honda.co.jp/fishing/enjoy/season/season-202009/step-2/",
+  "ダイワ「ビシアジ・サバ」（底からのカウンター。アジ釣りの例） https://www.daiwa.com/jp/beginner/place/aji_saba_bishi",
+  "シマノ「バレットテンヤ 実釣&解説 in東京湾」（潮境の例） https://fish.shimano.com/ja-JP/content/fishingstyle/article/2025/250616/index.html"
+ ]
 }
