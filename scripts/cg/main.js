@@ -31438,6 +31438,771 @@ Object.assign(SHOTS, {
 });
 
 // =====================================================================
+// カワドキ #2 冬、アユは川にいない？（cg-kawa-ayu、ky_*）2026-12-13
+// 事実は docs/research/fish-knowledge.md「アユの冬」の節だけ。魚は Fish Kit（fishkit2）の ayu（色は3Dモデルのまま）。稚アユは ayu を小さくしたもの。
+// セットは kd_* の KDC（淵の底の寄り）を季節・砂底・水の色を変えて使い回す（瀬・夜の川・砂浜の波打ちぎわ・湖）。動きは時刻 T だけで決まる
+// 使い回せる部品：kycSet（KDC を 瀬／夜／海の砂底／湖 に切りかえ）、kyFishAt（ayu を置く・すきまチェック）、kySchool（小さな魚の群れ）、
+//   kyCounter（右上の生き残りカウンター）、kyLarva（ふ化したばかりの仔魚・拡大の模式）、kyJapan（日本地図の SVG）
+// =====================================================================
+Object.assign(KD_SEASON, {
+  sea: { sh: 0x86d3cf, dp: 0x1d6a7a, bank: 0xc8b48a, snow: 0, leaf: 0, top: 0xe2f4f4, bot: 0x0f3f4c, fog: 0x2f8a92, sky: 0xe8f6f6 },
+  lake: { sh: 0x86b9cc, dp: 0x1a4a6a, bank: 0x6f8a4a, snow: 0, leaf: 0, top: 0xdbe9f0, bot: 0x0c2c44, fog: 0x2b6688, sky: 0xd8e8f0 },
+  night: { sh: 0x2c4c6a, dp: 0x081a2c, bank: 0x2a2a2a, snow: 0, leaf: 0, top: 0x2a3a55, bot: 0x040c18, fog: 0x0c2036, sky: 0x2a3d5a },
+});
+const KY_ROCK_ALGAE = 0x7c8452, KY_ROCK_GREY = 0x7e7a72;
+const kyPlank = kdPoints(500, { order: 13 }); // 動物プランクトン（カイアシ類）・砂浜の水の中の粒
+const kyFoam = kdPoints(900, { order: 15 }); // 崩れる波の泡
+const kyGlow = kdPoints(700, { order: 14, add: true }); // 夜の川を下る赤ちゃん（光る点・イメージ）
+const kyEggs = kdPoints(400, { order: 13, hard: true }); // 砂利にくっついた卵
+kdcGrp.add(kyPlank, kyFoam, kyGlow, kyEggs);
+// ふ化したばかりの仔魚（体長 約6mm。画面では拡大して見せる）：細い半透明の体・お腹の卵黄・黒い目・ひれのひだ
+const kyLarva = (() => {
+  const out = [];
+  const bm = new THREE.MeshStandardMaterial({ color: 0xdfe8ea, roughness: 0.4, transparent: true, opacity: 0.8 });
+  const ym = new THREE.MeshStandardMaterial({ color: 0xf2c46a, roughness: 0.3, emissive: 0x3a2808 });
+  const em = new THREE.MeshBasicMaterial({ color: 0x050505 });
+  const fm = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.5, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+  for (let i = 0; i < 12; i++) {
+    const g = new THREE.Group();
+    const prof = [];
+    for (let j = 0; j <= 18; j++) { const u = j / 18, x = lerp(0.003, -0.003, u), r = u < 0.12 ? 0.00042 * Math.sqrt(Math.max(0.02, u / 0.12)) : 0.00042 * Math.pow(1 - (u - 0.12) / 0.88, 0.7) + 0.00004; prof.push(new THREE.Vector2(r, x)); }
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 12).rotateZ(-Math.PI / 2), bm);
+    const yolk = new THREE.Mesh(new THREE.SphereGeometry(0.00055, 12, 8), ym);
+    yolk.position.set(0.0012, -0.00035, 0); yolk.scale.set(1.5, 0.8, 0.8);
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.00022, 8, 6), em);
+    e1.position.set(0.0025, 0.00012, 0.00025);
+    const e2 = e1.clone(); e2.position.z = -0.00025;
+    const fin = new THREE.Mesh(new THREE.PlaneGeometry(0.0042, 0.0011), fm);
+    fin.position.set(-0.0011, 0, 0);
+    g.add(body, yolk, e1, e2, fin);
+    g.userData = { fin, ph: i * 1.3 };
+    g.visible = false;
+    kdcGrp.add(g);
+    out.push(g);
+  }
+  return out;
+})();
+function kyLarvaHide() { kyLarva.forEach((g) => (g.visible = false)); }
+// KDC を切りかえる。mode：river（瀬の砂利と石）・sea（砂浜の砂底。石なし）・lake（湖の砂泥の底）
+function kycSet(season, opts = {}) {
+  const mode = opts.mode ?? "river";
+  const S = kdcSet(season, opts);
+  const river = mode === "river";
+  KDC_PEB.visible = river;
+  const fm = kdcGrp.userData.floorMat.uniforms;
+  fm.base.value.set(mode === "sea" ? 0xd6c49a : mode === "lake" ? 0x9a8f78 : 0xa29680);
+  fm.rough.value = river ? 0.4 : 0.22;
+  const rm = kdcGrp.userData.rockMat;
+  rm.uniforms.base.value.set(opts.algae ? KY_ROCK_ALGAE : KY_ROCK_GREY);
+  kdcGrp.children.forEach((c) => { if (c.material === rm) c.visible = river; });
+  if (!river) KD_ENV.rocks = [];
+  kyPlank.visible = kyFoam.visible = kyGlow.visible = kyEggs.visible = false;
+  kyLarvaHide();
+  kdcEggs3.visible = kdcPuff.visible = false;
+  return S;
+}
+function kyFishAt(i, p, yaw, T, o = {}) {
+  const cm = o.cm ?? 16;
+  const f = fkGet("ayu", i, cm);
+  if (!f) return null;
+  if (KD_ENV) {
+    p = p.clone();
+    let c = kdClearance(p, yaw, cm / 100);
+    for (let n = 0; n < 4 && c < 0.02; n++) { p.y += 0.02 - c + 0.005; c = kdClearance(p, yaw, cm / 100); }
+    if (typeof window !== "undefined" && c < (window.__ftClear ?? 99)) { window.__ftClear = c; window.__ftClearWho = i; }
+  }
+  fkPlace(f, p, yaw, o.pitch ?? 0, T, { freq: o.freq ?? 2.2, amp: o.amp ?? 0.08, seed: o.seed ?? i, roll: o.roll });
+  return f;
+}
+// 小さな魚の群れ：c（群れの中心・KDC 基準）、dir（進む向き）、n 匹、cm（大きさ）、spread（広がり m）。動きはイメージ
+function kySchool(base, n, c, dir, T, o = {}) {
+  const sp = o.spread ?? 0.25, cm0 = o.cm ?? 3;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = _fh(i * 1.7), b = _fh(i * 2.9), e = _fh(i * 4.3);
+    const ox = (a - 0.5) * sp * 2 + 0.03 * Math.sin(T * 0.9 + i), oy = (b - 0.5) * sp * 0.7 + 0.015 * Math.sin(T * 1.3 + i * 2), oz = (e - 0.5) * sp * 1.4 + 0.03 * Math.cos(T * 0.7 + i);
+    const yaw = dir + 0.25 * Math.sin(T * 0.8 + i * 1.9) * (o.jit ?? 1);
+    const cm = cm0 * (o.vary ? lerp(1 - o.vary, 1 + o.vary, _fh(i * 7.7)) : 1);
+    out.push(kyFishAt(base + i, KDCp(c[0] + ox, c[1] + oy, c[2] + oz), yaw, T, { cm, freq: o.freq ?? 3.2, amp: 0.1, pitch: (o.pitch ?? 0) + 0.08 * Math.sin(T * 1.1 + i), seed: i * 1.3 }));
+  }
+  return out;
+}
+// 右上の生き残りカウンター（1つの年の赤ちゃんを追いかける）
+const kyNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+function kyCounter(n, a = 1, sub = "", big = false) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT;
+  if (big) {
+    html += `<div style="position:absolute;left:0;right:0;top:${P ? 520 : 300}px;text-align:center;opacity:${a}"><div style="display:inline-block;background:rgba(6,22,42,.88);border:4px solid #ffd166;border-radius:28px;padding:22px 50px;color:#fff;font-weight:900"><div style="font-size:${P ? 34 : 36}px;color:#ffd166">${sub}</div><div style="font-size:${P ? 104 : 140}px;line-height:1.1;font-variant-numeric:tabular-nums">${kyNum(n)}<span style="font-size:${P ? 50 : 60}px">匹</span></div><div style="font-size:24px;opacity:.85">推定（和歌山県水産試験場・日高川）</div></div></div>`;
+    return;
+  }
+  html += `<div style="position:absolute;right:${P ? 40 : 60}px;top:${P ? 300 : 120}px;opacity:${a};background:rgba(6,22,42,.85);border:3px solid #ffd166;border-radius:18px;padding:8px 20px;color:#fff;font-weight:900;text-align:right;z-index:4"><div style="font-size:22px;color:#ffd166">${sub || "追いかけている年の赤ちゃん"}</div><div style="font-size:${P ? 46 : 50}px;line-height:1.1;font-variant-numeric:tabular-nums">${kyNum(n)}<span style="font-size:26px">匹</span></div><div style="font-size:18px;opacity:.8">推定（日高川）</div></div>`;
+}
+// 「イメージ」の札
+const kyTag = (txt = "3DCGのイメージ（模式図）") => { html += `<div style="position:absolute;${PORTRAIT ? "left:36px;top:150px" : "left:70px;top:118px"};background:rgba(6,22,42,.85);border:3px solid ${KD_TEAL};border-radius:14px;padding:4px 14px;color:#fff;font-weight:800;font-size:${PORTRAIT ? 24 : 22}px;z-index:5">${txt}</div>`; };
+// 日本地図（Natural Earth の陸地）を SVG の path に。lon0..lon1・lat0..lat1 の範囲を w×h に
+function kyJapan(w, h, lon0 = 129, lon1 = 146, lat0 = 30.5, lat1 = 45.8) {
+  const [x0] = geo(lon0, 0), [x1] = geo(lon1, 0), [, z1] = geo(0, lat0), [, z0] = geo(0, lat1);
+  const sx = w / (x1 - x0), sz = h / (z1 - z0), s = Math.min(sx, sz);
+  const pt = ([x, z]) => `${((x - x0) * s).toFixed(1)},${((z - z0) * s).toFixed(1)}`;
+  const d = LAND.filter((poly) => poly.some(([x, z]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)).map((poly) => "M" + poly.map(pt).join("L") + "Z").join("");
+  const at = (lon, lat) => { const [x, z] = geo(lon, lat); return [(x - x0) * s, (z - z0) * s]; };
+  return { d, at };
+}
+// 夜の川を下る光る点（赤ちゃん）：KDC の水の中を -x（川下）へ
+function kyGlowFill(T, a = 1, dens = 1) {
+  kdPtsFill(kyGlow, (i) => {
+    if (_fh(i * 9.1) > dens) return null;
+    const w = 8, v = 0.25 + 0.15 * _fh(i * 2.1);
+    const x = ((((_fh(i * 1.3) * w - T * v) % w) + w) % w) - w / 2;
+    const y = 0.08 + 0.4 * _fh(i * 3.7) + 0.03 * Math.sin(T * 1.7 + i);
+    const z = lerp(-2.5, 2.5, _fh(i * 5.1));
+    return [KDC.x + x, KDC.y + y, KDC.z + z, 0.8, 1.0, 1.0, a * (0.65 + 0.35 * Math.sin(T * 3 + i)) * smooth01((4 - Math.abs(x)) / 0.8), 0.02 + 0.014 * _fh(i * 7.7)];
+  });
+}
+// 砂浜の波打ちぎわ（KDC の sea）：沖（+x）から岸（-x）へ、白い泡の帯が数秒おきに押し寄せる
+function kyFoamFill(T, surf, a = 1) {
+  const per = 5.5, ph = (T / per) % 1;
+  kdPtsFill(kyFoam, (i) => {
+    const band = i < 600;
+    const w = 6, xb = lerp(2.5, -2.0, ph) + (band ? 0 : 0);
+    let x, y;
+    if (band) { x = xb + (_fh(i * 1.9) - 0.5) * 0.9 * (0.5 + ph); y = surf - 0.03 - 0.35 * Math.pow(_fh(i * 2.3), 2.2) * (1 - ph * 0.6); }
+    else { x = ((((_fh(i * 1.3) * w - T * 0.05) % w) + w) % w) - w / 2; y = surf - 0.02 - 0.05 * _fh(i * 2.7); }
+    const z = lerp(-3, 3, _fh(i * 5.3));
+    const al = band ? a * (1 - ph) * 0.9 : a * 0.35;
+    return [KDC.x + x, KDC.y + y, KDC.z + z, 0.96, 0.99, 1.0, al, band ? 0.016 + 0.03 * _fh(i * 3.3) : 0.014];
+  });
+}
+// 水の中のプランクトン（カイアシ類の点。大きさは見えるように大きめ）
+function kyPlankFill(T, a = 1, c = [0, 0.3, 0], r = 1.2) {
+  kdPtsFill(kyPlank, (i) => {
+    const x = c[0] + (_fh(i * 1.1) - 0.5) * 2 * r + 0.05 * Math.sin(T * 0.7 + i), y = c[1] + (_fh(i * 2.2) - 0.5) * r * 0.6 + 0.03 * Math.sin(T * 1.9 + i * 3), z = c[2] + (_fh(i * 3.3) - 0.5) * 2 * r;
+    if (y < 0.03) return null;
+    const jump = Math.max(0, Math.sin(T * 2.3 + i * 4.1)) ** 12; // カイアシ類の小さな跳ね
+    return [KDC.x + x, KDC.y + y + jump * 0.01, KDC.z + z, 1.0, 0.78, 0.55, a * 0.85, 0.0035 + 0.002 * _fh(i * 4.4)];
+  });
+}
+// 夏の瀬：小石（KDC の小さな石 x 3.4, z 1.8）の藻をはむアユ。tq：なわばり（0..1 で追い払い）
+const KY_ROCK = [3.4, 1.8];
+function kyGraze(T, base = 600, o = {}) {
+  const [rx, rz] = KY_ROCK;
+  const top = kdcH(rx, rz) + 0.4 * 0.4 + 0.4;
+  // はむ：石の上面に口を寄せ、少し横へすべってから離れる（くり返し）
+  const ph = (T * 0.45) % 1, dip = Math.sin(Math.PI * clamp01(ph / 0.55));
+  const p = KDCp(rx - 0.16 + 0.12 * ph, top + 0.06 - 0.045 * dip, rz + 0.12 + 0.04 * Math.sin(T * 0.6));
+  const f = kyFishAt(base, p, 0.15 * Math.sin(T * 0.5), T, { cm: o.cm ?? 18, freq: 2.0, amp: 0.06, pitch: -0.32 * dip });
+  return { f, p };
+}
+Object.assign(SHOTS, {
+  // 0：12月の瀬（からっぽ）→ 夜の川を下る光る点 → カウンター
+  ky_hook(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 20 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    if (K <= 1 || K === 5) {
+      kycSet(["autumn", "winter", 0.7], { surf: 0.9, fog: 0.14, snow: 0, leaf: 0.1, sun: 1.1 });
+      kdcMoteFill(T, 0.7, 0.2);
+      const kk = ease(clamp01(t / d));
+      kdcLook([lerp(-0.6, 0.6, kk), 0.42, 1.7], [lerp(0.2, 1.2, kk), 0.2, 0.2], P ? 60 : 46);
+      if (K === 0) bigText(P ? 950 : 150, "12月の川に、<br>アユがいない", "", fadeIn(t, 0.3));
+      if (K === 1) bigText(P ? 950 : 150, "では、どこへ？", "", fadeIn(tk(1), 0.2));
+      kyTag("12月の瀬（3DCGのイメージ）");
+      if (K === 5) { kdSenpai(fadeIn(t, 0.1)); kyCounter(630000000, 1); }
+      return;
+    }
+    // K2〜4：秋の夜、川を下る赤ちゃん（光る点）
+    kycSet("night", { surf: 0.9, fog: 0.2, snow: 0, sun: 0.35, skyK: 0.6 });
+    kdcMoteFill(T, 0.25, 0.25);
+    kyGlowFill(T, 1, 1);
+    const kk = ease(clamp01((t - (s._k2 ?? 0)) / Math.max(2, d - (s._k2 ?? 0))));
+    kdcLook([lerp(0.8, -0.4, kk), 0.35, 1.5], [lerp(-0.4, -1.2, kk), 0.25, 0], P ? 58 : 44);
+    html += `<div style="position:absolute;left:${P ? 60 : 90}px;bottom:${P ? 700 : 200}px;color:#fff;font-weight:900;font-size:30px;text-shadow:0 2px 10px rgba(0,0,0,.8)">← 川下（海）へ　<span style="font-size:22px;opacity:.85">光る点＝赤ちゃん（イメージ）</span></div>`;
+    kyCounter(630000000, fadeIn(tk(2), 0.2, 0.6), "秋に川を下った赤ちゃん");
+    if (K >= 3) html += `<div style="position:absolute;right:${P ? 40 : 60}px;top:${P ? 470 : 290}px;background:rgba(255,255,255,.95);border-radius:16px;padding:8px 20px;color:#10345a;font-weight:900;text-align:right;opacity:${fadeIn(tk(3), 0.2)}"><div style="font-size:22px;color:#c2410c">次の春、上ってきたのは</div><div style="font-size:${P ? 44 : 48}px">約810,000<span style="font-size:24px">匹</span></div><div style="font-size:18px;color:#3a5a78">推定（日高川）</div></div>`;
+    if (K === 4) bigText(P ? 950 : 380, "6億3千万 → 81万<br><span style='font-size:.6em'>そのひと冬を、追いかけます</span>", "", fadeIn(tk(4), 0.3));
+    kyTag("秋の夜の川（3DCGのイメージ）");
+  },
+  // 1：アユは1年の魚（藻をはむ・なわばり・友釣り・年魚・秋の産卵・夏と12月の比較）
+  ky_nen(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 60 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    const [rx, rz] = KY_ROCK, top = kdcH(rx, rz) + 0.56;
+    const summer = () => { kycSet("summer", { surf: 0.95, fog: 0.12, snow: 0, sun: 1.25, algae: true, bug: 0 }); kdcMoteFill(T, 0.8, 0.22); };
+    if (K <= 2) {
+      summer();
+      const g = kyGraze(T);
+      if (K === 0) {
+        kdcLook([rx - 0.1, top + 0.12, rz + 0.75], [rx - 0.05, top - 0.02, rz + 0.1], P ? 50 : 34);
+        label(KDCp(rx - 0.02, top - 0.03, rz + 0.12), "石に生えた藻を、口でこそげて食べる", "", fadeIn(t, 0.8), "gold", P ? 0 : 300, -200);
+      } else if (K === 1) {
+        // なわばり：ほかのアユが近づく → 追い払う
+        const t1 = tk(1), come = ease(clamp01(t1 / 2.2)), chase = ease(clamp01((t1 - 2.4) / 1.0)), flee = ease(clamp01((t1 - 2.6) / 2.0));
+        const ix = lerp(rx - 1.3, rx - 0.45, come) - 1.6 * flee, iz = rz + 0.3 + 0.1 * flee;
+        kyFishAt(601, KDCp(ix, top + 0.08 + 0.06 * flee, iz), flee > 0.05 ? Math.PI : 0, T, { cm: 17, freq: flee > 0.05 ? 4.5 : 2.2, amp: 0.1, seed: 5 });
+        if (chase > 0 && flee < 1) { const f = fkGet("ayu", 600, 18); if (f) { f.object.position.x -= 0.35 * Math.sin(Math.PI * chase) ; } }
+        kdcLook([rx - 0.45, top + 0.16, rz + 0.95], [rx - 0.55, top, rz + 0.2], P ? 58 : 44);
+        label(KDCp(rx, top + 0.02, rz + 0.12), "なわばりの石", "", fadeIn(t1, 0.4), "", P ? 0 : -200, -260);
+        if (t1 > 2.4) label(KDCp(ix, top + 0.1, iz), "近づくアユを追い払う", "", fadeIn(t1, 2.5), "gold ans", P ? 0 : -240, -200);
+      } else {
+        // 友釣り：おとりのアユ（鼻の糸）が近づく → なわばりのアユが向かってくる（掛かる場面は描かない）
+        const t2 = tk(2), come = ease(clamp01(t2 / 2.5)), rush = ease(clamp01((t2 - 2.8) / 1.2));
+        const op = KDCp(lerp(rx - 1.2, rx - 0.55, come), top + 0.07, rz + 0.28);
+        kyFishAt(602, op, 0, T, { cm: 17, freq: 2.0, amp: 0.07, seed: 2 });
+        // 鼻につけた糸（水面の上へ）
+        const nose = op.clone().add(V(0.085, 0.004, 0));
+        pathLine([nose, nose.clone().add(V(-0.35, 1.2, 0.1))], "#f4f4f4", 1, 3);
+        const f = fkGet("ayu", 600, 18); if (f && rush > 0) f.object.position.x -= 0.22 * rush;
+        kdcLook([rx - 0.5, top + 0.18, rz + 1.0], [rx - 0.5, top + 0.04, rz + 0.2], P ? 58 : 44);
+        label(op.clone().add(V(-0.06, 0.03, 0)), "おとりのアユ（糸でつなぐ）", "", fadeIn(t2, 0.6), "", P ? 0 : -260, -220);
+        if (t2 > 2.8) label(KDCp(rx - 0.2, top + 0.05, rz + 0.12), "なわばりのアユが追い払いに来る", "", fadeIn(t2, 2.9), "gold ans", P ? 0 : 280, -210);
+        html += `<div style="position:absolute;left:0;right:0;top:${P ? 1180 : 830}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 44 : 46}px;text-shadow:0 3px 14px rgba(0,0,0,.8);opacity:${fadeIn(t2, 0.3)}">この性質を使うのが<span style="color:#ffd166">「友釣り」</span></div>`;
+      }
+      kyTag();
+      return;
+    }
+    if (K === 3) {
+      summer();
+      kyGraze(T);
+      kdcLook([rx + 0.6, top + 0.5, rz + 2.2], [rx - 0.2, top - 0.1, rz], P ? 60 : 46);
+      html += acDim(0.45);
+      const g = clamp01(tk(3) / 2.5);
+      const st = [["秋", "川で生まれる", "#e3a13b"], ["冬", "？", "#4cc3ff"], ["春", "川を上る", "#2ecc71"], ["夏", "瀬で藻を食べる", "#2a9d5c"], ["秋", "卵を産み、一生を終える", "#c2410c"]];
+      html += acCard(`<div style="font-size:${P ? 40 : 44}px;font-weight:900">アユ＝<span style="color:#c2410c">1年で一生を終える</span>魚（年魚）</div>
+        <div style="display:flex;gap:10px;margin-top:22px;${P ? "flex-direction:column" : ""}">${st.map(([a1, b1, c1], i) => `<div style="flex:1;opacity:${clamp01(g * 5 - i)};background:${c1}22;border:3px solid ${c1};border-radius:16px;padding:10px;text-align:center"><div style="font-size:${P ? 36 : 40}px;font-weight:900;color:${c1}">${a1}</div><div style="font-size:${P ? 28 : 26}px;font-weight:800">${b1}</div></div>`).join("")}</div>
+        <div style="font-size:24px;color:#3a5a78;margin-top:12px">冬の「？」が、この動画の答え</div>`, fadeIn(tk(3), 0.2), P ? [60, 320, 960] : [260, 200, 1400]);
+      return;
+    }
+    if (K === 4) {
+      kycSet("autumn", { surf: 0.7, fog: 0.14, snow: 0, leaf: 0.4, sun: 1.0, algae: true });
+      kdcMoteFill(T, 0.8, 0.2);
+      for (let i = 0; i < 4; i++) kyFishAt(610 + i, KDCp(0.6 + 0.35 * i + 0.04 * Math.sin(T + i), kdcH(0.6 + 0.35 * i, 0.3 * Math.sin(i * 2)) + 0.16 + 0.02 * Math.sin(T * 1.2 + i), 0.3 * Math.sin(i * 2)), Math.PI * 0.05 * Math.sin(T * 0.5 + i), T, { cm: 18, freq: 1.6, amp: 0.06, seed: i * 2 });
+      kdcLook([1.1, 0.32, 1.15], [1.15, 0.14, 0.1], P ? 58 : 44);
+      label(KDCp(1.2, 0.2, 0), "秋、中流〜下流の瀬で卵を産む", "多くの親はそこで一生を終える", fadeIn(tk(4), 0.4), "gold", P ? 0 : 0, -280);
+      kyTag("秋の瀬（3DCGのイメージ）");
+      return;
+    }
+    if (K === 7) {
+      kycSet(["autumn", "winter", 0.7], { surf: 0.95, fog: 0.13, snow: 0, sun: 1.05 });
+      kdcMoteFill(T, 0.7, 0.2);
+      kdcLook([rx - 0.1, top + 0.15, rz + 0.9], [rx - 0.05, top - 0.04, rz + 0.1], P ? 52 : 36);
+      bigText(P ? 950 : 150, "冬の川に、夏の親はいない", "", fadeIn(tk(7), 0.3));
+      html += `<div style="position:absolute;left:0;right:0;top:${P ? 1250 : 820}px;text-align:center;color:#ffd166;font-weight:900;font-size:${P ? 52 : 56}px;text-shadow:0 3px 14px rgba(0,0,0,.8);opacity:${fadeIn(tk(7), 2.5)}">子どもたちは、どこに？</div>`;
+      kyTag("12月の瀬（3DCGのイメージ）");
+      return;
+    }
+    // K5・6：上＝夏の瀬、下＝12月の同じ瀬（画面を上下に分けて2回描く）
+    summer();
+    kyGraze(T);
+    const halfH = H / 2;
+    const cam = () => { const kk = ease(t / d); kdcLook([rx - 0.2 + 0.2 * kk, top + 0.2, rz + 1.2], [rx - 0.1, top - 0.05, rz + 0.1], P ? 40 : 30); };
+    const setAsp = (a) => { camera.aspect = a; camera.updateProjectionMatrix(); };
+    setAsp(W / halfH);
+    cam();
+    renderer.setViewport(0, H - halfH, W, halfH);
+    renderer.setScissor(0, H - halfH, W, halfH);
+    renderer.setScissorTest(true);
+    window.__inset = () => {
+      renderer.setViewport(0, 0, W, H - halfH);
+      renderer.setScissor(0, 0, W, H - halfH);
+      kycSet(["autumn", "winter", 0.7], { surf: 0.95, fog: 0.13, snow: 0, sun: 1.05 });
+      const f = fkGet("ayu", 600, 18); if (f) f.object.visible = false;
+      kdcMoteFill(T, 0.7, 0.2);
+      cam();
+      scene.background = new THREE.Color(kdFogHex);
+      renderer.render(scene, camera);
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+      setAsp(W / H);
+    };
+    html += `<div style="position:absolute;left:0;right:0;top:${halfH - 3}px;height:6px;background:#fff;box-shadow:0 0 18px rgba(0,0,0,.5)"></div>`;
+    html += `<div class="tag" style="position:absolute;left:70px;top:${P ? 260 : 120}px">夏の瀬</div><div class="tag" style="position:absolute;left:70px;top:${halfH + 30}px;background:#2f7fd1">12月の同じ瀬</div>`;
+    html += `<div style="position:absolute;right:70px;top:${halfH + 40}px;background:rgba(6,22,42,.85);color:#fff;font-weight:900;font-size:${P ? 34 : 36}px;padding:10px 24px;border-radius:16px;opacity:${fadeIn(t, 1.0)}">石は同じ。アユの姿はない</div>`;
+    if (K === 6) kdSenpai(fadeIn(t, 0.1));
+  },
+  // 2：秋の産卵（浅い瀬の砂利・水深・メス1にオス数匹・卵・ふ化した6mm）
+  ky_sanran(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 120 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    const R = KDC_REDD, gy = kdcH(R.x, R.z);
+    if (K === 5) {
+      // ふ化したばかりの赤ちゃん（拡大）
+      kycSet("autumn", { surf: gy + 0.35, fog: 0.25, snow: 0, leaf: 0, sun: 0.9 });
+      kdcMoteFill(T, 0.6, 0.06);
+      const S = 6; // 6倍に拡大して見せる
+      kyLarva.forEach((g, i) => {
+        if (i >= 5) return;
+        g.visible = true;
+        g.scale.setScalar(S);
+        g.position.copy(KDCp(R.x + (i - 2) * 0.03, gy + 0.24 + 0.012 * Math.sin(i * 2.3) + 0.004 * Math.sin(T * 1.3 + i), R.z + 0.02 * Math.sin(i * 3.1)));
+        g.rotation.set(0.15 * Math.sin(i), Math.PI + 0.25 * Math.sin(i * 1.7), 0.08 * Math.sin(T * 0.9 + i));
+        g.userData.fin.rotation.y = 0.4 * Math.sin(T * 9 + g.userData.ph);
+      });
+      kdcLook([R.x + 0.02, gy + 0.27, R.z + 0.16], [R.x, gy + 0.24, R.z], P ? 50 : 34);
+      label(KDCp(R.x + 0.004, gy + 0.25, R.z), "生まれたばかりの赤ちゃん 約6ミリ", "口はまだ開かない・お腹の栄養（卵黄）で生きる", fadeIn(tk(5), 0.5), "gold ans", P ? 0 : 0, -190);
+      kyTag("6倍に拡大したイメージ（体の形は模式図）");
+      return;
+    }
+    kycSet(K === 0 ? ["winter", "autumn", ease(clamp01(t / 2.5))] : "autumn", { surf: gy + 0.4, fog: 0.18, snow: 0, leaf: 0.3, sun: 1.0 });
+    kdcMoteFill(T, 0.8, 0.18);
+    if (K === 0) {
+      kdcLook([R.x - 0.6, gy + 0.3, R.z + 1.6], [R.x, gy + 0.05, R.z], P ? 58 : 44);
+      html += `<div style="position:absolute;left:0;right:0;top:${P ? 900 : 380}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 90 : 96}px;text-shadow:0 4px 20px rgba(0,0,0,.7);opacity:${fadeIn(t, 0.2)}">◀◀ 秋の瀬へ</div>`;
+      kyTag("秋の瀬（3DCGのイメージ）");
+      return;
+    }
+    if (K === 1) {
+      kdcLook([R.x - 0.15, gy + 0.18, R.z + 0.55], [R.x, gy, R.z], P ? 50 : 36);
+      label(KDCp(R.x, gy + 0.02, R.z), "5ミリ〜3センチほどの砂利", "流れのある瀬にたまる", fadeIn(tk(1), 0.4), "gold", P ? 0 : 280, -220);
+      kyTag("砂利の大きさは実物に近い模式図");
+      return;
+    }
+    if (K === 2) {
+      kdcLook([R.x - 0.4, gy + 0.22, R.z + 1.3], [R.x, gy + 0.12, R.z], P ? 56 : 42);
+      const b = KDCp(R.x + 0.3, gy, R.z), u = KDCp(R.x + 0.3, gy + 0.4, R.z), a2 = fadeIn(tk(2), 0.3);
+      pathLine([b, u], "#ffd166", a2, 8);
+      label(u, "水深 10〜50センチほど", "鳥取県の調査", a2, "gold ans", P ? 0 : 300, 120);
+      kyTag();
+      return;
+    }
+    // K3・4：メス1匹にオス数匹が寄りそう → 卵が砂利にくっつく
+    const t3 = tk(3), sp = K === 3 ? 0.5 + 0.5 * Math.sin(t3 * 1.4) : 0.6;
+    const shiver = (i) => 0.006 * Math.sin(T * 30 + i * 2) * sp;
+    kyFishAt(620, KDCp(R.x + shiver(0), gy + 0.1, R.z), 0, T, { cm: 18, freq: 4.5, amp: 0.05 + 0.04 * sp, seed: 1 });
+    [[-0.04, 0.07], [0.05, -0.075], [-0.12, 0.14]].forEach(([dx, dz], i) => kyFishAt(621 + i, KDCp(R.x + dx + shiver(i + 1), gy + 0.13 + 0.03 * i, R.z + dz), 0.05 * Math.sin(T * 2 + i), T, { cm: 16, freq: 4.8, amp: 0.05 + 0.04 * sp, seed: 3 + i }));
+    if (K === 3) kdPtsFill(kdcPuff, (i) => { const ph = (T * 0.9 + _fh(i * 1.9)) % 1, a = sp * (1 - ph) * 0.6; if (a < 0.03) return null; return [KDC.x + R.x - ph * 0.5, KDC.y + gy + 0.02 + ph * 0.12 * _fh(i * 3.1), KDC.z + R.z + (_fh(i * 2.7) - 0.5) * 0.3, 0.6, 0.55, 0.45, a, 0.015 + 0.02 * ph]; });
+    const eggs = K === 4 ? clamp01(tk(4) / 2) : clamp01((t3 - 2) / 3) * 0.4;
+    kdPtsFill(kyEggs, (i) => {
+      if (i > 400 * eggs) return null;
+      const a = _fh(i * 1.3) * 6.283, rr = 0.16 * Math.sqrt(_fh(i * 2.7));
+      const x = R.x + Math.cos(a) * rr, z = R.z + Math.sin(a) * rr * 0.7;
+      return [KDC.x + x, KDC.y + kdcH(x, z) + 0.012 + 0.012 * _fh(i * 3.9), KDC.z + z, 1.0, 0.86, 0.5, 1, 0.0035];
+    });
+    if (K === 3) {
+      kdcLook([R.x - 0.05, gy + 0.42, R.z + 0.6], [R.x, gy + 0.1, R.z], P ? 54 : 40);
+      label(KDCp(R.x + 0.05, gy + 0.12, R.z), "メス1匹に、何匹ものオスが寄りそう", "", fadeIn(t3, 0.5), "gold", P ? 0 : 300, -230);
+      kyTag("産卵のようすはイメージ");
+    } else {
+      const f = fkGet("ayu", 620, 18); if (f) f.object.visible = false;
+      [621, 622, 623].forEach((i) => { const g = fkGet("ayu", i, 16); if (g) g.object.visible = false; });
+      kdcLook([R.x - 0.02, gy + 0.55, R.z + 0.18], [R.x, gy, R.z], P ? 50 : 40);
+      label(KDCp(R.x + 0.02, gy + 0.015, R.z + 0.02), "卵は砂利にくっつく", "大きさ約1ミリ（点は見やすく大きめ）", fadeIn(tk(4), 0.4), "gold", P ? 0 : 300, -220);
+      html += acCard(`<div style="font-size:${P ? 36 : 38}px;font-weight:900">卵 → ふ化 <span style="color:#c2410c">10〜24日</span>ほど</div><div style="font-size:28px;margin-top:8px">水温によって変わる</div>`, fadeIn(tk(4), 1.0), P ? [60, 1250, 960] : [1180, 640, 640]);
+    }
+  },
+  // 2（続き）：夜、川を下る赤ちゃん → 時刻 → 年ごとの数
+  ky_drift(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 180 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    kycSet("night", { surf: 0.9, fog: 0.18, snow: 0, sun: 0.35, skyK: 0.6 });
+    kdcMoteFill(T, 0.2, 0.25);
+    kyGlowFill(T, 1, 1);
+    if (K === 0) {
+      // 拡大した赤ちゃんが、流れに運ばれていく（泳ぐ力はほとんどない）
+      kyLarva.forEach((g, i) => {
+        if (i >= 6) return;
+        g.visible = true;
+        g.scale.setScalar(6);
+        const w = 1.4, x = ((((_fh(i * 1.7) * w - (T * 0.12)) % w) + w) % w) - w / 2;
+        g.position.copy(KDCp(x, 0.32 + 0.08 * _fh(i * 2.3) + 0.01 * Math.sin(T + i), 0.6 + 0.12 * _fh(i * 3.3)));
+        g.rotation.set(0.4 * Math.sin(T * 0.7 + i), Math.PI + 0.5 * Math.sin(T * 0.5 + i * 2), 0.5 * Math.sin(T * 0.6 + i));
+        g.userData.fin.rotation.y = 0.3 * Math.sin(T * 6 + g.userData.ph);
+      });
+      kdcLook([0.0, 0.38, 1.05], [-0.1, 0.34, 0.6], P ? 52 : 40);
+      html += `<div style="position:absolute;left:${P ? 60 : 90}px;bottom:${P ? 700 : 200}px;color:#fff;font-weight:900;font-size:${P ? 40 : 44}px;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:${fadeIn(t, 0.4)}">← 流れに運ばれて、海へ<br><span style="font-size:26px;color:#ffd166">泳ぐ力はほとんどない</span></div>`;
+      kyTag("6倍に拡大したイメージ");
+      return;
+    }
+    kdcLook([0.6, 0.35, 1.6], [-0.6, 0.25, 0], P ? 58 : 44);
+    html += acDim(0.35);
+    if (K === 1) {
+      // 時刻の帯（17時〜1時、21時ごろがいちばん多い）
+      const g = clamp01(tk(1) / 3), hrs = [17, 18, 19, 20, 21, 22, 23, 24, 25];
+      const hv = (h) => Math.exp(-Math.pow((h - 21) / 1.6, 2));
+      html += acCard(`<div style="font-size:${P ? 36 : 38}px;font-weight:900">川を下る赤ちゃんが見られた時刻（島根県の調査）</div>
+        <div style="display:flex;align-items:flex-end;gap:8px;height:240px;margin-top:20px">${hrs.map((h, i) => `<div style="flex:1;text-align:center"><div style="margin:0 auto;width:70%;height:${200 * hv(h) * clamp01(g * 9 - i)}px;background:${h === 21 ? "#e3412b" : "#4cc3ff"};border-radius:8px 8px 0 0"></div><div style="font-size:24px;font-weight:900;margin-top:6px">${h > 24 ? h - 24 : h}時</div></div>`).join("")}</div>
+        <div style="font-size:30px;font-weight:900;margin-top:10px">夕方5時〜夜中1時ごろ・<span style="color:#e3412b">いちばん多いのは夜9時ごろ</span></div>
+        <div style="font-size:22px;color:#3a5a78;margin-top:6px">棒の高さは形だけの模式図（多い時刻と見られた時間帯は資料のとおり）</div>${kdSrc("島根県水産技術センター")}`, fadeIn(tk(1), 0.2), P ? [60, 320, 960] : [300, 150, 1320]);
+      return;
+    }
+    if (K === 2) { bigText(P ? 950 : 380, "赤ちゃんの数は？", "", fadeIn(tk(2), 0.2)); return; }
+    // K3〜5：年ごとの流下数（推定）
+    const g = clamp01(tk(3) / 2.5), hi = K >= 5;
+    const bar = (lb, v, c, op) => `<div style="display:flex;align-items:center;gap:16px;margin-top:18px;opacity:${op}"><b style="width:${P ? 190 : 170}px;font-size:${P ? 30 : 32}px">${lb}</b><div style="flex:1;height:70px;background:#eef2f5;border-radius:12px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${(v / 45) * 100 * g}%;min-width:${g > 0 ? 8 : 0}px;background:${c};border-radius:12px"></div></div><b style="width:${P ? 220 : 260}px;text-align:right;font-size:${P ? 36 : 44}px">約${v < 10 ? "6.3" : "43"}億</b></div>`;
+    html += acCard(`<div style="font-size:${P ? 36 : 38}px;font-weight:900">日高川（和歌山県）、ひと秋に川を下った赤ちゃん</div>
+      ${bar("ある年", 6.3, "#ffd166", 1)}${bar("次の年", 43, "#4cc3ff", hi ? 0.35 : 1)}
+      ${K === 4 ? `<div style="font-size:${P ? 46 : 52}px;font-weight:900;color:#c2410c;margin-top:16px;text-align:right">年によって 7倍ちかく</div>` : ""}
+      ${hi ? `<div style="font-size:${P ? 36 : 40}px;font-weight:900;color:#10345a;margin-top:16px">→ 6億3千万匹の年を追いかける</div>` : ""}
+      <div style="font-size:22px;color:#3a5a78;margin-top:8px">推定値</div>${kdSrc("和歌山県水産試験場（アユ資源管理の報告）")}`, fadeIn(tk(3), 0.2), P ? [60, 360, 960] : [300, 170, 1320]);
+    if (hi) kyCounter(630000000, fadeIn(tk(5), 0.6));
+  },
+  // 3：12月、砂浜の波打ちぎわ（砕波帯）の稚アユ
+  ky_hama(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 240 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    const surf = 0.6;
+    kycSet("sea", { mode: "sea", surf, fog: 0.16, snow: 0, sun: 1.25 });
+    kdcMoteFill(T, 0.5, 0.05);
+    kyFoamFill(T, surf, 1);
+    kyPlankFill(T, 0.7, [0, 0.35, 0.3], 1.4);
+    const cnt = (sub) => kyCounter(630000000, 1, sub);
+    if (K === 0) {
+      // 河口 → 沖へ押し流される（模式図）
+      kdcLook([0.5, 0.45, 2.4], [-0.3, 0.3, 0], P ? 60 : 46);
+      html += acDim(0.45);
+      const g = clamp01(tk(0) / 4);
+      html += acCard(`<div style="font-size:${P ? 36 : 38}px;font-weight:900">海に出た赤ちゃん（模式図）</div>
+        <svg viewBox="0 0 1000 330" width="100%" style="margin-top:8px">
+          <rect x="0" y="0" width="1000" height="330" fill="#e9f6f8"/>
+          <path d="M0 0 L240 0 C 260 90 250 200 230 330 L0 330 Z" fill="#e8dcb8"/>
+          <path d="M0 150 C 90 150 160 170 235 175" stroke="#3f8fb0" stroke-width="40" fill="none"/>
+          <text x="20" y="120" font-size="30" font-weight="900" fill="#10345a">川</text>
+          <text x="270" y="60" font-size="28" font-weight="900" fill="#7a5a2a">砂浜</text>
+          <text x="760" y="300" font-size="34" font-weight="900" fill="#1f5f9a">沖</text>
+          <path d="M240 175 C 420 175, 600 170, ${240 + 560 * g} 160" stroke="#e3412b" stroke-width="8" fill="none" stroke-dasharray="16 10"/>
+          <circle cx="${240 + 560 * g}" cy="160" r="14" fill="#e3412b"/>
+          ${K === 0 && g > 0.9 ? "" : ""}
+        </svg><div style="font-size:30px;font-weight:900;margin-top:6px">まず、<span style="color:#e3412b">沖のほうへ</span>押し流される</div>`, fadeIn(tk(0), 0.2), P ? [60, 330, 960] : [360, 150, 1200]);
+      cnt("砂浜で冬越し中");
+      return;
+    }
+    // 群れ（12月の稚アユ。1〜4cm、ここでは 3cm 前後）
+    const dir = K === 8 ? 0 : Math.PI;
+    const drift = K === 8 ? ease(clamp01(tk(8) / 6)) * 1.6 : 0;
+    const c = [0.1 + drift + 0.15 * Math.sin(T * 0.12), 0.27, 0.45];
+    kySchool(700, 22, c, dir + (K === 8 ? 0 : 0.2 * Math.sin(T * 0.1)), T, { cm: 3.2, vary: 0.3, spread: 0.22 });
+    if (K === 1 || K === 9 || K === 10 || K === 6) {
+      // 白く崩れる波の下（低いカメラ・見上げ）
+      const kk = ease(clamp01(t / d));
+      kdcLook([c[0] + lerp(-0.35, -0.12, kk), 0.14, c[2] + 0.42], [c[0] - 0.05, 0.4, c[2]], P ? 60 : 50);
+      if (K === 1) label(KDCp(c[0] - 0.6, surf - 0.08, c[2]), "砕波帯（さいはたい）", "波が白く崩れる、砂浜の浅い所", fadeIn(tk(1), 0.5), "gold ans", P ? 0 : 260, 140);
+      if (K === 6) label(KDCp(c[0], c[1], c[2]), "体の色は薄く、シラスのような姿と考えられる", "（3Dモデルの色は、ふつうのアユのまま）", fadeIn(tk(6), 0.4), "gold", P ? 0 : 0, -260);
+      if (K === 9) kdSenpai(fadeIn(t, 0.1));
+      if (K === 10) {
+        bigText(P ? 950 : 150, "足元の波の中に、<br>来年のアユ", "", fadeIn(tk(10), 0.3));
+        html += `<div style="position:absolute;left:0;right:0;top:${P ? 1300 : 860}px;text-align:center"><span style="background:rgba(198,40,40,.9);color:#fff;font-weight:900;font-size:${P ? 32 : 32}px;padding:8px 24px;border-radius:12px;opacity:${fadeIn(tk(10), 1.0)}">冬の砂浜は、波に近づきすぎない</span></div>`;
+      }
+      kyTag("3DCGのイメージ（稚アユは ayu の3Dモデルを小さくしたもの）");
+      cnt("砂浜で冬越し中");
+      return;
+    }
+    if (K === 2 || K === 3) {
+      kdcLook([c[0] + 0.1, 0.4, c[2] + 0.95], [c[0], 0.32, c[2]], P ? 52 : 40);
+      if (K === 2) {
+        const mo = ["10月", "11月", "12月上旬", "12月下旬", "1月", "2月"];
+        const v = [0.15, 0.45, 1, 0.7, 0.35, 0.15];
+        const g = clamp01(tk(2) / 2.5);
+        html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">砂浜の砕波帯で、アユの赤ちゃんがいちばん多い時期</div>
+          <div style="display:flex;align-items:flex-end;gap:10px;height:200px;margin-top:16px">${mo.map((m, i) => `<div style="flex:1;text-align:center"><div style="margin:0 auto;width:70%;height:${170 * v[i] * clamp01(g * 6 - i)}px;background:${i === 2 ? "#e3412b" : "#4cc3ff"};border-radius:8px 8px 0 0"></div><div style="font-size:${P ? 22 : 24}px;font-weight:900;margin-top:6px">${m}</div></div>`).join("")}</div>
+          <div style="font-size:${P ? 34 : 36}px;font-weight:900;margin-top:10px">いちばん多いのは <span style="color:#e3412b">12月上旬</span></div>
+          <div style="font-size:22px;color:#3a5a78">棒の高さは形だけの模式図</div>${kdSrc("和歌山県水産試験場")}`, fadeIn(tk(2), 0.2), P ? [60, 1050, 960] : [90, 180, 780]);
+      } else {
+        html += `<div style="position:absolute;left:0;right:0;top:${P ? 1150 : 160}px;text-align:center;opacity:${fadeIn(tk(3), 0.3)}"><div style="display:inline-block;background:rgba(255,255,255,.95);border-radius:24px;padding:16px 40px;color:#10345a;font-weight:900"><div style="font-size:30px">ある日、1か所の砂浜で</div><div style="font-size:${P ? 90 : 110}px;line-height:1.1;color:#c2410c">2万6千匹あまり</div><div style="font-size:22px;color:#3a5a78">和歌山県の調査</div></div></div>`;
+      }
+      kyTag("3DCGのイメージ（稚アユは ayu の3Dモデルを小さくしたもの）");
+      cnt("砂浜で冬越し中");
+      return;
+    }
+    if (K === 4) {
+      // プランクトンを食べる（1匹に寄る）
+      const p = KDCp(c[0] - 0.05, c[1] + 0.02, c[2] + 0.12);
+      kyPlankFill(T, 1, [c[0] - 0.05, c[1] + 0.02, c[2] + 0.12], 0.18);
+      kdcLook([c[0] - 0.05, c[1] + 0.05, c[2] + 0.42], [c[0] - 0.05, c[1] + 0.02, c[2] + 0.12], P ? 44 : 32);
+      label(KDCp(c[0] - 0.12, c[1] + 0.04, c[2] + 0.14), "カイアシ類（動物プランクトン）", "エビやカニと同じ甲殻類のなかまと、その子ども", fadeIn(tk(4), 0.5), "gold", P ? 0 : 340, 170);
+      kyTag("プランクトンの点は見やすく大きめ（イメージ）");
+      cnt("砂浜で冬越し中");
+      return;
+    }
+    if (K === 5) {
+      kdcLook([c[0], 0.36, c[2] + 0.9], [c[0], 0.32, c[2]], P ? 52 : 40);
+      html += acCard(`<div style="font-size:${P ? 34 : 36}px;font-weight:900">赤ちゃんの大きさ（鳥取県の調査）</div>
+        <div style="display:flex;gap:20px;margin-top:16px;font-weight:900;text-align:center">
+          <div style="flex:1;background:#e7f3fb;border-radius:16px;padding:12px"><div style="font-size:28px">12月下旬</div><div style="font-size:${P ? 52 : 58}px;color:#1f6fd1">1〜4cm</div></div>
+          <div style="flex:1;background:#fdf0e4;border-radius:16px;padding:12px"><div style="font-size:28px">2月</div><div style="font-size:${P ? 52 : 58}px;color:#c2410c">5cm超えも</div></div></div>${kdSrc("鳥取県の資料")}`, fadeIn(tk(5), 0.2), P ? [60, 1150, 960] : [90, 180, 780]);
+      kyTag("3DCGのイメージ（稚アユは ayu の3Dモデルを小さくしたもの）");
+      cnt("砂浜で冬越し中");
+      return;
+    }
+    if (K === 7) {
+      kdcLook([c[0] + 0.3, 0.45, c[2] + 1.3], [c[0], 0.3, c[2]], P ? 56 : 44);
+      kdThermo(P ? 450 : 1600, P ? 1100 : 200, 11, fadeIn(tk(7), 0.3), "1月の水温", 260);
+      html += `<div style="position:absolute;${P ? "left:60px;top:1600px" : "right:330px;top:560px"};background:rgba(6,22,42,.85);color:#fff;font-weight:900;font-size:26px;padding:8px 18px;border-radius:12px;opacity:${fadeIn(tk(7), 0.6)}">関東のある河口の砂浜（1回の調査の値）</div>`;
+      kyTag();
+      cnt("砂浜で冬越し中");
+      return;
+    }
+    // K8：年が明けると、群れは砂浜を離れる
+    kdcLook([0.2, 0.4, 1.9], [0.8, 0.3, 0.3], P ? 60 : 48);
+    html += `<div style="position:absolute;left:0;right:0;top:${P ? 1200 : 160}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 54 : 58}px;text-shadow:0 3px 14px rgba(0,0,0,.8);opacity:${fadeIn(tk(8), 0.3)}">年が明けると、砂浜を離れる →<br><span style="font-size:.55em;color:#ffd166">大きく育ったと考えられている</span></div>`;
+    kyTag();
+    cnt("砂浜で冬越し中");
+  },
+  // 4：海へ行かないアユ（琵琶湖）
+  ky_biwa(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 320 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    kycSet("lake", { mode: "lake", surf: 1.5, fog: 0.13, snow: 0, sun: 1.4, skyK: 1.15 });
+    kdcMoteFill(T, 0.5, 0.03);
+    const c = [0.2 + 0.2 * Math.sin(T * 0.1), 0.8, 0.3];
+    kySchool(740, 18, c, Math.PI + 0.3 * Math.sin(T * 0.12), T, { cm: 3.5, vary: 0.25, spread: 0.3 });
+    const lakeMap = (g, show2) => {
+      const fl = (i) => (g * 1.2 - i * 0.12 + 1) % 1;
+      return `<svg viewBox="0 0 1000 420" width="100%" style="margin-top:8px">
+        <rect width="1000" height="420" fill="#eef4e6"/>
+        <path d="M430 40 C 520 30 560 90 560 150 C 565 230 600 260 590 320 C 580 380 520 400 480 380 C 440 360 450 300 430 260 C 400 200 360 160 380 100 C 390 70 400 45 430 40 Z" fill="#5fa3d0"/>
+        ${[[180, 60, 400, 110], [170, 260, 430, 250], [840, 90, 555, 140], [850, 300, 590, 300]].map(([x0, y0, x1, y1], i) => `<path d="M${x0} ${y0} Q ${(x0 + x1) / 2} ${(y0 + y1) / 2 + 30} ${x1} ${y1}" stroke="#7fb6d8" stroke-width="12" fill="none"/>
+          <circle cx="${lerp(x0, x1, fl(i))}" cy="${lerp(y0, y1, fl(i)) + 30 * Math.sin(Math.PI * fl(i))}" r="10" fill="#e3412b"/>`).join("")}
+        <text x="470" y="230" font-size="40" font-weight="900" fill="#fff" text-anchor="middle">湖</text>
+        <text x="40" y="400" font-size="26" font-weight="900" fill="#3a5a78">赤い点＝川を下る赤ちゃん（模式図）</text>
+        ${show2 ? `<text x="700" y="400" font-size="30" font-weight="900" fill="#c2410c">海の代わりに湖へ</text>` : ""}
+      </svg>`;
+    };
+    if (K === 0) {
+      kdcLook([c[0] + 0.4, 0.9, c[2] + 1.6], [c[0], 0.8, c[2]], P ? 56 : 44);
+      bigText(P ? 950 : 150, "海へ行かないアユ", "", fadeIn(t, 0.3));
+      kyTag("湖の中（3DCGのイメージ）");
+      return;
+    }
+    if (K === 1 || K === 2) {
+      kdcLook([c[0] + 0.4, 0.9, c[2] + 1.6], [c[0], 0.8, c[2]], P ? 56 : 44);
+      html += acDim(0.45);
+      html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">琵琶湖（滋賀県）<span style="font-size:24px;color:#3a5a78">　形と川は模式図</span></div>${lakeMap(clamp01(t / d), K === 2)}`, fadeIn(tk(1), 0.2), P ? [60, 330, 960] : [360, 130, 1200]);
+      return;
+    }
+    if (K === 3) {
+      kdcLook([c[0] + 0.25, 0.85, c[2] + 0.9], [c[0], 0.8, c[2]], P ? 50 : 38);
+      label(KDCp(c[0], c[1] + 0.05, c[2]), "氷魚（ひうお）", "冬の小さなアユ・12〜3月ごろに漁", fadeIn(tk(3), 0.4), "gold ans", P ? 0 : 320, -160);
+      kyTag("3DCGのイメージ（小さなアユは ayu の3Dモデルを小さくしたもの）");
+      return;
+    }
+    kdcLook([c[0] + 0.4, 0.9, c[2] + 1.6], [c[0], 0.8, c[2]], P ? 56 : 44);
+    html += acDim(0.5);
+    if (K === 4 || K === 5) {
+      html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">琵琶湖のアユの、2つの生き方（滋賀県）</div>
+        <div style="display:flex;gap:20px;margin-top:20px;${P ? "flex-direction:column" : ""}">
+          <div style="flex:1;background:#e3f5ea;border:3px solid #2a9d5c;border-radius:18px;padding:16px"><div style="font-size:${P ? 34 : 36}px;font-weight:900;color:#2a9d5c">春に川を上る</div><div style="font-size:28px;font-weight:800;margin-top:6px">川で大きくなる</div>${K === 5 ? `<div style="font-size:26px;margin-top:10px;opacity:${fadeIn(tk(5), 1.5)}">秋、少し遅れて<b>下流へ下って</b>卵を産む</div>` : ""}</div>
+          <div style="flex:1;background:#e7f1fb;border:3px solid #1f6fd1;border-radius:18px;padding:16px"><div style="font-size:${P ? 34 : 36}px;font-weight:900;color:#1f6fd1">湖に残る</div><div style="font-size:28px;font-weight:800;margin-top:6px">小さいまま育つ</div>${K === 5 ? `<div style="font-size:26px;margin-top:10px;opacity:${fadeIn(tk(5), 0.3)}">夏の終わり〜秋に<b>川を上って</b>卵を産む</div>` : ""}</div></div>${kdSrc("滋賀県")}`, fadeIn(tk(4), 0.2), P ? [60, 330, 960] : [300, 150, 1320]);
+      return;
+    }
+    if (K === 6 || K === 7) {
+      const r2 = K === 7 ? fadeIn(tk(7), 0.3) : 0;
+      html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">海のアユ と 琵琶湖のアユ</div>
+        <table style="width:100%;border-collapse:separate;border-spacing:0 10px;margin-top:10px;font-size:${P ? 28 : 32}px;font-weight:900">
+          <tr><td></td><td style="color:#1f6fd1;text-align:center">海のアユ</td><td style="color:#2a9d5c;text-align:center">琵琶湖のアユ</td></tr>
+          <tr style="background:#f3f6f8"><td style="padding:12px">冬の場所</td><td style="text-align:center">砂浜の浅い所</td><td style="text-align:center">湖</td></tr>
+          <tr style="background:#f3f6f8;opacity:${r2}"><td style="padding:12px">春から</td><td style="text-align:center">川へ上る</td><td style="text-align:center">川へ上る／湖に残る</td></tr>
+          <tr style="background:#f3f6f8;opacity:${r2}"><td style="padding:12px">大きさ</td><td style="text-align:center">川で大きくなる</td><td style="text-align:center">川で大きく／湖では小さいまま</td></tr>
+        </table>${kdSrc("滋賀県・和歌山県水産試験場")}`, fadeIn(tk(6), 0.2), P ? [60, 330, 960] : [300, 140, 1320]);
+      return;
+    }
+    if (K === 8) {
+      const g = clamp01(tk(8) / 2);
+      html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">琵琶湖の漁でとれる魚のうち、アユは</div>
+        <div style="position:relative;height:80px;background:#eef2f5;border-radius:14px;margin-top:20px;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:${40 * g}%;background:#2a9d5c"></div><div style="position:absolute;left:${40 * g}%;top:0;bottom:0;width:${10 * g}%;background:repeating-linear-gradient(45deg,#2a9d5c,#2a9d5c 10px,#8fd1a8 10px,#8fd1a8 20px)"></div></div>
+        <div style="font-size:${P ? 60 : 72}px;font-weight:900;color:#2a9d5c;margin-top:10px">4〜5割</div>${kdSrc("滋賀県")}`, fadeIn(tk(8), 0.2), P ? [60, 330, 960] : [360, 170, 1200]);
+      return;
+    }
+    if (K === 9) {
+      const w = P ? 880 : 760, h = P ? 900 : 760, J = kyJapan(w, h);
+      const [bx, by] = J.at(136.1, 35.25);
+      const tg = [[140.1, 39.7], [141.0, 38.3], [139.9, 37.0], [139.3, 35.7], [138.2, 36.6], [137.2, 36.6], [136.9, 35.4], [135.4, 34.4], [133.9, 34.7], [132.5, 34.4], [133.5, 33.6], [130.7, 33.5], [131.4, 32.0]];
+      const g = clamp01(tk(9) / 3);
+      html += `<div class="card" style="left:${P ? 60 : 580}px;top:${P ? 330 : 110}px;width:${w + 60}px;padding:20px 30px;opacity:${fadeIn(tk(9), 0.2)}"><div style="font-size:${P ? 34 : 36}px;font-weight:900">琵琶湖のアユ → 全国の川へ（大正13年から）</div>
+        <svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#e6f1f7"/><path d="${J.d}" fill="#cfd8c2" stroke="#8a9a80" stroke-width="1.5"/>
+        ${tg.map(([lo, la], i) => { const [x, y] = J.at(lo, la), q = clamp01(g * 2 - i * 0.08); return `<line x1="${bx}" y1="${by}" x2="${lerp(bx, x, q)}" y2="${lerp(by, y, q)}" stroke="#e3412b" stroke-width="4" stroke-dasharray="10 6"/>`; }).join("")}
+        <circle cx="${bx}" cy="${by}" r="14" fill="#1f6fd1" stroke="#fff" stroke-width="4"/></svg>
+        <div style="font-size:22px;color:#3a5a78">線は「全国へ」を表す模式図（実際の放流先ではない）</div>${kdSrc("滋賀県")}</div>`;
+      return;
+    }
+    if (K === 10) {
+      html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">滋賀県：アユをとってはいけない期間</div><div style="font-size:${P ? 54 : 64}px;font-weight:900;color:#c62828;margin-top:14px">8月21日〜11月20日</div><div style="font-size:30px;font-weight:900;margin-top:14px">釣りに行く前に、<span style="color:#c2410c">その地域の規則</span>を確かめる</div>${kdSrc("滋賀県")}`, fadeIn(tk(10), 0.2), P ? [60, 330, 960] : [360, 200, 1200]);
+      return;
+    }
+    kdSenpai(fadeIn(t, 0.1));
+  },
+  // 5：800匹に1匹（カウンター・点の図・遡上数の棒）
+  ky_800(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 400 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    kycSet("sea", { mode: "sea", surf: 0.6, fog: 0.16, snow: 0, sun: 1.2 });
+    kyFoamFill(T, 0.6, 1);
+    kyPlankFill(T, 0.6, [0, 0.35, 0.3], 1.4);
+    kySchool(700, 22, [0.1 + 0.15 * Math.sin(T * 0.12), 0.27, 0.45], Math.PI, T, { cm: 3.2, vary: 0.3, spread: 0.22 });
+    kdcLook([0.1, 0.25, 1.4], [0.1, 0.38, 0.45], P ? 58 : 46);
+    html += acDim(K === 0 ? 0.3 : 0.55);
+    if (K === 0) { bigText(P ? 950 : 380, "数字に戻ります", "", fadeIn(t, 0.2)); return; }
+    if (K === 1) { kyCounter(630000000, fadeIn(tk(1), 0.2), "秋に川を下った赤ちゃん", true); return; }
+    if (K === 2) { const t2 = tk(2); if (t2 < 1.2) kyCounter(630000000, 1 - fadeIn(t2, 0.8, 0.4), "秋に川を下った赤ちゃん", true); else kyCounter(810000, fadeIn(t2, 1.2, 0.4), "次の春、上ってきたアユ", true); return; }
+    if (K === 3) {
+      const g = clamp01(tk(3) / 2), n = 800, cols = P ? 25 : 40;
+      const dots = Array.from({ length: n }, (_, i) => `<i style="display:block;width:${P ? 26 : 22}px;height:${P ? 26 : 22}px;border-radius:50%;background:${i === 417 ? "#ffd166" : "rgba(160,190,210,.55)"};${i === 417 ? "box-shadow:0 0 18px #ffd166" : ""};opacity:${i === 417 ? 1 : clamp01(g * 2)}"></i>`).join("");
+      html += `<div style="position:absolute;left:${P ? 60 : 210}px;top:${P ? 300 : 120}px;width:${P ? 960 : 1500}px;text-align:center;color:#fff;font-weight:900">
+        <div style="font-size:${P ? 54 : 60}px">約 <span style="color:#ffd166">800匹に1匹</span></div>
+        <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:${P ? 8 : 6}px;margin:18px auto 0;width:${P ? 860 : 1100}px">${dots}</div>
+        <div style="font-size:${P ? 26 : 26}px;margin-top:16px;color:#cfe0ea">調べた場所も数え方もちがう2つの推定（秋 約6億3千万・春 約81万）を割った目安</div></div>`;
+      return;
+    }
+    const g = clamp01(tk(4) / 2);
+    const bar = (lb, v, c) => `<div style="display:flex;align-items:center;gap:16px;margin-top:18px"><b style="width:${P ? 230 : 260}px;font-size:${P ? 28 : 32}px">${lb}</b><div style="flex:1;height:70px;background:#eef2f5;border-radius:12px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:${(v / 300) * 100 * g}%;background:${c};border-radius:12px"></div></div><b style="width:${P ? 190 : 220}px;text-align:right;font-size:${P ? 36 : 44}px">${v}万</b></div>`;
+    html += acCard(`<div style="font-size:${P ? 34 : 38}px;font-weight:900">日高川に上ってきたアユ（推定）</div>${bar("過去10年の平均", 272, "#9aa6ae")}${bar("この年", 81, "#e3412b")}
+      <div style="font-size:${P ? 36 : 40}px;font-weight:900;color:#c2410c;margin-top:16px">平均の 3分の1 にも届かない</div>
+      ${K === 5 ? `<div style="font-size:${P ? 32 : 34}px;font-weight:900;margin-top:14px;opacity:${fadeIn(tk(5), 0.2)}">冬の海を生きのびて春に帰るのは、それほど大変</div>` : ""}${kdSrc("和歌山県水産試験場")}`, fadeIn(tk(4), 0.2), P ? [60, 330, 960] : [300, 160, 1320]);
+  },
+  // 5（続き）：どんな年に、たくさん帰ってくる？（傾向の模式図。数値の目盛りは出さない）
+  ky_umi(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 460 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    kycSet("sea", { mode: "sea", surf: 0.6, fog: 0.16, snow: 0, sun: 1.2 });
+    kyFoamFill(T, 0.6, 1);
+    const c = [0.1 + 0.15 * Math.sin(T * 0.12), 0.27, 0.45];
+    kyPlankFill(T, K === 4 ? 1 : 0.6, [c[0], 0.35, c[2]], K === 4 ? 0.6 : 1.4);
+    kySchool(700, 22, c, Math.PI, T, { cm: 3.2, vary: 0.3, spread: 0.22 });
+    kdcLook([c[0] + 0.2, 0.3, c[2] + 1.1], [c[0], 0.36, c[2]], P ? 56 : 44);
+    if (K === 7) { kdSenpai(fadeIn(t, 0.1)); kyTag(); return; }
+    html += acDim(0.5);
+    if (K === 0) { bigText(P ? 950 : 380, "どんな年に、<br>たくさん帰ってくる？", "", fadeIn(t, 0.2)); return; }
+    const trend = (title, word, up, a) => `<div style="flex:1;background:#fff;border-radius:18px;padding:16px;opacity:${a};border:3px solid #dfe6ea"><div style="font-size:${P ? 30 : 32}px;font-weight:900">${title}</div>
+      <svg viewBox="0 0 300 170" width="100%"><line x1="30" y1="150" x2="290" y2="150" stroke="#10345a" stroke-width="4"/><line x1="30" y1="150" x2="30" y2="10" stroke="#10345a" stroke-width="4"/>
+      <path d="M50 ${up ? 130 : 30} L 270 ${up ? 30 : 130}" stroke="#e3412b" stroke-width="10" stroke-linecap="round"/><text x="160" y="168" font-size="20" font-weight="900" text-anchor="middle" fill="#3a5a78">海の水温（${word}）→ 高い</text><text x="20" y="20" font-size="20" font-weight="900" fill="#3a5a78" transform="rotate(-90 20 20)" text-anchor="end"></text></svg>
+      <div style="font-size:${P ? 28 : 28}px;font-weight:900;color:#c2410c">${up ? "温かい年ほど、遡上が多い" : "冷たい年ほど、遡上が多い"}</div></div>`;
+    if (K <= 3) {
+      html += acCard(`<div style="font-size:${P ? 34 : 38}px;font-weight:900">九頭竜川（福井県）の調査：次の年の遡上との傾向</div>
+        <div style="display:flex;gap:20px;margin-top:16px;${P ? "flex-direction:column" : ""}">${trend("10月の海", "10月", true, 1)}${trend("4月の海", "4月", false, K >= 2 ? fadeIn(tk(2), 0.2) : 0.15)}</div>
+        <div style="font-size:22px;color:#3a5a78;margin-top:8px">傾向だけを表す模式図（縦の軸＝次の年の遡上の多さ。目盛りはなし）</div>
+        ${K === 3 ? `<div style="font-size:${P ? 38 : 42}px;font-weight:900;color:#10345a;margin-top:12px;opacity:${fadeIn(tk(3), 0.3)}">「海が温かくなったから減った」…そう単純ではない</div>` : ""}${kdSrc("福井県内水面総合センター")}`, fadeIn(tk(1), 0.2), P ? [60, 300, 960] : [260, 120, 1400]);
+      return;
+    }
+    if (K === 4 || K === 5) {
+      const g = clamp01(tk(4) / 2.5);
+      html += acCard(`<div style="font-size:${P ? 34 : 38}px;font-weight:900">和歌山県：2つの時期が重なった年に、大量の遡上？（可能性）</div>
+        <svg viewBox="0 0 1000 300" width="100%" style="margin-top:8px"><line x1="40" y1="260" x2="980" y2="260" stroke="#10345a" stroke-width="4"/>
+          <path d="M80 260 C 250 260 300 ${lerp(260, 60, g)} 420 ${lerp(260, 60, g)} S 600 260 760 260" fill="rgba(31,111,209,.25)" stroke="#1f6fd1" stroke-width="6"/>
+          <path d="M200 260 C 330 260 380 ${lerp(260, 90, g)} 480 ${lerp(260, 90, g)} S 640 260 860 260" fill="rgba(227,65,43,.2)" stroke="#e3412b" stroke-width="6"/>
+          <text x="300" y="40" font-size="30" font-weight="900" fill="#1f6fd1">砂浜のアユの赤ちゃん</text><text x="560" y="110" font-size="30" font-weight="900" fill="#e3412b">エサのプランクトン</text>
+          <text x="500" y="295" font-size="24" font-weight="900" fill="#3a5a78" text-anchor="middle">冬 →（形だけの模式図）</text></svg>
+        ${K === 5 ? `<div style="font-size:${P ? 36 : 40}px;font-weight:900;color:#c2410c;margin-top:10px;opacity:${fadeIn(tk(5), 0.2)}">ただ、その後の年は、はっきりした関係なし</div>` : ""}${kdSrc("和歌山県水産試験場")}`, fadeIn(tk(4), 0.2), P ? [60, 330, 960] : [300, 140, 1320]);
+      return;
+    }
+    // K6
+    html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">理由は、まだ研究の途中</div><div style="font-size:${P ? 46 : 54}px;font-weight:900;color:#1f6fd1;margin-top:14px">春に帰ってくる数は、<br>冬の海で大きく変わる</div><div style="font-size:24px;color:#3a5a78;margin-top:10px">と考えられている</div>`, fadeIn(tk(6), 0.2), P ? [60, 360, 960] : [360, 200, 1200]);
+  },
+  // 6：春、川へ帰る（遡上の群れ・時期・大きさ）
+  ky_soj(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 520 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    if (K >= 5 && K <= 6) {
+      // 夏の瀬：藻をはむ・なわばり（1章の絵に戻る）
+      kycSet("summer", { surf: 0.95, fog: 0.12, snow: 0, sun: 1.25, algae: true });
+      kdcMoteFill(T, 0.8, 0.22);
+      kyGraze(T);
+      const [rx, rz] = KY_ROCK, top = kdcH(rx, rz) + 0.56;
+      kdcLook([rx - 0.1, top + 0.12, rz + 0.75], [rx - 0.05, top - 0.02, rz + 0.1], P ? 50 : 34);
+      if (K === 5) label(KDCp(rx - 0.02, top - 0.03, rz + 0.12), "石の藻を食べ、なわばりを持つ", "", fadeIn(tk(5), 0.6), "gold", P ? 0 : 300, -200);
+      if (K === 6) bigText(P ? 950 : 150, "夏の川の、あのアユに", "", fadeIn(tk(6), 0.3));
+      kyTag("夏の瀬（3DCGのイメージ）");
+      kyCounter(810000, 1, "春に帰ってきたアユ");
+      return;
+    }
+    kycSet("spring", { surf: 0.45, fog: 0.1, snow: 0, sun: 1.3 });
+    kdcMoteFill(T, 0.7, 0.3);
+    // 遡上の群れ（+x が上流）
+    const run = (T * 0.18) % 6 - 3;
+    const c = [run, 0.18, 0.4];
+    if (K !== 3) kySchool(760, 16, c, 0, T, { cm: 5, vary: 0.2, spread: 0.3, freq: 3.6 });
+    if (K === 0 || K === 2 || K === 4) {
+      kdcLook([c[0] - 0.45, 0.22, c[2] + 0.55], [c[0], 0.19, c[2]], P ? 56 : 44);
+      html += `<div style="position:absolute;right:${P ? 60 : 90}px;bottom:${P ? 700 : 200}px;color:#fff;font-weight:900;font-size:30px;text-shadow:0 2px 10px rgba(0,0,0,.8)">川上へ →</div>`;
+      if (K === 2) label(KDCp(c[0], c[1] + 0.04, c[2]), "上ってくるアユは 4〜6センチほどが中心", "", fadeIn(tk(2), 0.4), "gold ans", P ? 0 : -320, -160);
+      if (K === 4) html += `<div style="position:absolute;left:0;right:0;top:${P ? 1200 : 820}px;text-align:center;color:#fff;font-weight:900;font-size:${P ? 44 : 48}px;text-shadow:0 3px 14px rgba(0,0,0,.8);opacity:${fadeIn(tk(4), 0.3)}">早く生まれたアユほど、早く川を上ると言われる</div>`;
+      kyTag("春の川（3DCGのイメージ。稚アユは ayu の3Dモデルを小さくしたもの）");
+      kyCounter(810000, 1, "春に帰ってきたアユ");
+      return;
+    }
+    if (K === 1) {
+      kdcLook([c[0] - 0.7, 0.16, c[2] + 0.8], [c[0], 0.17, c[2]], P ? 56 : 44);
+      html += acDim(0.4);
+      const g = clamp01(tk(1) / 2.5), day = (m, d0) => ((m - 3) * 30 + d0) / 92;
+      html += acCard(`<div style="font-size:${P ? 34 : 38}px;font-weight:900">日高川の遡上（和歌山県）</div>
+        <div style="display:flex;margin-top:16px">${["3月", "4月", "5月"].map((m) => `<div style="flex:1;text-align:center;font-size:30px;font-weight:900">${m}</div>`).join("")}</div>
+        <div style="position:relative;height:70px;background:#eef2f5;border-radius:14px;margin-top:6px;overflow:hidden"><div style="position:absolute;left:${day(3, 15) * 100}%;width:${(day(5, 25) - day(3, 15)) * 100 * g}%;top:0;bottom:0;background:linear-gradient(90deg,#9fe3b8,#2a9d5c ${((day(4, 25) - day(3, 15)) / (day(5, 25) - day(3, 15))) * 100}%,#9fe3b8)"></div></div>
+        <div style="position:relative;height:90px;font-size:${P ? 26 : 28}px;font-weight:900"><span style="position:absolute;left:${day(3, 15) * 100 - 3}%;top:8px">▲3月15日<br>最初の遡上</span><span style="position:absolute;left:${day(4, 25) * 100 - 6}%;top:8px;color:#2a9d5c;opacity:${clamp01(g * 2 - 0.6)}">▲4月下旬<br>いちばん多い</span></div>
+        <div style="font-size:22px;color:#3a5a78">帯の濃さは形だけの模式図</div>${kdSrc("和歌山県水産試験場")}`, fadeIn(tk(1), 0.2), P ? [60, 330, 960] : [300, 150, 1320]);
+      return;
+    }
+    if (K === 3) {
+      // 大きさ比べ：3月18日 約7.7cm と 4月25日 約4.9cm
+      const y = 0.2;
+      kyFishAt(780, KDCp(0, y + 0.035, 0.4), 0, T, { cm: 7.7, freq: 1.6, amp: 0.05 });
+      kyFishAt(781, KDCp(-0.014, y - 0.02, 0.4), 0, T, { cm: 4.9, freq: 1.8, amp: 0.05, seed: 3 });
+      kdcLook([0, y + 0.01, 0.72], [0.02, y + 0.01, 0.4], P ? 46 : 32);
+      label(KDCp(0.02, y + 0.045, 0.4), "3月18日に上ってきたアユ 約7.7センチ", "", fadeIn(tk(3), 0.3), "gold", P ? 0 : 380, -60);
+      label(KDCp(0.0, y - 0.02, 0.4), "4月25日 約4.9センチ", "", fadeIn(tk(3), 1.2), "", P ? 0 : 380, 60);
+      html += `<div style="position:absolute;left:0;right:0;top:${P ? 1400 : 900}px;text-align:center;color:#ffd166;font-weight:900;font-size:${P ? 44 : 46}px;text-shadow:0 3px 14px rgba(0,0,0,.8);opacity:${fadeIn(tk(3), 2.0)}">早い時期に上るアユほど大きい（日高川）</div>`;
+      kyTag("大きさは資料の値にそろえた3Dモデル（並べ方はイメージ）");
+      return;
+    }
+    // K7：解禁日
+    kdcLook([c[0] - 0.7, 0.2, c[2] + 1.0], [c[0], 0.17, c[2]], P ? 58 : 46);
+    html += acDim(0.45);
+    html += acCard(`<div style="font-size:${P ? 38 : 42}px;font-weight:900">アユ釣りの解禁日は、川ごとにちがう</div><div style="font-size:${P ? 34 : 36}px;font-weight:900;margin-top:14px">釣りに行く前に、<span style="color:#c2410c">その川の漁協</span>や<br><span style="color:#c2410c">地域の規則</span>を確かめる</div>`, fadeIn(tk(7), 0.2), P ? [60, 360, 960] : [360, 200, 1200]);
+  },
+  // 7：まとめ（秋→冬→春→夏を1枚で）
+  ky_sum(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 580 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
+    kycSet("sea", { mode: "sea", surf: 0.6, fog: 0.16, snow: 0, sun: 1.2 });
+    kyFoamFill(T, 0.6, 1);
+    kyPlankFill(T, 0.6, [0, 0.35, 0.3], 1.4);
+    const c = [0.1 + 0.15 * Math.sin(T * 0.12), 0.27, 0.45];
+    kySchool(700, 22, c, Math.PI, T, { cm: 3.2, vary: 0.3, spread: 0.22 });
+    const kk = ease(clamp01(t / d));
+    kdcLook([c[0] + lerp(-0.4, 0.2, kk), 0.22, c[2] + 0.9], [c[0], 0.38, c[2]], P ? 56 : 44);
+    if (K === 6) { kdSenpai(fadeIn(t, 0.1)); kyTag(); return; }
+    html += acDim(K === 1 ? 0.25 : 0.5);
+    if (K === 0 || K === 2) {
+      const st = [["秋", "川を下る", "#e3a13b"], ["冬", "海の波打ちぎわ", "#1f6fd1"], ["春", "川を上る", "#2a9d5c"], ["夏", "瀬でなわばり", "#2a9d5c"]];
+      html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">${K === 0 ? "冬の川にいないのは、消えたからではない" : "春に帰る数は、冬の海で変わる"}</div>
+        <div style="display:flex;gap:12px;margin-top:20px;align-items:center;${P ? "flex-direction:column" : ""}">${st.map(([a1, b1, c1], i) => `${i ? `<div style="font-size:40px;color:#9aa6ae">${P ? "↓" : "→"}</div>` : ""}<div style="flex:1;background:${c1}${i === 1 ? "33" : "1a"};border:${i === 1 ? 5 : 3}px solid ${c1};border-radius:16px;padding:12px;text-align:center"><div style="font-size:40px;font-weight:900;color:${c1}">${a1}</div><div style="font-size:${P ? 30 : 28}px;font-weight:800">${b1}</div></div>`).join("")}</div>`, fadeIn(t, 0.2), P ? [60, 300, 960] : [200, 180, 1520]);
+      return;
+    }
+    if (K === 1) { label(KDCp(c[0], c[1], c[2]), "いま、海の砂浜の波打ちぎわ", "数センチの体で冬を越す", fadeIn(tk(1), 0.3), "gold ans", P ? 0 : 0, -260); kyTag("3DCGのイメージ"); return; }
+    if (K === 3) { bigText(P ? 900 : 330, "夏の川のアユは、<br><span style='color:#ffd166'>冬の海しだい</span>", "", fadeIn(tk(3), 0.3)); return; }
+    if (K === 4) {
+      bigText(P ? 900 : 300, "冬の河口・砂浜で、<br>足元の波を見てみて", "", fadeIn(tk(4), 0.3));
+      html += `<div style="position:absolute;left:0;right:0;top:${P ? 1350 : 720}px;text-align:center"><span style="background:rgba(198,40,40,.9);color:#fff;font-weight:900;font-size:34px;padding:8px 24px;border-radius:12px;opacity:${fadeIn(tk(4), 1.0)}">波には近づきすぎない</span></div>`;
+      return;
+    }
+    // K5：コメントで教えて（チャンネル登録は字幕だけ）
+    html += acCard(`<div style="font-size:${P ? 38 : 42}px;font-weight:900">春、アユが上ってくるのを見たことある？</div><div style="font-size:${P ? 30 : 32}px;font-weight:800;margin-top:14px">見た時期（3月？ 4月？）と、だいたいの地方をコメントで<br><span style="font-size:24px;color:#3a5a78">（川の名前は書かなくて大丈夫です）</span></div><div style="margin-top:20px;font-size:28px;font-weight:900;color:${KD_TEAL}">カワドキ：チャンネル登録で、次の川も一緒に</div>`, fadeIn(tk(5), 0.2), P ? [60, 360, 960] : [360, 200, 1200]);
+  },
+  // エンド画面
+  ky_end(t, d, s) {
+    kdBase();
+    const T = t + 660, P = PORTRAIT;
+    kycSet("summer", { surf: 0.95, fog: 0.12, snow: 0, sun: 1.25, algae: true });
+    kdcMoteFill(T, 0.8, 0.22);
+    kyGraze(T);
+    const [rx, rz] = KY_ROCK, top = kdcH(rx, rz) + 0.56;
+    kdcLook([rx - 0.1, top + 0.14, rz + 0.85], [rx - 0.05, top - 0.02, rz + 0.1], 44);
+    html += acDim(0.35);
+    const a = fadeIn(t, 0.3);
+    html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 90}px;text-align:center;color:#fff;font-weight:900;opacity:${a};text-shadow:0 4px 20px rgba(0,0,0,.6)"><div style="font-size:${P ? 100 : 110}px">カワドキ</div><div style="font-size:40px;margin-top:6px">ツレドキ 川Ver.｜川の中を3DCGで見える化</div></div>`;
+    html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:冥鳴ひまり、VOICEVOX:玄野武宏／魚の3Dモデル：Fish Kit（CC0）／地図：Natural Earth</div>`;
+  },
+  // サムネイル（控え）：白い波の下、稚アユの群れ
+  ky_thumb(t, d, s) {
+    kdBase();
+    const T = s.T ?? 12.3;
+    kycSet("sea", { mode: "sea", surf: 0.6, fog: 0.14, snow: 0, sun: 1.35 });
+    kyFoamFill(T, 0.6, 1);
+    kyPlankFill(T, 0.6, [0, 0.35, 0.3], 1.4);
+    const c = [0.15, 0.4, 0.45];
+    kySchool(700, 22, c, Math.PI * 0.95, T, { cm: 3.4, vary: 0.25, spread: 0.18 });
+    kdcLook([c[0] - 0.25, 0.3, c[2] + 0.55], [c[0] + 0.05, 0.44, c[2]], 40);
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.75),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:70px;top:230px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px;background:${KD_TEAL}">${s.tag ?? "12月のアユ"}</span><div style="font-size:150px;line-height:1.1;margin-top:30px">${s.l1 ?? ""}</div><div style="font-size:170px;line-height:1.1;color:#ffd166">${s.l2 ?? ""}</div></div>`;
+  },
+});
+
+// =====================================================================
 // 船のうえから「船のサワラ、巻く速さで海の中はどう変わる？」（cg-fune-sawara、fsw_*。2026-12-07）
 // 船の上の手元（竿先・リール）と、真下のブレードジグ・サワラを同じ時刻で。ジグの動きは ftSim（ブレードジグ 45g・長さ約5cm を想定した係数。
 // 実物の計測値ではない）。水深は 25m（大阪湾の船のサワラを想定した模式図。海底の板を 45m 上げる）。サワラの動きはイメージ。
