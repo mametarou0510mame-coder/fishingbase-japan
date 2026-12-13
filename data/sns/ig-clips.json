@@ -1,0 +1,4 @@
+{
+ "_note": "Instagram だけに出す3Dリール（火・水・土 21:17 以降、long-upload の ig-due）の枠。日付（日本時間・火・水・土）→ 過去の3D動画から、まだ Instagram に出していない場面を切り抜いた content/cg/<slug>.json の slug。読むのは scripts/sns/yt_long.py の ig_clips()。2026-12-13 初期ファイル（空。動画制作タスクが埋める）。同じ場面を2回出さない（scripts/sns/dedupe.py の関所を通る）",
+ "slots": {}
+}
