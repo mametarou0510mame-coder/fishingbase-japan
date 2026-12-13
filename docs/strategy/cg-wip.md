@@ -23,7 +23,7 @@
 - [x] 台本の JSON content/cg/cg-kawa-ayu.json（78行。冒頭 ky_open は Blender に差しかえ）・読み（narrate.py READINGS）・ショート2本 content/cg/short-cg-kawa-ayu.json（冬、アユはどこにいる？ 約34秒）・short-cg-kawa-ayu-b.json（琵琶湖のアユは海へ行かない？ 約30秒）
 - [x] main.js の ky_*（KDC を 瀬／夜の川／砂浜の砂底／湖 に切りかえる kycSet、ayu を置く kyFishAt、群れ kySchool、右上の生き残りカウンター kyCounter、仔魚の拡大 kyLarva、日本地図 kyJapan）。全セリフの静止画を見て直した（silent 8分09秒 → 本番の声で約9分20秒の見込み。広告の切れ目は「海へ行かないアユ」の章の頭）
 - [x] Blender の冒頭 scripts/cg/blender/scenes/ayu.py（砂浜の浅い海の稚アユの群れ。check_scene OK 0.23m）
-- [ ] 書き出し：cg-video 49048317402（2026-12-13 に実行）→ cg-compress → cg-blender-open（test → full。video_run＝49048317402）。ショートは cg-short 49048319015（publish=false）
+- [ ] 書き出し：cg-video 49048317402（成功）→ cg-compress（12/13 起動）→ cg-blender-open test（12/13 起動。次：結果の絵を見て full。video_run＝49048317402）。ショートは cg-short 49048319015（publish=false）
 - [x] サムネの候補（three.js の控え）ky_thumbv v1 いま海にいる／v2 どこへ消えた!? 秋6億3千万・春81万／v3 夏の瀬⇔12月 消えた!?／v4 海のアユ⇔湖のアユ。本命の背景は Blender のサムネ（ayu.py）。模擬パネルはまだ
 - [ ] サムネ候補3〜5案＋模擬パネル → オーナーの最終チェック（12/17 まで。間に合わなければ 12/26（土）へ）
 - 次の水・土：12/16（水）cg-doko-kado・12/19（土）cg-haze はオーナーの最終チェック待ちのまま（go の返事はまだ来ていない）。）
