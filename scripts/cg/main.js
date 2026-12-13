@@ -18198,7 +18198,7 @@ function nkSim(o) {
       v[0] = vx + fx; v[1] = vy + fy;
     }
     for (let i = 1; i <= n; i++) { old[i][0] = P[i][0]; old[i][1] = P[i][1]; P[i][0] += Vv[i][0] * dt; P[i][1] += Vv[i][1] * dt; }
-    if (drops.length && t >= drops[0]) { drops.shift(); landed = -1; mode = "free"; }
+    if (drops.length && t >= drops[0]) { drops.shift(); landed = -1; mode = "free"; L0r = -1; }
     if (mode === "free") {
       // クラッチを切っている間：鎖がのびたぶんだけ糸が出る
       let sum = 0;
@@ -33358,16 +33358,17 @@ Object.assign(SHOTS, {
   // 答え③：糸の太さ・重さをそろえる。太い糸（黄）と PE2号ほど（オレンジ）
   fi_thick(t, d, s, k) {
     fiBase();
-    const P = PORTRAIT, T = t + 400, A = nkRun("fi_cur"), B = nkRun("fi_thick"), ts = Math.min(105, 34 + t * 5);
+    const P = PORTRAIT, T = t + 400, A = nkRun("fi_cur"), B = nkRun("fi_thick"), ts = s.all ? Math.min(108, 84 + t * 2) : Math.min(105, 34 + t * 5);
+    if (s.all) k = Math.max(k, 1); // 案3：はじめから太い糸も出す
     nkBoat(T);
     ftFlow(1, { v1: 0.6, bot: FI_BOT });
-    fiView(t, P ? 16 : 20);
+    s.all ? fiView(t, P ? 26 : 30, -52, 92) : fiView(t, P ? 16 : 20);
     ftFlush();
-    if (k >= 1) { nkDraw(B, ts, { col: "#ffe08a", dot: false }); ftPut(ftTenya, ...(() => { const p = B.pts(ts), q = p[p.length - 1]; return [q[0], q[1], -1.2, 30]; })()); }
-    nkDraw(A, ts, { dot: false }); if (k === 0) fiTenya(A, ts, 30);
+    if (k >= 1) { nkDraw(B, ts, { col: "#ffe08a", dot: !!s.all }); ftPut(ftTenya, ...(() => { const p = B.pts(ts), q = p[p.length - 1]; return [q[0], q[1], -1.2, 30]; })()); }
+    nkDraw(A, ts, { dot: !!s.all }); if (k === 0) fiTenya(A, ts, 30);
     fiRuler(1, [70]);
     fiLCD(fiCount(A, ts), 1, { sub: "どちらも同じ数字" });
-    html += fiCard(P, `<b style="font-size:30px">糸の太さ・テンヤの重さは<br><span style="color:#c2410c">船の指定にそろえる</span></b>${k >= 1 ? `${nkRow("#ffb45e", "ふつうの糸", "PE2号ほど")}${nkRow("#ffe08a", "太い糸", "大きく流され、テンヤは浅い（計算）")}` : ""}`, fadeIn(t, 0.3), [70, 170, 640]);
+    html += fiCard(P, `<b style="font-size:30px">糸の太さ・テンヤの重さは<br><span style="color:#c2410c">船の指定にそろえる</span></b>${k >= 1 ? `${nkRow("#ffb45e", "ふつうの糸", "PE2号ほど")}${nkRow("#ffe08a", "太い糸", s.all ? "もっと流され、テンヤは少し浅い（計算）" : "大きく流され、テンヤは浅い（計算）")}` : ""}`, fadeIn(t, 0.3), [70, 170, 640]);
     nkNote();
   },
   // 糸の色：水面の所の色と印を見る → アタリの色を覚える（目安）
@@ -33503,6 +33504,179 @@ function fiDpHit(T, o = {}) {
   }
   return { tip, f };
 }
+
+// =====================================================================
+// cg-fune-ito 案3（2026-12-13 オーナー「台本から作り直し」）：同じタナに合わせたのに隣だけ釣れる。f3_*
+// 台本 docs/strategy/scripts/cg-fune-ito-v3.md。2人（自分＝オレンジ、隣＝水色）を同じ時計で並べる。
+// 計算（nkSim）：どちらも底を取って 10m 巻く（ts 60 ごろタナに入る）。隣だけ ts 240 で底を取り直す。自分は ts 330 で取り直す（回収の場面）。
+// 計算の数値（深さ・流された距離）は言わない。画面は目盛りとカウンターだけ。
+// =====================================================================
+Object.assign(NK_DEF, {
+  f3_me: { m: FI_M, dline: FI_DL, bot: FI_BOT, liftL: 10, cur: FI_CUR, dur: 420, tipX: -2, redrop: [330] },
+  f3_nb: { m: FI_M, dline: FI_DL, bot: FI_BOT, liftL: 10, cur: FI_CUR, dur: 420, tipX: 4, redrop: [240] },
+});
+const F3_ME = "#ffb45e", F3_NB = "#7fe3ff", F3_T0 = 60;
+const F3_NOTE = "糸とテンヤの動きは簡単な物理モデルの計算（船は止まっているとして計算。水深80m・潮ありの例）。群れの位置・魚の動きはイメージ";
+const f3Note = () => { if (!PORTRAIT) return ftNote(F3_NOTE); html += `<div style="position:absolute;left:40px;right:40px;top:1560px;color:#eaf6ff;font-size:23px;font-weight:800;text-shadow:0 2px 6px #000,0 0 3px #000">※${F3_NOTE}</div>`; };
+const ftTenya2 = ftTenya.clone(true);
+world.add(ftTenya2); extras.push(ftTenya2); ftTenya2.visible = false;
+// 経過時間（タナに合わせてから）
+function f3Clock(ts, a = 1, ff = false) {
+  if (a <= 0.01) return;
+  const sec = Math.max(0, Math.round(ts - F3_T0)), P = PORTRAIT;
+  html += `<div style="position:absolute;${P ? "left:40px;top:230px" : "left:70px;top:140px"};opacity:${a};background:rgba(8,28,48,.88);border:3px solid #9fe3ff;border-radius:20px;padding:10px 22px;color:#fff;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.35)">
+    <div style="font-size:21px;color:#9fe3ff">タナに合わせてから${ff ? ` <span style="color:#ffd166">▶▶ 早送り</span>` : ""}</div><div style="font-size:${P ? 60 : 64}px;font-family:'DejaVu Sans Mono',monospace;line-height:1.1">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}</div></div>`;
+}
+// 2人のカウンター（自分＝上、隣＝下）
+function f3Lcd(ts, o = {}) {
+  const P = PORTRAIT, me = nkRun("f3_me"), nb = nkRun("f3_nb");
+  const box = (sim, title, col, pos, sub, a) => {
+    if (a <= 0.01) return;
+    html += `<div style="position:absolute;${pos};width:${P ? 300 : 320}px;opacity:${a};background:linear-gradient(#3a4148,#1d2227);border-radius:24px;padding:12px 16px;box-shadow:0 8px 22px rgba(0,0,0,.45);border:4px solid ${col}">
+      <div style="color:${col};font-size:22px;font-weight:900">${title}</div>
+      <div style="margin-top:6px;background:#b9cdb0;border-radius:12px;padding:2px 14px;text-align:right;font-family:'DejaVu Sans Mono',monospace;font-weight:900;font-size:64px;color:#18241a;letter-spacing:2px;box-shadow:inset 0 3px 8px rgba(0,0,0,.35)">${fiCount(sim, ts).toFixed(1)}<span style="font-size:28px;margin-left:6px">m</span></div>
+      ${sub ? `<div style="color:#ffd166;font-size:21px;font-weight:900;margin-top:6px">${sub}</div>` : ""}</div>`;
+  };
+  box(me, "自分のカウンター", F3_ME, P ? "right:40px;top:230px" : "right:60px;top:140px", o.subMe, o.me ?? 1);
+  box(nb, "隣のカウンター", F3_NB, P ? "right:40px;top:" + (o.subMe ? 440 : 410) + "px" : "right:60px;top:" + (o.subMe ? 350 : 320) + "px", o.subNb, o.nb ?? 1);
+}
+// 断面の土台：船・潮・群れ（底の近く）・カメラ
+function f3Sec(t, T, o = {}) {
+  fiBase();
+  nkBoat(T, [-2, 4]);
+  ftFlow(1, { v1: 0.6, bot: FI_BOT });
+  fiTachiSchool(T, { n: 12, cx: 46, sx: 58 });
+  fiView(t, o.cx ?? (PORTRAIT ? 34 : 38), o.cy ?? -45, o.dist ?? 132);
+  ftFlush();
+  // 群れのいる高さ（模式図の帯）
+  const a = project(FTp(-20, FI_BOT + 12, FT_LZ)), b = project(FTp(110, FI_BOT + 4, FT_LZ));
+  lines += `<rect x="${a.x}" y="${a.y}" width="${b.x - a.x}" height="${b.y - a.y}" fill="#2ecc71" opacity="0.13"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${a.y}" stroke="#2ecc71" stroke-width="3" stroke-dasharray="10 10" opacity="0.7"/><line x1="${a.x}" y1="${b.y}" x2="${b.x}" y2="${b.y}" stroke="#2ecc71" stroke-width="3" stroke-dasharray="10 10" opacity="0.7"/>`;
+  html += `<div style="position:absolute;left:${Math.max(20, a.x + 16)}px;top:${a.y - 40}px;color:#b8ffd2;font-size:24px;font-weight:900;text-shadow:0 2px 6px #000">タチウオの群れ（タナ）</div>`;
+}
+// 2人の糸とテンヤの印。名前の札つき
+function f3Draw(ts, o = {}) {
+  const me = nkRun("f3_me"), nb = nkRun("f3_nb"), out = {};
+  [["nb", nb, F3_NB, "隣"], ["me", me, F3_ME, "自分"]].forEach(([k, sim, col, nm]) => {
+    if (o[k] === 0) return;
+    const st = nkDraw(sim, ts, { col, r: 15, w: o.hi === k ? 9 : 5, trail: o.trail });
+    const q = st.q[st.q.length - 1];
+    out[k] = { x: st.s[0], y: st.s[1], q };
+    if (o.names !== false) html += `<div style="position:absolute;left:${q.x + (k === "me" ? -24 : 24)}px;top:${q.y}px;transform:translate(${k === "me" ? "-100%" : "0"},-50%);background:${col};color:#0b2a44;font-size:26px;font-weight:900;padding:2px 14px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.4)">${nm}</div>`;
+  });
+  return out;
+}
+Object.assign(SHOTS, {
+  // つかみ（本番は Blender）：深場。隣のテンヤは群れの高さ、自分のテンヤは群れの上の何もない水（距離はちぢめて表示）
+  f3_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 2, k = ease(t / Math.max(6, d));
+    uwBase(68);
+    fiTachiDp(T);
+    const a = V(0.7 + 0.03 * Math.sin(T * 0.9), 1.4 + 0.04 * Math.sin(T * 1.1), -0.5), b = V(-1.1 + 0.03 * Math.sin(T * 0.7), 2.9 + 0.05 * Math.sin(T * 0.8), -0.9);
+    [[ftTenya, a], [ftTenya2, b]].forEach(([o, p]) => { o.visible = true; o.position.copy(DPp(p.x, p.y, p.z)); o.rotation.set(0, 0, -1.05 + 0.05 * Math.sin(T * 1.3 + p.y)); o.scale.setScalar(2.0); dpShadowOn(o); });
+    dpLineSet(a.clone().add(V(0.03, 0.06, 0)), a.clone().add(V(-8, 12, 0)), 0.0012);
+    look(DPp(0.5 + 0.3 * k, 1.7, (P ? 5.6 : 3.9) - 0.5 * k), DPp(-0.2, 2.25, -0.7), 50, 0.05);
+    dpEnd(DPp(0, 2.2, -0.7), 5);
+    const b0 = project(DPp(b.x + 0.03, b.y + 0.06, b.z)), b1 = project(DPp(b.x - 8, b.y + 12, b.z));
+    lines += `<line x1="${b0.x}" y1="${b0.y}" x2="${b1.x}" y2="${b1.y}" stroke="#ffe7b0" stroke-width="2.5" opacity="0.9"/>`;
+    const al = fadeIn(t, 2.2);
+    label(DPp(b.x, b.y, b.z), "自分のテンヤ", "群れの上", al, "", P ? -160 : -300, 120);
+    label(DPp(a.x, a.y, a.z), "隣のテンヤ", "群れの高さ", al, "ans", P ? 180 : 340, -90);
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 760 : 330}px;background:linear-gradient(rgba(2,14,28,.6),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 70, "同じタナに合わせたのに<br>釣れるのは、隣だけ", "船のタチウオ", P ? 1 : clamp01(t / 0.25));
+    dpNote("テンヤは大きく、2人の間の距離はちぢめて表示。タチウオの動き・群れの位置はイメージ");
+  },
+  // 謎①：数字は合わせたまま。なのに自分のテンヤは群れの上。k2 糸の長さ → k3 斜め（三角）
+  f3_m1(t, d, s, k) {
+    const P = PORTRAIT, T = t + 30, ts = 275 + t * 0.15;
+    f3Sec(t, T);
+    const p = f3Draw(ts, { hi: k >= 2 ? "me" : "" });
+    fiRuler(1, []);
+    f3Lcd(ts, { subMe: k >= 1 ? "合わせたときの数字のまま" : "", nb: 0 });
+    if (k >= 1 && k < 3) label(FTp(p.me.x, p.me.y, FT_LZ), "自分のテンヤ", "群れの上にいる", fadeIn(t - (s._k1 ?? 0), 0.4), "", P ? -120 : -300, -90);
+    if (k >= 2) {
+      const pts = nkRun("f3_me").pts(ts), m = pts[Math.floor(pts.length * 0.45)];
+      label(FTp(m[0], m[1], FT_LZ), "数えているのは糸の長さ", "深さではない", fadeIn(t - (s._k2 ?? 0), 0.4), "gold", P ? 140 : 330, -70);
+    }
+    if (k >= 3) {
+      const a3 = fadeIn(t - (s._k3 ?? 0), 0.6), A = project(FTp(-2, 0, FT_LZ)), B = project(FTp(p.me.x, p.me.y, FT_LZ)), C = project(FTp(-2, p.me.y, FT_LZ));
+      lines += `<polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="#ffd166" opacity="${0.14 * a3}"/><line x1="${A.x}" y1="${A.y}" x2="${C.x}" y2="${C.y}" stroke="#2ecc71" stroke-width="9" opacity="${a3}"/>`;
+      label(FTp(-2, p.me.y * 0.55, FT_LZ), "本当の深さ", "斜めになるほど浅い", a3, "ans", P ? -110 : -260, 30);
+    }
+    f3Note();
+  },
+  // 謎②（山場）：時間を巻き戻し、同じ時計で2人を並べる。k0 巻き戻し → k1 同じ高さ → k2〜k4 浮いていく（早送り）→ k5 隣が底を取り直す → k6・k7 差
+  f3_race(t, d, s, k) {
+    const P = PORTRAIT, T = t + 60, tk = t - (s[`_k${k}`] ?? 0);
+    // 早送りは k2 の頭から k5 の頭まで（ts 62 → 238）を一定の速さで。隣の取り直しは k5 の間（238 → 268）
+    const K = (i, def) => s[`_k${i}`] ?? def, t2 = K(2, 0), t5 = K(5, t2 + 12), t6 = K(6, t5 + 5);
+    const ts = k <= 0 ? Math.max(F3_T0, 275 - Math.max(0, tk) * 90) : k === 1 ? Math.min(62, 60 + tk * 0.3) : t < t5 ? Math.min(238, 62 + (t - t2) * (176 / (t5 - t2))) : t < t6 ? 238 + (t - t5) * (30 / (t6 - t5)) : Math.min(300, 268 + (t - t6) * 1.2);
+    const ff = k >= 2 && t < t5;
+    f3Sec(t, T);
+    const p = f3Draw(ts, { trail: k >= 2 && k <= 5 ? 40 : 0 });
+    fiRuler(1, []);
+    f3Clock(ts, 1, ff);
+    f3Lcd(ts, { subMe: k === 4 ? "数字は変わっていない" : "", subNb: k >= 5 && ts > 262 ? "取り直して、増えた" : "" });
+    if (k === 0 && ts > F3_T0 + 1) ftChip("◀◀ 時間を巻き戻す", "#3a6ea5");
+    if (k === 1) ftChip("2人とも、群れの高さ", "#2a9d5c", fadeIn(tk, 0.3));
+    if (k === 3 || k === 4) ftChip("テンヤが浮いていく（計算）", "#e08a2a", k === 3 ? fadeIn(tk, 0.3) : 1);
+    if (k === 5) ftChip("隣：底を取り直す", "#1f6fd1", fadeIn(tk, 0.3));
+    if (k >= 6) {
+      const a6 = fadeIn(tk, 0.4) * (k === 6 ? 1 : 1);
+      label(FTp(p.nb.x, p.nb.y, FT_LZ), "隣：群れの高さ", "", a6, "ans", P ? 120 : 260, 80);
+      label(FTp(p.me.x, p.me.y, FT_LZ), "自分：群れの上のまま", "", a6, "", P ? -120 : -320, -80);
+    }
+    f3Note();
+  },
+  // 謎③：取り直した隣のカウンターは増えている。k1 斜めのぶん多く出た糸 → k2 まめに取り直す
+  f3_count(t, d, s, k) {
+    const P = PORTRAIT, T = t + 120, ts = 276 + t * 0.2;
+    f3Sec(t, T);
+    const p = f3Draw(ts, { hi: k >= 1 ? "nb" : "" });
+    fiRuler(1, []);
+    f3Lcd(ts, { subNb: "さっきより大きい数字" });
+    if (k >= 1) {
+      const pts = nkRun("f3_nb").pts(ts), m = pts[Math.floor(pts.length * 0.55)];
+      label(FTp(m[0], m[1], FT_LZ), "斜めのぶん、多く出た糸", "数字が増えたら、流されていたしるし", fadeIn(t - (s._k1 ?? 0), 0.4), "gold", P ? -100 : -380, -60);
+    }
+    if (k >= 2) ftChip("潮の日は、底をまめに取り直す", "#2a9d5c", fadeIn(t - (s._k2 ?? 0), 0.3));
+    f3Note();
+  },
+  // 回収の前半：自分も底を取り直す → テンヤが群れの高さへ
+  f3_back(t, d, s, k) {
+    const P = PORTRAIT, T = t + 200, ts = Math.min(364, 322 + t * 5);
+    f3Sec(t, T);
+    f3Draw(ts, { trail: 30 });
+    fiRuler(1, []);
+    f3Clock(ts);
+    f3Lcd(ts, { subMe: ts > 356 ? "取り直して、増えた" : "" });
+    ftChip(ts < 330 ? "糸は、船の上では替えられない" : ts < 356 ? "自分：底を取り直す" : "テンヤが群れの高さへ", ts < 330 ? "#3a6ea5" : ts < 356 ? "#1f6fd1" : "#2a9d5c");
+    f3Note();
+  },
+  // しめ：持ち帰り1つ
+  f3_sum(t, d, s) {
+    const P = PORTRAIT, T = t + 530;
+    uwBase(45);
+    fiTachiDp(T);
+    look(DPp(1.5 * Math.sin(t * 0.05), 1.0, 4.5), DPp(0, 0.55, 0), 50, 0.05);
+    dpEnd(DPp(0, 1.3, 0), 3);
+    html += `<div class="card" style="${P ? "left:60px;right:60px;top:1000px" : "left:220px;right:220px;top:500px"};opacity:.96;padding:30px 40px;text-align:center"><b style="background:#2ecc71;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">今日の持ち帰り</b>
+      <div style="font-size:46px;font-weight:900;margin-top:20px;line-height:1.45">カウンターの数字は<span style="color:#c2410c">深さではなく、糸の長さ</span>。<br>アタリが遠くなったら<span style="color:#c2410c">まず、底を取り直す</span></div></div>`;
+    dpNote("タチウオの動きはイメージ");
+  },
+  // サムネの控え（本番は Blender）：手前で掛かるタチウオ、奥の上にもう1つのテンヤ
+  f3_thumb(t, d, s) {
+    uwBase(68);
+    const T = s.T ?? 4, h = fiDpHit(T);
+    const b = V(-1.5, 2.9, -1.6);
+    ftTenya2.visible = true; ftTenya2.position.copy(DPp(b.x, b.y, b.z)); ftTenya2.rotation.set(0, 0, -1.05); ftTenya2.scale.setScalar(1.5);
+    look(h.tip.clone().add(V(-0.75, 0.35, 1.35)), h.tip.clone().add(V(-0.55, 0.3, 0)), 40, 0.03);
+    dpEnd(h.tip.clone(), 10);
+    const b0 = project(DPp(b.x + 0.03, b.y + 0.06, b.z)), b1 = project(DPp(b.x - 8, b.y + 12, b.z));
+    lines += `<line x1="${b0.x}" y1="${b0.y}" x2="${b1.x}" y2="${b1.y}" stroke="#ffe7b0" stroke-width="2.5" opacity="0.9"/>`;
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+  },
+});
 
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }

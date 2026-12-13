@@ -850,9 +850,25 @@ if M.LURE == "jig" and JIG_KIND:
     bj_root.rotation_mode = "QUATERNION"
     bj_blade = [o for o in bj_root.children if o.name.startswith("bjig_blade")]
     jigob.hide_render = True
+# 2026-12-13 cg-fune-ito 案3：もう1つの仕掛け（隣の人のテンヤなど）。場面に lure2(t) → (位置, 頭から尾への向き) があれば、同じ模型をもう1つ置く。糸は LINE_DIR の向き
+bj2_root, line2 = None, None
+if bj_root is not None and hasattr(M, "lure2"):
+    bj2_root, _ = lures.build_static("bjig2", JIG_KIND, mat, (0.17, 0.71, 0.36))
+    bj2_root.rotation_mode = "QUATERNION"
+    line2 = line.copy()
+    bpy.context.scene.collection.objects.link(line2)
 
 
 def place_jig(t):
+    if bj2_root is not None:
+        p2, ax2 = M.lure2(t)
+        bj2_root.location = p2 + ax2 * JIG_CENTER
+        bj2_root.rotation_quaternion = (-ax2).to_track_quat("X", "Z")
+        ld2 = Vector(getattr(M, "LINE_DIR", (0, 0, 1))).normalized()
+        line2.rotation_mode = "QUATERNION"
+        line2.rotation_quaternion = ld2.to_track_quat("Z", "Y")
+        line2.location = p2 + ld2 * 6.0
+        line2.scale = (1, 1, 12.0)
     J = lure_now(t)
     ax = M.lure_axis(t)
     if bj_root is not None and hasattr(M, "bj_mouth") and M.bj_mouth(t) is not None:
