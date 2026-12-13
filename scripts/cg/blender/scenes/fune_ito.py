@@ -55,10 +55,9 @@ def lure2(t):
 
 
 def tenya_axis_free(t):
-    """頭から尾への向き：頭は糸の側（左上）、尾（針）は右下"""
-    a = Vector((0.75, 0.0, -1.0)).normalized()
+    """頭から尾への向き：ほぼ水平（2026-12-13 オーナー：テンヤは海底に対して水平のイメージ）。頭は糸の側（-x）、尾と針は +x。頭が少しだけ上"""
     w = 0.08 * math.sin(1.3 * t)
-    return Vector((a.x * math.cos(w), a.x * math.sin(w), a.z)).normalized()
+    return Vector((math.cos(w), math.sin(w), -0.12 + 0.03 * math.sin(1.9 * t))).normalized()
 
 
 S0 = Vector((0.95, 0.35, 1.65))   # 主役の口先（立ち泳ぎ）

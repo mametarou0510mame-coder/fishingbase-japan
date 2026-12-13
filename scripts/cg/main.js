@@ -33364,7 +33364,7 @@ Object.assign(SHOTS, {
     ftFlow(1, { v1: 0.6, bot: FI_BOT });
     s.all ? fiView(t, P ? 26 : 30, -52, 92) : fiView(t, P ? 16 : 20);
     ftFlush();
-    if (k >= 1) { nkDraw(B, ts, { col: "#ffe08a", dot: !!s.all }); ftPut(ftTenya, ...(() => { const p = B.pts(ts), q = p[p.length - 1]; return [q[0], q[1], -1.2, 30]; })()); }
+    if (k >= 1) { nkDraw(B, ts, { col: "#ffe08a", dot: !!s.all }); ftPut(ftTenya, ...(() => { const p = B.pts(ts), q = p[p.length - 1]; return [q[0], q[1], -1.2, 30]; })()); if (s.all) ftTenya.rotation.set(0, Math.PI, 0.1); }
     nkDraw(A, ts, { dot: !!s.all }); if (k === 0) fiTenya(A, ts, 30);
     fiRuler(1, [70]);
     fiLCD(fiCount(A, ts), 1, { sub: "どちらも同じ数字" });
@@ -33427,17 +33427,17 @@ Object.assign(SHOTS, {
     if (!hooked) {
       // コツコツ：テンヤのエサに口を寄せる（イメージ）
       const p = V(0.2, 1.4 + 0.03 * Math.sin(T * 0.8), 0), th = -1.15;
-      ftTenya.visible = true; ftTenya.position.copy(DPp(p.x, p.y, p.z)); ftTenya.rotation.set(0, 0, th); ftTenya.scale.setScalar(1.2);
-      dpLineSet(p.clone().add(V(0.03, 0.06, 0)), p.clone().add(V(-8, 12, 0)), 0.0012);
+      ftTenya.visible = true; ftTenya.position.copy(DPp(p.x, p.y, p.z)); ftTenya.rotation.set(0, Math.PI, 0.1 + 0.04 * Math.sin(T * 1.3)); ftTenya.scale.setScalar(1.2);
+      dpLineSet(p.clone().add(V(0, 0.032, 0)), p.clone().add(V(-8, 12, 0)), 0.0012);
       const f = fkGet("tachiuo", 780, 100), nib = Math.max(0, Math.sin(T * 5)) * 0.06 * (t > 2 ? 1 : 0);
-      if (f) { f.object.scale.setScalar(1); fkPlace(f, DPp(p.x - 0.62 + nib, p.y - 0.22, p.z - 0.05), 0, 0.35, T, { freq: 1.2, amp: 0.04, seed: 5 }); dpShadowOn(f.object); }
+      if (f) { f.object.scale.setScalar(1); fkPlace(f, DPp(p.x + 0.36 - nib, p.y - 0.1, p.z - 0.03), Math.PI, 0.3, T, { freq: 1.2, amp: 0.04, seed: 5 }); dpShadowOn(f.object); }
       dpShadowOn(ftTenya);
-      look(DPp(p.x - 0.1, p.y + 0.05, p.z + (P ? 2.0 : 1.4)), DPp(p.x - 0.25, p.y - 0.05, p.z), 40, 0.05);
-      dpEnd(DPp(p.x - 0.2, p.y, p.z), 6);
+      look(DPp(p.x + 0.25, p.y + 0.05, p.z + (P ? 2.0 : 1.4)), DPp(p.x + 0.3, p.y - 0.05, p.z), 40, 0.05);
+      dpEnd(DPp(p.x + 0.2, p.y, p.z), 6);
       ftChip(s.chipA ?? "コツコツ…", "#1f6fd1", fadeIn(t, 0.6));
     } else {
       h = fiDpHit(T);
-      look(h.tip.clone().add(V(-0.5, 0.12, P ? 1.25 : 0.95)), h.tip.clone().add(V(-0.36, -0.02, 0)), 38, 0.03);
+      look(h.tip.clone().add(V(0.3, 0.12, P ? 1.25 : 0.95)), h.tip.clone().add(V(0.16, -0.03, 0)), 38, 0.03);
       dpEnd(h.tip.clone(), 8);
       ftChip(t - t1 < 2.5 ? "合わせる！" : "掛かった", t - t1 < 2.5 ? "#e3412b" : "#2a9d5c");
       if (k >= 2) fiLCD(78.6, fadeIn(t - (s._k2 ?? 0), 0.3), { sub: "数字・色・底から巻いた長さ" });
@@ -33488,11 +33488,12 @@ function fiHookTip() {
 }
 // 掛かった絵（dp）：テンヤの針先にタチウオの口の角
 function fiDpHit(T, o = {}) {
-  const p = V(0.25 + 0.03 * Math.sin(T * 0.9), 1.45 + 0.04 * Math.sin(T * 1.3), 0), th = -1.0 + 0.08 * Math.sin(T * 5);
-  ftTenya.visible = true; ftTenya.position.copy(DPp(p.x, p.y, p.z)); ftTenya.rotation.set(0, 0, th); ftTenya.scale.setScalar(o.vis ?? 1.2);
+  const p = V(0.25 + 0.03 * Math.sin(T * 0.9), 1.45 + 0.04 * Math.sin(T * 1.3), 0), th = 0.1 + 0.06 * Math.sin(T * 5), sc = o.vis ?? 1.2;
+  // 2026-12-13 オーナー：テンヤは海底に対してほぼ水平（頭が糸の側＝左、針は後ろで上向き）。糸は頭の上の環から
+  ftTenya.visible = true; ftTenya.position.copy(DPp(p.x, p.y, p.z)); ftTenya.rotation.set(0, Math.PI, th); ftTenya.scale.setScalar(sc);
   dpShadowOn(ftTenya);
-  dpLineSet(p.clone().add(V(0.03, 0.06, 0)), p.clone().add(V(-8, 12, 0)), 0.0012);
-  const tip = fiHookTip(), f = fkGet("tachiuo", o.i ?? 781, 100), ang = (o.ang ?? -0.35) + 0.12 * Math.sin(T * 6);
+  dpLineSet(p.clone().add(V(0, 0.027 * sc, 0)), p.clone().add(V(-8, 12, 0)), 0.0012);
+  const tip = fiHookTip(), f = fkGet("tachiuo", o.i ?? 781, 100), ang = (o.ang ?? Math.PI - 0.3) + 0.1 * Math.sin(T * 6);
   if (f) {
     f.object.scale.setScalar(1);
     fkHookAt(f, tip, ang, T, { freq: 3.5, amp: 0.05, seed: 3 });
@@ -33572,11 +33573,11 @@ Object.assign(SHOTS, {
     uwBase(68);
     fiTachiDp(T);
     const a = V(0.7 + 0.03 * Math.sin(T * 0.9), 1.4 + 0.04 * Math.sin(T * 1.1), -0.5), b = V(-1.1 + 0.03 * Math.sin(T * 0.7), 2.9 + 0.05 * Math.sin(T * 0.8), -0.9);
-    [[ftTenya, a], [ftTenya2, b]].forEach(([o, p]) => { o.visible = true; o.position.copy(DPp(p.x, p.y, p.z)); o.rotation.set(0, 0, -1.05 + 0.05 * Math.sin(T * 1.3 + p.y)); o.scale.setScalar(2.0); dpShadowOn(o); });
-    dpLineSet(a.clone().add(V(0.03, 0.06, 0)), a.clone().add(V(-8, 12, 0)), 0.0012);
+    [[ftTenya, a], [ftTenya2, b]].forEach(([o, p]) => { o.visible = true; o.position.copy(DPp(p.x, p.y, p.z)); o.rotation.set(0, Math.PI, 0.1 + 0.05 * Math.sin(T * 1.3 + p.y)); o.scale.setScalar(2.0); dpShadowOn(o); });
+    dpLineSet(a.clone().add(V(0, 0.054, 0)), a.clone().add(V(-8, 12, 0)), 0.0012);
     look(DPp(0.5 + 0.3 * k, 1.7, (P ? 5.6 : 3.9) - 0.5 * k), DPp(-0.2, 2.25, -0.7), 50, 0.05);
     dpEnd(DPp(0, 2.2, -0.7), 5);
-    const b0 = project(DPp(b.x + 0.03, b.y + 0.06, b.z)), b1 = project(DPp(b.x - 8, b.y + 12, b.z));
+    const b0 = project(DPp(b.x, b.y + 0.054, b.z)), b1 = project(DPp(b.x - 8, b.y + 12, b.z));
     lines += `<line x1="${b0.x}" y1="${b0.y}" x2="${b1.x}" y2="${b1.y}" stroke="#ffe7b0" stroke-width="2.5" opacity="0.9"/>`;
     const al = fadeIn(t, 2.2);
     label(DPp(b.x, b.y, b.z), "自分のテンヤ", "群れの上", al, "", P ? -160 : -300, 120);
@@ -33668,10 +33669,10 @@ Object.assign(SHOTS, {
     uwBase(68);
     const T = s.T ?? 4, h = fiDpHit(T);
     const b = V(-1.5, 2.9, -1.6);
-    ftTenya2.visible = true; ftTenya2.position.copy(DPp(b.x, b.y, b.z)); ftTenya2.rotation.set(0, 0, -1.05); ftTenya2.scale.setScalar(1.5);
-    look(h.tip.clone().add(V(-0.75, 0.35, 1.35)), h.tip.clone().add(V(-0.55, 0.3, 0)), 40, 0.03);
+    ftTenya2.visible = true; ftTenya2.position.copy(DPp(b.x, b.y, b.z)); ftTenya2.rotation.set(0, Math.PI, 0.1); ftTenya2.scale.setScalar(1.5);
+    look(h.tip.clone().add(V(-0.2, 0.3, 1.35)), h.tip.clone().add(V(-0.35, 0.28, 0)), 40, 0.03);
     dpEnd(h.tip.clone(), 10);
-    const b0 = project(DPp(b.x + 0.03, b.y + 0.06, b.z)), b1 = project(DPp(b.x - 8, b.y + 12, b.z));
+    const b0 = project(DPp(b.x, b.y + 0.04, b.z)), b1 = project(DPp(b.x - 8, b.y + 12, b.z));
     lines += `<line x1="${b0.x}" y1="${b0.y}" x2="${b1.x}" y2="${b1.y}" stroke="#ffe7b0" stroke-width="2.5" opacity="0.9"/>`;
     if (s.clean) return;
     html += ftThumbText(s, 1050);

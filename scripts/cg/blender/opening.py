@@ -844,6 +844,7 @@ bj_root = None
 # 2026-12-13 cg-fune-ito：JIG_KIND = "tenya" でテンヤ（lures.build_static("tenya")。原点＝オモリの頭、針は後ろ）。JIG_CENTER＝糸の結び目から模型の原点までの長さ
 JIG_KIND = getattr(M, "JIG_KIND", "bladejig" if getattr(M, "JIG_BLADE", False) else None)
 JIG_CENTER = getattr(M, "JIG_CENTER", 0.024)
+JIG_UP = "Y" if JIG_KIND == "tenya" else "Z"   # テンヤは水平の姿勢で、針の曲がり（模型の +y）を上に向ける（2026-12-13 オーナー）
 if M.LURE == "jig" and JIG_KIND:
     import lures
     bj_root, _bj_tips = lures.build_static("bjig", JIG_KIND, mat, (0.17, 0.71, 0.36))
@@ -863,7 +864,7 @@ def place_jig(t):
     if bj2_root is not None:
         p2, ax2 = M.lure2(t)
         bj2_root.location = p2 + ax2 * JIG_CENTER
-        bj2_root.rotation_quaternion = (-ax2).to_track_quat("X", "Z")
+        bj2_root.rotation_quaternion = (-ax2).to_track_quat("X", JIG_UP)
         ld2 = Vector(getattr(M, "LINE_DIR", (0, 0, 1))).normalized()
         line2.rotation_mode = "QUATERNION"
         line2.rotation_quaternion = ld2.to_track_quat("Z", "Y")
@@ -873,14 +874,14 @@ def place_jig(t):
     ax = M.lure_axis(t)
     if bj_root is not None and hasattr(M, "bj_mouth") and M.bj_mouth(t) is not None:
         # くわえたあと：お尻の針先（_bj_tips[0]）が魚の口の角（M.bj_mouth）にくるように、ジグ全体をずらす
-        q = (-ax).to_track_quat("X", "Z")
+        q = (-ax).to_track_quat("X", JIG_UP)
         tip_w = J + ax * JIG_CENTER + q @ Vector(_bj_tips[0])
         J = J + (M.bj_mouth(t) - tip_w)
     jigob.location = J
     jigob.rotation_quaternion = (-ax).to_track_quat("Z", "Y")
     if bj_root is not None:
         bj_root.location = J + ax * JIG_CENTER
-        bj_root.rotation_quaternion = (-ax).to_track_quat("X", "Z")
+        bj_root.rotation_quaternion = (-ax).to_track_quat("X", JIG_UP)
         for o in bj_blade:   # ブレードは胴の軸のまわりに回る
             o.rotation_mode = "XYZ"
             o.rotation_euler = (28.0 * t, 0.0, 0.0)
