@@ -6,12 +6,12 @@
 ## 作りかけ：cg-fune-ito（船タチウオ「カウンター70mにテンヤはいる？」。**12月16日（水）の枠：cg-fune-ito を臨時タスクで制作中（2026-12-13〜）**）
 - オーナー指示 2026-12-13：旧プロジェクトの作りかけ（パッチ）は使わず一から作り直す。ツレドキ2 で最初の制作＝投稿テスト。**9:23 の定期タスクは同じ回を作らない**（続きがあればこの節の「次にやること」から）。
 - go が出るまで weekly-slots.json に入れない・予約アップロードしない。ショートは 12/17（木）・12/18（金）21:17 の予定。
-- [ ] 台本 docs/strategy/scripts/cg-fune-ito.md → 台本レビュー係の承認
-- [ ] 水中の光と群れの部品（cg-assets.md「水中の光と群れ（2026-12-13 追加）」）
-- [ ] content/cg/cg-fune-ito.json・ショート2本・main.js のショット
-- [ ] 書き出し cg-video → cg-compress → cg-blender-open
-- [ ] サムネ3〜5案・模擬パネル・固定コメント data/sns/yt-comments/cg-fune-ito.txt
-- [ ] オーナーの最終チェック
+- [x] 台本 docs/strategy/scripts/cg-fune-ito.md → 台本レビュー係の承認（2回目で承認。事実は fish-knowledge.md「船のタチウオ：カウンターと糸の角度」）
+- [x] 水中の光と群れの部品（cg-assets.md「水中の光と群れ（2026-12-13 追加）」：uw*・fi*・Blender のテンヤ lures.py "tenya"）
+- [x] content/cg/cg-fune-ito.json（25場面、無音 7:45 → 声で約9:18の見込み、広告の切れ目は fi_q2「答え②」の頭＝無音 3:49 → 声で約4:35）・short-cg-fune-ito.json・short-cg-fune-ito-b.json・main.js の fi_*/uw*。Blender の冒頭 scenes/fune_ito.py（check_scene OK 0.363m）
+- [ ] 書き出し：cg-video 49056759647（12/13 11:5x 実行。前の 49056085567 は直しのため取り消し）→ cg-compress → cg-blender-open（test 49056199704 → full。video_run＝49056759647）。ショート cg-short 49056761399（publish=false）
+- [x] サムネ4案・模擬パネル（thumb-panel.md 2026-12-13。1位 t1 口掛けのアップ＝本番は Blender、2位 t2 断面「その70m、ほんと？」。画像はプロジェクト資料 claude/cg-fune-ito/）・固定コメント data/sns/yt-comments/cg-fune-ito.txt
+- [ ] オーナーの最終チェック（go が出たら weekly-slots.json の 12/16（水）18:17 に入れて予約アップロードを確かめる＝投稿テストの結果）
 
 （2026-12-13 定期タスク：**カワドキ #2 cg-kawa-ayu（12/19（土）12:17 の枠の候補）の3D制作を進めた**。
 - [x] 台本の JSON content/cg/cg-kawa-ayu.json（78行。冒頭 ky_open は Blender に差しかえ）・読み（narrate.py READINGS）・ショート2本 content/cg/short-cg-kawa-ayu.json（冬、アユはどこにいる？ 約34秒）・short-cg-kawa-ayu-b.json（琵琶湖のアユは海へ行かない？ 約30秒）
