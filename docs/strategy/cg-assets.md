@@ -136,3 +136,18 @@
 | 根掛かり（three.js） | `ngLost`（なくした仕掛けの行。スコアの下、毎回同じ位置）・`ngGapCam`（石のすき間をのぞくカメラ）・ftSim の `opt.wall`／`opt.wedge`（石の壁・すき間に挟まる） | main.js の ng_*（cg-nayami-negakari） |
 | 時計の輪（釣れないのだ。#5〜） | `nsRing(m, 帯きりたん, 帯ずんだもん, a, o)`：群れがいた時間（既定15分）を輪にして、2人の「仕掛けが海の中にあった時間」を外の輪（きりたん・橙）／内の輪（ずんだもん・緑）で重ねる。m までだけ描き、下に合計の分。右上（横 top 128・縦 top 500＝スコアの下）。`o.span`・`o.title`・`o.hi`・`o.sub`。見本ショット `ns_ring_demo`。#5 の帯 `NS_SEG_K`（11分）・`NS_SEG_Z`（4分）・`NS_SEG_Z2`（やり直し10分） | amClock と同じ場所なので同時に出さない。表示は「模式図（この日の例）」 |
 | 釣れないのだ。#5（ns_*） | `nsKiri`（きりたんのサビキ・コマセ・追い食い）・`nsHits(units, T, t, [[j, t0]…])`（1本のサビキに順に掛かる。口の角に針）・`nsTangle(c, T, k)`（空中でからまった仕掛け・模式図）・`nsHud`（s.score・s.ring・s.rm0→s.rm）・`nsNote`（会話の窓があるときの注記の位置）。Blender は scenes/sabiki.py（FOLLOW で群れの魚を追い食いで掛ける） | 掛かったアジは sc 1.6（群れと同じくらいに見せる） |
+
+## 水中の光と群れ（2026-12-13 追加、cg-fune-ito で作った使い回せる部品）
+参考の技法：/mnt/project-files/claude/cg-refs/README.md（光の筋・水面のゆらぎ・ベイトボール・群れを割る大型魚・深さで青く暗く）。他の人の映像・構図は真似しない。
+| 部品 | 使い方 | メモ |
+|---|---|---|
+| **深さで変わる水** | `uwBase(深さm, { open, camY, rayMax, surfY })`（dpBase の上に作る） | 霧の色と濃さ・光の強さを深さで変える（浅い 0x2a93b8 → 深い 0x03172b）。30m より浅いと光の筋（dpRays）。`open:true` で底と岩を隠す（中層だけ見せる）。dpBase の終わりで `window.__uwReset` を呼んで元に戻す |
+| **水面の裏側のゆらぎ** | `uwSurf(T, { y, a })` | 下から見上げた水面のさざ波とコースティクス風の明るさ（シェーダ）。`UW.surfY` が水面の高さ |
+| **ベイトボール** | `uwBall(T, 中心, { R, Hh, n(≤1600), len, sp, preds:[{p,r}], sway, vis })` | InstancedMesh の小魚。時刻だけで決まる渦（毎コマ同じ絵になる）。`preds` の位置に穴をあける＝大型魚が群れを割る |
+| **群れを割る大型魚** | `uwCross(T, t0, 始点, 終点, {...})`、カメラは `uwCrossCam` | 魚の色はモデルのまま。「イメージ」と表示する |
+| **深さの帯** | `uwDepthBar(深さ, o)` | 画面の端に今の深さ（水面〜底）。深い場面ほど暗い青 |
+| **リールのカウンター** | `fiLCD(値, { mode:"水面から"・"底から", ... })` | 船のリール表示を模した窓。数字は台本の例か計算のどちらかを明記 |
+| **糸の角度と本当の深さ** | nkSim に `o.stopL`（糸の長さで止める）・`o.liftL`（着底後 m 巻く）。名前つき `NK_DEF.fi_calm`・`fi_cur`・`fi_thick`・`fi_lift` | 数字は画面で言わない（「簡単な物理モデルの計算」）。結果と条件は fish-knowledge.md の「船のタチウオ：カウンターと糸の角度」 |
+| **タチウオの群れ（断面図）** | `fiTachiSchool(T, 上端, 下端, { sc:11, pitch:0.35 })`、断面の土台 `fiBase`・目盛り `fiRuler` | 断面図では魚を大きく（sc 11）しないと見えない |
+| **テンヤの口掛け** | `fiDpHit(...)`：fkHookAt で針先（`fiHookTip`）をタチウオの口に合わせる（`window.__hitGap` にずれ） | FK_CORNER.tachiuo を使う |
+| **Blender のテンヤ** | lures.py `build_static("tenya")`（原点＝オモリの頭、+x が頭）。場面で `LURE="jig"`・`JIG_KIND="tenya"`・`JIG_CENTER=0.0` | テンヤのときはリングとアシストフックを隠す（opening.py の place_jig）。見本 scenes/fune_ito.py（斜めに沈むテンヤ・底近くで立つタチウオ・上を回るカタクチの群れ） |
