@@ -3,6 +3,14 @@
 **どの回のセッションでも、3DCG の作業を始める前にこのファイルを読む。** 作りかけがあれば、新しい企画を選ばずに「次にやること」から続ける。
 作業が1つ進むたびに、このファイルのチェックを更新して commit・push する（利用上限で止まっても、別のモデル・別のセッションが続きから再開できるようにするため。2026-11-16 オーナー依頼）。
 
+（2026-12-13 定期タスク：**カワドキ #2 cg-kawa-ayu（12/19（土）12:17 の枠の候補）の3D制作を進めた**。
+- [x] 台本の JSON content/cg/cg-kawa-ayu.json（78行。冒頭 ky_open は Blender に差しかえ）・読み（narrate.py READINGS）・ショート2本 content/cg/short-cg-kawa-ayu.json（冬、アユはどこにいる？ 約34秒）・short-cg-kawa-ayu-b.json（琵琶湖のアユは海へ行かない？ 約30秒）
+- [x] main.js の ky_*（KDC を 瀬／夜の川／砂浜の砂底／湖 に切りかえる kycSet、ayu を置く kyFishAt、群れ kySchool、右上の生き残りカウンター kyCounter、仔魚の拡大 kyLarva、日本地図 kyJapan）。全セリフの静止画を見て直した（silent 8分09秒 → 本番の声で約9分20秒の見込み。広告の切れ目は「海へ行かないアユ」の章の頭）
+- [x] Blender の冒頭 scripts/cg/blender/scenes/ayu.py（砂浜の浅い海の稚アユの群れ。check_scene OK 0.23m）
+- [ ] 書き出し：cg-video（2026-12-13 に実行）→ cg-compress → cg-blender-open（test → full）。ショートは cg-short（publish=false）で書き出し中
+- [ ] サムネ候補3〜5案＋模擬パネル → オーナーの最終チェック（12/17 まで。間に合わなければ 12/26（土）へ）
+- 次の水・土：12/16（水）cg-doko-kado・12/19（土）cg-haze はオーナーの最終チェック待ちのまま（go の返事はまだ来ていない）。）
+
 （2026-12-12 定期タスク：
 - **12/16（水）の枠＝cg-doko-kado、12/19（土）の枠＝cg-haze を提案して、オーナーの最終チェック待ち**（go が出るまで weekly-slots.json に入れない）。ショートは doko-kado → 12/17（木）short-cg-doko-kado・12/18（金）short-cg-doko-kado-b、haze → 12/20（日）short-cg-haze・12/21（月）short-cg-haze-b の案。2本目のショートの台本（-b）は作った。サムネは4案ずつ（docs/strategy/thumb-panel.md。doko-kado 1位 t4 左右比較・2位 t1 断面、haze 1位 t2「4か月で5倍!?」・2位 t1）。画像は今回の scratchpad のみ（オーナーに送った）。
 - **カワドキ 12/19（土）の枠の候補：cg-kawa-ayu**（アユの冬：砂浜の波打ちぎわで冬を越す赤ちゃんアユと琵琶湖のアユ）。台本 docs/strategy/scripts/cg-kawa-ayu.md は台本レビュー係の2回目で承認。**次：3D の制作**（新しい絵が要る場面は台本の最後のリスト。中流の瀬のセット・砂浜の稚アユの群れ・琵琶湖の模式図など）。12/17 までにオーナーの最終チェックに出せなければ 12/26（土）にずらす。
