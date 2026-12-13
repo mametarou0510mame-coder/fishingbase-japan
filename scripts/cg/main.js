@@ -31446,7 +31446,7 @@ Object.assign(SHOTS, {
 // =====================================================================
 Object.assign(KD_SEASON, {
   sea: { sh: 0x86d3cf, dp: 0x1d6a7a, bank: 0xc8b48a, snow: 0, leaf: 0, top: 0xe2f4f4, bot: 0x0f3f4c, fog: 0x2f8a92, sky: 0xe8f6f6 },
-  lake: { sh: 0x86b9cc, dp: 0x1a4a6a, bank: 0x6f8a4a, snow: 0, leaf: 0, top: 0xdbe9f0, bot: 0x0c2c44, fog: 0x2b6688, sky: 0xd8e8f0 },
+  lake: { sh: 0xa6d8e6, dp: 0x2f7898, bank: 0x6f8a4a, snow: 0, leaf: 0, top: 0xe8f2f6, bot: 0x1a4a66, fog: 0x4f93b0, sky: 0xeef6f8 },
   night: { sh: 0x2c4c6a, dp: 0x081a2c, bank: 0x2a2a2a, snow: 0, leaf: 0, top: 0x2a3a55, bot: 0x040c18, fog: 0x0c2036, sky: 0x2a3d5a },
 });
 const KY_ROCK_ALGAE = 0x7c8452, KY_ROCK_GREY = 0x7e7a72;
@@ -31539,7 +31539,7 @@ function kyCounter(n, a = 1, sub = "", big = false) {
   html += `<div style="position:absolute;right:${P ? 40 : 60}px;top:${P ? 300 : 120}px;opacity:${a};background:rgba(6,22,42,.85);border:3px solid #ffd166;border-radius:18px;padding:8px 20px;color:#fff;font-weight:900;text-align:right;z-index:4"><div style="font-size:22px;color:#ffd166">${sub || "追いかけている年の赤ちゃん"}</div><div style="font-size:${P ? 46 : 50}px;line-height:1.1;font-variant-numeric:tabular-nums">${kyNum(n)}<span style="font-size:26px">匹</span></div><div style="font-size:18px;opacity:.8">推定（日高川）</div></div>`;
 }
 // 「イメージ」の札
-const kyTag = (txt = "3DCGのイメージ（模式図）") => { html += `<div style="position:absolute;${PORTRAIT ? "left:36px;top:150px" : "left:70px;top:118px"};background:rgba(6,22,42,.85);border:3px solid ${KD_TEAL};border-radius:14px;padding:4px 14px;color:#fff;font-weight:800;font-size:${PORTRAIT ? 24 : 22}px;z-index:5">${txt}</div>`; };
+const kyTag = (txt = "3DCGのイメージ（模式図）") => { html += `<div style="position:absolute;${PORTRAIT ? "left:36px;top:200px;max-width:1000px" : "left:70px;top:118px"};background:rgba(6,22,42,.85);border:3px solid ${KD_TEAL};border-radius:14px;padding:4px 14px;color:#fff;font-weight:800;font-size:${PORTRAIT ? 24 : 22}px;z-index:5">${txt}</div>`; };
 // 日本地図（Natural Earth の陸地）を SVG の path に。lon0..lon1・lat0..lat1 の範囲を w×h に
 function kyJapan(w, h, lon0 = 129, lon1 = 146, lat0 = 30.5, lat1 = 45.8) {
   const [x0] = geo(lon0, 0), [x1] = geo(lon1, 0), [, z1] = geo(0, lat0), [, z0] = geo(0, lat1);
@@ -31714,7 +31714,7 @@ Object.assign(SHOTS, {
       setAsp(W / H);
     };
     html += `<div style="position:absolute;left:0;right:0;top:${halfH - 3}px;height:6px;background:#fff;box-shadow:0 0 18px rgba(0,0,0,.5)"></div>`;
-    html += `<div class="tag" style="position:absolute;left:70px;top:${P ? 260 : 120}px">夏の瀬</div><div class="tag" style="position:absolute;left:70px;top:${halfH + 30}px;background:#2f7fd1">12月の同じ瀬</div>`;
+    html += `<div class="tag" style="position:absolute;left:70px;top:${P ? 260 : 160}px">夏の瀬</div><div class="tag" style="position:absolute;left:70px;top:${halfH + 30}px;background:#2f7fd1">12月の同じ瀬</div>`;
     html += `<div style="position:absolute;right:70px;top:${halfH + 40}px;background:rgba(6,22,42,.85);color:#fff;font-weight:900;font-size:${P ? 34 : 36}px;padding:10px 24px;border-radius:16px;opacity:${fadeIn(t, 1.0)}">石は同じ。アユの姿はない</div>`;
     if (K === 6) kdSenpai(fadeIn(t, 0.1));
   },
@@ -32186,6 +32186,19 @@ Object.assign(SHOTS, {
     const a = fadeIn(t, 0.3);
     html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 90}px;text-align:center;color:#fff;font-weight:900;opacity:${a};text-shadow:0 4px 20px rgba(0,0,0,.6)"><div style="font-size:${P ? 100 : 110}px">カワドキ</div><div style="font-size:40px;margin-top:6px">ツレドキ 川Ver.｜川の中を3DCGで見える化</div></div>`;
     html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:冥鳴ひまり、VOICEVOX:玄野武宏／魚の3Dモデル：Fish Kit（CC0）／地図：Natural Earth</div>`;
+  },
+  // 冒頭（本番は Blender の映像に差しかえ：scenes/ayu.py）。控えとして、白い波の下の稚アユの群れ
+  ky_open(t, d, s) {
+    kdBase();
+    const T = t + 5;
+    kycSet("sea", { mode: "sea", surf: 0.6, fog: 0.14, snow: 0, sun: 1.35 });
+    kyFoamFill(T, 0.6, 1);
+    kyPlankFill(T, 0.6, [0, 0.35, 0.3], 1.4);
+    const c = [0.15 - 0.01 * t, 0.3, 0.45];
+    kySchool(700, 22, c, Math.PI * 0.95, T, { cm: 3.4, vary: 0.25, spread: 0.18 });
+    const kk = ease(clamp01(t / d));
+    kdcLook([c[0] - 0.25 + 0.1 * kk, 0.22, c[2] + lerp(0.8, 0.5, kk)], [c[0] + 0.05, 0.38, c[2]], PORTRAIT ? 56 : 42);
+    bigText(PORTRAIT ? 900 : 300, "冬、アユは<br>川にいない？", "", fadeIn(t, 0.3));
   },
   // サムネイル（控え）：白い波の下、稚アユの群れ
   ky_thumb(t, d, s) {
@@ -32822,7 +32835,7 @@ window.frame = function (o) {
   if (window.__amOff) window.__amOff();
   window.__inset = null;
   const fn = SHOTS[o.shot] || SHOTS.title;
-  KD_LABEL_SAFE = /^kd_/.test(o.shot);
+  KD_LABEL_SAFE = /^k[dy]_/.test(o.shot);
   fn(o.t, o.d, o.s || {}, o.k ?? 0);
   rays.children.forEach((r, i) => (r.position.x = r.userData.x0 + Math.sin(o.T * 0.1 * r.userData.sp + i) * 4));
   rays.visible = U.night.value < 0.5 && U.under.value > 0.5;
@@ -32832,7 +32845,7 @@ window.frame = function (o) {
   plankton.visible = U.night.value > 0.3;
   if (U.night.value < 0.3) plankton.material.uniforms.glow.value = 0;
   // 水中の色（夜は暗く）
-  const KDM = /^kd_/.test(o.shot); // カワドキ（川Ver.）：水の色・ロゴ・帯の色を変える
+  const KDM = /^k[dy]_/.test(o.shot); // カワドキ（川Ver.）：水の色・ロゴ・帯の色を変える
   const fc = new THREE.Color(0x0d4a6e).lerp(new THREE.Color(0x020a16), U.night.value);
   scene.background = KDM ? new THREE.Color(kdFogHex) : U.under.value > 0.5 ? fc : null;
   if (!KDM) U.fogColor.value.copy(new THREE.Color(0x0d4a6e));
