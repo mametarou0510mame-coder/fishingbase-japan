@@ -32187,6 +32187,47 @@ Object.assign(SHOTS, {
     html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 90}px;text-align:center;color:#fff;font-weight:900;opacity:${a};text-shadow:0 4px 20px rgba(0,0,0,.6)"><div style="font-size:${P ? 100 : 110}px">カワドキ</div><div style="font-size:40px;margin-top:6px">ツレドキ 川Ver.｜川の中を3DCGで見える化</div></div>`;
     html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:冥鳴ひまり、VOICEVOX:玄野武宏／魚の3Dモデル：Fish Kit（CC0）／地図：Natural Earth</div>`;
   },
+  // サムネの候補（v：1 居場所／2 問いかけ＋実際の数字／3 夏と12月の左右比較／4 海と湖の左右比較）。オーナーの最終チェックで選ぶ
+  ky_thumbv(t, d, s) {
+    const v = s.v ?? 1, T = s.T ?? 12.3;
+    const big = (x, y, tag, l1, l2, c2 = "#ffd166", sz = 150) => `<div style="position:absolute;left:${x}px;top:${y}px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.75),0 0 3px #000">${tag ? `<span class="tag" style="font-size:52px;background:${KD_TEAL}">${tag}</span>` : ""}<div style="font-size:${sz}px;line-height:1.08;margin-top:24px">${l1}</div><div style="font-size:${sz * 1.08}px;line-height:1.08;color:${c2}">${l2}</div></div>`;
+    if (v === 1 || v === 2) {
+      SHOTS.ky_thumb(t, d, { T, tag: "", l1: "", l2: "" });
+      html = html.replace(/<div style="position:absolute;left:70px;top:230px[\s\S]*$/, "");
+      if (v === 1) html += big(70, 230, "12月のアユ", "いま、", "海にいる");
+      else html += `<div style="position:absolute;left:70px;top:170px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.8),0 0 3px #000"><div style="font-size:120px;color:#ffd166">どこへ消えた!?</div>
+        <div style="display:inline-block;margin-top:40px;background:rgba(6,22,42,.85);border:5px solid #ffd166;border-radius:30px;padding:20px 40px"><div style="font-size:64px">秋 <span style="font-size:96px">6億3千万</span>匹</div><div style="font-size:64px;margin-top:6px">春 <span style="font-size:96px;color:#ff6b57">81万</span>匹</div></div></div>`;
+      return;
+    }
+    kdBase();
+    const P = false, halfW = W / 2;
+    const setAsp = (a) => { camera.aspect = a; camera.updateProjectionMatrix(); };
+    const [rx, rz] = KY_ROCK, top = kdcH(rx, rz) + 0.56;
+    const L = () => { if (v === 3) { kycSet("summer", { surf: 0.95, fog: 0.12, snow: 0, sun: 1.3, algae: true }); kdcMoteFill(T, 0.8, 0.22); kyGraze(T); kdcLook([rx - 0.1, top + 0.12, rz + 0.6], [rx - 0.05, top - 0.01, rz + 0.1], 40); }
+      else { kycSet("sea", { mode: "sea", surf: 0.6, fog: 0.14, snow: 0, sun: 1.35 }); kyFoamFill(T, 0.6, 1); const c = [0.15, 0.3, 0.45]; kySchool(700, 22, c, Math.PI * 0.95, T, { cm: 3.4, vary: 0.25, spread: 0.18 }); kdcLook([c[0] - 0.2, 0.22, c[2] + 0.5], [c[0] + 0.05, 0.36, c[2]], 44); } };
+    const R = () => { if (v === 3) { kycSet(["autumn", "winter", 0.7], { surf: 0.95, fog: 0.13, snow: 0, sun: 1.05 }); kdcMoteFill(T, 0.7, 0.2); kdcLook([rx - 0.1, top + 0.12, rz + 0.6], [rx - 0.05, top - 0.01, rz + 0.1], 40); }
+      else { kycSet("lake", { mode: "lake", surf: 1.5, fog: 0.13, snow: 0, sun: 1.4, skyK: 1.15 }); const c = [0.2, 0.8, 0.3]; kySchool(740, 18, c, Math.PI, T, { cm: 3.5, vary: 0.25, spread: 0.25 }); kdcLook([c[0] + 0.25, 0.85, c[2] + 0.8], [c[0], 0.8, c[2]], 44); } };
+    setAsp(halfW / H);
+    L();
+    renderer.setViewport(0, 0, halfW, H); renderer.setScissor(0, 0, halfW, H); renderer.setScissorTest(true);
+    window.__inset = () => {
+      renderer.setViewport(halfW, 0, halfW, H); renderer.setScissor(halfW, 0, halfW, H);
+      extras.forEach((x) => { if (x !== kdcGrp) x.visible = false; });
+      R();
+      scene.background = new THREE.Color(kdFogHex);
+      renderer.render(scene, camera);
+      renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); setAsp(W / H);
+    };
+    html += `<div style="position:absolute;left:${halfW - 5}px;top:0;bottom:0;width:10px;background:#fff;box-shadow:0 0 20px rgba(0,0,0,.5)"></div>`;
+    const lab = (x, txt, c) => `<div style="position:absolute;left:${x}px;top:150px;width:${halfW}px;text-align:center"><span style="background:${c};color:#fff;font-weight:900;font-size:80px;padding:6px 36px;border-radius:24px;box-shadow:0 6px 20px rgba(0,0,0,.4)">${txt}</span></div>`;
+    if (v === 3) {
+      html += lab(0, "夏の瀬", "#e3412b") + lab(halfW, "12月", "#2f7fd1");
+      html += `<div style="position:absolute;left:${halfW}px;top:330px;width:${halfW}px;text-align:center;color:#fff;font-weight:900;font-size:170px;line-height:1.05;text-shadow:0 8px 30px rgba(0,0,0,.8),0 0 3px #000">消えた<br><span style="color:#ffd166">!?</span></div>`;
+    } else {
+      html += lab(0, "海のアユ", "#1f6fd1") + lab(halfW, "湖のアユ", "#2a9d5c");
+      html += `<div style="position:absolute;left:0;right:0;bottom:80px;text-align:center;color:#fff;font-weight:900;font-size:120px;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 3px #000">冬の居場所が<span style="color:#ffd166">ちがう</span></div>`;
+    }
+  },
   // 冒頭（本番は Blender の映像に差しかえ：scenes/ayu.py）。控えとして、白い波の下の稚アユの群れ
   ky_open(t, d, s) {
     kdBase();
