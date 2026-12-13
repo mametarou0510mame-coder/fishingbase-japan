@@ -33433,7 +33433,7 @@ Object.assign(SHOTS, {
       dpShadowOn(ftTenya);
       look(DPp(p.x - 0.1, p.y + 0.05, p.z + (P ? 2.0 : 1.4)), DPp(p.x - 0.25, p.y - 0.05, p.z), 40, 0.05);
       dpEnd(DPp(p.x - 0.2, p.y, p.z), 6);
-      ftChip("コツコツ…", "#1f6fd1", fadeIn(t, 0.6));
+      ftChip(s.chipA ?? "コツコツ…", "#1f6fd1", fadeIn(t, 0.6));
     } else {
       h = fiDpHit(T);
       look(h.tip.clone().add(V(-0.5, 0.12, P ? 1.25 : 0.95)), h.tip.clone().add(V(-0.36, -0.02, 0)), 38, 0.03);
@@ -33446,12 +33446,12 @@ Object.assign(SHOTS, {
   // 持ち帰り
   fi_sum(t, d, s) {
     const P = PORTRAIT, T = t + 530;
-    uwBase(60);
-    const p = V(0, 1.5, 0);
+    uwBase(45);
     fiTachiDp(T);
-    look(DPp(1.5 * Math.sin(t * 0.05), 1.3, 4.5), DPp(0, 1.3, 0), 50, 0.05);
+    // 魚がカードに隠れないよう、魚を画面の上のほうに（カードは下）
+    look(DPp(1.5 * Math.sin(t * 0.05), 1.0, 4.5), DPp(0, 0.55, 0), 50, 0.05);
     dpEnd(DPp(0, 1.3, 0), 3);
-    html += `<div class="card" style="${P ? "left:60px;right:60px;top:420px" : "left:220px;right:220px;top:230px"};padding:30px 40px;text-align:center"><b style="background:#2ecc71;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">今日の持ち帰り</b>
+    html += `<div class="card" style="${P ? "left:60px;right:60px;top:1000px" : "left:220px;right:220px;top:500px"};opacity:.96;padding:30px 40px;text-align:center"><b style="background:#2ecc71;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">今日の持ち帰り</b>
       <div style="font-size:${P ? 46 : 46}px;font-weight:900;margin-top:20px;line-height:1.45">カウンターの数字は<span style="color:#c2410c">出た糸の長さ</span>。<br>潮の日は<span style="color:#c2410c">底から数えて、まめに取り直す</span></div>
       <div style="font-size:30px;font-weight:900;margin-top:14px;color:#3a5a78">数字は、糸の色と一緒に覚える</div></div>`;
     dpNote("タチウオの動きはイメージ");
