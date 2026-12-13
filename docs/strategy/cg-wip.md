@@ -8,6 +8,7 @@
 - **2026-12-13 14:45 JST オーナー「なるほど、作り直してみて」→ 案3で 3D を作り直した**（content/cg の3本・main.js の f3_*・Blender scenes/fune_ito.py は2つのテンヤ（opening.py に lure2）・固定コメント・yt_lead・thumb-panel.md）。nkSim で確かめた：底から10m巻いたあと3分でテンヤは約12m浮く／底を取り直すとほぼ元の高さに戻り、カウンターは増える（redrop のとき liftL をもう一度巻くように直した）。
 - **書き出し（案3）**：cg-video 49074006402 → cg-compress → cg-blender-open full（video_run＝49074006402。test 49074040162 は成功、すきま 0.645m）。ショート cg-short 49074008319（publish=false）。本編は無音の見積もり 2分49秒（声で3分強）。広告の切れ目なし。
 - 書き出し済み（案3）：本編 3分07秒（cg-compress 49079519457、long-media に cg-fune-ito.mp4.part-*）・ショート A 37秒／B 36秒（preview/）。Blender full は 12/13 16:1x JST に実行（cg-blender-open の最新の run。終わると冒頭とサムネが差しかわる）。**12/13 16:2x JST オーナーに最終チェックを依頼ずみ**。
+- **12/13 18:5x JST オーナー「テンヤは海底に対して水平のイメージ」→ 水平の姿勢に直して描き直し（1471694。main.js の fiDpHit・fi_hit・f3_hook・f3_thumb、opening.py の JIG_UP、scenes/fune_ito.py）**。cg-video 49095000190 → cg-compress 49104238004（本編 3分07秒、章は同じ）→ cg-blender-open full 49105183846（20:4x JST 開始、video_run＝49095000190。失敗したら frames_run で差しかえだけ）。test 49095020567 成功。ショート cg-short 49095001951（publish=false）。前の full 49080361563 は取り消した。オーナーに再チェックを依頼ずみ、go 待ち（go まで weekly-slots に入れない）。
 - **次にやること**：書き出しが終わったらオーナーに最終チェックを送る（go が出るまで slot に入れない）。9:23 の定期タスクは、この回を勝手に進めない（返事は臨時タスクのスレッドに来る）。
 - オーナー指示 2026-12-13：旧プロジェクトの作りかけ（パッチ）は使わず一から作り直す。ツレドキ2 で最初の制作＝投稿テスト。**9:23 の定期タスクは同じ回を作らない**（続きがあればこの節の「次にやること」から）。
 - go が出るまで weekly-slots.json に入れない・予約アップロードしない。ショートは 12/17（木）・12/18（金）21:17 の予定。
