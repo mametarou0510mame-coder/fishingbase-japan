@@ -36,7 +36,7 @@ def sstep(a, b, x):
 
 
 A0 = Vector((-1.9, 0.15, 3.0))   # テンヤの入ってくる所（左上の奥）
-A1 = Vector((0.15, 0.0, 0.95))   # 底の近く（タチウオのそば）
+A1 = Vector((0.15, 0.0, 1.2))   # 底の近く（タチウオのそば）
 T_DOWN = 16.0
 
 
@@ -54,7 +54,7 @@ def tenya_axis_free(t):
     return Vector((a.x * math.cos(w), a.x * math.sin(w), a.z)).normalized()
 
 
-S0 = Vector((0.95, 0.35, 1.45))   # 主役の口先（立ち泳ぎ）
+S0 = Vector((0.95, 0.35, 1.65))   # 主役の口先（立ち泳ぎ）
 
 
 def snout_pre(t):
@@ -71,8 +71,8 @@ def snout(t):
     if t < T_BITE:
         return snout_pre(t)
     u = t - T_BITE
-    # 掛かると頭をふりながら、下（底のほう）へ少し引く
-    return SB + Vector((0.12 * u, 0.05 * math.sin(2 * math.pi * 2.4 * u), -0.05 * u))
+    # 掛かると頭をふりながら、横へ少し引く（体は底にふれない高さ）
+    return SB + Vector((0.12 * u, 0.05 * math.sin(2 * math.pi * 2.4 * u), 0.02 * u))
 
 
 def heading(t):
@@ -80,13 +80,13 @@ def heading(t):
         a = 1.2 + 0.06 * math.sin(0.35 * t)   # 立ち泳ぎ：頭を約70°上げる
         return Vector((-math.cos(a) * 0.6, 0.0, math.sin(a))).normalized()
     if t < T_BITE:
-        to = (tenya(t) + tenya_axis_free(t) * 0.2) - snout(t)
+        to = (tenya(t) + tenya_axis_free(t) * 0.2) - snout(max(t - 0.8, 0.0))   # 少し前の口先から針へ（向きが近すぎて暴れないように）
         up = Vector((-0.35, 0.0, 0.94)).normalized()
         d = up.lerp(to.normalized() if to.length > 1e-3 else up, sstep(T_DASH - 4.0, T_DASH - 1.0, t))
         return d.normalized()
     u = t - T_BITE
     yaw = 0.35 * math.sin(2 * math.pi * 2.2 * u)
-    d = Vector((-0.55, math.sin(yaw) * 0.5, 0.8)).normalized()
+    d = Vector((-0.8, math.sin(yaw) * 0.5, 0.35)).normalized()
     return d
 
 
