@@ -33255,7 +33255,7 @@ Object.assign(SHOTS, {
     const A = project(FTp(0, 0, FT_LZ)), B = project(FTp(tp.x, tp.y, FT_LZ)), C = project(FTp(0, tp.y, FT_LZ)), a = fadeIn(t, 0.6);
     lines += `<polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="#ffd166" opacity="${0.12 * a}" stroke="#ffd166" stroke-width="4" stroke-dasharray="12 10"/>`;
     label(FTp(tp.x * 0.5 + 3, tp.y * 0.5, FT_LZ), "出た糸の長さ（斜め）", "カウンターが数える", a, "gold", P ? 120 : 240, -40);
-    label(FTp(0, tp.y * 0.5, FT_LZ), "本当の深さ（たて）", "", fadeIn(t, 1.4), "ans", P ? -120 : -240, 0);
+    label(FTp(0, tp.y * 0.8, FT_LZ), "本当の深さ（たて）", "", fadeIn(t, 1.4), "ans", P ? -120 : -470, 30);
     fiLCD(fiCount(sim, ts), 1);
     if (k >= 1) html += fiCard(P, `<b style="font-size:30px">カウンターが数えるのは<br><span style="color:#c2410c">出た糸の長さ</span></b><div style="font-size:24px;font-weight:900;margin-top:8px">テンヤの深さを測っているわけではない</div>`, fadeIn(t - (s._k1 ?? 0), 0.4), [70, 170, 600]);
     nkNote();
