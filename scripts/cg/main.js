@@ -18171,12 +18171,12 @@ Object.assign(SHOTS, {
 // 1 = 1m。海面 y=0、海底 y=-70（ftBase）。魚（Fish Kit のマアジ）は fkSchool で海底より 0.3m 以上、上に置く
 // =====================================================================
 // o.m：オモリの重さ[kg]、o.dline：糸の太さ[m]、o.cur(y, t)：潮の速さ（+x 向き、m/s）、o.tipX：竿先の横の位置、o.lift：着底後に巻き上げる長さ、
-// o.redrop：[時刻]（その時刻にもう一度クラッチを切って底を取り直す）
+// o.redrop：[時刻]（その時刻にもう一度クラッチを切って底を取り直す）、o.stopL：糸がこの長さになったら止める、o.liftL：着底後にこの長さだけ糸を巻く（2026-12-13）
 function nkSim(o) {
   const n = 24, dt = 1 / 1000, dur = o.dur ?? 70, BOT = o.bot ?? FT_BOT, tip = [o.tipX ?? 0, FT_TIP];
   const mS = o.m * 1.08, W = G_W(o.m, 11.34), dS = Math.cbrt((o.m / 11340) * 6 / Math.PI);
   const kS = 0.5 * 1025 * 0.9 * Math.PI * dS * dS / 4, dL = o.dline ?? 0.00024, cur = o.cur ?? (() => 0), mN = 0.004;
-  let L = 3, landed = -1, drops = (o.redrop ?? []).slice(), mode = "free", liftEnd = -1;
+  let L0r = -1, L = 3, landed = -1, drops = (o.redrop ?? []).slice(), mode = "free", liftEnd = -1;
   const P = [], Vv = [];
   for (let i = 0; i <= n; i++) { P.push([tip[0], tip[1] - (L * i) / n]); Vv.push([0, 0]); }
   const rec = [], REC = 50, steps = Math.round(dur / dt), old = P.map((p) => [0, 0]);
@@ -18204,7 +18204,11 @@ function nkSim(o) {
       let sum = 0;
       for (let i = 0; i < n; i++) sum += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
       if (sum > L) L += (sum - L) * 0.97;
-    } else if (mode === "reel") { L -= 1.2 * dt; if (P[n][1] >= BOT + (o.lift ?? 1) || t >= liftEnd + 6) mode = "wait"; } // 糸ふけを巻き取り、オモリが底から約1m上がるまで巻く
+      if (o.stopL && L >= o.stopL) { L = o.stopL; mode = "hold"; } // 2026-12-13 cg-fune-ito：決めた長さで糸を止める（カウンターで止める）
+    } else if (mode === "reel") {
+      if (o.liftL != null) { if (L0r < 0) L0r = L; L -= 1.2 * dt; if (L <= L0r - o.liftL) mode = "wait"; } // 2026-12-13：着底後に糸を liftL[m] 巻く
+      else { L -= 1.2 * dt; if (P[n][1] >= BOT + (o.lift ?? 1) || t >= liftEnd + 6) mode = "wait"; } // 糸ふけを巻き取り、オモリが底から約1m上がるまで巻く
+    } // 糸ふけを巻き取り、オモリが底から約1m上がるまで巻く
     const lw = L / n;
     for (let it = 0; it < 8; it++) {
       P[0][0] = tip[0]; P[0][1] = tip[1];
@@ -23143,6 +23147,7 @@ function dpBase(o = {}) {
   dpHemi.visible = dpSun.visible = true;
   if (FK.lights) { FK.lights[0].intensity = 0; FK.lights[1].intensity = 0; }
   dpPuff.visible = false; dpLine.visible = false;
+  if (window.__uwReset) window.__uwReset(); // 2026-12-13 水中の光と群れ（uw*）を元に戻す
 }
 // ショットの最後に呼ぶ：c（ワールド）にピントと影の中心を合わせる。K：ぼけの強さ（0 でぼかさない）
 function dpEnd(c, K = 9) {
@@ -32862,6 +32867,642 @@ Object.assign(SHOTS, {
 // フレームの後片付け（kd_* 以外のショットで、動かした物を元に戻す）
 window.__kdOff = () => { kdMen.forEach((m) => (m.visible = false)); kdBoot.visible = false; };
 
+
+// =====================================================================
+// 水中の光と群れ（uw_*）2026-12-13 オーナー共有の見せ方の参考（claude/cg-refs/README.md）から、技法だけを部品にした。
+// 他の人の映像の絵・構図はそのまま写さない。立体感の海（dp*）の上に足す。使い方は docs/strategy/cg-assets.md「水中の光と群れ」。
+//   uwBase(depth, o)  … dpBase の代わり。depth（m）で水の色・霧・光が変わる（浅い＝明るい水色と光の筋、深い＝暗く青い）。o.open：海底を隠す（中層）
+//   uwSurf(T, a)      … 水面の裏のゆらぎ（明るい網目がゆれる）。uwBase の surfY に置く。見上げのカメラで
+//   uwBall(T, c, o)   … 小魚の群れの渦（インスタンスで数百〜数千匹。時刻だけで決まる渦＋うねり。o.preds の近くは穴があく＝群れが割れる）
+//   uwCross(T, a, b, u) … 大型魚が群れを横切る道（a→b、u＝0〜1）。カメラは低い位置から見上げて追う（uwCrossCam）
+//   uwDepthBar(depth, a) … 右の深さの帯（模式図）。降りていく場面で
+// 動きはすべて時刻 T だけで決まる（分割書き出しでつながる）。群れの魚は模式図（形は単純な小魚。色は銀と青）。
+// =====================================================================
+const UW = { surfY: 80, depth: 0 };
+const uwFogShallow = new THREE.Color(0x2a93b8), uwFogDeep = new THREE.Color(0x03172b);
+const uwHidden = [];
+// 深さ depth（m）での光の強さ（0〜1。浅いほど 1）。見た目の目安で、実際の照度ではない
+const uwLight = (depth) => Math.exp(-depth / 28);
+function uwBase(depth, o = {}) {
+  const k = 1 - uwLight(depth), fog = uwFogShallow.clone().lerp(uwFogDeep, Math.pow(k, 0.8));
+  dpBase({ fog: fog.getHex(), dens: lerp(0.045, 0.095, k), hemi: lerp(1.35, 0.32, k), sun: lerp(2.8, 0.35, k), nt: Math.min(0.92, k * 1.05), rayX: o.rayX ?? 0 });
+  UW.depth = depth; UW.surfY = o.surfY ?? UW.surfY;
+  dpRays.visible = depth < (o.rayMax ?? 30);
+  if (dpRays.visible) { dpRays.position.y = Math.max(0, (o.camY ?? 0) - 6); }
+  if (o.open) { // 中層：砂・小石・岩を隠す（霧の色の水だけ）
+    dpGrp.children.forEach((c) => { if (c !== dpSky && c !== dpRays && c !== dpSnow && c !== uwBallMesh && c !== uwSurfMesh && c.visible) { c.visible = false; uwHidden.push(c); } });
+  }
+}
+window.__uwReset = () => { uwHidden.splice(0).forEach((c) => (c.visible = true)); if (typeof uwBallMesh !== "undefined") { uwBallMesh.visible = false; uwSurfMesh.visible = false; } dpRays.position.y = 0; };
+// ---- 水面の裏（下から見上げる）：明るい網目のゆらぎ。遠いほど霧の色にとける ----
+const uwSurfU = { time: U.time, fogc: { value: new THREE.Color() }, a: { value: 1 } };
+const uwSurfMesh = (() => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(260, 260, 1, 1).rotateX(Math.PI / 2), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: uwSurfU,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `varying vec3 vW; uniform float time; uniform vec3 fogc; uniform float a;
+      float wv(vec2 p, float t){ float c = 0.0; for (int i = 0; i < 3; i++) { float fi = float(i); vec2 q = p*(0.55+0.6*fi) + vec2(t*(0.35+0.1*fi), -t*0.27*(1.0+fi*0.3));
+        c += pow(abs(sin(q.x + sin(q.y*1.2 + t*0.7))*sin(q.y*0.9 + sin(q.x*0.7 - t*0.5))), 3.0)/(1.0+fi); } return c; }
+      void main(){ float d = distance(vW, cameraPosition); vec2 p = vW.xz;
+        float net = wv(p, time); vec3 c = mix(vec3(0.42,0.80,0.95), vec3(0.92,0.99,1.0), clamp(net*0.9, 0.0, 1.0));
+        float sun = exp(-pow(length(p - cameraPosition.xz - vec2(-4.0, -6.0))/14.0, 2.0)); c += vec3(1.0,0.98,0.9)*sun*0.9; // 太陽の明るい窓
+        float f = exp(-d*0.035); gl_FragColor = vec4(mix(fogc, c, f), a*smoothstep(0.0, 0.25, f)); }`,
+  }));
+  m.renderOrder = -5; m.visible = false; m.frustumCulled = false;
+  dpGrp.add(m);
+  return m;
+})();
+function uwSurf(T, a = 1) {
+  uwSurfMesh.visible = a > 0.01;
+  uwSurfMesh.position.set(camera.position.x - DP.x, UW.surfY, camera.position.z - DP.z);
+  uwSurfU.fogc.value.copy(DP_FOGC); uwSurfU.a.value = a;
+}
+// ---- 小魚の群れ（インスタンス）----
+const UW_N = 1600;
+const uwBallMesh = (() => {
+  // 形：細長い紡錘の胴（頭が +z）＋尾びれ。長さ 1（置くときに大きさを決める）
+  const body = new THREE.SphereGeometry(0.5, 10, 6).scale(0.16, 0.2, 1);
+  const tail = new THREE.ConeGeometry(0.12, 0.3, 4).rotateX(-Math.PI / 2).scale(0.25, 1, 1).translate(0, 0, -0.6);
+  const g = new THREE.BufferGeometry(), parts = [body.toNonIndexed(), tail.toNonIndexed()];
+  g.setAttribute("position", new THREE.Float32BufferAttribute(parts.flatMap((q) => Array.from(q.attributes.position.array)), 3));
+  g.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.32 });
+  const im = new THREE.InstancedMesh(g, mat, UW_N), c = new THREE.Color(), r = rng(8124);
+  for (let i = 0; i < UW_N; i++) im.setColorAt(i, c.setRGB(lerp(0.55, 0.8, r()), lerp(0.66, 0.86, r()), lerp(0.74, 0.92, r())));
+  im.visible = false; im.frustumCulled = false; im.castShadow = false;
+  dpGrp.add(im);
+  return im;
+})();
+const UW_Q = (() => { const r = rng(3301); return Array.from({ length: UW_N }, () => ({ u: r(), rr: 0.45 + 0.55 * Math.sqrt(r()), ph: r() * 6.283, w: 0.75 + 0.5 * r(), dir: r() < 0.08 ? -1 : 1, s: 0.8 + 0.4 * r(), j: r() })); })();
+const _uwO = new THREE.Object3D();
+// c：群れの中心（dp の座標）、o.R：半径、o.Hh：高さ、o.n：数、o.len：1匹の長さ（m。見やすく大きめ）、o.sp：回る速さ、
+// o.preds：[{ p: 捕食魚の位置（dp）, r: よける半径 }]、o.sway：うねりの大きさ
+function uwBall(T, c, o = {}) {
+  const { R = 2.2, Hh = 3.2, n = 1200, len = 0.13, sp = 0.5, preds = [], sway = 0.9 } = o;
+  uwBallMesh.visible = true;
+  uwBallMesh.count = Math.min(n, UW_N);
+  const tmp = V(0, 0, 0), dir = V(0, 0, 0);
+  for (let i = 0; i < uwBallMesh.count; i++) {
+    const q = UW_Q[i], h = q.u - 0.5;
+    const Rh = R * (0.65 + 0.35 * Math.cos(h * 2.6)) * q.rr; // 上下はすこし細い
+    const th = q.ph + q.dir * T * sp * q.w / Math.max(0.6, Rh * 0.6);
+    const cx = c.x + sway * Math.sin(T * 0.23 + h * 2.2), cz = c.z + 0.5 * sway * Math.cos(T * 0.19 + h * 1.7);
+    tmp.set(cx + Math.cos(th) * Rh, c.y + h * Hh + 0.12 * Math.sin(T * 0.8 + q.ph), cz + Math.sin(th) * Rh);
+    dir.set(-Math.sin(th) * q.dir, 0.08 * Math.sin(T + q.ph), Math.cos(th) * q.dir);
+    preds.forEach((pd) => { // 捕食魚のまわりは穴（押し出して、外向きに逃げる向き）
+      const dx = tmp.x - pd.p.x, dy = tmp.y - pd.p.y, dz = tmp.z - pd.p.z, d = Math.hypot(dx, dy, dz), rad = pd.r ?? 1.2;
+      if (d < rad * 1.6) {
+        const k = clamp01((rad * 1.6 - d) / (rad * 0.6)), push = Math.max(0, rad - d) + 0.2 * k * (0.5 + q.j);
+        tmp.x += (dx / (d || 1)) * push; tmp.y += (dy / (d || 1)) * push; tmp.z += (dz / (d || 1)) * push;
+        dir.lerp(V(dx, dy, dz).normalize(), 0.7 * k);
+      }
+    });
+    _uwO.position.copy(tmp);
+    _uwO.lookAt(tmp.x + dir.x, tmp.y + dir.y, tmp.z + dir.z);
+    _uwO.scale.setScalar(len * q.s * (o.vis ?? 1));
+    _uwO.rotateZ(0.15 * Math.sin(T * 3 + q.ph));
+    _uwO.updateMatrix();
+    uwBallMesh.setMatrixAt(i, _uwO.matrix);
+  }
+  uwBallMesh.instanceMatrix.needsUpdate = true;
+}
+// 大型魚が群れを横切る：a → b を u（0〜1）で。戻り値は位置（dp）と進む向き
+function uwCross(a, b, u) {
+  const k = clamp01(u), p = a.clone().lerp(b, k), d = b.clone().sub(a).normalize();
+  p.y += 0.35 * Math.sin(k * Math.PI);
+  return { p, d };
+}
+// 低い位置から見上げて追うカメラ（群れの下・少し横から）
+function uwCrossCam(p, d, o = {}) {
+  const side = V(-d.z, 0, d.x).normalize();
+  const cam = p.clone().add(side.multiplyScalar(o.side ?? 3.2)).add(V(0, -(o.low ?? 1.6), 0)).sub(d.clone().multiplyScalar(o.back ?? 1.2));
+  look(DPp(cam.x, cam.y, cam.z), DPp(p.x, p.y + (o.up ?? 0.4), p.z), o.fov ?? 48, 0.05);
+}
+// 右の深さの帯（模式図）：いまの深さを三角で
+function uwDepthBar(depth, a = 1, max = 80, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, h = P ? 700 : 560, y = (depth / max) * h;
+  const marks = [0, 20, 40, 60, 80].filter((m) => m <= max).map((m) => `<div style="position:absolute;left:44px;top:${(m / max) * h - 14}px;font-size:22px;font-weight:900;color:#eaf6ff;text-shadow:0 2px 4px #000">${m}m</div>`).join("");
+  html += `<div style="position:absolute;${P ? "right:50px;top:330px" : `right:${o.right ?? 70}px;top:200px`};width:110px;height:${h}px;opacity:${a}">
+    <div style="position:absolute;left:10px;top:0;width:22px;height:${h}px;border-radius:11px;background:linear-gradient(#9fe3ff,#2a93b8 30%,#0b3b66 65%,#021226);box-shadow:0 0 0 3px rgba(255,255,255,.6)"></div>${marks}
+    <div style="position:absolute;left:-26px;top:${y - 14}px;width:0;height:0;border-top:14px solid transparent;border-bottom:14px solid transparent;border-left:26px solid #ffd166"></div></div>`;
+}
+
+// =====================================================================
+// 船のうえから「カウンター70mにテンヤはいる？」（cg-fune-ito、fi_*。2026-12-13 ツレドキ2 臨時タスク）
+// 事実は docs/research/fish-knowledge.md「船のタチウオ：カウンターと糸の角度」「船のタチウオ釣り」「船の仕掛けの沈み方」「イワシ」「タチウオの1年」だけ。
+// 糸とテンヤの動きは nkSim（糸を短い棒の鎖にした、重さ・水の抵抗・潮の簡単な物理モデル。船は止まっているとして計算）。
+// テンヤ 40号（150g）・道糸 PE2号ほど（太さ約0.235mm）・潮 0.5m/s（一様）・水深 80m の例。計算で出た深さ・距離の数値は言わない。
+// カウンター＝出た糸の長さ − 竿先から水面まで（2m）。水面で 0 に合わせたものとして表示する。
+// =====================================================================
+const FI_BOT = -80, FI_DL = 0.000235, FI_M = 0.15, FI_CUR = () => 0.5;
+Object.assign(NK_DEF, {
+  fi_calm: { m: FI_M, dline: FI_DL, bot: FI_BOT, stopL: 72, dur: 60 },
+  fi_cur: { m: FI_M, dline: FI_DL, bot: FI_BOT, stopL: 72, cur: FI_CUR, dur: 110 },
+  fi_thick: { m: FI_M, dline: 0.00037, bot: FI_BOT, stopL: 72, cur: FI_CUR, dur: 110 },
+  fi_lift: { m: FI_M, dline: FI_DL, bot: FI_BOT, liftL: 10, cur: FI_CUR, dur: 165 },
+});
+const FI_TANA = [-80, -68]; // 昼のタチウオが多い深さ（底の近く。模式図）
+const FI_NOTE = "糸とテンヤの動きは簡単な物理モデルの計算（重さ・水の抵抗・潮。船は止まっているとして計算）。水深80m・潮ありの例。魚の動きはイメージ";
+// PE の色（10m ごとに5色）
+const FI_COLS = ["#e8453c", "#2f7de1", "#f2c230", "#36b65b", "#a54bd6"];
+const fiCol = (m) => FI_COLS[Math.floor(Math.max(0, m) / 10) % 5];
+function fiBase() { ftBase(); ftGrp.userData.bed.position.y = FI_BOT - FT_BOT; }
+const fiCount = (sim, ts) => Math.max(0, sim.st(ts).L - FT_TIP);
+// テンヤを糸の先に置く（向きは最後の糸の向き。頭が下）
+function fiTenya(sim, ts, vis = 30) {
+  const p = sim.pts(ts), s = p[p.length - 1], q = p[p.length - 2];
+  const th = Math.atan2(s[1] - q[1], s[0] - q[0]);
+  ftPut(ftTenya, s[0], s[1], th, vis);
+  return { x: s[0], y: s[1], th };
+}
+// リールのカウンター（液晶の数字）。mode：「水面から」「底から」
+function fiLCD(val, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, txt = val.toFixed(val >= 100 ? 0 : 1);
+  html += `<div style="position:absolute;${o.pos ?? (P ? "right:40px;top:230px" : "right:60px;top:140px")};width:${o.w ?? 330}px;opacity:${a};background:linear-gradient(#3a4148,#1d2227);border-radius:26px;padding:14px 18px;box-shadow:0 8px 22px rgba(0,0,0,.45);border:3px solid #6d7880">
+    <div style="display:flex;justify-content:space-between;color:#d7e3ea;font-size:20px;font-weight:900"><span>リールのカウンター</span><span style="color:${o.mode === "底から" ? "#ffd166" : "#9fe3ff"}">${o.mode ?? "水面から"}</span></div>
+    <div style="margin-top:8px;background:#b9cdb0;border-radius:12px;padding:4px 16px;text-align:right;font-family:'DejaVu Sans Mono',monospace;font-weight:900;font-size:${o.fs ?? 78}px;color:#18241a;letter-spacing:2px;box-shadow:inset 0 3px 8px rgba(0,0,0,.35)">${txt}<span style="font-size:32px;margin-left:6px">m</span></div>
+    ${o.sub ? `<div style="color:#ffd166;font-size:21px;font-weight:900;margin-top:6px">${o.sub}</div>` : ""}</div>`;
+}
+// 左の深さの目盛り（10m ごと）。hi：強調する深さ（白い点線を横に引く）
+function fiRuler(a = 1, hi = [70], o = {}) {
+  if (a <= 0.01) return;
+  for (let m = 0; m <= 80; m += 10) {
+    const p = project(FTp(o.x ?? -14, -m, FT_LZ));
+    if (p.behind) continue;
+    html += `<div style="position:absolute;left:${Math.max(14, p.x - 70)}px;top:${p.y}px;transform:translateY(-50%);opacity:${a};color:${hi.includes(m) ? "#ffd166" : "#fff"};font-size:${hi.includes(m) ? 30 : 22}px;font-weight:900;text-shadow:0 2px 6px #000">${m}m</div>`;
+    lines += `<line x1="${p.x - 4}" y1="${p.y}" x2="${p.x + 14}" y2="${p.y}" stroke="#fff" stroke-width="3" opacity="${a}"/>`;
+  }
+  hi.forEach((m) => { const a3 = project(FTp(o.x ?? -14, -m, FT_LZ)), b3 = project(FTp(o.x1 ?? 50, -m, FT_LZ)); lines += `<line x1="${a3.x}" y1="${a3.y}" x2="${b3.x}" y2="${b3.y}" stroke="#ffd166" stroke-width="3" stroke-dasharray="14 12" opacity="${0.85 * a}"/>`; });
+}
+// 底の近くのタチウオ（Fish Kit tachiuo。昼は立ち泳ぎ気味。底から 2〜10m。模式図）
+function fiTachiSchool(T, o = {}) {
+  const n = o.n ?? 9, r = rng(511);
+  for (let i = 0; i < n; i++) {
+    const f = fkGet("tachiuo", 700 + i, 95 + Math.round(r() * 15));
+    if (!f) continue;
+    f.object.scale.setScalar(o.sc ?? 11);
+    const x = (o.cx ?? 6) + (r() - 0.5) * (o.sx ?? 22), y = FI_BOT + 5.5 + r() * 5, z = FT_LZ - 2 - r() * 4;
+    fkPlace(f, FTp(x + 0.2 * Math.sin(T * 0.3 + i), y + 0.15 * Math.sin(T * 0.4 + i), z), i % 2 ? Math.PI : 0, 0.35 + 0.08 * Math.sin(T * 0.35 + i), T, { freq: 0.9, amp: 0.04, seed: i });
+    window.__ftClear = Math.min(window.__ftClear ?? 99, y - 0.2 * f.length * (o.sc ?? 11) - FI_BOT);
+  }
+}
+// 横から見た断面（水深 80m がおさまる）
+const fiView = (t, cx = 16, cy = -47, dist = 150) => (PORTRAIT ? look(FTp(cx + Math.sin(t * 0.05) * 0.5, cy + 4, dist * 0.92), FTp(cx, cy + 4, 0), 50) : look(FTp(cx + Math.sin(t * 0.05) * 0.8, cy, dist), FTp(cx, cy, 0), 50));
+const fiCard = (P, inner, a, posL = [70, 170, 640], posP = [60, 420, 960]) => ftCard(P, inner, a, posL, posP);
+const fiSrc = (txt) => `<div style="font-size:20px;color:#3a5a78;margin-top:8px">${txt}</div>`;
+// 水面に出ている糸の色（小窓）：いまの長さ L の「水面の所」の色と、1m・5m の印
+function fiLineColor(Lm, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, seg = [];
+  for (let i = -6; i <= 6; i++) { const m = Lm + i; seg.push(`<div style="height:22px;background:${fiCol(m)};position:relative">${Math.abs((m % 5) + 5) % 5 < 1 ? `<i style="position:absolute;left:-10px;right:-10px;top:8px;height:6px;background:${Math.abs(m % 10) < 1 || Math.abs(m % 10) > 9 ? "#fff" : "#111"}"></i>` : ""}</div>`); }
+  html += `<div style="position:absolute;${o.pos ?? (P ? "left:40px;top:230px" : "left:70px;top:150px")};width:260px;opacity:${a};background:rgba(255,255,255,.94);border-radius:22px;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.3);color:#10345a">
+    <b style="font-size:22px">水面の所の糸の色</b><div style="display:flex;gap:14px;align-items:center;margin-top:8px"><div style="width:18px;margin-left:16px;border-radius:9px;overflow:hidden">${seg.reverse().join("")}</div>
+    <div style="font-size:21px;font-weight:800;line-height:1.5">10mごとに<br>色が変わる<br><span style="color:#c2410c">印＝1m・5m</span></div></div></div>`;
+}
+
+Object.assign(SHOTS, {
+  // サムネイル（本番は Blender）：暗く青い深場、斜めの糸の先のテンヤにタチウオ。左上にカウンター 70.0
+  fi_thumb(t, d, s) {
+    uwBase(70);
+    const T = s.T ?? 4, h = fiDpHit(T);
+    look(h.tip.clone().add(V(-0.5, 0.1, 0.85)), h.tip.clone().add(V(-0.38, -0.02, 0)), 34, 0.03);
+    dpEnd(h.tip.clone(), 10);
+    if (s.view === "mouth") { look(h.tip.clone().add(V(0.02, 0.03, 0.2)), h.tip, 16, 0.01); dpEnd(h.tip.clone(), 0); html += `<div style="position:absolute;left:60px;top:60px;color:#fff;font-size:40px;font-weight:900">ずれ ${((window.__hitGap ?? -1) * 1000).toFixed(1)}mm</div>`; return; }
+    if (s.clean) return;
+    html += ftThumbText(s, 1050);
+    fiLCD(70, 1, { pos: "right:70px;top:150px", w: 420, fs: 110 });
+  },
+  // つかみ（本番は Blender）：水面の下から、テンヤが沈んでいく。カウンターが増えて 70.0 で止まる
+  fi_hook(t, d, s) {
+    const P = PORTRAIT, T = t + 2, k = ease(t / Math.max(6, d - 2)), depth = 4 + 66 * k;
+    const camY = UW.surfY - depth;
+    uwBase(depth, { open: true, camY });
+    uwSurf(T, clamp01(1 - depth / 30));
+    const cy = camY, c = V(1.2, cy + 0.6, -1.2);
+    uwBall(T, V(-3.5, UW.surfY - 9, -9), { n: depth < 30 ? 1400 : 0, R: 3.2, Hh: 4.5 });
+    if (depth >= 30) uwBallMesh.visible = false;
+    // 斜めに沈むテンヤ（カメラの少し下を先に）と、上へのびる糸
+    const tp = V(0.6 + 0.2 * Math.sin(T * 0.5), cy - 0.25, -0.6);
+    ftTenya.visible = true; ftTenya.position.copy(DPp(tp.x, tp.y, tp.z)); ftTenya.rotation.set(0, 0.5, -1.25 + 0.05 * Math.sin(T * 1.3)); ftTenya.scale.setScalar(2.2);
+    dpLineSet(tp.clone().add(V(0.02, 0.06, 0)), tp.clone().add(V(-4, 14, 2)), 0.0016);
+    look(DPp(c.x + 1.6, c.y + 0.2, c.z + 2.6), DPp(tp.x, tp.y + (depth < 20 ? 1.6 : 0.1), tp.z), 50, 0.05);
+    dpEnd(DPp(tp.x, tp.y, tp.z), 4);
+    uwDepthBar(depth, P ? 0 : 1);
+    fiLCD(Math.min(70, depth), 1, P ? {} : { pos: "right:220px;top:620px" });
+    html += `<div style="position:absolute;left:0;right:0;top:0;height:${P ? 900 : 420}px;background:linear-gradient(rgba(2,14,28,.5),rgba(2,14,28,0))"></div>`;
+    bigText(P ? 0 : 100, "カウンター70m。<br>テンヤはいる？", "船のうえから", P ? 1 : clamp01(t / 0.25));
+    ftNote("テンヤは大きく表示。小魚の群れ・光は模式図");
+  },
+  // 昼のタチウオは底の近く・船長が魚探でタナ → k1 カウンターを参考に沈める
+  fi_boat(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 20, sim = nkRun("fi_calm"), ts = k >= 1 ? Math.min(34, (t - (s._k1 ?? 0)) * 6) : 0;
+    nkBoat(T);
+    fiTachiSchool(T);
+    fiView(t, P ? 6 : 16);
+    ftFlush();
+    if (k >= 1) { nkDraw(sim, ts, { dot: false }); fiTenya(sim, ts, 30); }
+    fiRuler(fadeIn(t, 0.3), []);
+    const a = project(FTp(-12, FI_TANA[1], FT_LZ)), b = project(FTp(48, FI_TANA[0], FT_LZ));
+    lines += `<rect x="${a.x}" y="${a.y}" width="${b.x - a.x}" height="${b.y - a.y}" fill="#2ecc71" opacity="${0.18 * fadeIn(t, 0.6)}" stroke="#2ecc71" stroke-width="3" stroke-dasharray="12 8"/>`;
+    label(FTp(30, -74, FT_LZ), "昼のタチウオ", "底の近くに多い（イメージ）", fadeIn(t, 0.8), "gold", P ? 0 : 200, -170);
+    if (k >= 1) { fiLCD(fiCount(sim, ts), fadeIn(t - (s._k1 ?? 0), 0.3)); html += fiCard(P, `<b style="font-size:30px">タナが底から離れていたら</b><div style="font-size:26px;font-weight:900;margin-top:8px">底まで落とさず、<span style="color:#c2410c">カウンターを参考に</span><br>必要な分だけ沈める</div>${fiSrc("Honda釣り倶楽部「船テンヤタチウオ」の解説から")}`, fadeIn(t - (s._k1 ?? 0), 0.4), [70, 170, 620]); }
+    nkNote(true);
+  },
+  // カウンターのしくみ：k0 水面で 0 → k1 糸が出た長さから水深として表示
+  fi_reel(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 40, sim = nkRun("fi_calm"), t1 = s._k1 ?? 99, ts = k >= 1 ? Math.min(34, (t - t1) * 5) : 0;
+    nkBoat(T);
+    look(FTp(-0.2, 0.8, FT_LZ + (P ? 16 : 10)), FTp(0.2, -0.6, FT_LZ), 50);
+    ftFlush();
+    const st = nkDraw(sim, ts, { dot: false, w: 4 }); fiTenya(sim, ts, 4);
+    const wl = project(FTp(-6, 0, FT_LZ)), wr = project(FTp(6, 0, FT_LZ));
+    lines += `<line x1="${wl.x}" y1="${wl.y}" x2="${wr.x}" y2="${wr.y}" stroke="#9fe3ff" stroke-width="4" stroke-dasharray="10 10"/>`;
+    if (k === 0) label(FTp(0, 0, FT_LZ), "仕掛けを水面に合わせて「0」", "（説明書の例）", fadeIn(t, 0.6), "gold ans", P ? 0 : -260, -150);
+    fiLCD(k === 0 ? 0 : fiCount(sim, ts), 1);
+    if (k >= 1) html += fiCard(P, `<b style="font-size:30px">カウンターの数字は</b><div style="font-size:27px;font-weight:900;margin-top:10px;line-height:1.5">スプールが回った量 ＋ 巻いてある糸の長さ<br>→ <span style="color:#c2410c">水深として表示</span></div>${fiSrc("シマノの電動リールの取扱説明書の例から（機種でちがう）")}`, fadeIn(t - t1, 0.4), [70, 170, 760]);
+    ftNote("船・竿・テンヤは模式図。テンヤは大きく表示");
+  },
+  // 糸の色：10m ごとに5色、1m・5m の印
+  fi_color(t, d, s) {
+    fiBase();
+    const P = PORTRAIT, T = t + 60, sim = nkRun("fi_calm"), ts = Math.min(34, 8 + t * 2.5);
+    nkBoat(T);
+    fiView(t, P ? 4 : 10, -32, 95);
+    ftFlush();
+    const pts = sim.pts(ts);
+    // 色つきの糸（深さで色を変えて描く）
+    for (let i = 1; i < pts.length; i++) { const a = project(FTp(pts[i - 1][0], pts[i - 1][1], FT_LZ)), b = project(FTp(pts[i][0], pts[i][1], FT_LZ)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${fiCol(-pts[i][1])}" stroke-width="9" stroke-linecap="round"/>`; }
+    fiTenya(sim, ts, 22);
+    fiRuler(1, []);
+    fiLineColor(fiCount(sim, ts), fadeIn(t, 0.5), P ? {} : { pos: "right:70px;top:150px" });
+    ftNote("色の並びは模式図（色の順は製品でちがう）");
+  },
+  // タナの言い方：水面から 70m ＝ 底から 10m（水深 80m）
+  fi_tana(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 75;
+    nkBoat(T);
+    fiTachiSchool(T, { n: 6 });
+    fiView(t, P ? 4 : 14);
+    ftFlush();
+    fiRuler(1, [70]);
+    const x0 = P ? 20 : 30, top = project(FTp(x0, 0, FT_LZ)), mid = project(FTp(x0, -70, FT_LZ)), bot = project(FTp(x0 + 6, FI_BOT, FT_LZ)), mid2 = project(FTp(x0 + 6, -70, FT_LZ));
+    lines += `<line x1="${top.x}" y1="${top.y}" x2="${mid.x}" y2="${mid.y}" stroke="#9fe3ff" stroke-width="8" opacity="${fadeIn(t, 0.5)}"/>`;
+    label(FTp(x0, -35, FT_LZ), "水面から 70m", "", fadeIn(t, 0.7), "", P ? -160 : -220, 0);
+    if (k >= 1) { lines += `<line x1="${bot.x}" y1="${bot.y}" x2="${mid2.x}" y2="${mid2.y}" stroke="#ffd166" stroke-width="8"/>`; label(FTp(x0 + 6, -75, FT_LZ), "底から 10m", "水深 80m のとき", fadeIn(t - (s._k1 ?? 0), 0.3), "gold ans", P ? 160 : 260, -40); }
+    nkNote(true);
+  },
+  // クイズ：カウンター 70 で止めた。テンヤはどこ？（糸の先は暗くて見えない）
+  fi_quiz(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 100;
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiView(t, P ? 6 : 16);
+    ftFlush();
+    fiRuler(0.9, [70]);
+    // 糸は水面の下 10m まで描いて、その先は「？」
+    const a = project(FTp(0, FT_TIP, FT_LZ)), b = project(FTp(4, -10, FT_LZ));
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ffb45e" stroke-width="6"/><line x1="${b.x}" y1="${b.y}" x2="${b.x + 60}" y2="${b.y + 120}" stroke="#ffb45e" stroke-width="6" stroke-dasharray="6 14" opacity=".7"/>`;
+    label(FTp(10, -40, FT_LZ), "テンヤは？", "", fadeIn(t, 0.6), "gold", P ? 0 : 420, -40);
+    hrQuiz(P, `カウンター<span style="color:#c2410c">70m</span>。<br>テンヤはどこ？`, [["A", "ちょうど70m"], ["B", "70mより浅い"], ["C", "70mより深い"]], t, { ...s, _k2: 99 }, k, -1, "left:70px;top:170px;width:760px");
+    fiLCD(70, 1, P ? { pos: "right:40px;top:1180px" } : {});
+    label(FTp(-8, -14, FT_LZ), "潮 →", "", fadeIn(t, 0.5), "", 0, -40);
+    nkNote();
+  },
+  // 答え①の頭：沈んでいく途中の海。上は明るく小魚の群れの渦 → 深くなるほど暗く青く。群れの下をタチウオが横切って、群れが割れる
+  fi_down(t, d, s, k) {
+    const P = PORTRAIT, T = t + 120, t1 = s._k1 ?? 99;
+    const k0 = ease(t / Math.max(4, t1 + 1.5)), depth = lerp(6, 34, k0);
+    const camY = UW.surfY - depth;
+    uwBase(depth, { open: true, camY });
+    uwSurf(T, clamp01(1 - depth / 24));
+    const c = V(0, UW.surfY - 14, -3);
+    // タチウオが群れの下を横切る（k1 から）
+    const u = (t - t1 + 0.5) / 5.5, cr = uwCross(V(-9, c.y - 2.6, -1.5), V(9, c.y - 1.2, -4.5), u);
+    const preds = k >= 1 && u > 0 && u < 1 ? [{ p: cr.p, r: 2.0 }] : [];
+    uwBall(T, c, { n: 1500, R: 3.4, Hh: 5.2, preds, len: 0.16 });
+    if (k >= 1) {
+      const f = fkGet("tachiuo", 760, 110);
+      if (f) { f.object.scale.setScalar(2.2); fkPlace(f, DPp(cr.p.x, cr.p.y, cr.p.z), Math.atan2(-cr.d.z, cr.d.x), 0.05, T, { freq: 1.6, amp: 0.08, seed: 2 }); dpShadowOn(f.object); }
+      uwCrossCam(cr.p, cr.d, { side: 6.5, low: 2.6, back: 1.5, up: 1.0, fov: 52 });
+      label(DPp(cr.p.x, cr.p.y, cr.p.z), "タチウオ", "（イメージ）", fadeIn(t - t1, 0.8) * (1 - fadeIn(t - t1, 4.5)), "gold", P ? 0 : 160, -160);
+    } else {
+      if (P) look(DPp(3.5, camY, 7.5), DPp(c.x, Math.min(camY + 2, c.y + 1.5), c.z), 56, 0.05);
+      else look(DPp(4.5, camY, 6.5), DPp(0, camY + 4 - 3 * k0, -3), 52, 0.05);
+      label(DPp(c.x - 2, c.y + 1, c.z), "小魚の群れ", "（模式図）", fadeIn(t, 1.0), "", P ? 0 : -260, -120);
+    }
+    dpEnd(DPp(c.x, c.y, c.z + 2), 3);
+    uwDepthBar(k >= 1 ? 34 : depth, P ? 0 : 1);
+    if (k >= 1) html += fiCard(P, `<b style="font-size:28px">タチウオは<span style="color:#c2410c">カタクチイワシ</span>などを食べる</b>${fiSrc("京都府（若狭湾の胃の中の調査）・広島大学（燧灘）の報告から")}`, fadeIn(t - t1, 0.4), [70, 170, 640]);
+    ftNote("魚の動き・群れの形はイメージ。タチウオは大きく表示");
+  },
+  // 計算の説明 → 正解 B（潮ありの断面・目盛り・カウンター）
+  fi_ans(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 140, sim = nkRun("fi_cur"), ts = Math.min(105, 40 + t * 4);
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiTachiSchool(T, { n: 7, cx: 30 });
+    fiView(t, P ? 14 : 18);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false }); const tp = fiTenya(sim, ts, 30);
+    fiRuler(1, [70]);
+    fiLCD(fiCount(sim, ts), 1);
+    if (k >= 1) { ftChip("正解は B　70mより浅い", "#2a9d5c", fadeIn(t - (s._k1 ?? 0), 0.3)); label(FTp(tp.x, tp.y, FT_LZ), "テンヤ", "", fadeIn(t - (s._k1 ?? 0), 0.5), "gold ans", P ? -120 : 200, -60); }
+    nkNote(true);
+  },
+  // 潮なし（k0）と潮あり（k1〜）を同じ目盛りとカウンターで。k3 底の近くの群れの上
+  fi_cmp(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 170, cur = k >= 1, sim = nkRun(cur ? "fi_cur" : "fi_calm"), tk = t - (s[`_k${Math.min(k, 1)}`] ?? 0);
+    const ts = cur ? Math.min(105, tk * 4.5) : Math.min(55, tk * 4);
+    nkBoat(T);
+    ftFlow(cur ? 1 : 0, { v1: 0.6, bot: FI_BOT });
+    fiTachiSchool(T, { n: 8, cx: cur ? 30 : 4 });
+    fiView(t, P ? (cur ? 16 : 4) : 18);
+    ftFlush();
+    lines += (() => { const a = project(FTp(0, FT_TIP, FT_LZ)), b = project(FTp(0, FI_BOT, FT_LZ)); return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#fff" stroke-width="3" stroke-dasharray="10 12" opacity="0.5"/>`; })();
+    nkDraw(sim, ts, { dot: false, trail: cur ? 30 : 0 }); const tp = fiTenya(sim, ts, 30);
+    fiRuler(1, [70]);
+    fiLCD(fiCount(sim, ts), 1, { sub: cur ? "潮あり" : "潮なし" });
+    nkFast(cur ? 4.5 : 4, ts < (cur ? 104 : 54) ? 1 : 0);
+    if (k === 0) nkTag(sim, ts, "まっすぐ真下へ", "潮なし", fadeIn(t, 1.0), "", P ? 200 : 240, -60);
+    if (k >= 1) label(FTp(-6, -14, FT_LZ), "潮 →", "", fadeIn(tk, 0.3), "", 0, -40);
+    if (k >= 2 && fiCount(sim, ts) > 69.9) {
+      const a = project(FTp(tp.x, tp.y, FT_LZ)), b = project(FTp(tp.x, -70, FT_LZ));
+      lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ffd166" stroke-width="6" marker-end=""/><circle cx="${b.x}" cy="${b.y}" r="9" fill="#ffd166"/>`;
+      label(FTp(tp.x, tp.y, FT_LZ), "テンヤは目盛りの70mより上", "", fadeIn(t - (s._k2 ?? 0), 0.3), "gold ans", P ? -60 : 300, -130);
+    }
+    if (k >= 3) label(FTp(30, -75, FT_LZ), "底の近くの群れ", "（位置はイメージ）", fadeIn(t - (s._k3 ?? 0), 0.4), "", P ? 0 : 260, 60);
+    nkNote(true);
+  },
+  // 坂道のたとえ：斜めに 70m 歩いても、70m 下りたことにはならない
+  fi_slope(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 210, sim = nkRun("fi_cur"), ts = 105;
+    nkBoat(T);
+    ftFlow(0.6, { v1: 0.6, bot: FI_BOT });
+    fiView(t, P ? 16 : 18);
+    ftFlush();
+    const st = nkDraw(sim, ts, { dot: false }); const tp = fiTenya(sim, ts, 30);
+    fiRuler(1, [70]);
+    // 三角形：竿先 → テンヤ（斜辺＝糸の長さ）、真下の縦（深さ）
+    const A = project(FTp(0, 0, FT_LZ)), B = project(FTp(tp.x, tp.y, FT_LZ)), C = project(FTp(0, tp.y, FT_LZ)), a = fadeIn(t, 0.6);
+    lines += `<polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="#ffd166" opacity="${0.12 * a}" stroke="#ffd166" stroke-width="4" stroke-dasharray="12 10"/>`;
+    label(FTp(tp.x * 0.5 + 3, tp.y * 0.5, FT_LZ), "出た糸の長さ（斜め）", "カウンターが数える", a, "gold", P ? 120 : 240, -40);
+    label(FTp(0, tp.y * 0.5, FT_LZ), "本当の深さ（たて）", "", fadeIn(t, 1.4), "ans", P ? -120 : -240, 0);
+    fiLCD(fiCount(sim, ts), 1);
+    if (k >= 1) html += fiCard(P, `<b style="font-size:30px">カウンターが数えるのは<br><span style="color:#c2410c">出た糸の長さ</span></b><div style="font-size:24px;font-weight:900;margin-top:8px">テンヤの深さを測っているわけではない</div>`, fadeIn(t - (s._k1 ?? 0), 0.4), [70, 170, 600]);
+    nkNote();
+  },
+  // C はふつうない。ただし表示の差（最大3％ほど）・糸の伸びと張り
+  fi_c(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 230, sim = nkRun("fi_calm"), ts = 55;
+    nkBoat(T);
+    fiView(t, P ? 4 : 12);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false }); fiTenya(sim, ts, 30);
+    fiRuler(1, [70]);
+    fiLCD(70, 1);
+    const rows = [["C 70mより深い？", "糸は、出た長さより深くは届かない", "#2f7de1"], ["表示の差", "最大で3％ほど（説明書）", "#e08a2a"], ["糸の伸び・張り", "表示と糸の色がずれることも（説明書）", "#e08a2a"]];
+    html += fiCard(P, rows.map(([a, b, c], i) => `<div style="display:flex;gap:16px;align-items:center;margin-top:${i ? 14 : 0}px;opacity:${k >= i ? fadeIn(t - (s[`_k${i}`] ?? 0), 0.3) : 0.15}"><b style="flex:none;background:${c};color:#fff;border-radius:14px;padding:6px 14px;font-size:24px">${a}</b><span style="font-size:24px;font-weight:900">${b}</span></div>`).join("") + fiSrc("説明書：シマノの電動リールの取扱説明書の例（条件つき）"), 1, [70, 170, 900]);
+    // 3％の幅（70m の ±2.1m）を目盛りの横に
+    if (k >= 1) { const a = project(FTp(-12, -67.9, FT_LZ)), b = project(FTp(-12, -72.1, FT_LZ)); lines += `<rect x="${a.x - 10}" y="${a.y}" width="20" height="${b.y - a.y}" fill="#e08a2a" opacity=".8"/>`; }
+    nkNote();
+  },
+  // 潮が速いほど斜め・手元は 70 だけ → 答え①のまとめ
+  fi_sum1(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 260, sim = nkRun("fi_cur"), ts = 60 + t * 1.2;
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    if (k <= 1) { fiView(t, P ? 16 : 18); ftFlush(); nkDraw(sim, ts, { dot: false }); fiTenya(sim, ts, 30); fiRuler(1, [70]); }
+    else { look(FTp(-0.2, 0.8, FT_LZ + (P ? 16 : 10)), FTp(0.2, -0.6, FT_LZ), 50); ftFlush(); nkDraw(sim, ts, { dot: false }); }
+    fiLCD(70, 1, k >= 1 ? { pos: P ? "left:50%;top:700px;transform:translateX(-50%)" : "left:50%;top:330px;transform:translateX(-50%) scale(1.4)" } : {});
+    if (k >= 2) html += fiCard(P, `<b style="background:#2ecc71;color:#fff;padding:4px 18px;border-radius:999px;font-size:26px">答え①</b><div style="font-size:${P ? 38 : 36}px;font-weight:900;margin-top:12px;line-height:1.4">数字は、<span style="color:#c2410c">出た糸の長さ</span>。<br>斜めなら、テンヤは<span style="color:#c2410c">数字より浅い</span></div>`, fadeIn(t - (s._k2 ?? 0), 0.4), [380, 620, 1160], [60, 980, 960]);
+    nkNote();
+  },
+  // 答え②：底を取る → 着底ですぐ糸ふけを取る（潮ありの断面）
+  fi_q2(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 290, sim = nkRun("fi_lift"), tk = t - (s._k1 ?? 99), ts = k >= 1 ? Math.min(46, 30 + tk * 2.2) : 30;
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiView(t, P ? 16 : 18);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false, trail: 20 }); const tp = fiTenya(sim, ts, 30);
+    fiRuler(1, []);
+    fiLCD(fiCount(sim, ts), 1);
+    if (k === 0) html += fiCard(P, `<b style="font-size:34px">どうすれば、<span style="color:#c2410c">ねらった深さ</span>に届く？</b>`, fadeIn(t, 0.3), [70, 170, 720]);
+    const st = sim.st(ts);
+    if (k >= 1) ftChip(st.m === "free" ? "② まず、底を取る" : st.m === "land" ? "着底！" : "すぐに糸ふけを取る", st.m === "free" ? "#1f6fd1" : "#e08a2a");
+    if (k >= 1) nkFast(2.2, st.m === "free" ? 1 : 0);
+    nkNote();
+  },
+  // 底の深さは変わらない・アジの解説「底から」0
+  fi_soko(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 310, sim = nkRun("fi_lift"), ts = 44;
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiView(t, P ? 16 : 18);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false }); fiTenya(sim, ts, 30);
+    const a = project(FTp(-14, FI_BOT, FT_LZ)), b = project(FTp(60, FI_BOT, FT_LZ));
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ffd166" stroke-width="8" opacity="${fadeIn(t, 0.5)}"/>`;
+    label(FTp(30, FI_BOT, FT_LZ), "底の深さは変わらない", "糸が斜めでも", fadeIn(t, 0.7), "gold ans", 0, -160);
+    fiLCD(0, k >= 1 ? 1 : 0, { mode: "底から", sub: "着底で0にする使い方（アジ釣りの解説）" });
+    if (k >= 1) html += fiCard(P, `<b style="font-size:28px">アジの船では、タナを<br><span style="color:#c2410c">「底から何m」</span>と言うことが多い</b>${fiSrc("ダイワ「ビシアジ・サバ」の解説から（アジの話）")}`, fadeIn(t - (s._k1 ?? 0), 0.4), [70, 170, 620]);
+    nkNote();
+  },
+  // 底から 10m 分巻く → テンヤは底から 10m の近く。カウンターは 70 より大きい
+  fi_lift(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 330, sim = nkRun("fi_lift"), t1 = s._k1 ?? 99, ts = Math.min(58, 44 + t * 1.2);
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiTachiSchool(T, { n: 7, cx: 34 });
+    const zoom = k >= 2 ? ease((t - (s._k2 ?? 0)) / 1.2) : 0;
+    fiView(t, P ? 18 : 22, -60 + 4 * zoom, 132 - 50 * zoom);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false, trail: 12 }); const tp = fiTenya(sim, ts, 30);
+    fiRuler(1, [70], { x: 2 });
+    const a = project(FTp(tp.x + 3, FI_BOT, FT_LZ)), b = project(FTp(tp.x + 3, -70, FT_LZ));
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#2ecc71" stroke-width="8" opacity="${fadeIn(t, 0.6)}"/>`;
+    label(FTp(tp.x + 3, -75, FT_LZ), "ねらい：底から10m", "", fadeIn(t, 0.8), "ans", P ? 160 : 230, 0);
+    fiLCD(fiCount(sim, ts), 1, { sub: k >= 2 ? "70より大きい（斜めの糸のぶん）" : "" });
+    if (k >= 3) ftChip("潮の日は、底から数えたほうが近いことも", "#2a9d5c", fadeIn(t - (s._k3 ?? 0), 0.3));
+    nkNote(true);
+  },
+  // 待つと糸が斜めになり、テンヤは少しずつ上へ → まめに取り直す
+  fi_drift(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 370, sim = nkRun("fi_lift"), ts = Math.min(164, 58 + t * 8);
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiView(t, P ? 20 : 24, -58, 120);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false, trail: 80 }); fiTenya(sim, ts, 30);
+    fiRuler(1, [70]);
+    nkFast(8, ts < 163 ? 1 : 0);
+    fiLCD(fiCount(sim, ts), 1);
+    if (k >= 1) ftChip("まめに、底を取り直す", "#e08a2a", fadeIn(t - (s._k1 ?? 0), 0.3));
+    nkNote();
+  },
+  // 答え③：糸の太さ・重さをそろえる。太い糸（黄）と PE2号ほど（オレンジ）
+  fi_thick(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 400, A = nkRun("fi_cur"), B = nkRun("fi_thick"), ts = Math.min(105, 34 + t * 5);
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiView(t, P ? 16 : 20);
+    ftFlush();
+    if (k >= 1) { nkDraw(B, ts, { col: "#ffe08a", dot: false }); ftPut(ftTenya, ...(() => { const p = B.pts(ts), q = p[p.length - 1]; return [q[0], q[1], -1.2, 30]; })()); }
+    nkDraw(A, ts, { dot: false }); if (k === 0) fiTenya(A, ts, 30);
+    fiRuler(1, [70]);
+    fiLCD(fiCount(A, ts), 1, { sub: "どちらも同じ数字" });
+    html += fiCard(P, `<b style="font-size:30px">糸の太さ・テンヤの重さは<br><span style="color:#c2410c">船の指定にそろえる</span></b>${k >= 1 ? `${nkRow("#ffb45e", "ふつうの糸", "PE2号ほど")}${nkRow("#ffe08a", "太い糸", "大きく流され、テンヤは浅い（計算）")}` : ""}`, fadeIn(t, 0.3), [70, 170, 640]);
+    nkNote();
+  },
+  // 糸の色：水面の所の色と印を見る → アタリの色を覚える（目安）
+  fi_color2(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 420, sim = nkRun("fi_lift"), ts = 60;
+    nkBoat(T);
+    look(FTp(-0.2, 0.8, FT_LZ + (P ? 16 : 10)), FTp(0.4, -0.6, FT_LZ), 50);
+    ftFlush();
+    const pts = sim.pts(ts);
+    for (let i = 1; i < 5; i++) { const a = project(FTp(pts[i - 1][0], pts[i - 1][1], FT_LZ)), b = project(FTp(pts[i][0], pts[i][1], FT_LZ)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${fiCol(fiCount(sim, ts) - i * 3)}" stroke-width="9" stroke-linecap="round"/>`; }
+    fiLineColor(fiCount(sim, ts), 1, P ? {} : { pos: "left:70px;top:150px" });
+    fiLCD(fiCount(sim, ts), 1);
+    if (k >= 1) html += fiCard(P, `<b style="font-size:28px">アタリの色を覚えておくと、<br><span style="color:#c2410c">同じ状態に近づける目安</span></b><div style="font-size:22px;font-weight:800;margin-top:8px">数字も色も、潮で糸が斜めになればずれる</div>${fiSrc("元遊漁船の船長のサイトの解説から")}`, fadeIn(t - (s._k1 ?? 0), 0.4), [460, 620, 1000], [60, 980, 960]);
+    ftNote("船・竿・糸は模式図。糸の色の順は製品でちがう");
+  },
+  // 潮境：竿がふっと軽くなる（東京湾の例）。上の潮と下の潮の色の帯
+  fi_shiome(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 440, sim = nkRun("fi_cur"), ts = 100;
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    fiView(t, P ? 16 : 18);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false }); fiTenya(sim, ts, 30);
+    // 潮境の帯（深さは例。目盛りは描かない）
+    const y = -56, a = project(FTp(-14, y, FT_LZ)), b = project(FTp(60, y, FT_LZ)), al = k >= 1 ? fadeIn(t - (s._k1 ?? 0), 0.5) : 0;
+    lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#8ff0ff" stroke-width="10" opacity="${0.7 * al}" stroke-dasharray="4 14" stroke-linecap="round"/>`;
+    if (k >= 1) label(FTp(40, y, FT_LZ), "潮境（イメージ）", "竿がふっと軽くなる所", al, "gold ans", 0, -150);
+    html += fiCard(P, `<b style="font-size:28px">しゃくっていて、ある深さで<br>竿が<span style="color:#c2410c">ふっと軽くなる</span></b>${k >= 1 ? `<div style="font-size:24px;font-weight:900;margin-top:10px">東京湾の例：水深約70mで<span style="color:#c2410c">56mほど</span>。そこが「潮境」で、アタリが多く出た</div>${fiSrc("シマノ（東京湾のテンヤタチウオの記事）から")}` : ""}`, fadeIn(t, 0.3), [70, 170, 640]);
+    fiRuler(1, []);
+    nkNote();
+  },
+  // もう一度、船の上から：底を取る → 底から 10m → 斜めになったら取り直す
+  fi_redo(t, d, s, k) {
+    fiBase();
+    const P = PORTRAIT, T = t + 470, sim = nkRun("fi_lift"), tk = t - (s._k1 ?? 0);
+    const ts = k < 1 ? 20 : k === 1 ? Math.min(44, 30 + tk * 2.5) : k === 2 ? Math.min(58, 44 + (t - (s._k2 ?? 0)) * 2) : Math.min(164, 58 + (t - (s._k3 ?? 0)) * 12);
+    nkBoat(T);
+    ftFlow(1, { v1: 0.6, bot: FI_BOT });
+    // 手元の寄り（左）と、右下に海の中の小窓の代わりに断面の引き
+    look(FTp(-0.2, 0.8, FT_LZ + (P ? 16 : 10)), FTp(0.4, -0.6, FT_LZ), 50);
+    ftFlush();
+    nkDraw(sim, ts, { dot: false, w: 4 });
+    const st = sim.st(ts);
+    fiLCD(fiCount(sim, ts), 1, { sub: k >= 2 ? "70より大きい。それでいい" : "" });
+    fiLineColor(fiCount(sim, ts), k >= 3 ? 1 : 0, P ? { pos: "left:40px;top:640px" } : { pos: "left:70px;top:150px" });
+    ftChip(k === 0 ? "もう一度、船の上から" : k === 1 ? (st.m === "free" ? "まず、底を取る" : "着底 → すぐ糸ふけを取る") : k === 2 ? "底から10m" : "斜めになったら、底を取り直す", ["#3a6ea5", "#1f6fd1", "#2a9d5c", "#e08a2a"][Math.min(k, 3)]);
+    ftNote("船・竿・糸は模式図。糸の動きは簡単な物理モデルの計算");
+  },
+  // ヒット（立体感の絵）：深い青。斜めの糸の先のテンヤ → コツコツ → 掛かった（口の角に針）
+  fi_hit(t, d, s, k) {
+    uwBase(68);
+    const P = PORTRAIT, T = t + 500, t1 = s._k1 ?? 99, hooked = k >= 1;
+    let h;
+    if (!hooked) {
+      // コツコツ：テンヤのエサに口を寄せる（イメージ）
+      const p = V(0.2, 1.4 + 0.03 * Math.sin(T * 0.8), 0), th = -1.15;
+      ftTenya.visible = true; ftTenya.position.copy(DPp(p.x, p.y, p.z)); ftTenya.rotation.set(0, 0, th); ftTenya.scale.setScalar(1.2);
+      dpLineSet(p.clone().add(V(0.03, 0.06, 0)), p.clone().add(V(-8, 12, 0)), 0.0012);
+      const f = fkGet("tachiuo", 780, 100), nib = Math.max(0, Math.sin(T * 5)) * 0.06 * (t > 2 ? 1 : 0);
+      if (f) { f.object.scale.setScalar(1); fkPlace(f, DPp(p.x - 0.62 + nib, p.y - 0.22, p.z - 0.05), 0, 0.35, T, { freq: 1.2, amp: 0.04, seed: 5 }); dpShadowOn(f.object); }
+      dpShadowOn(ftTenya);
+      look(DPp(p.x - 0.1, p.y + 0.05, p.z + (P ? 2.0 : 1.4)), DPp(p.x - 0.25, p.y - 0.05, p.z), 40, 0.05);
+      dpEnd(DPp(p.x - 0.2, p.y, p.z), 6);
+      ftChip("コツコツ…", "#1f6fd1", fadeIn(t, 0.6));
+    } else {
+      h = fiDpHit(T);
+      look(h.tip.clone().add(V(-0.5, 0.12, P ? 1.25 : 0.95)), h.tip.clone().add(V(-0.36, -0.02, 0)), 38, 0.03);
+      dpEnd(h.tip.clone(), 8);
+      ftChip(t - t1 < 2.5 ? "合わせる！" : "掛かった", t - t1 < 2.5 ? "#e3412b" : "#2a9d5c");
+      if (k >= 2) fiLCD(78.6, fadeIn(t - (s._k2 ?? 0), 0.3), { sub: "数字・色・底から巻いた長さ" });
+    }
+    dpNote("タチウオの動きはイメージ。テンヤは大きく表示");
+  },
+  // 持ち帰り
+  fi_sum(t, d, s) {
+    const P = PORTRAIT, T = t + 530;
+    uwBase(60);
+    const p = V(0, 1.5, 0);
+    fiTachiDp(T);
+    look(DPp(1.5 * Math.sin(t * 0.05), 1.3, 4.5), DPp(0, 1.3, 0), 50, 0.05);
+    dpEnd(DPp(0, 1.3, 0), 3);
+    html += `<div class="card" style="${P ? "left:60px;right:60px;top:420px" : "left:220px;right:220px;top:230px"};padding:30px 40px;text-align:center"><b style="background:#2ecc71;color:#fff;padding:4px 22px;border-radius:999px;font-size:30px">今日の持ち帰り</b>
+      <div style="font-size:${P ? 46 : 46}px;font-weight:900;margin-top:20px;line-height:1.45">カウンターの数字は<span style="color:#c2410c">出た糸の長さ</span>。<br>潮の日は<span style="color:#c2410c">底から数えて、まめに取り直す</span></div>
+      <div style="font-size:30px;font-weight:900;margin-top:14px;color:#3a5a78">数字は、糸の色と一緒に覚える</div></div>`;
+    dpNote("タチウオの動きはイメージ");
+  },
+  // 安全
+  fi_safe(t, d, s) {
+    fiBase();
+    const P = PORTRAIT, T = t + 550;
+    nkBoat(T);
+    look(FTp(-1, 1.8, FT_LZ + (P ? 14 : 9)), FTp(-0.5, 0.8, FT_LZ), 50);
+    ftFlush();
+    html += fiCard(P, `${nkRow("#e3412b", "ライフジャケットを着ける", "")}${nkRow("#e3412b", "タチウオの歯は鋭い", "手で口に触らず、道具でつかむ")}`, fadeIn(t, 0.3), [70, 170, 760]);
+    ftNote("船は模式図");
+  },
+});
+// 深場のタチウオ（dp。立ち泳ぎぎみ）
+function fiTachiDp(T) {
+  for (let i = 0; i < 5; i++) {
+    const f = fkGet("tachiuo", 790 + i, 100);
+    if (!f) continue;
+    const x = -2.4 + i * 1.3, y = 1.2 + 0.35 * Math.sin(i * 2.1), z = -1.5 - (i % 3) * 0.9;
+    fkPlace(f, DPp(x + 0.04 * Math.sin(T * 0.3 + i), y + 0.05 * Math.sin(T * 0.4 + i), z), i % 2 ? Math.PI : 0, 1.05 + 0.06 * Math.sin(T * 0.35 + i), T, { freq: 0.8, amp: 0.03, seed: i });
+    dpShadowOn(f.object);
+    window.__ftClear = Math.min(window.__ftClear ?? 99, y - 0.5 * f.length - dpH(x, z));
+  }
+}
+// テンヤの針先（ワールド）。ftTenya の針（トーラスの端）
+function fiHookTip() {
+  ftTenya.updateMatrixWorld(true);
+  const a = Math.PI * 1.17, r = 0.024, rz = Math.PI / 3;
+  const lx = r * Math.cos(a), ly = r * Math.sin(a);
+  return ftTenya.localToWorld(V(-0.15 + lx * Math.cos(rz) - ly * Math.sin(rz), 0.02 + lx * Math.sin(rz) + ly * Math.cos(rz), 0));
+}
+// 掛かった絵（dp）：テンヤの針先にタチウオの口の角
+function fiDpHit(T, o = {}) {
+  const p = V(0.25 + 0.03 * Math.sin(T * 0.9), 1.45 + 0.04 * Math.sin(T * 1.3), 0), th = -1.0 + 0.08 * Math.sin(T * 5);
+  ftTenya.visible = true; ftTenya.position.copy(DPp(p.x, p.y, p.z)); ftTenya.rotation.set(0, 0, th); ftTenya.scale.setScalar(o.vis ?? 1.2);
+  dpShadowOn(ftTenya);
+  dpLineSet(p.clone().add(V(0.03, 0.06, 0)), p.clone().add(V(-8, 12, 0)), 0.0012);
+  const tip = fiHookTip(), f = fkGet("tachiuo", o.i ?? 781, 100), ang = (o.ang ?? -0.35) + 0.12 * Math.sin(T * 6);
+  if (f) {
+    f.object.scale.setScalar(1);
+    fkHookAt(f, tip, ang, T, { freq: 3.5, amp: 0.05, seed: 3 });
+    if (f.mesh.mouth) f.mesh.mouth(0.5);
+    dpShadowOn(f.object);
+    window.__hitGap = fkMouthAt(f).distanceTo(tip);
+    const b = new THREE.Box3().setFromObject(f.object), cc = b.getCenter(V(0, 0, 0));
+    window.__ftClear = Math.min(window.__ftClear ?? 99, b.min.y - DP.y - dpH(cc.x - DP.x, cc.z - DP.z));
+  }
+  return { tip, f };
+}
 
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }

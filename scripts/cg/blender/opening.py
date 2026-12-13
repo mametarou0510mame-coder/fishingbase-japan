@@ -841,9 +841,12 @@ if M.LURE == "jig":
 # 2026-12-07 cg-fune-sawara：場面に JIG_BLADE = True と書いたときだけ、ジグをブレードジグの模型（lures.build_static("bladejig")：
 # 低重心の胴・お尻にブレードと針。頭が +x、原点が胴の中心）に差しかえる。前のリングとアシストフックはそのまま使う
 bj_root = None
-if M.LURE == "jig" and getattr(M, "JIG_BLADE", False):
+# 2026-12-13 cg-fune-ito：JIG_KIND = "tenya" でテンヤ（lures.build_static("tenya")。原点＝オモリの頭、針は後ろ）。JIG_CENTER＝糸の結び目から模型の原点までの長さ
+JIG_KIND = getattr(M, "JIG_KIND", "bladejig" if getattr(M, "JIG_BLADE", False) else None)
+JIG_CENTER = getattr(M, "JIG_CENTER", 0.024)
+if M.LURE == "jig" and JIG_KIND:
     import lures
-    bj_root, _bj_tips = lures.build_static("bjig", "bladejig", mat, (0.17, 0.71, 0.36))
+    bj_root, _bj_tips = lures.build_static("bjig", JIG_KIND, mat, (0.17, 0.71, 0.36))
     bj_root.rotation_mode = "QUATERNION"
     bj_blade = [o for o in bj_root.children if o.name.startswith("bjig_blade")]
     jigob.hide_render = True
@@ -855,12 +858,12 @@ def place_jig(t):
     if bj_root is not None and hasattr(M, "bj_mouth") and M.bj_mouth(t) is not None:
         # くわえたあと：お尻の針先（_bj_tips[0]）が魚の口の角（M.bj_mouth）にくるように、ジグ全体をずらす
         q = (-ax).to_track_quat("X", "Z")
-        tip_w = J + ax * 0.024 + q @ Vector(_bj_tips[0])
+        tip_w = J + ax * JIG_CENTER + q @ Vector(_bj_tips[0])
         J = J + (M.bj_mouth(t) - tip_w)
     jigob.location = J
     jigob.rotation_quaternion = (-ax).to_track_quat("Z", "Y")
     if bj_root is not None:
-        bj_root.location = J + ax * 0.024
+        bj_root.location = J + ax * JIG_CENTER
         bj_root.rotation_quaternion = (-ax).to_track_quat("X", "Z")
         for o in bj_blade:   # ブレードは胴の軸のまわりに回る
             o.rotation_mode = "XYZ"
@@ -880,6 +883,10 @@ def place_jig(t):
             o.hide_render = True
         if ld:
             line.location = J + ld * 6.0
+        return
+    if JIG_KIND == "tenya":   # テンヤ：リングとアシストフックは使わない（糸はオモリの頭に結ぶ）
+        for o in arings + ahooks + acords + atubes:
+            o.hide_render = True
         return
     side = ax.cross(Vector((0, 0, 1)))
     if side.length < 1e-3:

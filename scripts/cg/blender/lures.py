@@ -372,7 +372,7 @@ class RealTairaba:
 
 
 def build_static(name, kind, mat, col=(0.12, 0.39, 0.79)):
-    """ミノー（kind="minnow"）・ブレードジグ（"bladejig"）を1つのオブジェクトの組で作る（頭が +x、原点が胴の中心）。
+    """ミノー（kind="minnow"）・ブレードジグ（"bladejig"）・テンヤ（"tenya"、2026-12-13）を1つのオブジェクトの組で作る（頭が +x、原点が胴の中心）。
     戻り値 (親オブジェクト, 針先のローカル座標の配列)。針は吊り元から真下に垂れた形（掛かった絵は場面で回す）"""
     import bpy
     paint = mat(f"{name}_paint", b_paint(col, 0.7, 0.12, 1.0, False))
@@ -385,6 +385,38 @@ def build_static(name, kind, mat, col=(0.12, 0.39, 0.79)):
             off = np.array([x - 0.004, -0.0012, 0.0]) if where == "tail" else np.array([x, -0.0012 - 0.0117 - 0.0050, 0.0])
             parts.append(_mesh(f"{name}_tr", (tv + off, tf), hookm))
             tips += [tuple(tp + off) for tp in ttips]
+    elif kind == "tenya":
+        # 2026-12-13 cg-fune-ito：テンヤ（40号＝150g ほど。全長約20cm）。three.js の ftTenya と同じ形：
+        # 原点＝オモリの頭の中心（+x が頭）。頭は鉛の卵形（長さ7.2cm）＋とがった鼻、後ろへ長い軸（約16.5cm）、
+        # 軸の上にエサのイワシ（細い針金を6回巻く）、軸の先に大きな針（ふところ約2.4cm）。針先は上（エサの側）を向く
+        lead = mat(f"{name}_lead", b_paint((0.86, 0.95, 0.74), 0.2, 0.3, 1.0, True))
+        head = body_geo(0.075, lambda f: (0.021 * math.sin(math.pi * min(1.0, f ** 0.8)) ** 0.7 + 0.001, 0.017 * math.sin(math.pi * min(1.0, f ** 0.8)) ** 0.7 + 0.001, 0.0, 1.0), 40, 24)
+        parts.append(_mesh(f"{name}_head", (head[0] + np.array([0.02, 0, 0]), head[1]), lead))
+        parts.append(_mesh(f"{name}_shank", sweep([(-0.01, -0.004, 0), (-0.15, -0.004, 0)], lambda s: 0.0022, 8), steel))
+        def bait_prof(f):
+            env = math.sin(math.pi * min(1.0, f ** 0.9)) ** 0.55
+            return (0.0135 * env + 0.0004, 0.0085 * env + 0.0004, 0.0, 1.0)
+        bv, bf = body_geo(0.136, bait_prof, 48, 24)
+        bait = mat(f"{name}_bait", b_steel((0.82, 0.86, 0.9), 0.18))
+        parts.append(_mesh(f"{name}_bait", (bv + np.array([-0.075, 0.0125, 0]), bf), bait))
+        back = mat(f"{name}_baitback", b_paint((0.16, 0.32, 0.45), 0.6, 0.2, 0.5, False))
+        bv2 = bv.copy(); bv2[:, 1] = np.maximum(bv2[:, 1], 0.004) * 1.02
+        parts.append(_mesh(f"{name}_baitb", (bv2 + np.array([-0.075, 0.0125, 0]), bf), back))
+        wire = mat(f"{name}_wire", b_steel((0.85, 0.65, 0.25), 0.15))
+        for i in range(6):
+            x0 = -0.03 - i * 0.019
+            ring = [(x0 + 0.003 * math.sin(a), 0.0075 + 0.0165 * math.sin(a), 0.0115 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 25)]
+            parts.append(_mesh(f"{name}_w{i}", sweep(ring, lambda s: 0.00055, 6, False), wire))
+        hv, hf, tip, bite = hook_geo(length=0.05, gap=0.024, wire=0.0022, pt=0.016)
+        R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.0]])   # 軸を -x（後ろ）へ、曲がりは +y（上）へ。針先は頭の方
+        Rm = R
+        off = np.array([-0.15, -0.004, 0.0])
+        hv2 = (hv @ Rm.T)
+        hv2[:, 0] = -hv2[:, 0]   # 軸が後ろへのびるように x を反転
+        hf2 = [tuple(reversed(fc)) for fc in hf]   # 反転で面の向きが変わるので並びを戻す
+        parts.append(_mesh(f"{name}_hook", (hv2 + off, hf2), hookm))
+        tp = (np.array(tip) @ Rm.T); tp[0] = -tp[0]
+        tips.append(tuple(tp + off))
     else:
         parts.append(_mesh(f"{name}_body", bladejig_geo(), paint))
         hv, hf, tip, bite = hook_geo(**BLADE_REAR)
