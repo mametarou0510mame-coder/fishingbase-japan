@@ -151,3 +151,4 @@
 | **タチウオの群れ（断面図）** | `fiTachiSchool(T, { n, sc:11, pitch:0.35, ... })`、断面の土台 `fiBase`・目盛り `fiRuler` | 断面図では魚を大きく（sc 11）しないと見えない |
 | **テンヤの口掛け** | `fiDpHit(...)`：fkHookAt で針先（`fiHookTip`）をタチウオの口に合わせる（`window.__hitGap` にずれ） | FK_CORNER.tachiuo を使う |
 | **Blender のテンヤ** | lures.py `build_static("tenya")`（原点＝オモリの頭、+x が頭）。場面で `LURE="jig"`・`JIG_KIND="tenya"`・`JIG_CENTER=0.0` | テンヤのときはリングとアシストフックを隠す（opening.py の place_jig）。見本 scenes/fune_ito.py（斜めに沈むテンヤ・底近くで立つタチウオ・上を回るカタクチの群れ） |
+| **C++ の場面（群れ・光・深場の空気）** | `scripts/cg/cpp/render.sh out.mp4 --small maiwashi_lo --big tachiuo --depth 70`、差しこみは `insert_clip.py 元 クリップ 開始秒 出力` | 2026-12-13 オーナー go：次の動画から群れ・光の場面は C++ で作る（main.js を読まずに済みトークンが少ない）。魚のアップ・口掛けは Fish Kit／Blender のまま。詳細 scripts/cg/cpp/README.md |
