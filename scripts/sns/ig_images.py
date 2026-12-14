@@ -637,6 +637,15 @@ def make(slot, out):
             res = make_hot(out, ds, notes)
     else:
         # night（23:00）・day（12:30）：まだ出していない題材を、機能紹介 → 釣り方・豆知識（1日おき）→ コラム の順で
+        # 2026-12-14：同じ枠（その日の day・night）は1回だけ。GitHub の定時実行の遅れと手動・予定タスクの起動が重なっても、
+        #   別の題材でもう1件出さないように、枠のキー slot-<slot>-<日付> を内容キーに足して関所に通す
+        base = now().replace(hour=23 if slot == "night" else 12, minute=0 if slot == "night" else 30, second=0, microsecond=0)
+        if (slot == "night" and now().hour < 12) or (slot == "day" and now().hour < 6):
+            base -= timedelta(days=1)  # 日付をまたいで遅れた回
+        slot_key = f"slot-{slot}-{base.date().isoformat()}"
+        if slot_key in used:
+            print(f"::notice::{slot_key} は出し済み（または投稿中）です。この枠は出しません")
+            return
         k = day.toordinal() % 2
         order = [make_feature] + ([make_guide, make_trivia] if (k == 0) == (slot == "night") else [make_trivia, make_guide]) + [make_column]
         res = None
@@ -644,15 +653,14 @@ def make(slot, out):
             res = fn(out, used)
             if res:
                 break
-        base = now().replace(hour=23 if slot == "night" else 12, minute=0 if slot == "night" else 30, second=0, microsecond=0)
-        if (slot == "night" and now().hour < 12) or (slot == "day" and now().hour < 6):
-            base -= timedelta(days=1)  # 日付をまたいで遅れた回
         deadline = base + timedelta(hours=12)
     if not res:
         print(f"::warning::{slot}：まだ出していない題材がありません。この枠は出しません（同じものを出し直さない）。新しい題材を足してください")
         return
     files, cap, keys = res
-    keys = [keys] if isinstance(keys, str) else keys
+    keys = [keys] if isinstance(keys, str) else list(keys)
+    if slot in ("night", "day"):
+        keys.append(slot_key)
     stamp = f"{slot}-{ds}"
     info = {"key": keys[0], "keys": keys, "stamp": stamp, "files": files, "caption": cap}
     set_deadline(info, deadline)

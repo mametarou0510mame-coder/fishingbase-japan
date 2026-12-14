@@ -268,3 +268,17 @@ def test_every_ig_workflow_is_in_ig_post():
             jg = group(job.get("concurrency"))
             assert "ig-post" in (jg, wg), f"{wf} の job「{name}」が Instagram に投稿するのに concurrency group が ig-post でない（job={jg}, workflow={wg}）: {posts[0]}"
     assert checked >= 8, f"確かめた job が少なすぎる（{checked}）"
+
+
+def test_carousel_slot_only_once(tmp_path, monkeypatch):
+    """day・night のカルーセルは同じ枠で1回だけ（2026-12-14：遅れた cron と手動・予定タスクの起動が重なっても2件目を出さない）"""
+    import importlib, sys
+    sys.path.insert(0, "scripts/sns")
+    import ig_images
+    importlib.reload(ig_images)
+    monkeypatch.setenv("DEDUPE_NOW", "2026-12-14T12:40:00+09:00")
+    monkeypatch.setattr(ig_images, "now", lambda: __import__("datetime").datetime.fromisoformat("2026-12-14T12:40:00+09:00"))
+    monkeypatch.setattr(ig_images.dedupe, "used", lambda platform, rec=None: {"slot-day-2026-12-14"})
+    out = tmp_path / "ig"
+    ig_images.make("day", str(out))
+    assert not (out / "post.json").exists()
