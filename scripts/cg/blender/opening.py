@@ -1030,6 +1030,7 @@ def place_prey(t):
 # カメラ（横から少し見上げる）。ピントは魚の口先
 cam_d = bpy.data.cameras.new("cam")
 cam_d.lens = M.LENS
+cam_d.clip_start = getattr(M, "CLIP_START", 0.1)   # 2026-12-14 小さい魚に寄る場面（cg-kawa-ayu、カメラまで 5〜10cm）は近くを切らないように小さく
 cam_d.dof.use_dof = True
 cam_d.dof.aperture_fstop = getattr(M, "FSTOP", 2.2)   # 2026-12-07 場面の FSTOP（ぼけを弱く）
 cam = bpy.data.objects.new("cam", cam_d)
