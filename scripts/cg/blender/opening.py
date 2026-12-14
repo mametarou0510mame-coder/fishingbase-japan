@@ -1117,6 +1117,7 @@ if THUMB:
     place_all(t)
     LIGHT_THUMB = False
     cam_d.shift_x = getattr(M, "THUMB_SHIFT", -0.17)
+    cam_d.dof.aperture_fstop = getattr(M, "THUMB_FSTOP", cam_d.dof.aperture_fstop)   # 2026-12-14 寄りすぎてピントが浅い場面（cg-kawa-ayu）はサムネだけ絞る
     z = clearance()
     t0 = time.time()
     sc.render.filepath = os.path.join(OUT, "thumb.png")
