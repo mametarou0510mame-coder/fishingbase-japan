@@ -32208,10 +32208,11 @@ Object.assign(SHOTS, {
   ky_thumbv(t, d, s) {
     const v = s.v ?? 1, T = s.T ?? 12.3;
     const big = (x, y, tag, l1, l2, c2 = "#ffd166", sz = 150) => `<div style="position:absolute;left:${x}px;top:${y}px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.75),0 0 3px #000">${tag ? `<span class="tag" style="font-size:52px;background:${KD_TEAL}">${tag}</span>` : ""}<div style="font-size:${sz}px;line-height:1.08;margin-top:24px">${l1}</div><div style="font-size:${sz * 1.08}px;line-height:1.08;color:${c2}">${l2}</div></div>`;
-    if (v === 1 || v === 2) {
+    if (v === 1 || v === 2 || v === 5) {
       SHOTS.ky_thumb(t, d, { T, tag: "", l1: "", l2: "" });
       html = html.replace(/<div style="position:absolute;left:70px;top:230px[\s\S]*$/, "");
       if (v === 1) html += big(70, 230, "12月のアユ", "いま、", "海にいる");
+      else if (v === 5) html += big(70, 230, "", "夏のアユ、", "いまどこ？", "#ffd166", 160);   // 2026-12-14 台本レビュー係の案（問いはサムネ、答えはタイトル）
       else html += `<div style="position:absolute;left:70px;top:170px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.8),0 0 3px #000"><div style="font-size:120px;color:#ffd166">どこへ消えた!?</div>
         <div style="display:inline-block;margin-top:40px;background:rgba(6,22,42,.85);border:5px solid #ffd166;border-radius:30px;padding:20px 40px"><div style="font-size:64px">秋 <span style="font-size:96px">6億3千万</span>匹</div><div style="font-size:64px;margin-top:6px">春 <span style="font-size:96px;color:#ff6b57">81万</span>匹</div></div></div>`;
       return;
