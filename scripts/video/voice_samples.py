@@ -5,6 +5,9 @@ import narrate  # noqa: E402
 
 TEXT = "海の中を、3DCGで見える化。タチウオは、昼は海底付近、夜になると中層から表層に上がってきます。釣りに行く前に、ツレドキでチェックしてください。"
 WANT = ["青山龍星", "玄野武宏", "白上虎太郎", "剣崎雌雄", "四国めたん", "春日部つむぎ", "雨晴はう", "冥鳴ひまり", "九州そら", "No.7", "小夜/SAYO", "WhiteCUL", "ずんだもん"]
+# 2026-12-14：workflow の入力で文と声をかえられる（VOICE_TEXT・VOICE_NAMES はカンマ区切り）
+TEXT = os.environ.get("VOICE_TEXT") or TEXT
+WANT = [x for x in (os.environ.get("VOICE_NAMES") or "").split(",") if x] or WANT
 sp = json.load(urllib.request.urlopen(f"{narrate.ENGINE}/speakers"))
 os.makedirs("out/voices", exist_ok=True)
 rows = []

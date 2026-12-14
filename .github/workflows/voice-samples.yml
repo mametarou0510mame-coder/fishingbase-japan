@@ -2,6 +2,13 @@ name: Voice samples
 # VOICEVOX の声の聞きくらべ（手動）。long-media の preview/voices/ に保存する
 on:
   workflow_dispatch:
+    inputs:
+      text:
+        description: "読ませる文（空ならいつもの文）"
+        default: ""
+      names:
+        description: "声の名前（カンマ区切り、空ならいつもの一覧）"
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -18,6 +25,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:50021/version >/dev/null && break; sleep 5; done
           python scripts/video/voice_samples.py
+        env:
+          VOICE_TEXT: ${{ github.event.inputs.text }}
+          VOICE_NAMES: ${{ github.event.inputs.names }}
       - run: |
           git config user.name "tsuredoki-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
