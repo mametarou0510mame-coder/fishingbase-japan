@@ -316,7 +316,8 @@ def _short_plan(d):
     if k and os.path.exists(f"content/cg/short-{k}.json"):
         out.append((f"short-{k}", k, at_jst(d, KAWA_HM), False))
     # 火・水・土の Instagram の3Dリール（過去の3D動画から、まだ出していない場面を切り抜いたもの）：data/sns/ig-clips.json
-    c = ig_clips().get(d, "")
+    #   2026-12-14：カワドキのショートが Instagram に出る日（土）は、切り抜きを出さない（Instagram のリールは1日1本）
+    c = "" if any(not yt for _s, _f, _t, yt in out) else ig_clips().get(d, "")
     if c and os.path.exists(f"content/cg/{c}.json"):
         out.append((c, "", at_jst(d, SHORT_HM), False))
     return out

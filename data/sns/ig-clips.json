@@ -1,4 +1,9 @@
 {
  "_note": "Instagram だけに出す3Dリール（火・水・土 21:17 以降、long-upload の ig-due）の枠。日付（日本時間・火・水・土）→ 過去の3D動画から、まだ Instagram に出していない場面を切り抜いた content/cg/<slug>.json の slug。読むのは scripts/sns/yt_long.py の ig_clips()。2026-12-13 初期ファイル（空。動画制作タスクが埋める）。同じ場面を2回出さない（scripts/sns/dedupe.py の関所を通る）",
- "slots": {}
+ "slots": {
+  "2026-12-15": "short-cg-tachiuo-kari",
+  "2026-12-16": "short-cg-doko-ashimoto",
+  "2026-12-19": "short-cg-fune-sawara"
+ },
+ "_note2": "2026-12-14 動画担当：YouTube ショートとしては出したが Instagram にはまだ出していない場面（長尺から切り抜いたショート）から埋めた。土にカワドキのショートが Instagram に出る日は、切り抜きは出ない（yt_long._short_plan）。"
 }
