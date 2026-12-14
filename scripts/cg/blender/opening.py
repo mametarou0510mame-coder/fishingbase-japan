@@ -213,7 +213,7 @@ tex = bpy.data.textures.new("dune", "CLOUDS")
 tex.noise_scale = 1.6
 dis = sand.modifiers.new("disp", "DISPLACE")
 dis.texture = tex
-dis.strength = 0.06
+dis.strength = getattr(M, "SAND_DISP", 0.06)   # 2026-12-14 小さい魚の場面（cg-kawa-ayu）は起伏を弱く
 dis.mid_level = 0.5
 sand.location.z = -0.03
 
@@ -263,7 +263,7 @@ def b_rock(nt, n, l):
 
 
 rockm = mat("rock", b_rock)
-for i, (x, y, s) in enumerate([(3.5, 7.0, 1.1), (6.0, 9.5, 1.6), (5.0, 4.5, 0.7), (9.0, 12.0, 2.0)]):  # 魚の後ろに重ならないよう右奥だけ
+for i, (x, y, s) in enumerate([] if not getattr(M, "ROCKS", True) else [(3.5, 7.0, 1.1), (6.0, 9.5, 1.6), (5.0, 4.5, 0.7), (9.0, 12.0, 2.0)]):  # 魚の後ろに重ならないよう右奥だけ。2026-12-14 ROCKS=False で岩なし（砂浜の回）
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=s, location=(x, y, s * 0.15))
     r = bpy.context.object
     r.scale = (1.0, 0.8, 0.55)
