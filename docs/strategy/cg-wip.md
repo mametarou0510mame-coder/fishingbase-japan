@@ -22,6 +22,13 @@
 
 （2026-12-13 オーナー go：**cg-haze を 12/19（土）18:17、cg-doko-kado を 12/23（水）18:17 の枠に入れた**（weekly-slots.json）。12/16（水）はオーナーの指示で cg-fune-ito の go を待つ（空けてある）。ショートは自動で haze → 12/20・12/21、doko-kado → 12/24・12/25 の 21:17。サムネは模擬パネル1位にした（long-media の cg-doko-kado.jpg＝t4 左右比較「魚はどっち？」、cg-haze.jpg＝t2「4か月で5倍!?」。前のものは cg/open/*-thumb-old.jpg）。）
 
+（2026-12-14 定期タスク：**cg-kawa-ayu の続き**
+- Blender の冒頭：content の blender_open.scene が "amago" のままで、test 49078476469 はアマゴの川で書き出されていた → "ayu" に直した。ayu.py：奥の岩なし（ROCKS=False）・砂の起伏を弱く（SAND_DISP）・魚を +0.075m 上げてすきま 0.3m 以上（test 49185352156：0.306m）・カメラの近くの切り取り CLIP_START=0.004（頭が黒く欠ける・サムネに魚が写らなかった）。**次：test（12/14 10:4x JST 起動）の絵を見て full（video_run＝49048317402）**
+- 説明欄の頭（yt_lead・出典10件）と固定コメント data/sns/yt-comments/cg-kawa-ayu.txt（ライフジャケットだけ、ASIN は既存の B09WV3NF12）
+- サムネ候補：three.js の ky_thumbv v1〜v4 を描いた（画像はプロジェクト資料 claude/cg-kawa-ayu/）＋ Blender のサムネ。模擬パネル → オーナーの最終チェック（12/17 まで）
+- Instagram の3Dリール：data/sns/ig-clips.json に 12/15 short-cg-tachiuo-kari・12/16 short-cg-doko-ashimoto・12/19 short-cg-fune-sawara（YouTube ショートでは出したが Instagram には未投稿）。土にカワドキのショートが出る日は切り抜きを出さない（yt_long._short_plan）
+- GitHub の cron が 5〜19 時間遅れ、ig-images の「明日の釣れる時間」が 12/11 から一度も出ていない・カルーセルが1日1件。12/14 は手動起動で補う（12:05 day・18:03 jikan・21:20 long-upload・22:35 night）。根本の直し方はオーナーに相談中）
+
 （2026-12-13 定期タスク：**カワドキ #2 cg-kawa-ayu（12/19（土）12:17 の枠の候補）の3D制作を進めた**。
 - [x] 台本の JSON content/cg/cg-kawa-ayu.json（78行。冒頭 ky_open は Blender に差しかえ）・読み（narrate.py READINGS）・ショート2本 content/cg/short-cg-kawa-ayu.json（冬、アユはどこにいる？ 約34秒）・short-cg-kawa-ayu-b.json（琵琶湖のアユは海へ行かない？ 約30秒）
 - [x] main.js の ky_*（KDC を 瀬／夜の川／砂浜の砂底／湖 に切りかえる kycSet、ayu を置く kyFishAt、群れ kySchool、右上の生き残りカウンター kyCounter、仔魚の拡大 kyLarva、日本地図 kyJapan）。全セリフの静止画を見て直した（silent 8分09秒 → 本番の声で約9分20秒の見込み。広告の切れ目は「海へ行かないアユ」の章の頭）
