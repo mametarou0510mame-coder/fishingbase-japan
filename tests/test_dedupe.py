@@ -282,3 +282,13 @@ def test_carousel_slot_only_once(tmp_path, monkeypatch):
     out = tmp_path / "ig"
     ig_images.make("day", str(out))
     assert not (out / "post.json").exists()
+
+
+def test_carousel_not_too_early(tmp_path, monkeypatch):
+    """遅れた定時実行が昼に届いても、night（23:00）を昼に出さない（2026-12-14）"""
+    import datetime as _dt
+    monkeypatch.setattr(ig_images, "now", lambda: _dt.datetime.fromisoformat("2026-12-14T13:33:00+09:00"))
+    monkeypatch.setattr(ig_images.dedupe, "used", lambda platform, rec=None: set())
+    out = tmp_path / "ig"
+    ig_images.make("night", str(out))
+    assert not (out / "post.json").exists()

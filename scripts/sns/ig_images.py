@@ -643,6 +643,11 @@ def make(slot, out):
         if (slot == "night" and now().hour < 12) or (slot == "day" and now().hour < 6):
             base -= timedelta(days=1)  # 日付をまたいで遅れた回
         slot_key = f"slot-{slot}-{base.date().isoformat()}"
+        if now() < base - timedelta(hours=1):
+            # 2026-12-14：何時間も遅れた前の日の定時実行が昼に届くと、その日の night を昼に出してしまう（13:33 に出しかけた）。
+            #   決まった時刻の1時間前より前は出さない（決まった時刻の前は予定タスクが起動する）
+            print(f"::notice::{slot}：決まった時刻（{base.strftime('%H:%M')}）の1時間前より前なので出しません")
+            return
         if slot_key in used:
             print(f"::notice::{slot_key} は出し済み（または投稿中）です。この枠は出しません")
             return
