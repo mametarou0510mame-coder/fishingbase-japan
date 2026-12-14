@@ -32202,7 +32202,7 @@ Object.assign(SHOTS, {
     html += acDim(0.35);
     const a = fadeIn(t, 0.3);
     html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 90}px;text-align:center;color:#fff;font-weight:900;opacity:${a};text-shadow:0 4px 20px rgba(0,0,0,.6)"><div style="font-size:${P ? 100 : 110}px">カワドキ</div><div style="font-size:40px;margin-top:6px">ツレドキ 川Ver.｜川の中を3DCGで見える化</div></div>`;
-    html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:冥鳴ひまり／魚の3Dモデル：Fish Kit（CC0）</div>`;
+    html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:青山龍星／魚の3Dモデル：Fish Kit（CC0）</div>`;
   },
   // サムネの候補（v：1 居場所／2 問いかけ＋実際の数字／3 夏と12月の左右比較／4 海と湖の左右比較）。オーナーの最終チェックで選ぶ
   ky_thumbv(t, d, s) {
