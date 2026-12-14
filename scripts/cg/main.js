@@ -31466,7 +31466,7 @@ const kyLarva = (() => {
   const bm = new THREE.MeshStandardMaterial({ color: 0xdfe8ea, roughness: 0.4, transparent: true, opacity: 0.8 });
   const ym = new THREE.MeshStandardMaterial({ color: 0xf2c46a, roughness: 0.3, emissive: 0x3a2808 });
   const em = new THREE.MeshBasicMaterial({ color: 0x050505 });
-  const fm = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.5, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+  const fm = new THREE.MeshStandardMaterial({ color: 0xe8eef0, roughness: 0.5, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
     const prof = [];
@@ -31477,8 +31477,16 @@ const kyLarva = (() => {
     const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.00022, 8, 6), em);
     e1.position.set(0.0025, 0.00012, 0.00025);
     const e2 = e1.clone(); e2.position.z = -0.00025;
-    const fin = new THREE.Mesh(new THREE.PlaneGeometry(0.0042, 0.0011), fm);
-    fin.position.set(-0.0011, 0, 0);
+    // 2026-12-14 オーナー「アユの子どもの図がおかしい」：四角い板だったひれを、背中から尾をまわってお腹へ続く薄いひだ（膜ひれ）の形に
+    const fs = new THREE.Shape();
+    fs.moveTo(0.0012, 0.0002);
+    fs.bezierCurveTo(0.0002, 0.00062, -0.0022, 0.00052, -0.0032, 0.0);
+    fs.bezierCurveTo(-0.0022, -0.00048, -0.0006, -0.00052, 0.0004, -0.00022);
+    fs.lineTo(0.0004, -0.00008);
+    fs.bezierCurveTo(-0.0008, -0.00018, -0.0022, -0.00012, -0.0029, 0.0);
+    fs.bezierCurveTo(-0.0022, 0.00014, -0.0002, 0.00028, 0.0012, 0.0002);
+    const fin = new THREE.Mesh(new THREE.ShapeGeometry(fs, 16), fm);
+    fin.position.set(0, 0, 0);
     g.add(body, yolk, e1, e2, fin);
     g.userData = { fin, ph: i * 1.3 };
     g.visible = false;
@@ -31797,23 +31805,27 @@ Object.assign(SHOTS, {
   ky_drift(t, d, s, k) {
     kdBase();
     const K = kdK(s, k), T = t + 180 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i - (s.kfrom || 0));
-    kycSet("night", { surf: 0.9, fog: 0.18, snow: 0, sun: 0.35, skyK: 0.6 });
+    kycSet(K === 0 || K === 6 ? ["autumn", "night", 0.55] : "night", { surf: 0.9, fog: 0.16, snow: 0, leaf: 0, sun: K === 0 || K === 6 ? 0.6 : 0.35, skyK: K === 0 || K === 6 ? 0.85 : 0.6 });   // 2026-12-14 仔魚の場面は少し明るく（暗すぎて何も写っていないように見えた）
     kdcMoteFill(T, 0.2, 0.25);
     kyGlowFill(T, 1, 1);
-    if (K === 0) {
-      // 拡大した赤ちゃんが、流れに運ばれていく（泳ぐ力はほとんどない）
+    if (K === 0 || K === 6) {
+      // 拡大した赤ちゃんが、流れに運ばれていく（K6：2026-12-14 改訂版の「夜9時ごろ」も同じ絵で）
       kyLarva.forEach((g, i) => {
-        if (i >= 6) return;
+        if (i >= 10) return;
         g.visible = true;
-        g.scale.setScalar(6);
+        g.scale.setScalar(8);
         const w = 1.4, x = ((((_fh(i * 1.7) * w - (T * 0.12)) % w) + w) % w) - w / 2;
-        g.position.copy(KDCp(x, 0.32 + 0.08 * _fh(i * 2.3) + 0.01 * Math.sin(T + i), 0.6 + 0.12 * _fh(i * 3.3)));
+        g.position.copy(KDCp(x, 0.33 + 0.12 * _fh(i * 2.3) + 0.01 * Math.sin(T + i), 0.58 + 0.2 * _fh(i * 3.3)));
         g.rotation.set(0.4 * Math.sin(T * 0.7 + i), Math.PI + 0.5 * Math.sin(T * 0.5 + i * 2), 0.5 * Math.sin(T * 0.6 + i));
         g.userData.fin.rotation.y = 0.3 * Math.sin(T * 6 + g.userData.ph);
       });
-      kdcLook([0.0, 0.38, 1.05], [-0.1, 0.34, 0.6], P ? 52 : 40);
-      html += `<div style="position:absolute;left:${P ? 60 : 90}px;bottom:${P ? 700 : 200}px;color:#fff;font-weight:900;font-size:${P ? 40 : 44}px;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:${fadeIn(t, 0.4)}">← 流れに運ばれて、海へ<br><span style="font-size:26px;color:#ffd166">泳ぐ力はほとんどない</span></div>`;
-      kyTag("6倍に拡大したイメージ");
+      kdcLook([0.0, 0.3, 0.98], [-0.1, 0.4, 0.62], P ? 52 : 40);   // 2026-12-14 低い所から見上げる（後ろの大きな岩を画面から外し、仔魚を大きく）
+      html += `<div style="position:absolute;left:${P ? 60 : 90}px;bottom:${P ? 700 : 200}px;color:#fff;font-weight:900;font-size:${P ? 40 : 44}px;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:${fadeIn(t, 0.4)}">← 流れに運ばれて、海へ<br><span style="font-size:26px;color:#ffd166">長さ6ミリ・口はまだ開いていない</span></div>`;
+      if (K === 6) {
+        bigText(P ? 950 : 150, "いちばん多いのは<br><span style='color:#ffd166'>夜の9時ごろ</span>", "", fadeIn(tk(6), 0.3));
+        html += `<div style="position:absolute;left:0;right:0;top:${P ? 1250 : 520}px;text-align:center;color:#cfe0ea;font-weight:800;font-size:28px;opacity:${fadeIn(tk(6), 0.8)}">川を下る赤ちゃん（島根県の調査）</div>`;
+      }
+      kyTag("8倍に拡大したイメージ（体の形は模式図）");
       return;
     }
     kdcLook([0.6, 0.35, 1.6], [-0.6, 0.25, 0], P ? 58 : 44);
@@ -32140,7 +32152,7 @@ Object.assign(SHOTS, {
       kdcLook([0, y + 0.01, 0.72], [0.02, y + 0.01, 0.4], P ? 46 : 32);
       label(KDCp(0.02, y + 0.045, 0.4), "3月18日に上ってきたアユ 約7.7センチ", "", fadeIn(tk(3), 0.3), "gold", P ? 0 : 380, -60);
       label(KDCp(0.0, y - 0.02, 0.4), "4月25日 約4.9センチ", "", fadeIn(tk(3), 1.2), "", P ? 0 : 380, 60);
-      html += `<div style="position:absolute;left:0;right:0;top:${P ? 1400 : 900}px;text-align:center;color:#ffd166;font-weight:900;font-size:${P ? 44 : 46}px;text-shadow:0 3px 14px rgba(0,0,0,.8);opacity:${fadeIn(tk(3), 2.0)}">早い時期に上るアユほど大きい（日高川）</div>`;
+      html += `<div style="position:absolute;left:0;right:0;top:${P ? 1400 : 900}px;text-align:center;color:#ffd166;font-weight:900;font-size:${P ? 44 : 46}px;text-shadow:0 3px 14px rgba(0,0,0,.8);opacity:${fadeIn(tk(3), 2.0)}">日高川の、ある年の調べ</div>`;
       kyTag("大きさは資料の値にそろえた3Dモデル（並べ方はイメージ）");
       return;
     }
@@ -32169,7 +32181,7 @@ Object.assign(SHOTS, {
       return;
     }
     if (K === 1) { label(KDCp(c[0], c[1], c[2]), "いま、海の砂浜の波打ちぎわ", "数センチの体で冬を越す", fadeIn(tk(1), 0.3), "gold ans", P ? 0 : 0, -260); kyTag("3DCGのイメージ"); return; }
-    if (K === 3) { bigText(P ? 900 : 330, "夏の川のアユは、<br><span style='color:#ffd166'>冬の海しだい</span>", "", fadeIn(tk(3), 0.3)); return; }
+    if (K === 3) { bigText(P ? 900 : 330, "夏の川のアユは、<br>冬の海を生きのびた<br><span style='color:#ffd166'>ひと握り</span>", "", fadeIn(tk(3), 0.3)); return; }
     if (K === 4) {
       bigText(P ? 900 : 300, "冬の河口・砂浜で、<br>足元の波を見てみて", "", fadeIn(tk(4), 0.3));
       html += `<div style="position:absolute;left:0;right:0;top:${P ? 1350 : 720}px;text-align:center"><span style="background:rgba(198,40,40,.9);color:#fff;font-weight:900;font-size:34px;padding:8px 24px;border-radius:12px;opacity:${fadeIn(tk(4), 1.0)}">波には近づきすぎない</span></div>`;
@@ -32190,7 +32202,7 @@ Object.assign(SHOTS, {
     html += acDim(0.35);
     const a = fadeIn(t, 0.3);
     html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 90}px;text-align:center;color:#fff;font-weight:900;opacity:${a};text-shadow:0 4px 20px rgba(0,0,0,.6)"><div style="font-size:${P ? 100 : 110}px">カワドキ</div><div style="font-size:40px;margin-top:6px">ツレドキ 川Ver.｜川の中を3DCGで見える化</div></div>`;
-    html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:冥鳴ひまり、VOICEVOX:玄野武宏／魚の3Dモデル：Fish Kit（CC0）／地図：Natural Earth</div>`;
+    html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:冥鳴ひまり／魚の3Dモデル：Fish Kit（CC0）</div>`;
   },
   // サムネの候補（v：1 居場所／2 問いかけ＋実際の数字／3 夏と12月の左右比較／4 海と湖の左右比較）。オーナーの最終チェックで選ぶ
   ky_thumbv(t, d, s) {
