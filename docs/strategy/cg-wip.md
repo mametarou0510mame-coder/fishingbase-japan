@@ -22,6 +22,11 @@
 
 （2026-12-13 オーナー go：**cg-haze を 12/19（土）18:17、cg-doko-kado を 12/23（水）18:17 の枠に入れた**（weekly-slots.json）。12/16（水）はオーナーの指示で cg-fune-ito の go を待つ（空けてある）。ショートは自動で haze → 12/20・12/21、doko-kado → 12/24・12/25 の 21:17。サムネは模擬パネル1位にした（long-media の cg-doko-kado.jpg＝t4 左右比較「魚はどっち？」、cg-haze.jpg＝t2「4か月で5倍!?」。前のものは cg/open/*-thumb-old.jpg）。）
 
+（**2026-12-14 12:3x JST オーナー（9分12秒版を見て）：「1:45あたり何も表示されていない」「アユの子どもの図がおかしい」「砕波帯はさいはたい、氷魚はひうお」「長くてだれてる。テンポ良く端的に。8分超えなくていい」→ 作り直し（d7ce2a3）**
+- 台本の改訂版 docs/strategy/scripts/cg-kawa-ayu.md の先頭（台本レビュー係 2回目で承認）。無音の見積もり 3分16秒 → 声で約3分40秒。広告の切れ目なし。先輩のセリフなし。
+- 仔魚 kyLarva：四角い板のひれ → 膜ひれの形。ky_drift の K0・K6（夜9時）は低い所から見上げ・8倍・少し明るく。
+- 書き出し：cg-video 49206971962・cg-short 49206974752（publish=false）。**次**：cg-compress → cg-blender-open（Blender full 49189966850 が終わったら frames_run＝49189966850・video_run＝新しい cg-video で差しかえだけ）→ オーナーに最終チェック（サムネ案に「夏のアユ、いまどこ？」を足す）
+
 （2026-12-14 定期タスク：**cg-kawa-ayu の続き**
 - Blender の冒頭：content の blender_open.scene が "amago" のままで、test 49078476469 はアマゴの川で書き出されていた → "ayu" に直した。ayu.py：奥の岩なし（ROCKS=False）・砂の起伏を弱く（SAND_DISP）・魚を +0.075m 上げてすきま 0.3m 以上（test 49185352156：0.306m）・カメラの近くの切り取り CLIP_START=0.004（頭が黒く欠ける・サムネに魚が写らなかった）。**次：test（12/14 10:4x JST 起動）の絵を見て full（video_run＝49048317402）**
 - 説明欄の頭（yt_lead・出典10件）と固定コメント data/sns/yt-comments/cg-kawa-ayu.txt（ライフジャケットだけ、ASIN は既存の B09WV3NF12）
