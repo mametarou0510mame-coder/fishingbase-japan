@@ -1,72 +1,79 @@
 {
- "updatedOn": "2026-12-14",
+ "updatedOn": "2026-12-15",
  "sources": [
   {
    "spot": "marina-city-tsuri-koen",
    "name": "和歌山マリーナシティ釣り公園 釣果情報",
    "url": "https://www.marinacity.com/tsuri/news/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "hiraiso-umizuri-koen",
    "name": "平磯海づり公園 釣果情報",
    "url": "https://kobeumiduri.jp/fishresult/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "kishiwada-ichimonji",
    "name": "岸和田渡船 釣果情報",
    "url": "https://kishiwadatosen.com/result/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "suma-umizuri-koen",
    "name": "須磨海づり公園 釣果情報",
    "url": "https://sumasakana-park.com/fishing/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "amagasaki-uotsuri-koen",
    "name": "尼崎市立魚つり公園 釣果情報",
    "url": "https://amagasaki-uoturikouen.com/fishing/index.html",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "naruohama-umizuri-hiroba",
    "name": "鳴尾浜臨海公園 海づり広場 釣果情報",
    "url": "http://www.naruohama-park.com/choka/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "shimotsu-pialand",
    "name": "下津ピアーランド 釣果情報",
    "url": "https://www.shimotsu-pialand.com/fishing/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "minamiawaji-megafloat",
    "name": "南あわじ海釣り公園メガフロート 釣果情報（南あわじ市）",
    "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "okura-kaigan-higashi",
    "key": "maruha-akashi",
    "name": "まるは釣具 明石店 釣果ブログ",
    "url": "https://anglers.lekumo.biz/akashi/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
+  },
+  {
+   "spot": "hiraiso-umizuri-koen",
+   "key": "maruha-akashi",
+   "name": "まるは釣具 明石店 釣果ブログ",
+   "url": "https://anglers.lekumo.biz/akashi/",
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "tomakomai-ippon-bohatei",
    "name": "苫小牧港海釣り施設「一本防波堤」 釣果情報",
    "url": "https://ippon-b.com/choka/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "yokosuka-umibe-tsuri-koen",
    "name": "横須賀市 海辺つり公園 釣場情報・釣果状況",
    "url": "https://www.kanagawaparks.com/umibeturi/fishing/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "kashimako-uotsurien",
@@ -78,35 +85,35 @@
    "spot": "ichihara-umizuri-koen",
    "name": "オリジナルメーカー海づり公園 釣果情報",
    "url": "https://ichihara-umizuri.com/fishing/",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "honmoku-umizuri-shisetsu",
    "key": "point-72",
    "name": "釣具のポイント お持込釣果（関東）",
    "url": "https://www.point-i.jp/fishing_infos?area_id=72",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "fishing-park-hikari",
    "key": "point-91",
    "name": "釣具のポイント お持込釣果（山口）",
    "url": "https://www.point-i.jp/fishing_infos?area_id=91",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "wakita-umizuri-sanbashi",
    "key": "point-76",
    "name": "釣具のポイント お持込釣果（北九州・大分）",
    "url": "https://www.point-i.jp/fishing_infos?area_id=76",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   },
   {
    "spot": "kamoike-umizuri-koen",
    "key": "point-82",
    "name": "釣具のポイント お持込釣果（鹿児島）",
    "url": "https://www.point-i.jp/fishing_infos?area_id=82",
-   "lastSuccess": "2026-12-14"
+   "lastSuccess": "2026-12-15"
   }
  ],
  "monthly": {
@@ -150,6 +157,193 @@
   }
  },
  "reports": [
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab#0",
+   "date": "2026-12-15",
+   "species": "メバル",
+   "sizeCm": 25,
+   "count": 1,
+   "method": "ウキ釣り",
+   "time": "7:00~11:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab#1",
+   "date": "2026-12-15",
+   "species": "ハマチ・ブリ",
+   "sizeCm": 49,
+   "count": 1,
+   "method": "ウキ釣り",
+   "time": "8:00~12:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab#2",
+   "date": "2026-12-15",
+   "species": "グレ（メジナ）",
+   "sizeCm": 29,
+   "count": 2,
+   "method": "ウキ釣り",
+   "time": "7:00~11:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab#3",
+   "date": "2026-12-15",
+   "species": "グレ（メジナ）",
+   "sizeCm": 24,
+   "count": 1,
+   "method": "ウキ釣り",
+   "time": "8:00~12:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8815%e6%97%a5%e7%81%ab",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "naruo-2026-12-15-チヌ（クロダイ）-0",
+   "date": "2026-12-15",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 48,
+   "count": 8,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-15-グレ（メジナ）-1",
+   "date": "2026-12-15",
+   "species": "グレ（メジナ）",
+   "sizeCm": 25,
+   "count": 10,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-15-サッパ-2",
+   "date": "2026-12-15",
+   "species": "サッパ",
+   "sizeCm": 13,
+   "count": 5,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "https://www.shimotsu-pialand.com/fishing/2026/12/15/93268/#0",
+   "date": "2026-12-15",
+   "species": "サバ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://www.shimotsu-pialand.com/fishing/2026/12/15/93268/",
+   "spot": "shimotsu-pialand"
+  },
+  {
+   "id": "https://www.shimotsu-pialand.com/fishing/2026/12/15/93268/#1",
+   "date": "2026-12-15",
+   "species": "アジ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://www.shimotsu-pialand.com/fishing/2026/12/15/93268/",
+   "spot": "shimotsu-pialand"
+  },
+  {
+   "id": "https://www.shimotsu-pialand.com/fishing/2026/12/15/93268/#2",
+   "date": "2026-12-15",
+   "species": "マダイ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://www.shimotsu-pialand.com/fishing/2026/12/15/93268/",
+   "spot": "shimotsu-pialand"
+  },
+  {
+   "spot": "hiraiso-umizuri-koen",
+   "id": "maruha-akashi-https://anglers.lekumo.biz/akashi/2026/12/post-d951.html#0",
+   "date": "2026-12-15",
+   "species": "カレイ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://anglers.lekumo.biz/akashi/2026/12/post-d951.html"
+  },
+  {
+   "spot": "hiraiso-umizuri-koen",
+   "id": "maruha-akashi-https://anglers.lekumo.biz/akashi/2026/12/post-d951.html#1",
+   "date": "2026-12-15",
+   "species": "ハマチ・ブリ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://anglers.lekumo.biz/akashi/2026/12/post-d951.html"
+  },
+  {
+   "id": "https://ichihara-umizuri.com/fishing/32235#0",
+   "date": "2026-12-15",
+   "species": "スズキ",
+   "sizeCm": 70,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://ichihara-umizuri.com/fishing/32235",
+   "spot": "ichihara-umizuri-koen"
+  },
+  {
+   "id": "https://ichihara-umizuri.com/fishing/32235#1",
+   "date": "2026-12-15",
+   "species": "スズキ",
+   "sizeCm": 38,
+   "count": 5,
+   "method": null,
+   "time": null,
+   "url": "https://ichihara-umizuri.com/fishing/32235",
+   "spot": "ichihara-umizuri-koen"
+  },
+  {
+   "id": "https://ichihara-umizuri.com/fishing/32235#2",
+   "date": "2026-12-15",
+   "species": "アジ",
+   "sizeCm": 16,
+   "count": 12,
+   "method": null,
+   "time": null,
+   "url": "https://ichihara-umizuri.com/fishing/32235",
+   "spot": "ichihara-umizuri-koen"
+  },
+  {
+   "id": "https://ichihara-umizuri.com/fishing/32235#3",
+   "date": "2026-12-15",
+   "species": "コノシロ",
+   "sizeCm": 26,
+   "count": 30,
+   "method": null,
+   "time": null,
+   "url": "https://ichihara-umizuri.com/fishing/32235",
+   "spot": "ichihara-umizuri-koen"
+  },
+  {
+   "id": "https://ichihara-umizuri.com/fishing/32235#4",
+   "date": "2026-12-15",
+   "species": "キス",
+   "sizeCm": 24,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://ichihara-umizuri.com/fishing/32235",
+   "spot": "ichihara-umizuri-koen"
+  },
   {
    "id": "20261214-DSC_0390-3.jpg#0",
    "date": "2026-12-14",
@@ -219,9 +413,9 @@
   {
    "id": "https://sumasakana-park.com/fishing/11953/#1",
    "date": "2026-12-14",
-   "species": "ガシラ（カサゴ）",
-   "sizeCm": 15,
-   "count": 1,
+   "species": "コブダイ",
+   "sizeCm": 70,
+   "count": 2,
    "method": null,
    "time": null,
    "url": "https://sumasakana-park.com/fishing/11953/",
@@ -230,9 +424,9 @@
   {
    "id": "https://sumasakana-park.com/fishing/11953/#2",
    "date": "2026-12-14",
-   "species": "ウマヅラハギ",
-   "sizeCm": 27,
-   "count": 1,
+   "species": "ガシラ（カサゴ）",
+   "sizeCm": 23,
+   "count": 3,
    "method": null,
    "time": null,
    "url": "https://sumasakana-park.com/fishing/11953/",
@@ -275,9 +469,9 @@
    "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#3",
    "date": "2026-12-14",
    "species": "チヌ（クロダイ）",
-   "sizeCm": 42,
-   "count": 1,
-   "method": "サビキ",
+   "sizeCm": 44,
+   "count": 3,
+   "method": "サビキ・ノマセ",
    "time": null,
    "url": "https://amagasaki-uoturikouen.com/fishing/20261214.html",
    "spot": "amagasaki-uotsuri-koen"
@@ -296,6 +490,17 @@
   {
    "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#5",
    "date": "2026-12-14",
+   "species": "ハマチ・ブリ",
+   "sizeCm": 85,
+   "count": 1,
+   "method": "ノマセ",
+   "time": null,
+   "url": "https://amagasaki-uoturikouen.com/fishing/20261214.html",
+   "spot": "amagasaki-uotsuri-koen"
+  },
+  {
+   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#6",
+   "date": "2026-12-14",
    "species": "サゴシ（サワラ）",
    "sizeCm": 78,
    "count": 1,
@@ -305,7 +510,7 @@
    "spot": "amagasaki-uotsuri-koen"
   },
   {
-   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#6",
+   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#7",
    "date": "2026-12-14",
    "species": "アジ",
    "sizeCm": 14,
@@ -316,18 +521,18 @@
    "spot": "amagasaki-uotsuri-koen"
   },
   {
-   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#7",
+   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#8",
    "date": "2026-12-14",
    "species": "イワシ",
    "sizeCm": 20,
-   "count": 250,
+   "count": 610,
    "method": "サビキ",
    "time": null,
    "url": "https://amagasaki-uoturikouen.com/fishing/20261214.html",
    "spot": "amagasaki-uotsuri-koen"
   },
   {
-   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#8",
+   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#9",
    "date": "2026-12-14",
    "species": "サバ",
    "sizeCm": 25,
@@ -338,22 +543,11 @@
    "spot": "amagasaki-uotsuri-koen"
   },
   {
-   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#9",
+   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#10",
    "date": "2026-12-14",
    "species": "サッパ",
    "sizeCm": 15,
-   "count": 40,
-   "method": "サビキ",
-   "time": null,
-   "url": "https://amagasaki-uoturikouen.com/fishing/20261214.html",
-   "spot": "amagasaki-uotsuri-koen"
-  },
-  {
-   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#10",
-   "date": "2026-12-14",
-   "species": "コノシロ",
-   "sizeCm": 30,
-   "count": 200,
+   "count": 90,
    "method": "サビキ",
    "time": null,
    "url": "https://amagasaki-uoturikouen.com/fishing/20261214.html",
@@ -369,6 +563,215 @@
    "time": null,
    "url": "https://www.shimotsu-pialand.com/fishing/2026/12/14/93249/",
    "spot": "shimotsu-pialand"
+  },
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88#0",
+   "date": "2026-12-14",
+   "species": "グレ（メジナ）",
+   "sizeCm": 32.5,
+   "count": 1,
+   "method": "ウキ釣り",
+   "time": "7:00~11:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88#1",
+   "date": "2026-12-14",
+   "species": "メバル",
+   "sizeCm": 25.5,
+   "count": 1,
+   "method": "ウキ釣り",
+   "time": "7:00~11:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88#2",
+   "date": "2026-12-14",
+   "species": "メバル",
+   "sizeCm": 27,
+   "count": 2,
+   "method": "ウキ釣り",
+   "time": "7:00~11:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88#3",
+   "date": "2026-12-14",
+   "species": "グレ（メジナ）",
+   "sizeCm": 31,
+   "count": 1,
+   "method": "ウキ釣り",
+   "time": "7:00~11:00",
+   "url": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8814%e6%97%a5%e6%9c%88",
+   "spot": "hiraiso-umizuri-koen"
+  },
+  {
+   "id": "https://sumasakana-park.com/fishing/11953/#3",
+   "date": "2026-12-14",
+   "species": "ウマヅラハギ",
+   "sizeCm": 27,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://sumasakana-park.com/fishing/11953/",
+   "spot": "suma-umizuri-koen"
+  },
+  {
+   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#11",
+   "date": "2026-12-14",
+   "species": "コノシロ",
+   "sizeCm": 30,
+   "count": 350,
+   "method": "サビキ",
+   "time": null,
+   "url": "https://amagasaki-uoturikouen.com/fishing/20261214.html",
+   "spot": "amagasaki-uotsuri-koen"
+  },
+  {
+   "id": "https://amagasaki-uoturikouen.com/fishing/20261214.html#12",
+   "date": "2026-12-14",
+   "species": "ハゼ",
+   "sizeCm": 18,
+   "count": 8,
+   "method": "ズボ",
+   "time": null,
+   "url": "https://amagasaki-uoturikouen.com/fishing/20261214.html",
+   "spot": "amagasaki-uotsuri-koen"
+  },
+  {
+   "id": "naruo-2026-12-14-コノシロ-3",
+   "date": "2026-12-14",
+   "species": "コノシロ",
+   "sizeCm": 25,
+   "count": 7,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-14-サッパ-4",
+   "date": "2026-12-14",
+   "species": "サッパ",
+   "sizeCm": 13,
+   "count": 3,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "https://www.shimotsu-pialand.com/fishing/2026/12/14/93255/#0",
+   "date": "2026-12-14",
+   "species": "サバ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://www.shimotsu-pialand.com/fishing/2026/12/14/93255/",
+   "spot": "shimotsu-pialand"
+  },
+  {
+   "id": "https://www.shimotsu-pialand.com/fishing/2026/12/14/93255/#1",
+   "date": "2026-12-14",
+   "species": "アジ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://www.shimotsu-pialand.com/fishing/2026/12/14/93255/",
+   "spot": "shimotsu-pialand"
+  },
+  {
+   "id": "https://www.shimotsu-pialand.com/fishing/2026/12/14/93252/#0",
+   "date": "2026-12-14",
+   "species": "ハマチ・ブリ",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://www.shimotsu-pialand.com/fishing/2026/12/14/93252/",
+   "spot": "shimotsu-pialand"
+  },
+  {
+   "id": "mega-2026-12-14-メバル-1",
+   "date": "2026-12-14",
+   "species": "メバル",
+   "sizeCm": null,
+   "count": 4,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-14-アコウ-1",
+   "date": "2026-12-14",
+   "species": "アコウ（キジハタ）",
+   "sizeCm": 52,
+   "count": 6,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-14-メジロ-1",
+   "date": "2026-12-14",
+   "species": "ハマチ・ブリ",
+   "sizeCm": 67,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-14-ガシラ-1",
+   "date": "2026-12-14",
+   "species": "ガシラ（カサゴ）",
+   "sizeCm": null,
+   "count": 2,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-14-丸ハゲ-1",
+   "date": "2026-12-14",
+   "species": "カワハギ",
+   "sizeCm": null,
+   "count": 4,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-14-サヨリ-1",
+   "date": "2026-12-14",
+   "species": "サヨリ",
+   "sizeCm": null,
+   "count": 20,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "umibe-2026-12-14-ガシラ（カサゴ）",
+   "date": "2026-12-14",
+   "species": "ガシラ（カサゴ）",
+   "sizeCm": null,
+   "count": null,
+   "method": null,
+   "time": null,
+   "url": "https://www.kanagawaparks.com/umibeturi/fishing/",
+   "spot": "yokosuka-umibe-tsuri-koen"
   },
   {
    "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8813%e6%97%a5%e6%97%a5#0",
@@ -1106,6 +1509,149 @@
    "time": null,
    "url": "https://www.kanagawaparks.com/umibeturi/fishing/",
    "spot": "yokosuka-umibe-tsuri-koen"
+  },
+  {
+   "id": "naruo-2026-12-13-サッパ-5",
+   "date": "2026-12-13",
+   "species": "サッパ",
+   "sizeCm": 13,
+   "count": 10,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-13-コノシロ-6",
+   "date": "2026-12-13",
+   "species": "コノシロ",
+   "sizeCm": 25,
+   "count": 25,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-13-チヌ（クロダイ）-7",
+   "date": "2026-12-13",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 50,
+   "count": 10,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-13-ヘダイ-8",
+   "date": "2026-12-13",
+   "species": "ヘダイ",
+   "sizeCm": 20,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "mega-2026-12-13-長ハゲ-1",
+   "date": "2026-12-13",
+   "species": "ウマヅラハギ",
+   "sizeCm": null,
+   "count": 5,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-チャリコ-1",
+   "date": "2026-12-13",
+   "species": "マダイ",
+   "sizeCm": null,
+   "count": 8,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-ヘダイ-1",
+   "date": "2026-12-13",
+   "species": "ヘダイ",
+   "sizeCm": null,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-ベラ-1",
+   "date": "2026-12-13",
+   "species": "ベラ",
+   "sizeCm": null,
+   "count": 2,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-丸ハゲ-1",
+   "date": "2026-12-13",
+   "species": "カワハギ",
+   "sizeCm": null,
+   "count": 3,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-ガシラ-1",
+   "date": "2026-12-13",
+   "species": "ガシラ（カサゴ）",
+   "sizeCm": null,
+   "count": 8,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-グレ-1",
+   "date": "2026-12-13",
+   "species": "グレ（メジナ）",
+   "sizeCm": null,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-メバル-1",
+   "date": "2026-12-13",
+   "species": "メバル",
+   "sizeCm": null,
+   "count": 8,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-13-アコウ-1",
+   "date": "2026-12-13",
+   "species": "アコウ（キジハタ）",
+   "sizeCm": 30,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
   },
   {
    "id": "https://kobeumiduri.jp/fishresult/2026%e5%b9%b412%e6%9c%8812%e6%97%a5%e5%9c%9f#0",
@@ -1911,6 +2457,193 @@
    "url": "https://www.point-i.jp/fishing_infos/3300020"
   },
   {
+   "id": "naruo-2026-12-12-サッパ-9",
+   "date": "2026-12-12",
+   "species": "サッパ",
+   "sizeCm": 12,
+   "count": 21,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-12-コノシロ-10",
+   "date": "2026-12-12",
+   "species": "コノシロ",
+   "sizeCm": 23,
+   "count": 4,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-12-チヌ（クロダイ）-11",
+   "date": "2026-12-12",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 50,
+   "count": 4,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-12-エソ-12",
+   "date": "2026-12-12",
+   "species": "エソ",
+   "sizeCm": 40,
+   "count": 2,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-12-タチウオ-13",
+   "date": "2026-12-12",
+   "species": "タチウオ",
+   "sizeCm": 73,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "mega-2026-12-12-真鯛-1",
+   "date": "2026-12-12",
+   "species": "マダイ",
+   "sizeCm": null,
+   "count": 2,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-チヌ-1",
+   "date": "2026-12-12",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": null,
+   "count": 2,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-ヒラスズキ-1",
+   "date": "2026-12-12",
+   "species": "スズキ",
+   "sizeCm": null,
+   "count": 2,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-ハマチ-1",
+   "date": "2026-12-12",
+   "species": "ハマチ・ブリ",
+   "sizeCm": null,
+   "count": 2,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-メバル-1",
+   "date": "2026-12-12",
+   "species": "メバル",
+   "sizeCm": null,
+   "count": 7,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-ガシラ-1",
+   "date": "2026-12-12",
+   "species": "ガシラ（カサゴ）",
+   "sizeCm": null,
+   "count": 10,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-丸ハゲ-1",
+   "date": "2026-12-12",
+   "species": "カワハギ",
+   "sizeCm": null,
+   "count": 15,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-長ハゲ-1",
+   "date": "2026-12-12",
+   "species": "ウマヅラハギ",
+   "sizeCm": null,
+   "count": 10,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-チャリコ-1",
+   "date": "2026-12-12",
+   "species": "マダイ",
+   "sizeCm": null,
+   "count": 10,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-ツバス-1",
+   "date": "2026-12-12",
+   "species": "ハマチ・ブリ",
+   "sizeCm": null,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-サンバソウ-1",
+   "date": "2026-12-12",
+   "species": "イシダイ",
+   "sizeCm": null,
+   "count": 3,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-12-アオリイカ-1",
+   "date": "2026-12-12",
+   "species": "アオリイカ",
+   "sizeCm": null,
+   "count": 5,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
    "id": "https://www.marinacity.com/tsuri/post-3647/#0",
    "date": "2026-12-11",
    "species": "アジ",
@@ -2470,6 +3203,94 @@
    "time": null,
    "url": "http://www.naruohama-park.com/choka/",
    "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-11-コノシロ-14",
+   "date": "2026-12-11",
+   "species": "コノシロ",
+   "sizeCm": 20,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-11-チヌ（クロダイ）-15",
+   "date": "2026-12-11",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 42,
+   "count": 5,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "mega-2026-12-11-丸ハゲ-1",
+   "date": "2026-12-11",
+   "species": "カワハギ",
+   "sizeCm": null,
+   "count": 8,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-11-長ハゲ-1",
+   "date": "2026-12-11",
+   "species": "ウマヅラハギ",
+   "sizeCm": null,
+   "count": 3,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-11-アコウ-1",
+   "date": "2026-12-11",
+   "species": "アコウ（キジハタ）",
+   "sizeCm": 40,
+   "count": 5,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-11-メバル-1",
+   "date": "2026-12-11",
+   "species": "メバル",
+   "sizeCm": null,
+   "count": 3,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-11-ガシラ-1",
+   "date": "2026-12-11",
+   "species": "ガシラ（カサゴ）",
+   "sizeCm": null,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
+  },
+  {
+   "id": "mega-2026-12-11-タイ-1",
+   "date": "2026-12-11",
+   "species": "タイ",
+   "sizeCm": 30,
+   "count": 4,
+   "method": null,
+   "time": null,
+   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
+   "spot": "minamiawaji-megafloat"
   },
   {
    "id": "20261210-IMG_3240.jpeg#0",
@@ -3187,6 +4008,39 @@
    "spot": "naruohama-umizuri-hiroba"
   },
   {
+   "id": "naruo-2026-12-10-サッパ-16",
+   "date": "2026-12-10",
+   "species": "サッパ",
+   "sizeCm": 13,
+   "count": 50,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-10-スズキ-17",
+   "date": "2026-12-10",
+   "species": "スズキ",
+   "sizeCm": 59,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-10-チヌ（クロダイ）-18",
+   "date": "2026-12-10",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 38,
+   "count": 3,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
    "id": "https://ichihara-umizuri.com/fishing/32099#0",
    "date": "2026-12-09",
    "species": "スズキ",
@@ -3682,6 +4536,17 @@
    "spot": "naruohama-umizuri-hiroba"
   },
   {
+   "id": "naruo-2026-12-09-チヌ（クロダイ）-19",
+   "date": "2026-12-09",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 46,
+   "count": 26,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
    "id": "naruo-2026-12-08-チヌ（クロダイ）-0",
    "date": "2026-12-08",
    "species": "チヌ（クロダイ）",
@@ -4024,6 +4889,28 @@
   },
   {
    "id": "naruo-2026-12-08-サッパ-16",
+   "date": "2026-12-08",
+   "species": "サッパ",
+   "sizeCm": 13,
+   "count": 50,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-08-チヌ（クロダイ）-20",
+   "date": "2026-12-08",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 48,
+   "count": 21,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-08-サッパ-21",
    "date": "2026-12-08",
    "species": "サッパ",
    "sizeCm": 13,
@@ -4761,6 +5648,61 @@
   },
   {
    "id": "naruo-2026-12-07-サヨリ-21",
+   "date": "2026-12-07",
+   "species": "サヨリ",
+   "sizeCm": 20,
+   "count": 4,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-07-アジ-22",
+   "date": "2026-12-07",
+   "species": "アジ",
+   "sizeCm": 13,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-07-サッパ-23",
+   "date": "2026-12-07",
+   "species": "サッパ",
+   "sizeCm": 13,
+   "count": 20,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-07-イワシ-24",
+   "date": "2026-12-07",
+   "species": "イワシ",
+   "sizeCm": 10,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-07-チヌ（クロダイ）-25",
+   "date": "2026-12-07",
+   "species": "チヌ（クロダイ）",
+   "sizeCm": 42,
+   "count": 1,
+   "method": null,
+   "time": null,
+   "url": "http://www.naruohama-park.com/choka/",
+   "spot": "naruohama-umizuri-hiroba"
+  },
+  {
+   "id": "naruo-2026-12-07-サヨリ-26",
    "date": "2026-12-07",
    "species": "サヨリ",
    "sizeCm": 20,
