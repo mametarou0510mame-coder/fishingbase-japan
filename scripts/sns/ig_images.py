@@ -473,8 +473,10 @@ def make_feature(out, used):
 
 
 def urllib_get(url):
+    # 既定の User-Agent（Python-urllib）だとサイトが 403 を返す（12/11〜14 の「明日の釣れる時間」0件の原因）。reels.py・post.py と同じ名前で読む
     import urllib.request
-    return urllib.request.urlopen(url, timeout=60)
+    req = urllib.request.Request(url, headers={"User-Agent": "TsuredokiKansai-SNS/0.1"})
+    return urllib.request.urlopen(req, timeout=60)
 
 
 # コラム（サイトの「釣りの疑問」。出典つきで事実を確かめたもの）。同じ題材の豆知識が出ていれば出さない

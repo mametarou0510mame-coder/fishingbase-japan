@@ -124,3 +124,6 @@
 - オーナーへ最終チェックを依頼済み。go が出るまで kawa-slots.json に入れない（予定枠：12/19 土 12:17）。
 
 - 12/14 夜：オーナー選択で声を青山龍星（男性）に変更。cg-video 49268104246 → compress 49275810582 → blender apply 49277478320、3分39秒。ショート cg-short 49268108263。オーナーの最終チェック待ち。
+
+- 12/15 定期タスク：cg-fune-ito の ⑤ を確かめた［済］（long-upload 49372761979 が 12/15 4:36 JST に予約アップロード。long-posts.json：YouTube 3QXW_MPBULM、公開 12/16 18:17 JST、関所 posted.json に「済み youtube cg-fune-ito」）。ショートは 12/17（木）・12/18（金）21:17。12/19（土）cg-haze 18:17・cg-kawa-ayu 12:17（オーナー go 済み）、12/23（水）cg-doko-kado。**次に空いている枠：12/26（土）の長尺とカワドキ・12/30（水）**（12/19 の実行から制作を始める）。
+- 12/15：「明日の釣れる時間」が 12/11 から0件だった原因＝ig_images.py がサイトの /sns/today.json を既定の User-Agent で読み 403。reels.py と同じ User-Agent を付けた。
