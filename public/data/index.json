@@ -1,5 +1,5 @@
 {
- "generatedOn": "2026-12-16",
+ "generatedOn": "2026-12-17",
  "method": "季節×潮×最近の傾向（過去の公開釣果から算出）",
  "spots": {
   "kishiwada-ichimonji": {
@@ -10,48 +10,12 @@
    },
    "days": [
     {
-     "date": "2026-12-16",
-     "tideClass": "小",
-     "top": [
-      {
-       "species": "アジ・サバ・イワシ",
-       "index": 87,
-       "stage": "最盛期"
-      },
-      {
-       "species": "ヒラメ",
-       "index": 70,
-       "stage": "最盛期"
-      },
-      {
-       "species": "スズキ",
-       "index": 56,
-       "stage": "シーズン中"
-      },
-      {
-       "species": "タチウオ",
-       "index": 26,
-       "stage": "シーズン外"
-      },
-      {
-       "species": "タコ",
-       "index": 25,
-       "stage": "シーズン外"
-      },
-      {
-       "species": "カレイ",
-       "index": 17,
-       "stage": "シーズン外"
-      }
-     ]
-    },
-    {
      "date": "2026-12-17",
      "tideClass": "小",
      "top": [
       {
        "species": "アジ・サバ・イワシ",
-       "index": 85,
+       "index": 83,
        "stage": "最盛期"
       },
       {
@@ -61,7 +25,7 @@
       },
       {
        "species": "スズキ",
-       "index": 57,
+       "index": 55,
        "stage": "シーズン中"
       },
       {
@@ -87,7 +51,7 @@
      "top": [
       {
        "species": "アジ・サバ・イワシ",
-       "index": 85,
+       "index": 83,
        "stage": "最盛期"
       },
       {
@@ -97,7 +61,7 @@
       },
       {
        "species": "スズキ",
-       "index": 57,
+       "index": 55,
        "stage": "シーズン中"
       },
       {
@@ -123,7 +87,7 @@
      "top": [
       {
        "species": "アジ・サバ・イワシ",
-       "index": 85,
+       "index": 83,
        "stage": "最盛期"
       },
       {
@@ -133,7 +97,7 @@
       },
       {
        "species": "スズキ",
-       "index": 57,
+       "index": 55,
        "stage": "シーズン中"
       },
       {
@@ -159,12 +123,12 @@
      "top": [
       {
        "species": "アジ・サバ・イワシ",
-       "index": 75,
+       "index": 73,
        "stage": "最盛期"
       },
       {
        "species": "スズキ",
-       "index": 63,
+       "index": 60,
        "stage": "シーズン中"
       },
       {
@@ -195,7 +159,7 @@
      "top": [
       {
        "species": "アジ・サバ・イワシ",
-       "index": 77,
+       "index": 75,
        "stage": "最盛期"
       },
       {
@@ -205,7 +169,7 @@
       },
       {
        "species": "スズキ",
-       "index": 60,
+       "index": 58,
        "stage": "シーズン中"
       },
       {
@@ -231,7 +195,7 @@
      "top": [
       {
        "species": "アジ・サバ・イワシ",
-       "index": 77,
+       "index": 75,
        "stage": "最盛期"
       },
       {
@@ -241,7 +205,43 @@
       },
       {
        "species": "スズキ",
-       "index": 60,
+       "index": 58,
+       "stage": "シーズン中"
+      },
+      {
+       "species": "カレイ",
+       "index": 34,
+       "stage": "シーズン中"
+      },
+      {
+       "species": "キス",
+       "index": 34,
+       "stage": "シーズン中"
+      },
+      {
+       "species": "タコ",
+       "index": 26,
+       "stage": "シーズン外"
+      }
+     ]
+    },
+    {
+     "date": "2026-12-23",
+     "tideClass": "大",
+     "top": [
+      {
+       "species": "アジ・サバ・イワシ",
+       "index": 75,
+       "stage": "最盛期"
+      },
+      {
+       "species": "ヒラメ",
+       "index": 69,
+       "stage": "シーズン中"
+      },
+      {
+       "species": "スズキ",
+       "index": 58,
        "stage": "シーズン中"
       },
       {
@@ -481,42 +481,6 @@
    },
    "days": [
     {
-     "date": "2026-12-16",
-     "tideClass": "小",
-     "top": [
-      {
-       "species": "メバル",
-       "index": 52,
-       "stage": "最盛期"
-      },
-      {
-       "species": "グレ（メジナ）",
-       "index": 40,
-       "stage": "最盛期"
-      },
-      {
-       "species": "コブダイ",
-       "index": 39,
-       "stage": "シーズン中"
-      },
-      {
-       "species": "ガシラ（カサゴ）",
-       "index": 23,
-       "stage": "シーズン中"
-      },
-      {
-       "species": "ハマチ・ブリ",
-       "index": 20,
-       "stage": "シーズン外"
-      },
-      {
-       "species": "カレイ",
-       "index": 17,
-       "stage": "シーズン外"
-      }
-     ]
-    },
-    {
      "date": "2026-12-17",
      "tideClass": "小",
      "top": [
@@ -698,6 +662,42 @@
     },
     {
      "date": "2026-12-22",
+     "tideClass": "大",
+     "top": [
+      {
+       "species": "メバル",
+       "index": 58,
+       "stage": "最盛期"
+      },
+      {
+       "species": "コブダイ",
+       "index": 38,
+       "stage": "最盛期"
+      },
+      {
+       "species": "グレ（メジナ）",
+       "index": 36,
+       "stage": "シーズン中"
+      },
+      {
+       "species": "ガシラ（カサゴ）",
+       "index": 25,
+       "stage": "シーズン中"
+      },
+      {
+       "species": "ハマチ・ブリ",
+       "index": 13,
+       "stage": "シーズン外"
+      },
+      {
+       "species": "ウマヅラハギ",
+       "index": 13,
+       "stage": "シーズン中"
+      }
+     ]
+    },
+    {
+     "date": "2026-12-23",
      "tideClass": "大",
      "top": [
       {
