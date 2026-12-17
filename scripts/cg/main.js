@@ -21242,8 +21242,8 @@ Object.assign(SHOTS, {
     if (onA) tqAngle(A, fadeIn(ts, 31, 1));
     if (onB) tqAngle(B, P ? 1 : fadeIn(ts, 31, 1));
     if (show) {
-      if (onA) label(A.nose, `底から 約${Math.max(0, A.h).toFixed(0)}m`, "", fadeIn(ts, 33, 1), "", P ? -60 : 220, P ? 160 : -150);
-      if (onB) label(B.nose, `底から 約${Math.max(0, B.h).toFixed(0)}m`, "", fadeIn(ts, 33, 1), "gold ans", P ? 60 : 150, P ? 160 : 120);
+      if (onA) label(A.nose, `底から 約${Math.max(0, A.h).toFixed(0)}m`, "", fadeIn(ts, 33, 1), "", P ? -60 : 220, P ? -220 : -150);
+      if (onB) label(B.nose, `底から 約${Math.max(0, B.h).toFixed(0)}m`, "", fadeIn(ts, 33, 1), "gold ans", P ? 60 : 150, P ? -220 : 120);
     }
     html += `<div style="position:absolute;${P ? "left:40px;top:300px" : "left:70px;top:130px"};background:rgba(6,22,42,.86);border-radius:14px;padding:6px 18px;color:#fff;font-weight:900;font-size:${P ? 30 : 28}px">糸の角度・高さは計算（目安）　▶▶ 早送り</div>`;
     tqDepth();
@@ -21351,8 +21351,8 @@ Object.assign(SHOTS, {
     ftFlush();
     const tag = (st, txt, col, a) => { const q = project(FTp(st.tx, 4, FT_LZ)); if (a > 0.01) html += `<div style="position:absolute;left:${q.x}px;top:${q.y - (P ? 120 : 90)}px;transform:translateX(-50%);opacity:${a};background:${col};color:#fff;font-weight:900;font-size:${P ? 38 : 34}px;padding:4px 18px;border-radius:14px;white-space:nowrap">${txt}</div>`; };
     tag(Hh, "重いエギ（0.8ノット）", "#2a9d5c", fadeIn(t2, 0.2)); tag(B, "ふつう（0.8ノット）", "#e3412b", fadeIn(t2, 0.2));
-    label(Hh.nose, `底から 約${Math.max(0, Hh.h).toFixed(0)}m`, "", fadeIn(t2, 1.2), "gold ans", P ? 0 : 180, P ? 160 : 120);
-    label(B.nose, `底から 約${Math.max(0, B.h).toFixed(0)}m`, "", fadeIn(t2, 1.2), "", P ? 0 : 150, P ? 160 : 120);
+    label(Hh.nose, `底から 約${Math.max(0, Hh.h).toFixed(0)}m`, "", fadeIn(t2, 1.2), "gold ans", P ? 0 : 180, P ? -220 : 120);
+    label(B.nose, `底から 約${Math.max(0, B.h).toFixed(0)}m`, "", fadeIn(t2, 1.2), "", P ? 0 : 150, P ? -220 : 120);
     html += `<div style="position:absolute;left:0;right:0;top:${P ? 400 : 120}px;text-align:center;opacity:${fadeIn(t2, 0.1)}"><span style="display:inline-block;background:#2a9d5c;color:#fff;font-weight:900;font-size:${P ? 50 : 46}px;padding:6px 28px;border-radius:16px">正解 A：重くする</span></div>`;
     tqDepth();
     tqNote();
