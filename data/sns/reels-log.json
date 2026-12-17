@@ -1790,6 +1790,15 @@
    "youtube": "Sv2SQB-Y3Rk",
    "youtube_publish_at": "2026-12-17T12:17:00Z",
    "scheduled": true
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-fune-ito-b",
+   "id": "cg-fune-ito-b-2026-12-17",
+   "at": "2026-12-17T19:20+09:00",
+   "youtube": "_lUYgzX3Q7g",
+   "youtube_publish_at": "2026-12-18T12:17:00Z",
+   "scheduled": true
   }
  ]
 }
