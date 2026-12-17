@@ -1799,6 +1799,13 @@
    "youtube": "_lUYgzX3Q7g",
    "youtube_publish_at": "2026-12-18T12:17:00Z",
    "scheduled": true
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-fune-ito",
+   "id": "cg-fune-ito-2026-12-17",
+   "at": "2026-12-17T23:01+09:00",
+   "instagram": "18092594087306493"
   }
  ]
 }
