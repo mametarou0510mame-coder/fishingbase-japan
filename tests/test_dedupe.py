@@ -292,3 +292,20 @@ def test_carousel_not_too_early(tmp_path, monkeypatch):
     out = tmp_path / "ig"
     ig_images.make("night", str(out))
     assert not (out / "post.json").exists()
+
+
+# ④ 2026-12-17：short-cg-fune-ito に tags がなく、21:17 のショートの投稿が KeyError で止まった。
+#    ショートの台本は全部、投稿に要る項目を持ち、キャプションが作れること
+def test_every_short_can_build_caption():
+    import cg_short
+    bad = []
+    for f in sorted(os.listdir("content/cg")):
+        if not (f.startswith("short-") and f.endswith(".json")):
+            continue
+        src = json.load(open(os.path.join("content/cg", f), encoding="utf-8"))
+        miss = [k for k in ("title", "caption", "tags") if not src.get(k)]
+        if miss:
+            bad.append(f"{f}: {miss}")
+            continue
+        cg_short.caption(src)
+    assert not bad, bad

@@ -19,7 +19,7 @@ def caption(src):
         cap += ["▶ フル版はYouTubeで公開中", f"https://youtu.be/{full}", ""]
     else:
         cap += ["▶ フル版はYouTubeで公開中", "プロフィールのリンク →「YouTube」から見られます", ""]
-    cap += ["▼関西の釣果・潮・今日の釣れる時間", "・プロフィールのリンクから", SITE.replace("https://", ""), "", voice_credit.credit(src.get("full")), "", reels.TAGS + " " + src["tags"]]
+    cap += ["▼関西の釣果・潮・今日の釣れる時間", "・プロフィールのリンクから", SITE.replace("https://", ""), "", voice_credit.credit(src.get("full")), "", (reels.TAGS + " " + src.get("tags", "")).strip()]  # tags がない回でも止めない（2026-12-17）
     return "\n".join(cap)
 
 
