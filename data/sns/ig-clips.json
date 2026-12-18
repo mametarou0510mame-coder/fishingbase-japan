@@ -6,10 +6,12 @@
   "2026-12-22": "short-cg-houryu-madai",
   "2026-12-23": "short-cg-fune-sawara",
   "2026-12-26": "short-cg-jiseki-amadai",
-  "2026-12-29": "short-cg-tiprun-dotera"
+  "2026-12-29": "short-cg-tiprun-dotera",
+  "2026-12-30": "short-cg-nagare-find"
  },
  "_note2": "2026-12-14 動画担当：YouTube ショートとしては出したが Instagram にはまだ出していない場面（長尺から切り抜いたショート）から埋めた。土にカワドキのショートが Instagram に出る日は、切り抜きは出ない（yt_long._short_plan）。",
  "_note3": "2026-12-15 動画担当：12/19 は土でカワドキのショートが Instagram に出るため、short-cg-fune-sawara を 12/23（水）へ移した。12/22 は新しく切り抜いた short-cg-houryu-madai（cg-houryu のマダイの鼻の穴の場面）。",
  "_note4": "2026-12-16 動画担当：12/26（土）は cg-jiseki のアカアマダイ（ぐじ）のオスとメスの育ち方の場面を新しく切り抜いた short-cg-jiseki-amadai（約30秒。事実は長尺と同じ資料）。12/26 にカワドキが入ればその日は出ないので、次の火・水へ移す。",
- "_note5": "2026-12-17 動画担当：12/29（火）は cg-tiprun2（公開中の作り直し版）のドテラ流しとクイズの場面を新しく切り抜いた short-cg-tiprun-dotera（約34秒。事実は長尺と同じ）。縦の絵で「底から約○m」の札が字幕に隠れていたので、main.js の tq_dotera・tq_quiz の縦の札を上に出すようにした（横の長尺は変わらない）。"
+ "_note5": "2026-12-17 動画担当：12/29（火）は cg-tiprun2（公開中の作り直し版）のドテラ流しとクイズの場面を新しく切り抜いた short-cg-tiprun-dotera（約34秒。事実は長尺と同じ）。縦の絵で「底から約○m」の札が字幕に隠れていたので、main.js の tq_dotera・tq_quiz の縦の札を上に出すようにした（横の長尺は変わらない）。",
+ "_note6": "2026-12-18 動画担当：12/30（水）は cg-nagare（潮目・ヨレ・反転流）の「流れの見つけ方」の場面を新しく切り抜いた short-cg-nagare-find（約29秒。事実は長尺と同じ）。縦の nf_find は空と水平線だけになっていたので、main.js で縦のときだけ潮目の見下ろし（泡の筋に札）にした（横の長尺は変わらない）。"
 }

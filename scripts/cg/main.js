@@ -1462,7 +1462,13 @@ Object.assign(SHOTS, {
     FIELD = FIELDS.shiome();
     foam.material.uniforms.show.value = 1;
     foam.position.set(8, 0.05, 70);
-    look(V(0.8, 4.8, 29.7), V(22, 0, 78), 46); // 突堤の上から見た景色
+    if (PORTRAIT) {
+      // 縦（ショート・リール）：横の構図では泡の筋が画面の外に出て、空と水平線だけになるので、潮目の場面（nf_shiome）と同じ見下ろしにする
+      updateFlow(t + 20, { x0: -40, x1: 40, z0: 30, z1: 90, color: "side", alpha: 0.8 });
+      foam.position.set(0, 0.05, 70);
+      look(V(-30, 30, 105), V(0, 0, 62), 48);
+      if (k >= 0) label(V(0, 0.4, 70), "泡やゴミの筋", "ここが潮目（色はイメージ）", 1, "gold", 0, 200);
+    } else look(V(0.8, 4.8, 29.7), V(22, 0, 78), 46); // 突堤の上から見た景色
     const tips = [["海面の泡やゴミが筋になる", "潮目の目印"], ["波の立ち方・色が変わる", "流れがぶつかる・曲がる所"], ["ルアーを巻く重さが変わる", "流れの強さが変わったサイン"]];
     tips.forEach(([h, sub], i) => {
       if (k < i) return;
