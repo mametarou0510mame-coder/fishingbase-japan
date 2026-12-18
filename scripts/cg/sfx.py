@@ -61,6 +61,11 @@ def synth(kind, seed=0):
         n = int(0.8 * SR); t = np.arange(n) / SR
         x = _lp(rng.standard_normal(n).astype(np.float32), 5) - _lp(rng.standard_normal(n).astype(np.float32), 80)
         return x * np.minimum(1, t / 0.01) * np.exp(-t * 5) * 0.5
+    if kind == "drag":  # リールが鳴る（細かいクリックの連なり）
+        n = int(1.6 * SR); t = np.arange(n) / SR
+        rate = 38 + 30 * np.exp(-t * 1.5); ph = np.cumsum(rate) / SR
+        clk = (np.mod(ph, 1.0) < 0.12).astype(np.float32)
+        return clk * _lp(rng.standard_normal(n).astype(np.float32), 3) * np.minimum(1, t / 0.02) * np.exp(-t * 1.6) * 0.55
     if kind == "bubbles":
         n = int(1.4 * SR); t = np.arange(n) / SR; x = np.zeros(n, dtype=np.float32)
         for i in range(9):

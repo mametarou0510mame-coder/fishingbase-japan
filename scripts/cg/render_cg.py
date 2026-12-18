@@ -64,7 +64,7 @@ def frame_args(timeline, total, tg, T_offset=0.0):
         dim = max(dim, 1 - t / 0.35)
     if idx < len(timeline) - 1 and not s.get("nodim"):
         dim = max(dim, 1 - (d - t) / 0.25)
-    if idx == len(timeline) - 1:
+    if idx == len(timeline) - 1 and not s.get("nodim"):
         dim = max(dim, 1 - (d - t) / 1.0)
     extra = {k2: v for k2, v in s.items() if k2 not in ("lines",)}
     for i, (c0, _, _) in enumerate(it["cues"]):
