@@ -33712,6 +33712,7 @@ const imBack = (x) => { x = clamp01(x); const c1 = 1.70158, c3 = c1 + 1; return 
 // 文字が弾んで出る（a：0〜1 の進み）
 function imPop(txt, x, y, size, a, o = {}) {
   if (a <= 0 || (o.al ?? 1) <= 0.01) return;
+  if (PORTRAIT) { const n = String(txt).replace(/<[^>]+>/g, "").length; size = o.py ? size * 0.7 : Math.min(size * 0.85, (W - (o.bg ? 200 : 120)) / Math.max(1, n)); x = Math.max(250, Math.min(W - 250, x)); if (!o.py) y = y < 450 ? y + 190 : y * 1.72; } // 縦（ショート）：字を小さく、上の帯とロゴをよける
   const sc = (o.from ?? 0.4) + (1 - (o.from ?? 0.4)) * imBack(a);
   html += `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%) scale(${sc}) rotate(${o.rot ?? 0}deg);opacity:${Math.min(1, a * 3) * (o.al ?? 1)};font-size:${size}px;font-weight:900;color:${o.col ?? "#fff"};white-space:nowrap;line-height:1.2;text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 26px rgba(0,0,0,.65);${o.bg ? `background:${o.bg};padding:8px 36px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-shadow:none;` : ""}${o.css ?? ""}">${txt}</div>`;
 }
@@ -33722,7 +33723,7 @@ function imLab(world3, text, sub, a, cls = "", dx = 0, dy = -110) {
   if (a <= 0.01) return;
   const p = project(world3);
   if (p.behind) return;
-  html += `<div class="lab ${cls}" style="left:${Math.max(200, Math.min(W - 200, p.x + dx))}px;top:${p.y + dy}px;opacity:${a};font-size:44px;transform:translate(-50%,-100%) scale(${0.85 + 0.15 * a})">${text}${sub ? `<small>${sub}</small>` : ""}</div>`;
+  html += `<div class="lab ${cls}" style="left:${Math.max(PORTRAIT ? 190 : 200, Math.min(W - (PORTRAIT ? 190 : 200), p.x + dx * (PORTRAIT ? 0.5 : 1)))}px;top:${p.y + dy}px;opacity:${a};font-size:${PORTRAIT ? 34 : 44}px;transform:translate(-50%,-100%) scale(${0.85 + 0.15 * a})">${text}${sub ? `<small>${sub}</small>` : ""}</div>`;
 }
 // 白い光（カットの切りかえ）と、広がる輪
 const imFlash = (a) => { if (a > 0.01) html += `<div style="position:absolute;inset:0;background:#fff;opacity:${clamp01(a)}"></div>`; };
@@ -33834,7 +33835,8 @@ function imDuoSea(t, T, o = {}) {
 // 2本の糸の名前（糸の横に出す）
 function imDuoNames(a, big = true, y = 1.42) {
   if (a <= 0.01) return;
-  const pA = project(DPp(-IM_DX, y, 0)), pB = project(DPp(IM_DX, y, 0)), fs = big ? 54 : 46, ss = big ? 46 : 44;
+  const pA = project(DPp(-IM_DX, y, 0)), pB = project(DPp(IM_DX, y, 0)), fs = PORTRAIT ? 40 : big ? 54 : 46, ss = PORTRAIT ? 28 : big ? 46 : 44;
+  if (PORTRAIT) { html += `<div class="lab" style="left:270px;top:${pA.y}px;opacity:${a};font-size:${fs}px">太くて透明<small style="font-size:${ss}px">0.12mm・無色のナイロン</small></div><div class="lab gold" style="left:${W - 250}px;top:${pB.y + 170}px;opacity:${a};font-size:${fs}px">細くて茶色<small style="font-size:${ss}px">0.06mm・茶色の絹</small></div>`; return; }
   html += `<div class="lab" style="left:${Math.max(350, pA.x - (big ? 300 : 270))}px;top:${pA.y}px;opacity:${a};font-size:${fs}px">太くて透明<small style="font-size:${ss}px">直径0.12mm・無色のナイロン</small></div>`;
   html += `<div class="lab gold" style="left:${Math.min(1640, pB.x + (big ? 300 : 270))}px;top:${pB.y}px;opacity:${a};font-size:${fs}px">細くて茶色<small style="font-size:${ss}px">直径0.06mm・茶色の絹</small></div>`;
 }
@@ -34000,9 +34002,9 @@ Object.assign(SHOTS, {
       imPop("答えは、<span style='color:" + IM_OK + "'>細くて茶色い糸</span>", W / 2, 205, 100, (t - 0.15) / 0.3);
     } else if (k < 2) imPop("魚が糸を見分けられるかを調べた研究", W / 2, 195, 56, (t - k1) / 0.3, { bg: "#10345a" });
     if (k < 2 || t < k2 + 0.4) {
-      imPop("見分けた！", Math.min(pB.x + 240, 1660), pB.y + 150, 84, (t - 0.9) / 0.3, { bg: "#1f9d55", rot: 3 });
+      imPop("見分けた！", Math.min(pB.x + 240, 1660), pB.y + 150, 84, (t - 0.9) / 0.3, { bg: "#1f9d55", rot: 3, py: 1 });
       const tp = tA + 2.3; // 透明な糸の所を通るころ
-      imPop("気づかず、通りすぎる", pA.x - 40, pA.y + 190, 60, (t - tp) / 0.3, { bg: "#34495e", rot: -2, al: 1 - fadeIn(t, ts + 2.5, 0.4) });
+      imPop("気づかず、通りすぎる", pA.x - 40, pA.y + 190, 60, (t - tp) / 0.3, { bg: "#34495e", rot: -2, al: 1 - fadeIn(t, ts + 2.5, 0.4), py: 1 });
       imPop("「見分けた」＝ちがいが分かった。<span style='color:" + IM_Q + "'>避けた、ではない</span>", W / 2, 830, 50, (t - ts - 0.8) / 0.3, { bg: "rgba(2,16,28,.85)" });
     }
     if (k >= 2) imPop("太さ <span style='color:#9fb4c4'>より</span> <span style='color:" + IM_OK + "'>コントラスト</span>", W / 2, 215, 116, (t - k2 - 0.2) / 0.4);
@@ -34077,12 +34079,12 @@ Object.assign(SHOTS, {
     const T = t + 160, k1 = s._k1 ?? 5, k2 = s._k2 ?? 11, k3 = s._k3 ?? 17, k4 = s._k4 ?? 27;
     uwBase(5, { camY: 2, surfY: IM_SURF });
     imReset();
-    const t0 = k3 - 1.0, tau = t - t0, xs = [-1.15, 0, 1.15], tArr = (IM_Y0 - IM_BOT) / IM_VF, arr = tau - tArr;
+    const t0 = k3 - 1.0, tau = t - t0, xs = PORTRAIT ? [-0.62, 0, 0.62] : [-1.15, 0, 1.15], tArr = (IM_Y0 - IM_BOT) / IM_VF, arr = tau - tArr;
     const f = fkGet("kurodai", 71, 42);
     if (f) { fkPlace(f, DPp(2.0 + 0.04 * Math.sin(T * 0.5) - 0.1 * ease(arr / 1.5), IM_BOT + 0.02 * Math.sin(T * 0.8), 0.05), Math.PI, 0.03 * Math.sin(T * 0.6), T, { freq: 1.0, amp: 0.05, seed: 2 }); dpShadowOn(f.object); }
     dpLife(T);
     const ys = [0, 1, 2].map((i) => imStrY(i, tau));
-    imStr.forEach((m, i) => { m.visible = true; m.scale.setScalar(1.8); m.position.set(xs[i], ys[i] + (i === 0 || tau < 0 ? 0.008 * Math.sin(T * 2 + i) : 0), 0); m.rotation.set(0, 0, i > 0 && tau > 0 && ys[i] > IM_BOT ? 0.22 * Math.sin(tau * 1.3 + i) : 0); });
+    imStr.forEach((m, i) => { m.visible = true; m.scale.setScalar(PORTRAIT ? 1.25 : 1.8); m.position.set(xs[i], ys[i] + (i === 0 || tau < 0 ? 0.008 * Math.sin(T * 2 + i) : 0), 0); m.rotation.set(0, 0, i > 0 && tau > 0 && ys[i] > IM_BOT ? 0.22 * Math.sin(tau * 1.3 + i) : 0); });
     // カメラ：魚の高さ → 水面の3本に寄る → 引いて3本とも見せる → フロロカーボンが着いたら魚へ寄る
     const e0 = ease((t - 1.2) / Math.max(1.5, k1 - 0.7)), eW = ease((t - t0 + 0.6) / 1.4), eA = ease(arr / 1.4);
     let pos = path(DPp(0.9, 0.95, 2.6), DPp(0.05, 2.93, 2.25), e0), tg = path(DPp(0.9, 1.15, 0), DPp(0, 2.66, 0), e0);
@@ -34098,10 +34100,10 @@ Object.assign(SHOTS, {
     if (tau > 0) [1, 2].forEach((i) => { const a = project(DPp(xs[i], IM_Y0, 0)), b = project(DPp(xs[i], ys[i] + 0.05, 0)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${i === 1 ? "#f4fbff" : "#ff9ec4"}" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round" opacity=".55"/>`; });
     if (tau > 0 && arr < 2.5) { const a = project(DPp(-1.5, IM_BOT, 0)), b = project(DPp(2.2, IM_BOT, 0)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${IM_OK}" stroke-width="5" stroke-dasharray="14 12" opacity=".8"/>`; html += `<div style="position:absolute;left:${Math.max(90, a.x - 10)}px;top:${a.y - 86}px;color:#b8ffd2;font-size:52px;font-weight:900;background:rgba(2,16,28,.78);padding:2px 18px;border-radius:12px">魚の高さ</div>`; }
     if (k >= 1) {
-      const sb = (x) => `<span style="font-size:36px">${x}</span>`, sub1 = ["道糸（竿からの糸）に使う", "ハリス（針の近くの糸）にも", "ハリス（針の近くの糸）にも"], sub3 = ["水より軽い → 浮く", "少し重い → ゆっくり", "重い → 速い"], on3 = [0.5, 2.6, 4.6], dx = [-330, -40, 330], dy = [260, 0, 60];
+      const sb = (x) => `<span style="font-size:${PORTRAIT ? 26 : 36}px">${x}</span>`, sub1 = ["道糸（竿からの糸）に使う", "ハリス（針の近くの糸）にも", "ハリス（針の近くの糸）にも"], sub3 = ["水より軽い → 浮く", "少し重い → ゆっくり", "重い → 速い"], on3 = [0.5, 2.6, 4.6], dx = [-330, -40, 330], dy = PORTRAIT ? [330, -40, 190] : [260, 0, 60];
       IM_STR.forEach(([c, nm], i) => {
         const al = fadeIn(t, k1 + 0.2 + i * 0.7, 0.3) * (i < 2 ? 1 - clamp01((arr + 0.4) / 0.3) : 1), s3 = tau > on3[i];
-        imLab(DPp(xs[i], ys[i], 0), nm, tau > 0 ? (s3 ? sb(sub3[i]) : "") : sb(sub1[i]), al, i === 2 ? "gold" : "", lerp(0, dx[i], eW) + (i === 2 ? -600 * eA : 0), lerp(200, (i === 1 ? -150 : -110) + dy[i], eW) + (i === 2 ? -90 * eA : 0));
+        imLab(DPp(xs[i], ys[i], 0), nm, tau > 0 ? (s3 ? sb(sub3[i]) : "") : sb(sub1[i]), al, i === 2 ? "gold" : "", lerp(0, dx[i], eW) + (i === 2 ? -600 * eA : 0), lerp(PORTRAIT ? 150 + i * 105 : 200, (i === 1 ? -150 : -110) + dy[i], eW) + (i === 2 ? -90 * eA : 0));
       });
     }
     imTop(0.45);
