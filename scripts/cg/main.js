@@ -33892,6 +33892,27 @@ Object.assign(SHOTS, {
   },
   // サムネ：魚の目の前に糸とエサのアップ。字は2行（s.l1・s.l2）
   im_thumb(t, d, s) {
+    const big = (l1, l2, x = 70, y = 250, f1 = 170, f2 = 240) => { html += `<div style="position:absolute;left:${x}px;top:${y}px;color:#fff;font-weight:900;line-height:1.08;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 5px #000,0 0 5px #000"><div style="font-size:${f1}px">${l1 || ""}</div><div style="font-size:${f2}px;color:#ffd23f">${l2 || ""}</div></div>`; };
+    if (s.v === 5) { // 食いつく瞬間のアップ
+      const tip = imHit(0.95, 40, false);
+      look(tip.clone().add(V(0.42, 0.1, 0.5)), tip.clone().add(V(-0.2, -0.02, 0)), 36, 0.03);
+      dpEnd(tip, 6);
+      html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.8),rgba(2,14,28,0))"></div>`;
+      big(s.l1, s.l2);
+      return;
+    }
+    if (s.v === 6) { // 2本の糸の対決：太くて透明 と 細くて茶色。魚が手前で見ている
+      imDuoSea(4, 64, { aA: 0.5, fish: { x: 0.02, y: 1.3, z: 1.0, yaw: 0.1, freq: 1.2 } });
+      imDuo.forEach((m, i) => { m.scale.set(i ? 3 : 2.2, 1, i ? 3 : 2.2); });
+      look(DPp(0.35, 1.28, 1.75), DPp(0.05, 1.25, 0), 40, 0.04);
+      dpEnd(DPp(0, 1.2, 0), 3);
+      const pA = project(DPp(-IM_DX, 1.75, 0)), pB = project(DPp(IM_DX, 1.75, 0));
+      const chip = (p, txt, bg, col) => { html += `<div style="position:absolute;left:${p.x}px;top:130px;transform:translateX(-50%);background:${bg};color:${col};font-size:112px;font-weight:900;padding:4px 30px;border-radius:22px;border:6px solid #fff;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.6)">${txt}</div>`; };
+      chip(pA, "太い透明", "rgba(210,240,255,.92)", "#0b2a44"); chip(pB, "細い茶色", "#7a431a", "#fff");
+      html += `<div style="position:absolute;left:0;right:0;top:0;height:260px;background:linear-gradient(rgba(2,14,28,.85),rgba(2,14,28,0))"></div><div style="position:absolute;left:0;right:0;bottom:0;height:420px;background:linear-gradient(rgba(2,14,28,0),rgba(2,14,28,.88))"></div>`;
+      html += `<div style="position:absolute;left:0;right:0;bottom:40px;text-align:center;color:#fff;font-weight:900;font-size:150px;white-space:nowrap;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 5px #000">${s.l1 || ""}<span style="color:#ffd23f">${s.l2 || ""}</span></div>`;
+      return;
+    }
     const { bp, mp } = imSea(8, 15, 0.8, 1.42);
     look(mp.clone().add(V(0.42, 0.1, 0.62)), mp.clone().add(V(-0.22, -0.03, 0)).lerp(bp.clone().add(V(-0.12, -0.02, 0)), 0.5), 34, 0.03);
     dpEnd(bp, 8);
