@@ -6,6 +6,7 @@
 ## 予約：cg-ito-mieru（「魚に釣り糸は見えている？」2分38秒。2026-12-18 オーナー依頼の特別制作）
 - **2026-12-19 6:06 JST オーナー go。「ハゼの回と差し替え。ハゼの回は無し」→ 12/19（土）18:17 の枠を cg-haze から cg-ito-mieru に入れかえた。** cg-haze の記録は long-posts-retired.json へ（YouTube lMTwCE9oPdg の予約はオーナーが Studio で取り消す）。cg-haze を別の枠に入れ直さない。ショート short-cg-haze・-b も出さない。
 - 第8版（cg-video 50312208068）。動画レビュー役5人「納得」、オーディエンス100人（模擬）は 開く61%・平均視聴62%・次の動画へ30%。サムネは docs/strategy/thumbs/cg-ito-mieru.jpg（im_thumb の案7。12/19 7:03 JST オーナー OK。yt-thumb で 20-Hsdm5pGs に付けた。long-media の .jpg は古い絵なので、アップロード後に yt-thumb で差しかえる）。固定コメント data/sns/yt-comments/cg-ito-mieru.txt。ショートは作っていない。終了画面（潮目の動画 XvL8P2kFZEE）はオーナーが Studio で付ける。
+- **12/19 7:07 JST オーナー「ショートも作っておいて」→ short-cg-ito-mieru（見分けたのはどっち？）・short-cg-ito-mieru-b（先に沈む糸はどれ？）を main に入れた。12/20（日）・12/21（月）21:17 に reserve-shorts が自動で出す。** im_* は縦の画面に対応（imPop・imLab・imDuoNames・im_race の PORTRAIT 分岐）。試しの書き出し cg-short 50399148981（publish=false、long-media preview/）。オーナーはハゼの回を非公開にし、収益化をオンにした（12/19）。YouTube 20-Hsdm5pGs、公開 12/19 18:17。
 - 9:23 の定期タスクは、この枠・cg-haze を触らない。
 
 ## 作りかけ：cg-fune-ito（船タチウオ「カウンター70mにテンヤはいる？」。**12月16日（水）の枠：cg-fune-ito を臨時タスクで制作中（2026-12-13〜）**）
