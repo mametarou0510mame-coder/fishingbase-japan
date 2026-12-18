@@ -3,7 +3,7 @@
 #   "sfx": [[時刻, 種類], ...]   時刻＝シーンの中の秒。"k2+0.3"（3行目のセリフの頭＋0.3秒）・"end-1.5"（シーンの終わりの1.5秒前）も書ける
 #                                種類＝whoosh・pop・ding・boom・riser・tick・sparkle・splash
 #   "mood": "calm" | "tense" | "none"   そのシーンの音楽（省くと前のシーンと同じ。最初は none）
-#   "tail": 秒   セリフのあとの無音の間。この間は音楽も消す（山場の前の無音）
+#   "tail": 秒   セリフのあとの間。この間の音楽は小さく残す（"tailmood": "calm" などで変えられる）
 # 2026-12-18 cg-ito-mieru（オーナー：「もっと凝った編集でワクワクする動画に」）で追加。
 import wave
 
@@ -61,6 +61,12 @@ def synth(kind, seed=0):
         n = int(0.8 * SR); t = np.arange(n) / SR
         x = _lp(rng.standard_normal(n).astype(np.float32), 5) - _lp(rng.standard_normal(n).astype(np.float32), 80)
         return x * np.minimum(1, t / 0.01) * np.exp(-t * 5) * 0.5
+    if kind == "bubbles":
+        n = int(1.4 * SR); t = np.arange(n) / SR; x = np.zeros(n, dtype=np.float32)
+        for i in range(9):
+            t0 = 0.05 + i * 0.14 + 0.05 * rng.random(); m = (t >= t0) & (t < t0 + 0.09); tt = t[m] - t0
+            x[m] += 0.3 * np.sin(2 * np.pi * (420 + 260 * rng.random() + 2600 * tt) * tt) * np.sin(np.pi * tt / 0.09)
+        return x * 0.5
     return np.zeros(1, dtype=np.float32)
 
 
@@ -94,6 +100,8 @@ def music(total, moods):
         i0, i1 = int(a * SR), min(n, int(b * SR))
         if m in ("calm", "tense"):
             gp[i0:i1] = 1.0
+        if m == "low":  # 無音の間：音楽を消しきらず、小さく残す
+            gp[i0:i1] = 0.35
         if m == "tense":
             ga[i0:i1] = 1.0
     sm = np.ones(int(0.35 * SR), dtype=np.float32); sm /= sm.sum()
@@ -135,7 +143,7 @@ def apply(path, timeline, total):
         tail = s.get("tail", 0)
         moods.append((it["start"], it["end"] - tail, cur))
         if tail:
-            moods.append((it["end"] - tail, it["end"], "none"))
+            moods.append((it["end"] - tail, it["end"], s.get("tailmood", "low")))  # tailmood：間の音楽（既定は小さく残す）
         for j, (spec, kind) in enumerate(s.get("sfx", [])):
             x = synth(kind, si * 10 + j).astype(np.float32)
             i0 = int(max(0, _at(spec, it)) * SR)

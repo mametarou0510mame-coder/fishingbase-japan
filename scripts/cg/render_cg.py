@@ -60,9 +60,9 @@ def frame_args(timeline, total, tg, T_offset=0.0):
     if s.get("nocap") or cap == "-":  # caps の "-"：その行は字幕なし（画面の大きな文字に任せる）
         cap = ""
     dim = 0.0
-    if idx > 0:
+    if idx > 0 and not s.get("nodim"):  # nodim：場面の頭と終わりを暗くしない（場面の側でカメラ移動や泡でつなぐ）
         dim = max(dim, 1 - t / 0.35)
-    if idx < len(timeline) - 1:
+    if idx < len(timeline) - 1 and not s.get("nodim"):
         dim = max(dim, 1 - (d - t) / 0.25)
     if idx == len(timeline) - 1:
         dim = max(dim, 1 - (d - t) / 1.0)
