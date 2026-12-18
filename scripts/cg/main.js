@@ -33795,7 +33795,7 @@ const imRock = (() => {
   for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), kk = 1 + 0.1 * Math.sin(3 * x + 1) * Math.sin(2.3 * y) + 0.09 * Math.sin(5 * z + 2 * x) + 0.05 * Math.sin(9 * y + 4 * z) + 0.03 * Math.sin(17 * x + 13 * z); q.setXYZ(i, x * kk * 1.25, y * kk * 0.9, z * kk); }
   g.computeVertexNormals();
   { const cs = []; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), v = 0.75 + 0.3 * Math.sin(7 * x + 3 * y) * Math.sin(6 * z + 2 * y) + 0.2 * Math.sin(19 * x + 23 * z + 11 * y); cs.push(v, v * 0.96, v * 0.9); } g.setAttribute("color", new THREE.Float32BufferAttribute(cs, 3)); }
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x46525a, roughness: 1, emissive: 0x1e2a31, emissiveIntensity: 1, vertexColors: true }));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4f5d66, roughness: 1, emissive: 0x24323a, emissiveIntensity: 1, vertexColors: true }));
   m.position.set(-4.3, 0.55, -1.45); m.visible = false; dpGrp.add(m);
   return m;
 })();
@@ -34056,7 +34056,7 @@ Object.assign(SHOTS, {
     imBub(t, 0.75, 54, 5);
     // 沈んだあと（糸の通り道）
     if (tau > 0) [1, 2].forEach((i) => { const a = project(DPp(xs[i], IM_Y0, 0)), b = project(DPp(xs[i], ys[i] + 0.05, 0)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${i === 1 ? "#f4fbff" : "#ff9ec4"}" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round" opacity=".55"/>`; });
-    if (tau > 0 && arr < 2.5) { const a = project(DPp(-1.5, IM_BOT, 0)), b = project(DPp(2.2, IM_BOT, 0)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${IM_OK}" stroke-width="5" stroke-dasharray="14 12" opacity=".8"/>`; html += `<div style="position:absolute;left:${a.x - 10}px;top:${a.y - 86}px;color:#b8ffd2;font-size:52px;font-weight:900;background:rgba(2,16,28,.78);padding:2px 18px;border-radius:12px">魚の高さ</div>`; }
+    if (tau > 0 && arr < 2.5) { const a = project(DPp(-1.5, IM_BOT, 0)), b = project(DPp(2.2, IM_BOT, 0)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${IM_OK}" stroke-width="5" stroke-dasharray="14 12" opacity=".8"/>`; html += `<div style="position:absolute;left:${Math.max(90, a.x - 10)}px;top:${a.y - 86}px;color:#b8ffd2;font-size:52px;font-weight:900;background:rgba(2,16,28,.78);padding:2px 18px;border-radius:12px">魚の高さ</div>`; }
     if (k >= 1) {
       const sb = (x) => `<span style="font-size:36px">${x}</span>`, sub1 = ["道糸（竿からの糸）に使う", "ハリス（針の近くの糸）にも", "ハリス（針の近くの糸）にも"], sub3 = ["水より軽い → 浮く", "少し重い → ゆっくり", "重い → 速い"], on3 = [0.5, 2.6, 4.6], dx = [-330, -40, 330], dy = [260, 0, 60];
       IM_STR.forEach(([c, nm], i) => {
@@ -34111,10 +34111,10 @@ Object.assign(SHOTS, {
     html += `<div style="position:absolute;left:${lerp(1960, 960, imBack(a))}px;top:170px;width:820px;background:rgba(8,28,52,.84);border:3px solid rgba(255,255,255,.35);border-radius:28px;padding:30px 40px;color:#fff">
       <b style="background:${IM_OK};color:#fff;padding:6px 26px;border-radius:999px;font-size:38px">今日の持ち帰り</b><div style="font-size:42px;font-weight:900;margin-top:16px;color:#cfe9f5">糸は、<span style="color:#e0b27a">背景との色の差</span>で目立つ</div>
       <div style="font-size:66px;font-weight:900;margin-top:16px">糸は、<span style="color:${IM_OK}">沈み方</span>でもえらべる</div>
-      ${row(fadeIn(t, k0 + 0.2, 0.3), "#c8f24a", "浮かせたい", "PE")}${row(fadeIn(t, k0 + 1.9, 0.3), "#ff9ec4", "早く沈めたい", "フロロカーボン")}${row(fadeIn(t, k0 + 4.2, 0.3), "#f4fbff", "ゆっくり", "ナイロン")}
+      ${row(fadeIn(t, k0 + 0.2, 0.3), "#c8f24a", "浮かせたい", "PE（道糸）")}${row(fadeIn(t, k0 + 1.9, 0.3), "#ff9ec4", "早く沈めたい", "フロロカーボン")}${row(fadeIn(t, k0 + 4.2, 0.3), "#f4fbff", "ゆっくり", "ナイロン")}
       <div style="font-size:46px;font-weight:900;margin-top:24px;border-top:2px solid rgba(255,255,255,.25);padding-top:16px;opacity:${fadeIn(t, k1, 0.3)}">あなたの糸は、<span style="color:${IM_Q}">何色？</span><br>コメントで教えてください</div>
       <div style="font-size:34px;font-weight:800;margin-top:10px;color:#cfe9f5">※軽い仕掛けのとき。切れた糸は、持ち帰りましょう</div></div>`;
-    html += `<div style="position:absolute;left:70px;top:170px;opacity:${fadeIn(t, k1 + 0.4, 0.4)};background:#10345a;border:4px solid ${IM_Q};color:#fff;font-size:44px;font-weight:900;padding:10px 28px;border-radius:20px;line-height:1.35">このあと ▶ 糸もエサも合ったのに、<br><span style="color:${IM_Q}">魚がいない？</span></div>`;
+    html += `<div style="position:absolute;left:70px;top:170px;opacity:${fadeIn(t, 0.5, 0.4)};background:#10345a;border:4px solid ${IM_Q};color:#fff;font-size:44px;font-weight:900;padding:10px 28px;border-radius:20px;line-height:1.35">このあと ▶ 糸もエサも合ったのに、<br><span style="color:${IM_Q}">魚がいない？</span></div>`;
     dpNote("クロダイの動きはイメージ。針は大きく表示");
   },
   // 次の謎：糸は合った・エサも届いた。なのに魚がいない → 海を上から見て、流れに色をつけると潮目（流れの境目）と魚のいる場所が見える → 終了画面の枠
