@@ -33,7 +33,7 @@ def build(tl):
         for ln in s["lines"]:
             cues.append((c, c + ln["dur"], ln))
             c += ln["dur"] + GAP
-        end = max(c - GAP + TAIL, t + s.get("min", 0))
+        end = max(c - GAP + TAIL, t + s.get("min", 0)) + s.get("tail", 0)  # tail：セリフのあとの無音の間（秒）
         if s.get("chapter") and s["chapter"] != last_ch and s["type"] != "summary":
             no += 1
         last_ch = s.get("chapter")
@@ -57,7 +57,7 @@ def frame_args(timeline, total, tg, T_offset=0.0):
             k = kmap[i] if kmap else i
         if c0 - 0.05 <= tg <= c1 + GAP:
             cap = (s.get("caps") or [None] * 99)[i] or ln["text"]  # caps：字幕だけ短く・強調つきにする
-    if s.get("nocap"):
+    if s.get("nocap") or cap == "-":  # caps の "-"：その行は字幕なし（画面の大きな文字に任せる）
         cap = ""
     dim = 0.0
     if idx > 0:
@@ -223,6 +223,8 @@ def finish(slug, d, timeline, total):
     tl_old = [{"cues": it["cues"]} for it in timeline]
     render.mix_audio(tl_old, total, audio)
     render_long.add_ambient(audio)
+    import sfx  # 効果音と音楽（台本に sfx・mood があるときだけ。scripts/cg/sfx.py）
+    sfx.apply(audio, timeline, total)
     os.makedirs("build/long", exist_ok=True)
     out = f"build/long/{slug}.mp4"
     subprocess.run(
