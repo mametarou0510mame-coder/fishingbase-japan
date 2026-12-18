@@ -33698,6 +33698,476 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// 【見える化】魚に釣り糸は見えている？（cg-ito-mieru、im_*）2026-12-18 オーナー：「もっと凝った編集でワクワクする動画に。視覚効果もふんだんに」
+// 構成は「謎の連鎖」（つかみ → 謎①〜④ → 回収 → 持ち帰り → 次の動画の謎）。台本 docs/strategy/scripts/cg-ito-mieru.md。
+// 事実は docs/research/fish-knowledge.md「釣り糸の屈折率と比重」（サンライン）・「魚の視覚」（川村・有馬 2009 の要旨）。
+// 第2版（動画レビュー役5人の指摘）：黒い暗転をやめてカメラ移動・泡でつなぐ／平らな図をやめ、3D の海に本物の糸と魚を置く／
+// 数字のカードをやめる／答えを先に言う／沈む競争は3本とも見える引きの絵／ヒットを長く／終了画面の枠に絵を入れる。
+// 糸の沈み方は比重からの簡単な計算（速さ ∝ √(比重−1)）。動きはすべて t だけで決まる。
+// =====================================================================
+const IM_Q = "#ffa94d", IM_OK = "#2ecc71"; // 問い＝橙、答え＝緑
+const IM_LN = V(-2.2, 9, 0); // 道糸の向き（斜め上へ）
+const imBack = (x) => { x = clamp01(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+// 文字が弾んで出る（a：0〜1 の進み）
+function imPop(txt, x, y, size, a, o = {}) {
+  if (a <= 0 || (o.al ?? 1) <= 0.01) return;
+  const sc = (o.from ?? 0.4) + (1 - (o.from ?? 0.4)) * imBack(a);
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%) scale(${sc}) rotate(${o.rot ?? 0}deg);opacity:${Math.min(1, a * 3) * (o.al ?? 1)};font-size:${size}px;font-weight:900;color:${o.col ?? "#fff"};white-space:nowrap;line-height:1.2;text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 26px rgba(0,0,0,.65);${o.bg ? `background:${o.bg};padding:8px 36px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-shadow:none;` : ""}${o.css ?? ""}">${txt}</div>`;
+}
+const imNote = (txt) => { html += `<div style="position:absolute;left:70px;bottom:196px;color:#eaf6ff;font-size:28px;font-weight:800;text-shadow:0 2px 6px #000,0 0 3px #000">※${txt}</div>`; };
+const imTop = (a = 0.6) => { html += `<div style="position:absolute;left:0;right:0;top:0;height:380px;background:linear-gradient(rgba(2,14,28,${a}),rgba(2,14,28,0))"></div>`; };
+// 札（引き出し線なし。糸のすぐ横に置く）
+function imLab(world3, text, sub, a, cls = "", dx = 0, dy = -110) {
+  if (a <= 0.01) return;
+  const p = project(world3);
+  if (p.behind) return;
+  html += `<div class="lab ${cls}" style="left:${Math.max(200, Math.min(W - 200, p.x + dx))}px;top:${p.y + dy}px;opacity:${a};font-size:44px;transform:translate(-50%,-100%) scale(${0.85 + 0.15 * a})">${text}${sub ? `<small>${sub}</small>` : ""}</div>`;
+}
+// 白い光（カットの切りかえ）と、広がる輪
+const imFlash = (a) => { if (a > 0.01) html += `<div style="position:absolute;inset:0;background:#fff;opacity:${clamp01(a)}"></div>`; };
+const imRing = (x, y, k, col = "#fff") => { if (k > 0 && k < 1) html += `<div style="position:absolute;left:${x}px;top:${y}px;width:${k * 900}px;height:${k * 900}px;transform:translate(-50%,-50%);border:${14 * (1 - k)}px solid ${col};border-radius:50%;opacity:${1 - k}"></div>`; };
+// 泡のワイプ（場面の切りかえ。新しい場面の上を、泡がかけ上がる）
+function imBub(t, dur = 0.75, n = 54, seed = 7) {
+  if (t < 0 || t > dur) return;
+  const r = rng(900 + seed), u = t / dur;
+  let g = "";
+  for (let i = 0; i < n; i++) { const x = r() * W, sz = 12 + r() * 64, sp = 0.75 + r() * 0.9, y = H + 90 + 80 * r() - u * sp * (H + 380); g += `<circle cx="${x + 26 * Math.sin(t * 9 + i)}" cy="${y}" r="${sz}" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.85)" stroke-width="3"/>`; }
+  html += `<div style="position:absolute;inset:0;background:#bfe9ff;opacity:${0.6 * clamp01(1 - u / 0.4)}"></div><svg width="${W}" height="${H}" style="position:absolute;left:0;top:0;opacity:${1 - u * u}">${g}</svg>`;
+}
+// 針とオキアミ（フカセの部品）を dp の海に置く
+function imBait(p, T, vis = 1, bait = true) {
+  const U2 = fsTerm.userData;
+  fsTerm.visible = true;
+  Object.entries(U2.hooks).forEach(([k, h]) => (h.m.visible = k === "chinu"));
+  U2.oki.visible = bait;
+  fsTerm.position.copy(p); fsTerm.scale.setScalar(vis); fsTerm.rotation.set(0, 0, 0);
+  U2.hk.rotation.set(0, 0.25 + 0.15 * Math.sin(T * 0.9), 0);
+  rlPointPivot(U2.pv, V(0.06 * Math.sin(T * 0.8), -1, 0).normalize());
+  fsTerm.userData.hookIdx = 1;
+  dpShadowOn(fsTerm);
+}
+// 糸の切れ端3本（PE・ナイロン・フロロカーボン。太さは大きく表示）
+const IM_STR = [[0xc8f24a, "PE（より糸）"], [0xf4fbff, "ナイロン"], [0xff9ec4, "フロロカーボン"]];
+const imStr = IM_STR.map(([c], i) => {
+  const pts = [];
+  for (let j = 0; j <= 20; j++) { const u = j / 20; pts.push(V((u - 0.5) * 0.46, 0.022 * Math.sin(u * 8 + i * 2.1), 0.03 * Math.sin(u * 6 + i))); }
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.011, 8), new THREE.MeshStandardMaterial({ color: c, roughness: 0.25, emissive: c, emissiveIntensity: 0.35 }));
+  m.visible = false; dpGrp.add(m);
+  return m;
+});
+// 2本の糸（左＝太くて透明、右＝細くて茶色。太さの比は 2：1、どちらも大きく表示）
+const IM_DX = 0.5;
+const imDuo = [[0xeaf8ff, 0.012, true], [0x6b3d18, 0.006, false]].map(([c, r, tr]) => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 7, 10), new THREE.MeshStandardMaterial({ color: c, roughness: tr ? 0.12 : 0.85, transparent: true, opacity: 1, emissive: c, emissiveIntensity: tr ? 0.3 : 0.4 }));
+  m.visible = false; dpGrp.add(m);
+  return m;
+});
+// 謎①の2本（ナイロン・フロロカーボン。同じ太さ、見え方だけ変える）
+const imWt = [0, 1].map(() => {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 7, 10), new THREE.MeshStandardMaterial({ color: 0xf2fbff, roughness: 0.12, transparent: true, opacity: 1, emissive: 0xeaf8ff, emissiveIntensity: 0.5 }));
+  m.visible = false; dpGrp.add(m);
+  return m;
+});
+// 延縄（模式）：幹のロープと、茶色・透明を交互に付けた枝の糸
+const imRope = (() => {
+  const g = new THREE.Group(), pts = [];
+  for (let i = 0; i <= 34; i++) { const x = -8.5 + i * 0.5; pts.push(V(x, 3.2 + 0.03 * Math.sin(x * 1.3), 0)); }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.018, 8), new THREE.MeshStandardMaterial({ color: 0xe9d9a8, roughness: 0.8 })));
+  for (let i = 0; i < 16; i++) {
+    const x = -7.5 + i, brown = i % 2 === 0, y0 = 3.2 + 0.03 * Math.sin(x * 1.3);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), new THREE.MeshStandardMaterial(brown ? { color: 0xa5642a, roughness: 0.8, emissive: 0x7a4416, emissiveIntensity: 0.55 } : { color: 0xeaf8ff, roughness: 0.12, transparent: true, opacity: 0.6, emissive: 0xeaf8ff, emissiveIntensity: 0.6 }));
+    b.scale.y = 0.62; b.position.set(x, y0 - 0.31, 0); g.add(b);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.006, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0xdfe7ee, metalness: 0.7, roughness: 0.3 }));
+    h.position.set(x + 0.035, y0 - 0.62, 0); h.rotation.z = Math.PI; g.add(h);
+  }
+  g.userData.fish = [[2, 3], [5, 7], [8, 11], [9, 15], [11, 20], [12, 24]].map(([i, at]) => {
+    const x = -7.5 + i, f = new THREE.Mesh(uwBallMesh.geometry, new THREE.MeshStandardMaterial({ color: 0xdfeaf2, metalness: 0.3, roughness: 0.35, emissive: 0x8aa6b8, emissiveIntensity: 0.35 }));
+    f.scale.set(0.42, 0.3, 0.22); f.rotation.x = -Math.PI / 2; f.position.set(x + 0.04, 3.2 - 0.62 - 0.21, 0); f.userData.at = at; g.add(f);
+    return f;
+  });
+  g.visible = false; dpGrp.add(g);
+  return g;
+})();
+// 暗い岩（コントラストの場面で、糸の後ろに来る暗い背景）
+const imRock = (() => {
+  const g = new THREE.SphereGeometry(1.7, 56, 36), q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), kk = 1 + 0.1 * Math.sin(3 * x + 1) * Math.sin(2.3 * y) + 0.09 * Math.sin(5 * z + 2 * x) + 0.05 * Math.sin(9 * y + 4 * z) + 0.03 * Math.sin(17 * x + 13 * z); q.setXYZ(i, x * kk * 1.25, y * kk * 0.9, z * kk); }
+  g.computeVertexNormals();
+  { const cs = []; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), v = 0.75 + 0.3 * Math.sin(7 * x + 3 * y) * Math.sin(6 * z + 2 * y) + 0.2 * Math.sin(19 * x + 23 * z + 11 * y); cs.push(v, v * 0.96, v * 0.9); } g.setAttribute("color", new THREE.Float32BufferAttribute(cs, 3)); }
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4f5d66, roughness: 1, emissive: 0x24323a, emissiveIntensity: 1, vertexColors: true }));
+  m.position.set(-4.3, 0.55, -1.45); m.visible = false; dpGrp.add(m);
+  return m;
+})();
+const imReset = () => { imRock.visible = false; imWt.forEach((m) => (m.visible = false)); imStr.forEach((m) => { m.visible = false; m.scale.setScalar(1); }); imDuo.forEach((m) => (m.visible = false)); imRope.visible = false; };
+// はじめの海：針とエサ・道糸・寄ってくるクロダイ。ap：寄り具合（0＝遠い、1＝目の前）、by：エサの高さ
+function imSea(t, T, ap, by = 1.15, o = {}) {
+  uwBase(7, { camY: 1.2 });
+  imReset();
+  const bp = DPp(0.02 * Math.sin(T * 0.7), by + 0.02 * Math.sin(T * 1.1), 0);
+  imBait(bp, T, 2.4, o.bait !== false);
+  dpLine.material.color.setHex(0xe6f6ff); // 透明な糸（白っぽく）
+  dpLineSet(bp.clone().sub(DP).add(V(0, 0.02, 0)), bp.clone().sub(DP).add(IM_LN), 0.0013);
+  const f = o.fish === false ? null : fkGet("kurodai", 71, 42);
+  const mp = DPp(lerp(1.15, 0.2, ap), 1.12 + 0.025 * Math.sin(T * 0.8), 0.03);
+  if (f) { fkHookAt(f, mp, Math.PI - 0.03 + 0.03 * Math.sin(T * 0.6), T, { freq: lerp(1.5, 0.9, ap), amp: 0.06, seed: 2 }); dpShadowOn(f.object); }
+  dpLife(T);
+  return { bp, mp, f };
+}
+// 道糸を走る光（SVG）。u：0〜1 の位置
+function imGlint(bp, u, a = 1) {
+  const p0 = project(bp.clone().add(V(0, 0.02, 0))), p1 = project(bp.clone().add(IM_LN.clone().multiplyScalar(0.2)));
+  const x = lerp(p0.x, p1.x, u), y = lerp(p0.y, p1.y, u), dx = (p1.x - p0.x) * 0.09, dy = (p1.y - p0.y) * 0.09;
+  lines += `<line x1="${x - dx}" y1="${y - dy}" x2="${x + dx}" y2="${y + dy}" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="${0.9 * a * Math.sin(Math.PI * clamp01(u))}"/><circle cx="${x}" cy="${y}" r="16" fill="#fff" opacity="${0.35 * a * Math.sin(Math.PI * clamp01(u))}"/>`;
+}
+// 2本の糸の海。o.aA・o.aB：糸の見え方、o.fish：{ x, y, z, yaw, pitch, freq }（クロダイ。右向きが yaw 0）
+function imDuoSea(t, T, o = {}) {
+  uwBase(7, { camY: 1.2, surfY: 6 });
+  imReset();
+  imDuo.forEach((m, i) => { m.visible = true; m.position.set((i ? 1 : -1) * IM_DX + 0.005 * Math.sin(T * 0.8 + i * 2), 3.75, 0); m.rotation.set(0, 0, 0.004 * Math.sin(T * 0.7 + i)); m.material.opacity = i ? (o.aB ?? 1) : (o.aA ?? 0.85); });
+  imRock.visible = !!o.rock;
+  let f = null;
+  if (o.fish) { f = fkGet("kurodai", 71, 42); if (f) { fkPlace(f, DPp(o.fish.x, o.fish.y ?? 1.2, o.fish.z ?? 0.16), o.fish.yaw ?? 0, o.fish.pitch ?? 0, T, { freq: o.fish.freq ?? 1.1, amp: 0.07, seed: 2 }); dpShadowOn(f.object); } }
+  dpLife(T);
+  return f;
+}
+// 2本の糸の名前（糸の横に出す）
+function imDuoNames(a, big = true, y = 1.42) {
+  if (a <= 0.01) return;
+  const pA = project(DPp(-IM_DX, y, 0)), pB = project(DPp(IM_DX, y, 0)), fs = big ? 54 : 46, ss = big ? 46 : 44;
+  html += `<div class="lab" style="left:${Math.max(350, pA.x - (big ? 300 : 270))}px;top:${pA.y}px;opacity:${a};font-size:${fs}px">太くて透明<small style="font-size:${ss}px">直径0.12mm・無色のナイロン</small></div>`;
+  html += `<div class="lab gold" style="left:${Math.min(1640, pB.x + (big ? 300 : 270))}px;top:${pB.y}px;opacity:${a};font-size:${fs}px">細くて茶色<small style="font-size:${ss}px">直径0.06mm・茶色の絹</small></div>`;
+}
+// 糸の沈む競争の位置：PE は浮いたまま、ナイロン・フロロカーボンは比重からの計算（速さ ∝ √(比重−1)）
+const IM_SURF = 3.0, IM_BOT = 0.85, IM_VF = 0.38, IM_VN = IM_VF * Math.sqrt(0.14 / 0.78);
+const IM_Y0 = IM_SURF - 0.27; // 水面のすぐ下でそろえて、同時に放す
+const imStrY = (i, tau) => (i === 0 ? Math.min(IM_SURF - 0.03, IM_Y0 + 0.09 * Math.max(0, tau)) : Math.max(IM_BOT, IM_Y0 - (i === 1 ? IM_VN : IM_VF) * Math.max(0, tau)));
+// ヒットの場面（回収と持ち帰りで続けて使う）。tt：掛かってからの秒。戻り値＝針先
+function imHit(tt, T, cam = true) {
+  uwBase(7, { camY: 1.2 });
+  imReset();
+  const sl = tt < 1.3 ? tt * 0.4 : 0.52 + (tt - 1.3), TT = T + sl; // はじめの1.3秒はスロー
+  const bp = DPp(0.1 + 0.03 * Math.sin(sl * 2.1), 1.15 + 0.03 * Math.sin(sl * 2.7), 0);
+  imBait(bp, TT, 1.7, false);
+  const f = fkGet("kurodai", 71, 42), ang = Math.PI - 0.55 + 0.1 * Math.sin(sl * 3.1);
+  const tip = fsHit(f, ang, TT, { freq: 3.2, amp: 0.13, seed: 2 });
+  if (f) { dpShadowOn(f.object); if (f.mesh.mouth) f.mesh.mouth(1); window.__hitGap = fkMouthAt(f, { k: fsTerm.userData.hitK }).distanceTo(tip); }
+  dpLineSet(bp.clone().sub(DP).add(V(0, 0.02, 0)), bp.clone().sub(DP).add(IM_LN), 0.0013);
+  dpLife(TT);
+  if (cam) {
+    const R = lerp(0.42, 0.8, ease(tt / 3.2)), az = -0.35 + 0.5 * ease(tt / 5.5);
+    look(tip.clone().add(V(Math.sin(az) * R, 0.07 + 0.05 * ease(tt / 4), Math.cos(az) * R)), tip.clone().add(V(0.05 + 0.1 * ease(tt / 3.2), 0, 0)), 36, 0.03);
+    dpEnd(tip.clone(), 10);
+  }
+  // 口もとから上がる泡
+  const p = project(tip);
+  let g = "";
+  for (let i = 0; i < 16; i++) { const age = (sl * 0.9 + i * 0.17) % 1.6, r0 = rng(40 + i)(); if (tt > i * 0.05) g += `<circle cx="${p.x + (r0 - 0.5) * 150 + 22 * Math.sin(age * 6 + i)}" cy="${p.y - 20 - age * 330}" r="${5 + r0 * 13}" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.75)" stroke-width="2.5" opacity="${clamp01(1.6 - age) * clamp01(4 - tt * 0.9)}"/>`; }
+  lines += g;
+  return tip;
+}
+
+Object.assign(SHOTS, {
+  // つかみ：魚の目の横から。エサと針、上へ伸びる糸が光る。文字は1つずつ入れかえる
+  im_hook(t, d, s, k) {
+    const T = t + 3, ap = ease(t / Math.max(8, d * 0.9));
+    const { bp, mp } = imSea(t, T, ap * 0.8, 1.42);
+    const kk = ease(t / d);
+    look(mp.clone().add(V(0.5 - 0.12 * kk, 0.16, 0.9 - 0.2 * kk)), mp.clone().add(V(-0.12, 0.05, 0)).lerp(bp.clone().add(V(0.05, 0, 0)), 0.42), 38, 0.03);
+    dpEnd(bp, 8);
+    imGlint(bp, ((t * 0.42) % 1.6) - 0.1, 1);
+    imTop();
+    if (s.clean) return;
+    if (k < 1) {
+      const t0 = (s._k0 ?? 0.6), ws = [["糸を細くした。", 0, -2], ["透明にした。", 1.5, 2], ["それでも、<span style='color:" + IM_Q + "'>食わない。</span>", 2.9, -2]];
+      ws.forEach(([w, dt, rot], i) => { const t1 = i < 2 ? t0 + ws[i + 1][1] : 99; if (t < t1) imPop(w, W / 2, 215, i === 2 ? 96 : 84, (t - t0 - dt) / 0.3, { rot }); });
+    } else {
+      const a = (t - (s._k1 ?? 5)) / 0.4;
+      imPop("この糸、魚には<span style='color:" + IM_Q + "'>見えている？</span>", W / 2, 215, 100, a);
+      const p = project(bp.clone().add(IM_LN.clone().multiplyScalar(0.05)));
+     
+     
+    }
+    dpNote("クロダイの動きはイメージ。針とエサは大きく表示");
+  },
+  // サムネ：魚の目の前に糸とエサのアップ。字は2行（s.l1・s.l2）
+  im_thumb(t, d, s) {
+    const { bp, mp } = imSea(8, 15, 0.8, 1.42);
+    look(mp.clone().add(V(0.42, 0.1, 0.62)), mp.clone().add(V(-0.22, -0.03, 0)).lerp(bp.clone().add(V(-0.12, -0.02, 0)), 0.5), 34, 0.03);
+    dpEnd(bp, 8);
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1100px;background:linear-gradient(90deg,rgba(2,14,28,.82),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:70px;top:250px;color:#fff;font-weight:900;line-height:1.08;text-shadow:0 8px 30px rgba(0,0,0,.8),0 0 4px #000"><div style="font-size:190px">${s.l1 || ""}</div><div style="font-size:250px;color:${IM_Q}">${s.l2 || ""}</div></div>`;
+  },
+  // 謎①：3D の海。2本の糸（ナイロン・フロロカーボン）が水面から入ってくる → フロロカーボンのほうが水になじんで見えにくい（見え方はイメージ）
+  im_water(t, d, s, k) {
+    const T = t + 20, k1 = s._k1 ?? 4;
+    uwBase(5, { camY: 2, surfY: IM_SURF });
+    imReset();
+    const drop = ease((t - 0.2) / 1.2), fade = ease((t - 1.3) / 2.2), xs = [-0.55, 0.55];
+    imWt.forEach((m, i) => { m.visible = true; m.position.set(xs[i] + 0.006 * Math.sin(T + i * 2), lerp(IM_SURF + 0.15, 0.45, drop) + 3.5, 0); m.material.opacity = i ? lerp(1, 0.28, fade) : lerp(1, 0.7, fade); m.material.emissiveIntensity = i ? lerp(0.6, 0.02, fade) : lerp(0.6, 0.35, fade); });
+    dpLife(T);
+    const e = ease(t / d), eT = ease((t - 0.9) / 2.6);
+    look(path(DPp(-0.3, 2.25, 2.7), DPp(0.45, 1.65, 2.05), e), path(DPp(0, 2.35, 0), DPp(0.08, 1.72, 0), eT), 46, 0.05);
+    uwSurf(T, 0.6);
+    dpEnd(DPp(0, 1.9, 0), 2);
+    html += `<div style="position:absolute;inset:0;background:linear-gradient(rgba(14,96,140,.45),rgba(14,96,140,.15) 45%,rgba(14,96,140,0) 70%)"></div>`;
+    imFlash(1 - t / 0.3);
+    // 糸が入るときの泡
+    let g = "";
+    xs.forEach((x, i) => { for (let j = 0; j < 12; j++) { const age = t - 0.25 - j * 0.06, p = project(DPp(x, lerp(IM_SURF, 0.6, ease((t - 0.2 - j * 0.03) / 1.2)) + 0.1 + age * 0.5, 0)), r0 = rng(60 + i * 20 + j)(); if (age > 0 && age < 1.6) g += `<circle cx="${p.x + (r0 - 0.5) * 90}" cy="${p.y}" r="${4 + r0 * 12}" fill="rgba(255,255,255,.15)" stroke="rgba(255,255,255,.8)" stroke-width="2.5" opacity="${clamp01(1.6 - age)}"/>`; } });
+    lines += g;
+    // 光が当たった所のきらめき（ナイロンのほうが強い）
+    xs.forEach((x, i) => { const p = project(DPp(x, 1.75 + 0.7 * Math.sin(t * 1.3 + i * 2), 0)); if (t > 1.5) html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;width:${i ? 14 : 44}px;height:${i ? 14 : 44}px;transform:translate(-50%,-50%);background:#fff;border-radius:50%;filter:blur(${i ? 4 : 9}px);opacity:${(i ? 0.25 : 0.9) * (0.6 + 0.4 * Math.sin(t * 9 + i))}"></div>`; });
+    imTop(0.45);
+    const sb = (x) => `<span style="font-size:36px">${x}</span>`;
+    imLab(DPp(xs[0], 1.7, 0), "ナイロン", k >= 1 ? sb("光って、まだ見える") : "", fadeIn(t, 1.0, 0.4), "", -250, 40);
+    imLab(DPp(xs[1], 1.7, 0), "フロロカーボン", k >= 1 ? sb("水になじんで、見えにくい") : "", fadeIn(t, 1.4, 0.4), "gold", 300, 40);
+    if (k < 1) imPop("水に入れると、<span style='color:" + IM_Q + "'>見えにくくなる</span>", W / 2, 195, 84, (t - 0.4) / 0.3);
+    else {
+      imPop("なかでも <span style='color:" + IM_OK + "'>フロロカーボン</span>", W / 2, 195, 92, (t - k1) / 0.3);
+      imPop("光の曲がり方が、<span style='color:" + IM_OK + "'>水に近い</span>から（メーカーの説明）", W / 2, 800, 54, (t - k1 - 1.8) / 0.3, { bg: "rgba(2,16,28,.85)" });
+    }
+    dpNote("糸は太く表示。見え方はイメージ（屈折率：水1.33・ナイロン1.53・フロロカーボン1.42。メーカーの資料から）");
+  },
+  // 問い：3D の海に、太くて透明な糸と、細くて茶色い糸。奥から魚が来る。魚が見分けたのはどっち？ → 間のカウント
+  im_q(t, d, s, k) {
+    const T = t + 60, te = d - (s.tail ?? 0);
+    imDuoSea(t, T, { fish: { x: lerp(-3.4, -2.3, t / d), z: -0.8, yaw: 0.05 * Math.sin(T * 0.7), freq: 1.2 } });
+    look(DPp(0.45 * Math.sin((Math.PI * t) / d), 1.3 + 0.08 * Math.sin((Math.PI * t) / d), lerp(3.3, 2.5, ease(t / d))), DPp(0, 1.22, 0), 40, 0.05);
+    dpEnd(DPp(0, 1.2, 0), 3);
+    imTop();
+    imBub(t, 0.75, 54, 2);
+    imDuoNames(fadeIn(t, 1.2, 0.5));
+    imPop("ここで、問題", W / 2, 195, 70, (t - 0.3) / 0.3, { bg: IM_Q, col: "#3a1c00", al: 1 - fadeIn(t, 2.9, 0.3) });
+    const pulse = 1 + 0.06 * Math.sin(t * 7);
+    imPop("魚が見分けたのは、<span style='color:" + IM_Q + "'>どっち？</span>", W / 2, 205, 104 * (t > te ? pulse : 1), (t - 3.1) / 0.4);
+    if (t > te) { // 間：残り時間の輪
+      const u = clamp01((t - te) / Math.max(0.5, (s.tail ?? 2) - 0.2));
+      html += `<svg width="${W}" height="${H}" style="position:absolute;left:0;top:0"><circle cx="${W / 2}" cy="660" r="86" fill="rgba(2,16,28,.55)" stroke="rgba(255,255,255,.25)" stroke-width="12"/><circle cx="${W / 2}" cy="660" r="86" fill="none" stroke="${IM_Q}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${540 * (1 - u)} 540" transform="rotate(-90 ${W / 2} 660)"/><text x="${W / 2}" y="692" fill="#fff" font-size="92" font-weight="900" text-anchor="middle">?</text></svg>`;
+    }
+    dpNote("糸は太く表示。クロダイの動きはイメージ");
+  },
+  // 答え：先に答え（細くて茶色い糸）。魚は透明な糸を気づかず通り、茶色い糸には目を向ける（避けるのではない）→ 太さよりコントラスト
+  im_ans(t, d, s, k) {
+    const T = t + 75, k1 = s._k1 ?? 3, k2 = s._k2 ?? 11;
+    const tA = Math.max(0.6, k1 - 1.2), u = clamp01((t - tA) / 5.0), ts = tA + 5.0, af = Math.max(0, t - ts);
+    const fx = lerp(-2.3, 0.02, 1 - Math.pow(1 - u, 1.8)) + 0.17 * Math.max(0, af - 1.6), fz = lerp(-0.8, 0.16, ease(u / 0.45));
+    const sh = af > 0 ? 0.3 * Math.sin(af * 5) * Math.exp(-af * 1.1) : 0;
+    const aA = lerp(0.85, 0.35, ease((t - tA - 2.0) / 1.5));
+    imDuoSea(t, T, { aA, fish: { x: fx, z: fz, yaw: sh, pitch: 0.03 * Math.sin(T * 0.6), freq: lerp(1.9, 0.9, u) } });
+    const e1 = ease((t - tA) / 2.0), e2 = ease((t - k2) / 2.6), cf = Math.max(-0.9, Math.min(0.5, fx)) * 0.55;
+    let pos = path(DPp(0, 1.3, 2.5), DPp(cf, 1.28, 1.95), e1), tg = path(DPp(0, 1.22, 0), DPp(cf * 1.2, 1.22, 0), e1);
+    pos = path(pos, DPp(0.75, 1.3, 1.55), e2); tg = path(tg, DPp(0.5, 1.24, 0), e2);
+    look(pos, tg, 40, 0.05);
+    dpEnd(DPp(0.2, 1.2, 0), 3);
+    imTop();
+    const pA = project(DPp(-IM_DX, 1.2, 0)), pB = project(DPp(IM_DX, 1.2, 0));
+    if (k < 2) imDuoNames(1, false, 1.36);
+    if (k < 1) {
+      imFlash(0.6 * (1 - t / 0.25));
+      imPop("答えは、<span style='color:" + IM_OK + "'>細くて茶色い糸</span>", W / 2, 205, 100, (t - 0.15) / 0.3);
+    } else if (k < 2) imPop("魚が糸を見分けられるかを調べた研究", W / 2, 195, 56, (t - k1) / 0.3, { bg: "#10345a" });
+    if (k < 2 || t < k2 + 0.4) {
+      imPop("見分けた！", Math.min(pB.x + 240, 1660), pB.y + 150, 84, (t - 0.9) / 0.3, { bg: "#1f9d55", rot: 3 });
+      const tp = tA + 2.3; // 透明な糸の所を通るころ
+      imPop("気づかず、通りすぎる", pA.x - 40, pA.y + 190, 60, (t - tp) / 0.3, { bg: "#34495e", rot: -2, al: 1 - fadeIn(t, ts + 2.5, 0.4) });
+      imPop("「見分けた」＝ちがいが分かった。<span style='color:" + IM_Q + "'>避けた、ではない</span>", W / 2, 830, 50, (t - ts - 0.8) / 0.3, { bg: "rgba(2,16,28,.85)" });
+    }
+    if (k >= 2) imPop("太さ <span style='color:#9fb4c4'>より</span> <span style='color:" + IM_OK + "'>コントラスト</span>", W / 2, 215, 116, (t - k2 - 0.2) / 0.4);
+    dpNote("糸は太く表示。魚の動きはイメージ（研究の魚の種類は、参考にした要旨からは分からない）");
+  },
+  // コントラスト：同じ茶色い糸でも、明るい水面を背にすると浮き出て、暗い岩かげを背にすると溶けこむ（カメラが見上げて、回りこむ）
+  im_contrast(t, d, s, k) {
+    const T = t + 90, k1 = s._k1 ?? 4, k2 = s._k2 ?? 7, k3 = s._k3 ?? 99, fx = 1.15 + 0.32 * t;
+    imDuoSea(t, T, { aA: 0.35 * (1 - ease((t - k1) / 1.0)) + 0.35 * ease((t - k3) / 1.0), rock: t > k1 + 1.2, fish: fx < 3.2 ? { x: fx, yaw: 0.04 * Math.sin(T * 0.5), pitch: 0.03 * Math.sin(T * 0.6), freq: 1.2 } : null });
+    const eU = ease((t - k1 + 1.0) / 1.6), eD = ease((t - k2 + 0.3) / 1.8), eB = ease((t - k3 + 0.2) / 1.6), push = 0.15 * ease(t / Math.max(1, k1));
+    let pos = path(DPp(0.75, 1.3, 1.55 - push), DPp(0.95, 1.0, 1.35), eU), tg = path(DPp(0.5, 1.24, 0), DPp(0.5, 1.55, 0), eU);
+    pos = path(pos, DPp(1.5 + 0.2 * ease((t - k2) / 3), 1.15, 0.3), eD); tg = path(tg, DPp(-4.3, 1.0, -1.45), eD);
+    pos = path(pos, DPp(1.0, 1.3, 1.9), eB); tg = path(tg, DPp(0.7, 1.22, 0), eB);
+    look(pos, tg, 40, 0.05);
+    uwSurf(T, 0.3);
+    uwBall(T, V(1.2, 3.3, -2.2), { R: 1.3, Hh: 0.7, n: 500, len: 0.1, sp: 0.7 });
+    dpEnd(DPp(0.5, 1.2, 0), 2);
+    imTop();
+    if (k < 3) imPop("コントラスト＝まわりとの<span style='color:" + IM_OK + "'>明るさや色の差</span>", W / 2, 195, 66, (t - 0.3) / 0.3, { bg: "rgba(2,16,28,.85)" });
+    if (k === 1) imPop("茶色い糸は、明るい水を背に → <span style='color:" + IM_Q + "'>浮き出る</span>", W / 2, 790, 64, (t - k1 - 0.9) / 0.3, { bg: "rgba(2,16,28,.85)" });
+    if (k === 2) imPop("暗い岩かげを背に → <span style='color:#9fe3ff'>溶けこむ</span>", W / 2, 790, 64, (t - k2 - 0.9) / 0.3, { bg: "rgba(2,16,28,.85)" });
+    if (k >= 3) imPop("素材もちがう2本。<span style='color:" + IM_Q + "'>フロロカーボンは比べていない</span>", W / 2, 195, 60, (t - k3) / 0.3, { bg: "#10345a" });
+    dpNote("同じ茶色い糸の見え方のイメージ。糸は太く表示。この研究では、フロロカーボンは比べていない");
+  },
+  // 謎③：延縄（長いロープに針をたくさん付ける漁）の糸を、茶色と透明に分けて27回。カメラがロープに沿って進み、寄る
+  im_nawa(t, d, s, k) {
+    const T = t + 120, k1 = s._k1 ?? 4, cx = s.same ? 1.6 + 0.25 * t : -3.6 + 5.2 * (t / d);
+    uwBase(9, { open: true, camY: 2 });
+    imReset();
+    imRope.visible = true; imRope.position.set(0, 0.02 * Math.sin(T * 0.8), 0);
+    { const nn = s.same ? 27 : Math.min(27, Math.floor(1 + ease(clamp01((t - k1 - 2.8) / 2.0)) * 26.999)) * (t > k1 + 2.8 ? 1 : 0); imRope.userData.fish.forEach((f, i) => { f.visible = nn >= f.userData.at; f.rotation.z = 0.25 * Math.sin(T * 5 + i * 1.7); }); }
+    uwBall(T, V(cx + 2, 2.1, -6.5), { R: 2.6, Hh: 1.5, n: 900, len: 0.13, sp: 0.5 });
+    if (s.same) { // 結果：引いて、ロープの全体を見せる
+      const e = ease(t / 2.2);
+      look(DPp(cx, lerp(2.75, 3.3, e), lerp(1.9, 5.2, e)), DPp(cx + 0.5, lerp(2.72, 2.6, e), 0), 46, 0.05);
+      dpEnd(DPp(cx + 0.5, 2.7, 0), 1);
+      return cx;
+    }
+    const zz = lerp(2.9, 1.9, ease(t / d));
+    look(DPp(cx, 2.75 + 0.15 * Math.sin((Math.PI * t) / d), zz), DPp(cx + 0.5, 2.72, 0), 46, 0.05);
+    dpEnd(DPp(cx + 0.5, 2.7, 0), 2);
+    imBub(t, 0.75, 54, 3);
+    imTop();
+    if (k < 1) imPop("では、茶色い糸だと<span style='color:" + IM_Q + "'>とれない？</span>", W / 2, 205, 92, (t - 0.4) / 0.35);
+    else {
+      imPop("延縄（はえなわ）＝<span style='color:#9fe3ff'>長いロープに、針をたくさん付ける漁</span>", W / 2, 195, 54, (t - k1) / 0.3, { bg: "rgba(2,16,28,.85)" });
+      const a = fadeIn(t, k1 + 1.2, 0.4), run = clamp01((t - k1 - 2.8) / 2.0), n = Math.min(27, Math.floor(1 + ease(run) * 26.999));
+      html += `<div style="position:absolute;left:150px;top:740px;opacity:${a};display:flex;gap:22px;font-size:46px;font-weight:900;color:#fff"><span style="background:#8a4f1c;border:4px solid #e0a35c;border-radius:18px;padding:6px 26px">茶色い糸</span><span style="background:rgba(235,250,255,.25);border:4px solid #fff;border-radius:18px;padding:6px 26px">透明な糸</span><span style="align-self:center;font-size:40px;text-shadow:0 2px 6px #000">を、交互に</span></div>`;
+      html += `<div style="position:absolute;right:150px;top:710px;opacity:${fadeIn(t, k1 + 2.5, 0.4)};background:#10345a;color:#fff;font-size:44px;font-weight:900;padding:6px 34px;border-radius:20px;border:4px solid ${run >= 1 ? IM_OK : IM_Q}">比べた回数 <b style="font-size:96px;color:${IM_Q};font-variant-numeric:tabular-nums;display:inline-block;min-width:130px;text-align:right">${n}</b> 回</div>`;
+    }
+    imNote("延縄の糸とロープは模式図（鹿児島大学水産学部紀要 2009 の研究から）");
+    return cx;
+  },
+  // 結果：とれた数は同じ（棒は27回のあとに1度だけ）。ただし別の漁の話 → では、糸で何が変わる？
+  im_same(t, d, s, k) {
+    SHOTS.im_nawa(t, d, { same: 1 }, 1);
+    const k1 = s._k1 ?? 3, k2 = s._k2 ?? 7;
+    imTop(0.45);
+    if (k < 2) {
+      imFlash(0.5 * (1 - t / 0.25));
+      imPop("とれた数は <span style='color:" + IM_OK + "'>同じ</span>", W / 2, 215, 140, (t - 0.3) / 0.35);
+      const w = 620 * ease((t - 0.5) / 0.7);
+      html += `<div style="position:absolute;left:330px;right:330px;top:660px;opacity:${fadeIn(t, 0.4, 0.3)};background:rgba(2,16,28,.8);border-radius:24px;padding:18px 34px">
+        <div style="display:flex;align-items:center;gap:22px;margin:8px 0"><b style="width:400px;color:#e0b27a;font-size:40px">茶色い糸でとれた魚</b><div style="height:44px;width:${w}px;background:#b07b45;border-radius:10px"></div></div>
+        <div style="display:flex;align-items:center;gap:22px;margin:8px 0"><b style="width:400px;color:#e8f6ff;font-size:40px">透明な糸でとれた魚</b><div style="height:44px;width:${w}px;background:#cfe9f5;border-radius:10px"></div></div></div>`;
+      if (k >= 1) imPop("魚が見分けられる糸でも、とれた（竿の釣りとは別の漁）", W / 2, 355, 50, (t - k1) / 0.3, { bg: "#3a6ea5" });
+    }
+    imNote("とれた数は「同じ」とだけ報告されている（棒の長さは模式）");
+  },
+  // 謎④：同じ直径の糸を3本、同時に落とす。PE は浮く・ナイロンはゆっくり・フロロカーボンが先に魚の高さへ（3本とも見える引きの絵 → 着いたら寄る）
+  im_race(t, d, s, k) {
+    const T = t + 160, k1 = s._k1 ?? 5, k2 = s._k2 ?? 11, k3 = s._k3 ?? 17, k4 = s._k4 ?? 27;
+    uwBase(5, { camY: 2, surfY: IM_SURF });
+    imReset();
+    const t0 = k3 - 1.0, tau = t - t0, xs = [-1.15, 0, 1.15], tArr = (IM_Y0 - IM_BOT) / IM_VF, arr = tau - tArr;
+    const f = fkGet("kurodai", 71, 42);
+    if (f) { fkPlace(f, DPp(2.0 + 0.04 * Math.sin(T * 0.5) - 0.1 * ease(arr / 1.5), IM_BOT + 0.02 * Math.sin(T * 0.8), 0.05), Math.PI, 0.03 * Math.sin(T * 0.6), T, { freq: 1.0, amp: 0.05, seed: 2 }); dpShadowOn(f.object); }
+    dpLife(T);
+    const ys = [0, 1, 2].map((i) => imStrY(i, tau));
+    imStr.forEach((m, i) => { m.visible = true; m.scale.setScalar(1.8); m.position.set(xs[i], ys[i] + (i === 0 || tau < 0 ? 0.008 * Math.sin(T * 2 + i) : 0), 0); m.rotation.set(0, 0, i > 0 && tau > 0 && ys[i] > IM_BOT ? 0.22 * Math.sin(tau * 1.3 + i) : 0); });
+    // カメラ：魚の高さ → 水面の3本に寄る → 引いて3本とも見せる → フロロカーボンが着いたら魚へ寄る
+    const e0 = ease((t - 1.2) / Math.max(1.5, k1 - 0.7)), eW = ease((t - t0 + 0.6) / 1.4), eA = ease(arr / 1.4);
+    let pos = path(DPp(0.9, 0.95, 2.6), DPp(0.05, 2.93, 2.25), e0), tg = path(DPp(0.9, 1.15, 0), DPp(0, 2.66, 0), e0);
+    pos = path(pos, DPp(0.25, 1.95, 4.25), eW); tg = path(tg, DPp(0.25, 1.9, 0), eW);
+    pos = path(pos, DPp(1.3, 1.05, 2.7), eA); tg = path(tg, DPp(1.4, 0.95, 0), eA);
+    { const eK = ease((t - k4 + 0.5) / 5); pos = path(pos, DPp(2.35, 0.98, 1.15), eK); tg = path(tg, DPp(1.9, 0.9, 0), eK); }
+    look(pos, tg, 46, 0.05);
+    uwSurf(T, 1);
+    dpEnd(DPp(0, tau > 0 ? ys[2] : IM_Y0, 0), 2);
+    html += `<div style="position:absolute;inset:0;background:linear-gradient(rgba(14,96,140,.5),rgba(14,96,140,.2) 45%,rgba(14,96,140,0) 70%)"></div>`;
+    imBub(t, 0.75, 54, 5);
+    // 沈んだあと（糸の通り道）
+    if (tau > 0) [1, 2].forEach((i) => { const a = project(DPp(xs[i], IM_Y0, 0)), b = project(DPp(xs[i], ys[i] + 0.05, 0)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${i === 1 ? "#f4fbff" : "#ff9ec4"}" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round" opacity=".55"/>`; });
+    if (tau > 0 && arr < 2.5) { const a = project(DPp(-1.5, IM_BOT, 0)), b = project(DPp(2.2, IM_BOT, 0)); lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${IM_OK}" stroke-width="5" stroke-dasharray="14 12" opacity=".8"/>`; html += `<div style="position:absolute;left:${Math.max(90, a.x - 10)}px;top:${a.y - 86}px;color:#b8ffd2;font-size:52px;font-weight:900;background:rgba(2,16,28,.78);padding:2px 18px;border-radius:12px">魚の高さ</div>`; }
+    if (k >= 1) {
+      const sb = (x) => `<span style="font-size:36px">${x}</span>`, sub1 = ["道糸（竿からの糸）に使う", "ハリス（針の近くの糸）にも", "ハリス（針の近くの糸）にも"], sub3 = ["水より軽い → 浮く", "少し重い → ゆっくり", "重い → 速い"], on3 = [0.5, 2.6, 4.6], dx = [-330, -40, 330], dy = [260, 0, 60];
+      IM_STR.forEach(([c, nm], i) => {
+        const al = fadeIn(t, k1 + 0.2 + i * 0.7, 0.3) * (i < 2 ? 1 - clamp01((arr + 0.4) / 0.3) : 1), s3 = tau > on3[i];
+        imLab(DPp(xs[i], ys[i], 0), nm, tau > 0 ? (s3 ? sb(sub3[i]) : "") : sb(sub1[i]), al, i === 2 ? "gold" : "", lerp(0, dx[i], eW) + (i === 2 ? -600 * eA : 0), lerp(200, (i === 1 ? -150 : -110) + dy[i], eW) + (i === 2 ? -90 * eA : 0));
+      });
+    }
+    imTop(0.45);
+    if (k === 0) { const tq = (s._k0 ?? 0.6) + 2.3; if (t < tq) imPop("では、糸で<span style='color:" + IM_Q + "'>何が変わる？</span>", W / 2, 205, 100, (t - 0.4) / 0.35); else imPop("変わるのは、<span style='color:" + IM_OK + "'>沈み方</span>", W / 2, 205, 110, (t - tq) / 0.35); }
+    if (k === 2 && tau < 0.3) imPop("同じ直径。先に沈むのは、<span style='color:" + IM_Q + "'>どれ？</span>", W / 2, 205, 92, (t - k2 - 0.2) / 0.35);
+    if (k >= 3 && arr > 0 && t < k4 + 0.1) { imPop("いちばん速いのは <span style='color:" + IM_OK + "'>フロロカーボン</span>", W / 2, 205, 88, arr / 0.3); imFlash(0.4 * (1 - arr / 0.25)); }
+    if (k >= 4) imPop("軽い仕掛けほど、<span style='color:" + IM_OK + "'>糸の浮き沈み</span>が関わると考えられる", W / 2, 195, 58, (t - k4 - 0.1) / 0.3, { bg: "rgba(2,16,28,.85)" });
+    if (k >= 2) html += `<div style="position:absolute;right:70px;top:760px;background:rgba(2,16,28,.75);color:#fff;font-size:42px;font-weight:800;padding:8px 22px;border-radius:14px;opacity:${fadeIn(t, k2 + 0.5, 0.4) * (1 - clamp01((arr + 0.4) / 0.3))}">糸だけを落とした場合</div>`;
+    dpNote("糸は太く表示。沈み方は比重からの簡単な計算（速さは目安）。クロダイの動きはイメージ");
+  },
+  // 回収：冒頭と同じ海・同じ構図。エサが魚の目の高さに届く → 食う（はじめはスロー、泡、カメラが回る）
+  im_back(t, d, s, k) {
+    const T = t + 3, th = s.hitAt ?? 4.8;
+    if (t < th) {
+      const by = lerp(1.95, 1.15, ease(t / (th * 0.62))), ap = ease((t - th * 0.45) / (th * 0.5));
+      const { bp, mp } = imSea(t, T, lerp(0.78, 1, ap), by);
+      look(mp.clone().add(V(0.46, 0.1, 0.5)), mp.clone().add(V(-0.12, 0.07, 0)).lerp(DPp(0.05, 1.25, 0), 0.5), 36, 0.03);
+      dpEnd(bp, 8);
+      imGlint(bp, ((t * 0.42) % 1.6) - 0.1, 1);
+      imTop();
+      imBub(t, 0.75, 54, 9);
+      imPop("はじめの魚に、戻る", W / 2, 195, 70, (t - 0.4) / 0.35, { bg: "#10345a", al: 1 - fadeIn(t, th * 0.5, 0.3) });
+      imPop("エサが<span style='color:" + IM_OK + "'>魚の目の高さ</span>に届いた", W / 2, 205, 84, (t - th * 0.55) / 0.35);
+      imPop("ハリスを沈む糸に替えるのも、ひとつの手（オモリでも変わる）", W / 2, 800, 50, (t - th * 0.3) / 0.3, { bg: "rgba(2,16,28,.85)" });
+      imFlash((t - (th - 0.12)) / 0.12);
+    } else {
+      const tt = t - th;
+      imHit(tt, T);
+      imTop();
+      imFlash(1 - tt / 0.3);
+      imPop("掛かった！", W / 2, 215, 130, (tt - 0.15) / 0.3, { col: IM_OK, al: 1 - fadeIn(tt, 3.6, 0.5) });
+      imPop("ハリスを沈む糸に替えるのも、ひとつの手（オモリでも変わる）", W / 2, 800, 50, 1, { bg: "rgba(2,16,28,.85)", al: 1 - fadeIn(tt, 3.2, 0.5) });
+     
+    }
+    dpNote("クロダイの動きはイメージ。針とエサは大きく表示");
+  },
+  // 持ち帰り：掛かった魚を左に見せたまま（カメラはゆっくり回る）、右に半透明の紺の板。3行だけ
+  im_sum(t, d, s, k) {
+    const tt = (s.from ?? 5.7) + t, k1 = s._k1 ?? 6;
+    const tip = imHit(tt, t + 3 + (s.hitAt ?? 4.8) + (s.from ?? 5.7), false);
+    lines = "";
+    const e = ease(t / 1.2), az = 0.15, a2 = 0.3 - 0.35 * ease(t / d);
+    const p0 = tip.clone().add(V(Math.sin(az) * 0.8, 0.12, Math.cos(az) * 0.8)), g0 = tip.clone().add(V(0.15, 0, 0));
+    look(path(p0, tip.clone().add(V(0.5 + Math.sin(a2) * 1.15, 0.12 + 0.06 * ease(t / d), Math.cos(a2) * 1.15)), e), path(g0, tip.clone().add(V(0.5, 0.02, 0)), e), 36, 0.03);
+    dpEnd(tip.clone(), 6);
+    const a = fadeIn(t, 0.3, 0.5), k0 = s._k0 ?? 0.6, row = (on, c, l, r) => `<div style="opacity:${on};display:flex;align-items:center;gap:18px;margin-top:18px;font-size:54px;font-weight:900;white-space:nowrap"><span style="color:#cfe9f5;font-size:48px;width:310px">${l}</span><span style="color:${IM_Q}">→</span><span style="color:${c}">${r}</span></div>`;
+    html += `<div style="position:absolute;left:${lerp(1960, 960, imBack(a))}px;top:170px;width:820px;background:rgba(8,28,52,.84);border:3px solid rgba(255,255,255,.35);border-radius:28px;padding:30px 40px;color:#fff">
+      <b style="background:${IM_OK};color:#fff;padding:6px 26px;border-radius:999px;font-size:38px">今日の持ち帰り</b><div style="font-size:42px;font-weight:900;margin-top:16px;color:#cfe9f5">糸は、<span style="color:#e0b27a">背景との色の差</span>で目立つ</div>
+      <div style="font-size:66px;font-weight:900;margin-top:16px">糸は、<span style="color:${IM_OK}">沈み方</span>でもえらべる</div>
+      ${row(fadeIn(t, k0 + 0.2, 0.3), "#c8f24a", "浮かせたい", "PE（道糸）")}${row(fadeIn(t, k0 + 1.9, 0.3), "#ff9ec4", "早く沈めたい", "フロロカーボン")}${row(fadeIn(t, k0 + 4.2, 0.3), "#f4fbff", "ゆっくり", "ナイロン")}
+      <div style="font-size:46px;font-weight:900;margin-top:24px;border-top:2px solid rgba(255,255,255,.25);padding-top:16px;opacity:${fadeIn(t, k1, 0.3)}">あなたの糸は、<span style="color:${IM_Q}">何色？</span><br>コメントで教えてください</div>
+      <div style="font-size:34px;font-weight:800;margin-top:10px;color:#cfe9f5">※軽い仕掛けのとき。切れた糸は、持ち帰りましょう</div></div>`;
+    html += `<div style="position:absolute;left:70px;top:170px;opacity:${fadeIn(t, 0.5, 0.4)};background:#10345a;border:4px solid ${IM_Q};color:#fff;font-size:44px;font-weight:900;padding:10px 28px;border-radius:20px;line-height:1.35">このあと ▶ 糸もエサも合ったのに、<br><span style="color:${IM_Q}">魚がいない？</span></div>`;
+    dpNote("クロダイの動きはイメージ。針は大きく表示");
+  },
+  // 次の謎：糸は合った・エサも届いた。なのに魚がいない → 海を上から見て、流れに色をつけると潮目（流れの境目）と魚のいる場所が見える → 終了画面の枠
+  im_next(t, d, s, k) {
+    const T = t + 3, k1 = s._k1 ?? 5, k2 = s._k2 ?? 11;
+    const { bp } = imSea(t, T, 0, 1.15, { fish: false });
+    const e = ease((t - k1 + 0.5) / 1.6);
+    look(DPp(1.3 - 0.5 * ease(t / d), 1.35, 2.3), DPp(0, 1.3, -0.4), 48, 0.03);
+    dpEnd(bp, 3);
+    imTop();
+    imBub(t, 0.75, 54, 11);
+    // 上から見た海（模式図）：左は速い流れ（水色）、右はゆるい流れ（橙）。境目＝潮目に泡と魚
+    const top = (X, Y, Wd, Hh, tt, id, sc = 1) => {
+      const seam = (y) => Wd * 0.5 + Wd * 0.06 * Math.sin(y / (Hh * 0.22) + tt * 0.5) + Wd * 0.03 * Math.sin(y / (Hh * 0.09) - tt * 0.7);
+      let sp = `M${seam(0)} 0`;
+      for (let y = Hh / 12; y <= Hh + 1; y += Hh / 12) sp += ` L${seam(y)} ${y}`;
+      let m = `<defs><clipPath id="${id}"><rect width="${Wd}" height="${Hh}" rx="${22 * sc}"/></clipPath><clipPath id="${id}L"><path d="${sp} L0 ${Hh} L0 0Z"/></clipPath><clipPath id="${id}R"><path d="${sp} L${Wd} ${Hh} L${Wd} 0Z"/></clipPath></defs><g clip-path="url(#${id})"><linearGradient id="${id}gL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa6d6"/><stop offset="1" stop-color="#0b5f96"/></linearGradient><linearGradient id="${id}gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd6c0"/><stop offset="1" stop-color="#0f8f86"/></linearGradient><rect width="${Wd}" height="${Hh}" fill="#0f6f9f"/><rect width="${Wd}" height="${Hh}" fill="url(#${id}gL)" clip-path="url(#${id}L)"/><rect width="${Wd}" height="${Hh}" fill="url(#${id}gR)" opacity=".92" clip-path="url(#${id}R)"/>`;
+      for (let i = 0; i < 60; i++) { const r0 = rng(300 + i), wx = r0() * Wd, wy = r0() * Hh, wl = (60 + 90 * r0()) * sc; m += `<path d="M${wx} ${wy} q${wl / 4} ${-9 * sc * Math.sin(tt * 2 + i)} ${wl / 2} 0 t${wl / 2} 0" fill="none" stroke="#fff" stroke-width="${4 * sc}" stroke-linecap="round" opacity="${0.2 + 0.4 * (0.5 + 0.5 * Math.sin(tt * 2.2 + i * 1.7))}"/>`; }
+      for (let i = 0; i < 16; i++) { const L = i < 8, x = (L ? 0.04 : 0.56) * Wd + (i % 8) * Wd * 0.055, sp2 = L ? 520 : 170, off = -((tt * sp2 * sc + i * 97) % (300 * sc)); m += `<path d="M${x} ${-20} C${x + 16 * sc * Math.sin(tt + i)} ${Hh * 0.33},${x - 16 * sc * Math.sin(tt * 0.8 + i)} ${Hh * 0.66},${x} ${Hh + 20}" fill="none" stroke="${L ? "#bfeaff" : "#d6fff3"}" stroke-width="${7 * sc}" stroke-linecap="round" stroke-dasharray="${160 * sc} ${140 * sc}" stroke-dashoffset="${L ? off : -off}" opacity=".85" clip-path="url(#${id}${L ? "L" : "R"})"/>`; }
+      m += `<path d="${sp}" fill="none" stroke="#fff" stroke-width="${(12 + 4 * Math.sin(tt * 5)) * sc}" stroke-linecap="round" opacity=".95"/>`;
+      for (let i = 0; i < 24; i++) { const y = Hh * (0.05 + i * 0.039) + 8 * sc * Math.sin(tt + i), x = seam(y) + (i % 2 ? 1 : -1) * (16 + 26 * Math.abs(Math.sin(i * 2.3))) * sc; m += `<g transform="translate(${x},${y}) rotate(${-90 + 12 * Math.sin(tt * 1.5 + i)}) scale(${(0.5 + 0.16 * (i % 3)) * sc})" opacity="${0.7 * fadeIn(tt, 1.2 + i * 0.05, 0.5)}" filter="blur(${1.2 * sc}px)"><path d="M-60 0 C-40 -26,20 -30,58 -4 C62 -1,62 1,58 4 C20 30,-40 26,-60 0Z" fill="#082a40"/><path d="M-56 0 L-92 -24 L-84 0 L-92 24Z" fill="#082a40"/></g>`; }
+      return `<svg width="${Wd}" height="${Hh}" style="position:absolute;left:${X}px;top:${Y}px;overflow:visible">${m}</g></svg>`;
+    };
+    if (k < 1) {
+      const t0 = (s._k0 ?? 0.6), ws = [["糸は合った。", 0, -2], ["エサも届いた。", 1.3, 2], ["なのに、<span style='color:" + IM_Q + "'>魚がいない。</span>", 2.7, -2]];
+      ws.forEach(([w, dt, rot], i) => { const t1 = i < 2 ? t0 + ws[i + 1][1] : 99; if (t < t1) imPop(w, W / 2, 205, i === 2 ? 96 : 84, (t - t0 - dt) / 0.3, { rot }); });
+    } else {
+      const tt = t - k1, a = fadeIn(t, k1 + 0.5, 0.8), b = k >= 2 ? ease((t - k2) / 0.7) : 0;
+      // 全画面の上から見た海 → 終了画面の枠の大きさへ縮む
+      const X = lerp(0, 1010, b), Y = lerp(0, 300, b), sc = lerp(1, 820 / W, b);
+      const tilt = 52 * (1 - b);
+      html += `<div style="position:absolute;inset:0;opacity:${a * (1 - b)};background:linear-gradient(#9fd3ee,#e8f6fc 38%,#2a86b6 38.2%)"></div><div style="position:absolute;inset:0;opacity:${a};perspective:1500px;perspective-origin:50% 30%"><div style="position:absolute;inset:0;transform-origin:50% 100%;transform:rotateX(${tilt}deg) scale(${1 + 0.75 * (1 - b)})">${top(X, Y, W * sc, H * sc, tt, "imTp", Math.max(0.5, sc))}</div><div style="position:absolute;left:0;right:0;top:0;height:${46 * (1 - b)}%;background:linear-gradient(#9fd3ee 55%,rgba(232,246,252,.9) 82%,rgba(232,246,252,0))"></div>${b > 0.02 ? `<div style="position:absolute;left:${X}px;top:${Y}px;width:${W * sc}px;height:${H * sc}px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div>` : ""}</div>`;
+      if (k < 2) {
+        imPop("流れに色をつけると、<span style='color:" + IM_OK + "'>潮目</span>と<span style='color:" + IM_OK + "'>魚の集まりやすい場所</span>が見える", W / 2, 205, 62, (tt - 0.6) / 0.35, { bg: "rgba(2,16,28,.8)" });
+        imPop("潮目（流れの境目）", W / 2 + 330, 560, 60, (tt - 2.0) / 0.3, { bg: "#fff", col: "#10345a" });
+        html += `<div style="position:absolute;left:70px;top:300px;background:rgba(2,16,28,.75);color:#fff;font-size:34px;font-weight:800;padding:8px 22px;border-radius:14px;opacity:${a}">海を上から見たイメージ</div>`;
+      } else {
+        imPop("つづきは、<span style='color:" + IM_Q + "'>こちらの動画で ▼</span>", 1010 + 410, 225, 70, (t - k2 - 0.3) / 0.3);
+        html += `<div style="position:absolute;left:1034px;top:${300 + 461 - 78}px;background:rgba(2,16,28,.8);color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">潮目を、色で見える化</div>`;
+        imPop("魚は、<span style='color:" + IM_OK + "'>どこにいる？</span>", 500, 480, 96, (t - k2 - 0.9) / 0.35, { bg: "rgba(2,16,28,.8)" });
+      }
+    }
+    dpNote(k < 1 ? "針とエサは大きく表示" : "流れの色と潮目は模式図");
+  },
+});
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
