@@ -33890,6 +33890,14 @@ Object.assign(SHOTS, {
     }
     dpNote("クロダイの動きはイメージ。針とエサは大きく表示");
   },
+  // サムネ：魚の目の前に糸とエサのアップ。字は2行（s.l1・s.l2）
+  im_thumb(t, d, s) {
+    const { bp, mp } = imSea(8, 15, 0.8, 1.42);
+    look(mp.clone().add(V(0.42, 0.1, 0.62)), mp.clone().add(V(-0.22, -0.03, 0)).lerp(bp.clone().add(V(-0.12, -0.02, 0)), 0.5), 34, 0.03);
+    dpEnd(bp, 8);
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1100px;background:linear-gradient(90deg,rgba(2,14,28,.82),rgba(2,14,28,0))"></div>`;
+    html += `<div style="position:absolute;left:70px;top:250px;color:#fff;font-weight:900;line-height:1.08;text-shadow:0 8px 30px rgba(0,0,0,.8),0 0 4px #000"><div style="font-size:190px">${s.l1 || ""}</div><div style="font-size:250px;color:${IM_Q}">${s.l2 || ""}</div></div>`;
+  },
   // 謎①：3D の海。2本の糸（ナイロン・フロロカーボン）が水面から入ってくる → フロロカーボンのほうが水になじんで見えにくい（見え方はイメージ）
   im_water(t, d, s, k) {
     const T = t + 20, k1 = s._k1 ?? 4;
