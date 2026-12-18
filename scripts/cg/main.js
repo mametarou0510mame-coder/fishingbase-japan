@@ -33901,6 +33901,17 @@ Object.assign(SHOTS, {
       big(s.l1, s.l2);
       return;
     }
+    if (s.v === 7) { // 食いつく瞬間＋「釣り糸」の話だと分かる字と、2本の糸の対決の帯
+      const tip = imHit(0.95, 40, false);
+      look(tip.clone().add(V(0.26, 0.04, 0.33)), tip.clone().add(V(-0.1, 0.0, 0)), 38, 0.03);
+      dpEnd(tip, 6);
+      { const q = project(tip); html += `<div style="position:absolute;left:${q.x - 420}px;top:${q.y - 420}px;width:840px;height:840px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,170,.55),rgba(255,220,120,.18) 38%,rgba(255,220,120,0) 68%);mix-blend-mode:screen"></div>`; }
+      html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1150px;background:linear-gradient(90deg,rgba(2,14,28,.88),rgba(2,14,28,.55) 60%,rgba(2,14,28,0))"></div>`;
+      html += `<div style="position:absolute;left:60px;top:70px;background:#e03131;color:#fff;font-size:76px;font-weight:900;padding:4px 30px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.5)">${s.tagline || ""}</div>`;
+      big(s.l1, s.l2, 60, 215, 200, 250);
+      html += `<div style="position:absolute;left:60px;top:790px;display:flex;align-items:center;gap:22px;font-weight:900;font-size:92px;white-space:nowrap"><span style="background:rgba(210,240,255,.95);color:#0b2a44;padding:2px 28px;border-radius:18px;border:6px solid #fff">太い透明</span><span style="color:#fff;font-size:80px;text-shadow:0 0 6px #000">VS</span><span style="background:#7a431a;color:#fff;padding:2px 28px;border-radius:18px;border:6px solid #fff">細い茶色</span></div>`;
+      return;
+    }
     if (s.v === 6) { // 2本の糸の対決：太くて透明 と 細くて茶色。魚が手前で見ている
       imDuoSea(4, 64, { aA: 0.5, fish: { x: 0.02, y: 1.3, z: 1.0, yaw: 0.1, freq: 1.2 } });
       imDuo.forEach((m, i) => { m.scale.set(i ? 3 : 2.2, 1, i ? 3 : 2.2); });
