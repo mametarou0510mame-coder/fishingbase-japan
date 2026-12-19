@@ -1838,6 +1838,15 @@
    "youtube": "xbdmj_x6HMc",
    "youtube_publish_at": "2026-12-20T12:17:00Z",
    "scheduled": true
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-ito-mieru-b",
+   "id": "cg-ito-mieru-b-2026-12-20",
+   "at": "2026-12-20T01:44+09:00",
+   "youtube": "aUW6pKTr9ko",
+   "youtube_publish_at": "2026-12-21T12:17:00Z",
+   "scheduled": true
   }
  ]
 }
