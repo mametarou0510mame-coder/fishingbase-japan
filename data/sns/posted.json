@@ -8456,11 +8456,13 @@
    "keys": [
     "short-cg-ito-mieru-b"
    ],
-   "state": "posting",
+   "state": "done",
    "at": "2026-12-20T01:44+09:00",
    "kind": "short",
    "line": "PE・ナイロン・フロロ、先に沈む糸はどれ？【ツレドキ関西】 #Shorts",
-   "run": "50507625347"
+   "run": "50507625347",
+   "id": "aUW6pKTr9ko",
+   "done_at": "2026-12-20T01:44+09:00"
   }
  ]
 }
