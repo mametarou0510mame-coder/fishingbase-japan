@@ -8443,11 +8443,13 @@
    "keys": [
     "short-cg-ito-mieru"
    ],
-   "state": "posting",
+   "state": "done",
    "at": "2026-12-20T00:49+09:00",
    "kind": "short",
    "line": "太い透明の糸と細い茶色の糸、魚が見分けたのはどっち？【ツレドキ関西】 #Shorts",
-   "run": "50502048150"
+   "run": "50502048150",
+   "id": "xbdmj_x6HMc",
+   "done_at": "2026-12-20T00:50+09:00"
   }
  ]
 }
