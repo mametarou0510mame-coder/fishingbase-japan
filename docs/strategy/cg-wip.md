@@ -8,7 +8,9 @@
 - [x] 台本 docs/strategy/scripts/cg-kanpa.md 第5版（謎の連鎖）。台本レビュー役3人（事実／引きつけ・テンポ／方針・重なり）を3巡、3人とも承認。
 - [x] content/cg/cg-kanpa.json（9場面、無音 1:41）・short-cg-kanpa（浮き鯛は何℃？）・short-cg-kanpa-b（冷えたマダイはエサを食べる？、fish2 kawahagi）。main.js の kp_*（kpTherm 温度計・kpCold・kpCurrent・kpMadai、断面は cg-suion の dio）。ローカルの静止画で全場面と縦を確認。Blender の冒頭は使わない（cg-ito-mieru と同じく three.js だけ）。
 - [x] サムネ5案＋模擬パネル（thumb-panel.md 2026-12-19。1位 t3 → 直した t5 を thumb_shot に）。画像はプロジェクト資料 claude/cg-kanpa/。固定コメント data/sns/yt-comments/cg-kanpa.txt。
-- [ ] 書き出し：cg-video 50436177721（12/19 12:12 JST 起動、chunks 12）・cg-short 50436185981（publish=false）→ 動画レビュー役5人（納得まで）→ オーディエンス100人 → オーナーの最終チェック（12/24 まで）。go まで weekly-slots に入れない。go のあと：weekly-slots の 2026-12-26 → cg-compress（run_id・slug）→ long-upload → yt-thumb。ショートは 12/27・12/28 21:17。
+- [x] 書き出し第1版 cg-video 50436177721 → 動画レビュー役5人を7巡（第2〜8版、毎回5人とも「条件付き」、指摘は細かくなった）→ 第9版 cg-video 50478230782（12/19 20:2x JST）。残りの指摘は一覧にしてオーナーへ。
+- [x] オーディエンス100人（第8版のコマ表）：開く55%・平均視聴71%（開いた人）・次の動画へ47%（開いた人。全体では28%）。
+- [ ] ショート cg-short（publish=false、第9版のコードで）→ オーナーの最終チェック（12/24 まで）。go まで weekly-slots に入れない。go のあと：weekly-slots の 2026-12-26 → cg-compress（run_id・slug）→ long-upload → yt-thumb。ショートは 12/27・12/28 21:17。
 - カワドキの 12/26（土）12:17 枠は空き（間に合わなければ 1/2（土）へ）。
 
 ## 予約：cg-ito-mieru（「魚に釣り糸は見えている？」2分38秒。2026-12-18 オーナー依頼の特別制作）
