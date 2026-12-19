@@ -34470,14 +34470,14 @@ Object.assign(SHOTS, {
   // サムネ：水面近くで横倒しになったマダイの大アップ。s.v で案を変える
   kp_thumb(t, d, s) {
     const T = 12;
-    kpSea(5, { camY: 2.4, surfY: 3.5 });
-    const p = V(0, 3.0, 0);
-    kpMadai(p, 0.25, T, { roll: 1.15, pitch: 0.12, freq: 0.5, amp: 0.03 });
+    kpSea(9, { camY: 2.4, surfY: 3.6 });
+    const p = V(0, 3.05, 0);
+    kpMadai(p, Math.PI - 0.35, T, { roll: s.roll ?? 0.7, pitch: 0.1, freq: 0.5, amp: 0.03 });
     kpLife(T, 5);
-    const cam = s.cam ?? [-0.95, 2.45, 1.05];
-    look(DPp(cam[0], cam[1], cam[2]), DPp(0.05, 3.0, 0), 40, 0.03);
-    uwSurf(T, 0.85);
-    dpEnd(DPp(0, 3.0, 0), 4);
+    const cam = s.cam ?? [0.35, 3.2, 0.95];
+    look(DPp(cam[0], cam[1], cam[2]), DPp(-0.62, 3.05, 0), 40, 0.03);
+    uwSurf(T, 0.45);
+    dpEnd(DPp(0, 3.05, 0), 4);
     if (s.clean) return;
     const big = (l1, l2, x = 70, y = 240, f1 = 170, f2 = 250, c2 = "#ffd23f") => { html += `<div style="position:absolute;left:${x}px;top:${y}px;color:#fff;font-weight:900;line-height:1.08;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 5px #000,0 0 5px #000"><div style="font-size:${f1}px">${l1 || ""}</div><div style="font-size:${f2}px;color:${c2}">${l2 || ""}</div></div>`; };
     html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1150px;background:linear-gradient(90deg,rgba(2,14,28,.85),rgba(2,14,28,.5) 60%,rgba(2,14,28,0))"></div>`;
