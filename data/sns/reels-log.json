@@ -1822,6 +1822,13 @@
    "youtube": "FcvB9sGIfgI",
    "youtube_publish_at": "2026-12-20T12:17:00Z",
    "scheduled": true
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-kawa-ayu",
+   "id": "cg-kawa-ayu-2026-12-19",
+   "at": "2026-12-19T23:17+09:00",
+   "instagram": "18156996766526483"
   }
  ]
 }
