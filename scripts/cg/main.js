@@ -34231,7 +34231,7 @@ function kpCold(u, a = 1) {
   const x = lerp(-60, 115, u);
   html += `<div style="position:absolute;inset:0;pointer-events:none;opacity:${a};background:linear-gradient(90deg,rgba(60,140,240,.28) ${x - 40}%,rgba(60,140,240,.16) ${x - 10}%,rgba(60,140,240,0) ${x}%)"></div>`;
   let g = "";
-  for (let i = 0; i < 14; i++) { const r0 = rng(700 + i)(), yy = H * (0.18 + 0.7 * r0), xx = (x / 100) * W - 200 - 500 * rng(720 + i)(); g += `<path d="M${xx - 260} ${yy} q130 ${-30 * Math.sin(i)} 260 0 t260 0" fill="none" stroke="#d9f1ff" stroke-width="5" stroke-linecap="round" opacity="${0.55 * a}"/>`; }
+  for (let i = 0; i < 14; i++) { const rr = rng((700 + i) * 2654435761); rr(); const r0 = rr(), yy = H * (0.18 + 0.7 * r0), xx = (x / 100) * W - 200 - 500 * rr(); g += `<path d="M${xx - 260} ${yy} q130 ${-30 * Math.sin(i)} 260 0 t260 0" fill="none" stroke="#d9f1ff" stroke-width="5" stroke-linecap="round" opacity="${0.55 * a}"/>`; }
   lines += g;
 }
 // 速い潮（横に流れる筋）と、押し上げる矢印
@@ -34339,7 +34339,7 @@ Object.assign(SHOTS, {
     kpSea(26, { camY: 1.5 });
     const tt = Math.max(0, t - k1), up = ease((tt - 1.5) / Math.max(3, d - k1 - 2)), p = V(0.3 - 0.03 * t, lerp(1.0, 2.5, up), 0);
     kpMadai(p, Math.PI, T, { roll: 0.9 * up, pitch: 0.3 * up, freq: lerp(1.1, 0.6, up), amp: 0.05 });
-    look(DPp(1.9, lerp(1.3, 2.2, up), 2.9), DPp(0.1, lerp(1.0, 2.2, up), 0), 48, 0.04);
+    look(DPp(1.6, lerp(1.3, 2.2, up), 2.9), DPp(P ? 0.1 : -0.75, lerp(1.0, 2.2, up), 0), 48, 0.04);
     dpEnd(DPp(p.x, p.y, p.z), 6);
     imTop(0.6);
     imBub(t, 0.75, 54, 23);
@@ -34348,7 +34348,7 @@ Object.assign(SHOTS, {
     kpCurrent(T, k >= 1 ? 0.9 : 0.3, k >= 1 ? fadeIn(tt, 2.4, 0.6) : 0, c);
     if (k < 1) imPop("なぜ、<span style='color:" + IM_Q + "'>浮く？</span>", W / 2, 215, 110, (t - 0.3) / 0.35);
     else {
-      const rows = [["冷たい水が流れこむ", 0.3], ["浮き沈みの調整が追いつかない", 2.0], ["速い潮に押し上げられる", 3.8]];
+      const rows = [["冷たい水が流れこむ", 0.3], ["浮き袋の調整が追いつかない", 2.0], ["速い潮に押し上げられる", 3.8]];
       rows.forEach(([txt, dt], i) => imPop(`<span style="color:${IM_OK}">${i + 1}</span> ${txt}`, P ? W / 2 : 600, (P ? 260 : 170) + i * (P ? 90 : 100), P ? 46 : 54, (tt - dt) / 0.3, { bg: "rgba(2,16,28,.78)" }));
       imPop("と、考えられています", P ? W / 2 : 600, (P ? 260 : 170) + 3 * (P ? 90 : 100), P ? 40 : 46, (tt - 5.2) / 0.3, { col: "#ffe7a8" });
     }
@@ -34357,6 +34357,27 @@ Object.assign(SHOTS, {
   // 謎③：浮くほどでなくても。底近くを漂うマダイは、目の前のエサを追わない。奥にカワハギ
   kp_bottom(t, d, s, k) {
     const T = t + 100, P = PORTRAIT, k1 = s._k1 ?? 2.5, k2 = s._k2 ?? 8;
+    if (k >= 2) {
+      // 2013年冬・播磨灘の浅い底：弱って傾くマダイ、震えるカワハギ（場面を切り替える）
+      const tk = t - k2;
+      kpSea(8, { camY: 0.9 });
+      const p = V(0.35, 0.5 + 0.02 * Math.sin(T * 0.4), 0);
+      kpMadai(p, Math.PI - 0.5, T, { roll: 1.0 + 0.12 * Math.sin(T * 0.3), freq: 0.3, amp: 0.02, pitch: -0.25 });
+      const kw = FK.ids2?.has("kawahagi") ? fkGet("kawahagi", 430, 30) : null;
+      if (kw) { fkPlace(kw, DPp(-0.75 + 0.01 * Math.sin(T * 23), 0.42, 0.55), 1.7, 0, T, { freq: 6.5, amp: 0.05, seed: 5, roll: 0.35 + 0.12 * Math.sin(T * 9) }); dpShadowOn(kw.object); }
+      const e = ease(tk / Math.max(3, d - k2));
+      look(path(DPp(-0.2, 0.75, 2.1), DPp(0.3, 0.7, 1.5), e).add(V(P ? 0.4 : 0, 0, P ? 0.6 : 0)), DPp(P ? -0.2 : -0.35, 0.5, 0.2), 44, 0.03);
+      dpEnd(DPp(p.x, p.y, p.z), 6);
+      html += `<div style="position:absolute;inset:0;background:rgba(60,140,240,.18)"></div>`;
+      imTop(0.6);
+      imFlash(1 - tk / 0.3);
+      imPop("<span style='background:" + KP_RED + ";padding:2px 22px;border-radius:12px'>2013年冬</span> 播磨灘の底", P ? W / 2 : 640, 205, 84, tk / 0.3);
+      imPop("漁の網に、弱ったマダイ・<span style='color:" + IM_Q + "'>けいれんするカワハギ</span>", P ? W / 2 : 640, P ? 330 : 320, P ? 44 : 50, (tk - 1.2) / 0.3, { bg: "rgba(2,16,28,.8)" });
+      imLab(DPp(p.x, p.y + 0.12, p.z), "マダイ", "弱っている", fadeIn(tk, 2.2, 0.4), "", 0, -10);
+      if (kw) imLab(DPp(-0.75, 0.3, 0.55), "カワハギ", "けいれん", fadeIn(tk, 2.8, 0.4), "gold", 0, 95);
+      imNote("漁の網の記録：2013年冬、播磨灘の小型底びき網の試験操業（徳島県）。魚の動きはイメージ");
+      return;
+    }
     kpSea(12, { camY: 1.1 });
     const p = V(0.25 + 0.03 * Math.sin(T * 0.2), 0.62 + 0.02 * Math.sin(T * 0.5), 0);
     kpMadai(p, Math.PI - 0.15, T, { freq: 0.45, amp: 0.025, pitch: -0.05 });
@@ -34375,10 +34396,9 @@ Object.assign(SHOTS, {
     else {
       imPop("食べる量が、<span style='color:" + IM_OK + "'>減る</span>", P ? W / 2 : 640, 205, 100, (t - k1) / 0.35);
       kpTherm(P ? 800 : 1560, P ? 1720 : 860, 9.0, fadeIn(t, k1 + 1.2, 0.4), { marks: [[9, "9℃前後", IM_OK, 1], [8, "8℃", "rgba(120,140,160,.85)", 1]], name: "飼育試験" });
-      imLab(DPp(p.x + 0.1, p.y + 0.15, p.z), "マダイ", "エサを追わない", fadeIn(t, k1 + 2.2, 0.4), "", 0, -50);
-      if (k >= 2) imLab(DPp(-1.0, 0.75, 0.5), "カワハギ", "", fadeIn(t, k2 + 0.5, 0.4), "gold", 0, -40);
+      imLab(DPp(p.x + 0.1, p.y + 0.15, p.z), "マダイ", "食いが落ちる", fadeIn(t, k1 + 2.2, 0.4), "", 0, -50);
     }
-    imNote(k >= 2 ? "漁の網の記録：2013年冬、播磨灘の小型底びき網の試験操業（徳島県）。魚の動きはイメージ" : "飼育試験（岡本・窪田1961、徳島県の資料から）。針とエサは大きく表示");
+    imNote(("飼育試験（岡本・窪田1961、徳島県の資料から）。針とエサは大きく表示"));
   },
   // そして、浅い海は冬に早く冷える：海を輪切りにした模型（左＝浅い海、右＝外の深い海）。風の矢印
   kp_shallow(t, d, s, k) {
@@ -34395,10 +34415,10 @@ Object.assign(SHOTS, {
     for (let i = 0; i < 6; i++) { const u = ((t * 0.6 + i / 6) % 1), a0 = project(D(-24 + u * 22, 2.6 + (i % 3) * 0.7, 6)); g += `<path d="M${a0.x - 140} ${a0.y} L${a0.x} ${a0.y} M${a0.x - 30} ${a0.y - 22} L${a0.x} ${a0.y} L${a0.x - 30} ${a0.y + 22}" fill="none" stroke="#dff4ff" stroke-width="9" stroke-linecap="round" opacity="${Math.sin(Math.PI * u) * 0.9}"/>`; }
     lines += g;
     const tS = tempJS(-15, dioY(-15) + 0.4, season), tD = tempJS(15, -12, season);
-    label(D(-15, dioY(-15) + 0.6, 6), "浅い海", `底 約${Math.round(tS)}℃`, 1, "", 0, -90);
-    label(D(15, -11, 6), "外の深い海", `下のほう 約${Math.round(tD)}℃`, 1, "gold", 0, -90);
+    imLab(D(-15, dioY(-15) + 0.6, 6), "浅い海", `底 約${Math.round(tS)}℃`, 1, "", 0, -40);
+    imLab(D(15, -11, 6), "外の深い海", `下のほう 約${Math.round(tD)}℃`, 1, "gold", 0, -40);
     imPop("浅い海は、冬に<span style='color:" + IM_OK + "'>早く冷える</span>", W / 2, PORTRAIT ? 420 : 215, 84, (t - 0.3) / 0.35, { bg: "rgba(2,16,28,.7)" });
-    if (k >= 1) imPop("外の空気の冷たさ ＋ 風で混ざる", W / 2, PORTRAIT ? 530 : 985, 54, (t - (s._k1 ?? 3)) / 0.3, { bg: "rgba(2,16,28,.7)" });
+    if (k >= 1) imPop("外の空気の冷たさ ＋ 風 → 岸近くの浅い所も冷える", W / 2, PORTRAIT ? 530 : 985, 54, (t - (s._k1 ?? 3)) / 0.3, { bg: "rgba(2,16,28,.7)" });
     imNote("模式図（水温の色はイメージ）。徳島県の観測では、浅い播磨灘は11月から紀伊水道や太平洋側より水温の下がり方が速く、冬は底の水温が10℃以下まで急に下がる");
   },
   // 回収：アタリが消えた冬の日。竿を出す前に、海の水温を見ておく。仕掛けが降りていく先に、動かないマダイ
@@ -34411,14 +34431,14 @@ Object.assign(SHOTS, {
     const by = lerp(3.2, 1.0, ease(t / Math.max(4, d * 0.8)));
     imBait(DPp(-0.2, by, 0.2), T, 1.8, true);
     dpLineSet(V(-0.2, by + 0.02, 0.2), V(-0.2 - 0.3, by + 7, 0.2), 0.0012);
-    look(DPp(1.5, lerp(1.9, 1.3, ease(t / d)), 2.7), DPp(0.1, lerp(1.45, 0.9, ease(t / d)), 0), 46, 0.04);
+    look(DPp(1.15, lerp(1.6, 1.1, ease(t / d)), 1.9), DPp(0.2, lerp(1.3, 0.8, ease(t / d)), 0), 46, 0.04);
     dpEnd(DPp(-0.2, by, 0.2), 6);
     imTop(0.6);
     imBub(t, 0.75, 54, 27);
     if (k < 1) imPop("竿を出す前に、<span style='color:" + IM_Q + "'>ひとつ</span>", W / 2, 205, 90, (t - 0.3) / 0.3);
     else {
       imPop("<span style='color:" + IM_OK + "'>海の水温</span>を、見ておく", P ? W / 2 : 640, 205, 96, (t - k1) / 0.35);
-      imPop("水温が下がると、マダイの食いは落ちる", P ? W / 2 : 640, 320, 54, (t - k1 - 1.5) / 0.3, { bg: "rgba(2,16,28,.78)" });
+      imPop("前の日より、<span style='color:" + IM_Q + "'>急に下がっていないか</span>", P ? W / 2 : 640, 320, 54, (t - k1 - 1.5) / 0.3, { bg: "rgba(2,16,28,.78)" });
       kpTherm(P ? 800 : 1560, P ? 1720 : 860, lerp(11.5, 9.2, ease((t - k1) / 3)), fadeIn(t, k1 + 0.3, 0.4), { name: "近くの海の水温", big: true });
     }
     dpNote("マダイの動きはイメージ。針とエサは大きく表示");
@@ -34427,12 +34447,12 @@ Object.assign(SHOTS, {
   kp_sum(t, d, s, k) {
     const T = t + 150, P = PORTRAIT;
     kpSea(10, { camY: 1.6 });
-    const p = V(0.2 - 0.06 * t, 0.9, 0);
+    const p = V(-0.5 - 0.04 * t, 0.9, 0);
     kpMadai(p, Math.PI, T, { freq: 0.9, amp: 0.05 });
     kpLife(T, 5);
-    look(DPp(-1.4 + 0.1 * t, 1.3, 2.6), DPp(-0.2, 1.0, 0), 46, 0.04);
+    look(DPp(-0.4 + 0.08 * t, 1.3, 2.6), DPp(P ? -0.6 : 0.3, 1.0, 0), 46, 0.04);
     dpEnd(DPp(p.x, p.y, p.z), 8);
-    const a = fadeIn(t, 0.2, 0.5);
+    const a = fadeIn(t, 0, 0.3);
     html += `<div style="position:absolute;${P ? "left:60px;right:60px;top:700px" : "left:960px;top:200px;width:820px"};background:rgba(8,28,52,.86);border:3px solid rgba(255,255,255,.35);border-radius:28px;padding:34px 40px;color:#fff;opacity:${a}">
       <b style="background:${IM_OK};color:#fff;padding:6px 26px;border-radius:999px;font-size:38px">今日の持ち帰り</b>
       <div style="font-size:${P ? 66 : 76}px;font-weight:900;margin-top:20px;line-height:1.3">冬は、出かける前に、<br><span style="color:${IM_OK}">まず水温。</span></div>
@@ -34451,7 +34471,7 @@ Object.assign(SHOTS, {
       look(DPp(-1.3, 1.5, 2.6), DPp(lerp(0.1, 1.6, u), 1.0, lerp(0, -1.2, u)), 46, 0.04);
       dpEnd(DPp(p.x, p.y, p.z), 6);
       imTop(0.6);
-      imBub(t, 0.75, 54, 29);
+      imFlash(1 - t / 0.3);
       imPop("冷えていく海で、魚たちは", W / 2, 190, 70, (t - 0.3) / 0.3);
       imPop("<span style='color:" + IM_Q + "'>どこへ移る？</span>", W / 2, 300, 110, (t - 1.2) / 0.35);
       dpNote("マダイの動きはイメージ");
@@ -34461,7 +34481,7 @@ Object.assign(SHOTS, {
     studioBase();
     setSeason(2);
     dioLife(t + 60, 1.8);
-    dioCam(0.28 - t * 0.02, 44, -3, 3, -7, 50);
+    dioCam(0.34 - (t - k1) * 0.045, 44 - 5 * ease((t - k1) / 8), -3, 3, -7, 50);
     imBub(t - k1, 0.75, 54, 31);
     const b = ease((t - k1 - 0.3) / 0.8);
     html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.35 * b})"></div>`;
