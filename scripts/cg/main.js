@@ -34238,7 +34238,7 @@ function kpCold(u, a = 1) {
 function kpCurrent(t, a = 1, up = 0, c = null) {
   if (a <= 0.01) return;
   let g = "";
-  for (let i = 0; i < 16; i++) { const r = rng(760 + i), yy = H * (0.15 + 0.75 * r()), sp = 600 + 400 * r(), xx = ((t * sp + r() * W * 2) % (W + 600)) - 300; g += `<line x1="${xx}" y1="${yy}" x2="${xx + 180 + 120 * r()}" y2="${yy}" stroke="#e8f8ff" stroke-width="4" stroke-linecap="round" opacity="${0.35 * a}"/>`; }
+  for (let i = 0; i < 16; i++) { const r = rng((760 + i) * 2654435761); r(); r(); const yy = H * (0.15 + 0.75 * r()), sp = 600 + 400 * r(), xx = ((t * sp + r() * W * 2) % (W + 600)) - 300; g += `<line x1="${xx}" y1="${yy}" x2="${xx + 180 + 120 * r()}" y2="${yy}" stroke="#e8f8ff" stroke-width="4" stroke-linecap="round" opacity="${0.35 * a}"/>`; }
   if (up > 0.01 && c) {
     for (let j = 0; j < 3; j++) { const x0 = c.x + (j - 1) * 150, u = ((t * 0.7 + j * 0.33) % 1), y0 = c.y + 260 - u * 220; g += `<path d="M${x0} ${y0 + 90} L${x0} ${y0} M${x0 - 34} ${y0 + 36} L${x0} ${y0} L${x0 + 34} ${y0 + 36}" fill="none" stroke="#bff3ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="${up * Math.sin(Math.PI * u)}"/>`; }
   }
@@ -34269,11 +34269,14 @@ Object.assign(SHOTS, {
   kp_hook(t, d, s, k) {
     const T = t + 5;
     kpSea(9, { camY: 2.4, surfY: 3.6 });
-    const p = V(-0.6 + 0.09 * t, 3.05 + 0.03 * Math.sin(T * 0.7), 0);
-    kpMadai(p, 0.15, T, { roll: 0.75 + 0.08 * Math.sin(T * 0.5), pitch: 0.12, freq: 0.5, amp: 0.03 });
+    // 底近くから浮いてくる（ゆっくり上がり、横倒しが強まる）＋カメラは回りこみながら寄る
+    const up = ease(t / 9);
+    const p = V(-0.6 + 0.09 * t, 1.7 + 1.35 * up + 0.03 * Math.sin(T * 0.7), 0);
+    kpMadai(p, 0.15, T, { roll: 0.2 + 0.6 * up + 0.08 * Math.sin(T * 0.5), pitch: 0.12 + 0.15 * (1 - up), freq: 1.1 - 0.6 * up, amp: 0.05 - 0.02 * up });
     kpLife(T, 5);
-    const e = ease(t / d);
-    look(path(DPp(-1.1, 3.2, 1.9), DPp(-0.1, 3.18, 1.4), e), p.clone().add(DP).add(V(0.1, 0.05, 0)), 46, 0.03);
+    const e = ease(t / d), ang = -0.85 + 1.25 * e, rr = 2.3 - 0.9 * e;
+    const cp = p.clone().add(V(Math.sin(ang) * rr, 0.12 + 0.1 * Math.sin(t * 0.6), Math.cos(ang) * rr));
+    look(cp.add(DP), p.clone().add(DP).add(V(0.1, 0.05, 0)), 46, 0.03);
     uwSurf(T, 0.45);
     dpEnd(p.clone().add(DP), 6);
     imTop(0.55);
@@ -34384,7 +34387,7 @@ Object.assign(SHOTS, {
     setSeason(season);
     conv.material.uniforms.show.value = clamp01(t / 0.8) * (1 - e * 0.6);
     dioLife(t + 40, season);
-    dioCam(-0.12 + t * 0.012, 47, -2, 0, -6.5, 50);
+    dioCam(-0.12 + t * 0.012, 47, -1.5, 0, -4, 50);
     html += legendHtml();
     imFlash(1 - t / 0.3);
     // 冷たい風（浅い側の海面の上）
@@ -34395,7 +34398,7 @@ Object.assign(SHOTS, {
     label(D(-15, dioY(-15) + 0.6, 6), "浅い海", `底 約${Math.round(tS)}℃`, 1, "", 0, -90);
     label(D(15, -11, 6), "外の深い海", `下のほう 約${Math.round(tD)}℃`, 1, "gold", 0, -90);
     imPop("浅い海は、冬に<span style='color:" + IM_OK + "'>早く冷える</span>", W / 2, PORTRAIT ? 420 : 215, 84, (t - 0.3) / 0.35, { bg: "rgba(2,16,28,.7)" });
-    if (k >= 1) imPop("外の空気の冷たさ ＋ 風で混ざる", W / 2, PORTRAIT ? 530 : 330, 54, (t - (s._k1 ?? 3)) / 0.3, { bg: "rgba(2,16,28,.7)" });
+    if (k >= 1) imPop("外の空気の冷たさ ＋ 風で混ざる", W / 2, PORTRAIT ? 530 : 985, 54, (t - (s._k1 ?? 3)) / 0.3, { bg: "rgba(2,16,28,.7)" });
     imNote("模式図（水温の色はイメージ）。徳島県の観測では、浅い播磨灘は11月から紀伊水道や太平洋側より水温の下がり方が速く、冬は底の水温が10℃以下まで急に下がる");
   },
   // 回収：アタリが消えた冬の日。竿を出す前に、海の水温を見ておく。仕掛けが降りていく先に、動かないマダイ
@@ -34408,7 +34411,7 @@ Object.assign(SHOTS, {
     const by = lerp(3.2, 1.0, ease(t / Math.max(4, d * 0.8)));
     imBait(DPp(-0.2, by, 0.2), T, 1.8, true);
     dpLineSet(V(-0.2, by + 0.02, 0.2), V(-0.2 - 0.3, by + 7, 0.2), 0.0012);
-    look(DPp(1.4, lerp(2.4, 1.3, ease(t / d)), 2.6), DPp(0.1, lerp(2.2, 0.9, ease(t / d)), 0), 46, 0.04);
+    look(DPp(1.5, lerp(1.9, 1.3, ease(t / d)), 2.7), DPp(0.1, lerp(1.45, 0.9, ease(t / d)), 0), 46, 0.04);
     dpEnd(DPp(-0.2, by, 0.2), 6);
     imTop(0.6);
     imBub(t, 0.75, 54, 27);
