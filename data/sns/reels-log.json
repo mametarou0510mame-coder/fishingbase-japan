@@ -1847,6 +1847,13 @@
    "youtube": "aUW6pKTr9ko",
    "youtube_publish_at": "2026-12-21T12:17:00Z",
    "scheduled": true
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-ito-mieru",
+   "id": "cg-ito-mieru-2026-12-20",
+   "at": "2026-12-20T23:16+09:00",
+   "instagram": "18125328541983201"
   }
  ]
 }
