@@ -34395,7 +34395,7 @@ Object.assign(SHOTS, {
     dpEnd(DPp(p.x, p.y, p.z), 7);
     imTop(0.6);
     imBub(t, 0.75, 54, 25);
-    if (k < 1) imPop("浮くほどでなくても、<span style='color:" + IM_Q + "'>冷えたマダイは？</span>", W / 2, 205, 76, (t - 0.3) / 0.3);
+    if (k < 1) imPop("浮くほどでなくても、<span style='color:" + IM_Q + "'>水温が低い時のマダイは？</span>", W / 2, 205, 76, (t - 0.3) / 0.3);
     else {
       imPop("食べる量が、<span style='color:" + IM_OK + "'>減りやすい</span>", P ? W / 2 : 640, 205, 100, (t - k1) / 0.35);
       imPop("→ アタリも減るかも", P ? W / 2 : 640, 320, 52, (t - k1 - 1.6) / 0.3, { col: "#ffe7a8" });
@@ -34451,8 +34451,8 @@ Object.assign(SHOTS, {
       kpTherm(P ? 690 : 1420, P ? 1720 : 860, 11.2, ta, { name: "数日前" });
       kpTherm(P ? 950 : 1700, P ? 1720 : 860, lerp(11.2, 9.6, ease((t - k1 - 1.5) / 1.2)), ta, { name: "今日", big: true });
       imPop("水温は「県名 海水温」で検索。数字は例", P ? W / 2 : 560, P ? 690 : 985, P ? 60 : 40, (t - k1 - 0.3) / 0.3, { bg: "rgba(2,16,28,.78)", py: P });
-      if (t >= k2b) imPop("下がっていたら、<span style='color:" + IM_Q + "'>考え直す材料に</span>", P ? W / 2 : 640, 320, 54, (t - k2b - 0.25) / 0.3, { bg: "rgba(2,16,28,.78)" });
-      imPop(P ? "例：底近く・<br>深めを試す<br><span style='font-size:.8em'>堤防なら、水深の<br>ある先端や港内の<br>深み（メバル・<br>カサゴなど）</span>" : "例：底近く・深めのポイントを試す<br>堤防なら、水深のある先端や港内の深み（メバル・カサゴなど）", P ? 290 : 680, P ? 1640 : 450, P ? 80 : 42, (t - k2b - 0.8) / 0.3, { bg: "rgba(2,16,28,.85)", py: P });
+      if (t >= k2b) imPop("下がっていたら、<span style='color:" + IM_Q + "'>狙う場所を変える</span>", P ? W / 2 : 640, 320, 54, (t - k2b - 0.25) / 0.3, { bg: "rgba(2,16,28,.78)" });
+      imPop(P ? "浅い所より<br><span style='color:#ffe7a8'>底近く・深めへ</span><br><span style='font-size:.8em'>堤防なら、水深の<br>ある先端や<br>港内の深み</span>" : "浅い所より、<span style='color:#ffe7a8'>底近く・深めへ</span><br>堤防なら、水深のある先端や港内の深み", P ? 290 : 680, P ? 1640 : 450, P ? 80 : 42, (t - k2b - 0.8) / 0.3, { bg: "rgba(2,16,28,.85)", py: P });
     }
     dpNote("マダイの動きはイメージ。針とエサは大きく表示。県などの水温の多くは海面近くの値で、底とはちがうことがある");
   },
