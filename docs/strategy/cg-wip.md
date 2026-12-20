@@ -13,6 +13,13 @@
 - [ ] ショート cg-short（publish=false、第9版のコードで）→ オーナーの最終チェック（12/24 まで）。go まで weekly-slots に入れない。go のあと：weekly-slots の 2026-12-26 → cg-compress（run_id・slug）→ long-upload → yt-thumb。ショートは 12/27・12/28 21:17。
 - カワドキの 12/26（土）12:17 枠は空き（間に合わなければ 1/2（土）へ）。
 
+## 作りかけ：cg-kawa-wakasagi（カワドキ #3。**2026年12月26日（土）12:17 のカワドキの枠**。間に合わなければ 2027-01-02（土）。2026-12-20 開始）
+- 12/20 定期タスク：今日＋7日までにカワドキ 12/26 の枠が空いていたので、早い日付から補う決まりで始めた。作り方は cg-kata.md の軽い版（台本1人 → 動画2人 最大2巡 → サムネ模擬パネル → オーナー）。
+- [x] テーマ選び（3候補：ワカサギ／冬の河口のシーバス／寒ブナ → ワカサギ。理由は台本の頭）。事実は fish-knowledge.md「ワカサギ」の節（2026-12-20 追記）。
+- [x] 台本 docs/strategy/scripts/cg-kawa-wakasagi.md 第3版（型：1匹の1年を早回しで追う。約3分）。台本レビュー係1回目・2回目とも「直しが要る」→ 2回目の書きかえ文どおり直して承認の条件を満たした。
+- [ ] content/cg/cg-kawa-wakasagi.json・short-cg-kawa-wakasagi（-b）・main.js の kw_*（魚は Fish Kit の wakasagi。川の砂利の卵・仔魚・湖の断面の昼の群れ／夜ばらける・日本地図は ky の kyJapan を使い回せるか見る）。静止画で全場面と縦を確認。
+- [ ] 書き出し（cg-video・cg-short publish=false）→ 動画レビュー2人 → サムネ3案＋模擬パネル → **12/24 までにオーナーの最終チェック**。go まで kawa-slots.json に入れない。12/26 にカワドキが入ったら ig-clips の 12/26（short-cg-jiseki-amadai）は次の火・水へ移す。
+
 ## 予約：cg-ito-mieru（「魚に釣り糸は見えている？」2分38秒。2026-12-18 オーナー依頼の特別制作）
 - **2026-12-19 6:06 JST オーナー go。「ハゼの回と差し替え。ハゼの回は無し」→ 12/19（土）18:17 の枠を cg-haze から cg-ito-mieru に入れかえた。** cg-haze の記録は long-posts-retired.json へ（YouTube lMTwCE9oPdg の予約はオーナーが Studio で取り消す）。cg-haze を別の枠に入れ直さない。ショート short-cg-haze・-b も出さない。
 - 第8版（cg-video 50312208068）。動画レビュー役5人「納得」、オーディエンス100人（模擬）は 開く61%・平均視聴62%・次の動画へ30%。サムネは docs/strategy/thumbs/cg-ito-mieru.jpg（im_thumb の案7。12/19 7:03 JST オーナー OK。yt-thumb で 20-Hsdm5pGs に付けた。long-media の .jpg は古い絵なので、アップロード後に yt-thumb で差しかえる）。固定コメント data/sns/yt-comments/cg-ito-mieru.txt。ショートは作っていない。終了画面（潮目の動画 XvL8P2kFZEE）はオーナーが Studio で付ける。
