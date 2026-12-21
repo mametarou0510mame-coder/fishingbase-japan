@@ -32457,7 +32457,7 @@ Object.assign(SHOTS, {
     const tt = tk(2), g = clamp01(tt / 2.4);
     const sizes = [[5, 3, "5月 約3cm"], [7, 6, "7月初め 約6cm"], [12, 10, "12月 約10cm"]];
     sizes.forEach(([m, cm, lb], i) => {
-      const a = clamp01(g * 3 - i);
+      const a = clamp01(g * 3 - i + 1);   // 2026-12-21 レビュー：最初のコマから1匹目を出す（水だけのコマをなくす）
       if (a <= 0) return;
       const y = 0.98 - i * 0.06, p = KDCp(-0.08 + cm / 200, y, 0.3);
       wgFishAt(830 + i, p, 0, T, { cm, freq: 2.2, amp: 0.05, seed: i * 2 });
@@ -32499,7 +32499,7 @@ Object.assign(SHOTS, {
       // 群れが来た：釣れ始めたら手早く
       const c = [0.35 - tk(2) * 0.08, 0.72, 0.3];
       wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.3 });
-      kdcLook([-0.2, 0.75, 1.15], [c[0] - 0.1, 0.74, 0.3], P ? 58 : 46);
+      kdcLook([c[0] - 0.05, 0.8, 0.78], [c[0] - 0.15, 0.73, 0.3], P ? 58 : 46);   // 2026-12-21 レビュー：同じ横からのカットが続く → 群れのすぐ横へ
       wgBig(P ? 1100 : 250, "群れが来ている間は → <span style='color:#7cf0a8'>テンポよく</span>", fadeIn(tk(2), 0.2));
       wgMonth(12, 1);
       kyTag(WG_TAG);
@@ -32514,7 +32514,7 @@ Object.assign(SHOTS, {
       kdcLook([-0.05, 0.8, 1.25], [0.08, 0.76, 0.55], P ? 58 : 44);
       if (K === 5) wgBig(P ? 1100 : 250, "急に止まった。<span style='color:#ff9f40'>なぜ？</span>", fadeIn(tt, 0.3));
       else {
-        wgBig(P ? 1100 : 250, "止まったら → <span style='color:#ffd166'>1匹ずつ拾う</span>", fadeIn(tt, 2.2));
+        wgBig(P ? 1100 : 250, "アタリが止まったら<br>→ <span style='color:#ffd166'>1匹ずつ拾う釣り方へ</span>", fadeIn(tt, 2.2));
         wgNote("釣具メーカーの解説：群れがいる時はミャク釣りでテンポよく、少ない時はフカセ釣り、の使い分けで釣果アップ", fadeIn(tt, 3));
       }
       wgMonth(12, 1);
@@ -32536,10 +32536,10 @@ Object.assign(SHOTS, {
   kw_spawn(t, d, s, k) {
     kdBase();
     const K = kdK(s, k), T = t + 300 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i);
-    wgSet(["winter", "spring", 0.5], { surf: 0.5, fog: 0.12, snow: 0, sun: 1.1 });
+    wgSet(["winter", "spring", 0.5], { surf: 0.5, fog: 0.11, snow: 0, sun: 1.3 });
     kdcMoteFill(T, 0.6, 0.3);
     if (K === 0) {
-      const run = -1.6 + t * 0.22, c = [run, 0.2, 0.45];
+      const run = -0.7 + t * 0.2, c = [run, 0.2, 0.45];
       wgSchool(800, 18, c, 0, T, { cm: 10, spread: 0.22 });
       kdcLook([c[0] - 0.55, 0.24, c[2] + 0.75], [c[0] + 0.1, 0.2, c[2]], P ? 58 : 46);
       html += `<div style="position:absolute;right:${P ? 60 : 90}px;bottom:${P ? 700 : 220}px;color:#fff;font-weight:900;font-size:34px;text-shadow:0 2px 10px rgba(0,0,0,.8)">川上へ →</div>`;
