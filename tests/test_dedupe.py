@@ -4,7 +4,7 @@
 # ② 今の記録のまま30日分の投稿予定を作り（dry-run）、どのプラットフォームでも内容キーと日付が重ならない
 # ③ 豆知識・ガイドなどを出し切った状態では、何も出さない（同じものを出し直さない）
 import json, os, shutil, sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -82,8 +82,11 @@ def test_live_title_check(store, monkeypatch):
 
 
 # ② ---------------------------------------------------------------
-def plan_30_days(start="2026-12-11", days=30):
-    """今の記録から30日分の投稿予定を作る（実際に投稿する処理と同じ選び方）。[(日付, プラットフォーム, 種類, 内容キー)]"""
+def plan_30_days(start=None, days=30):
+    """今の記録から30日分の投稿予定を作る（実際に投稿する処理と同じ選び方）。[(日付, プラットフォーム, 種類, 内容キー)]
+    start を省くと今日（日本時間）から。日付を固定すると、日がたつにつれて済んだ「釣れる時間」が予定から抜けて落ちる（2026-12-21）"""
+    if start is None:
+        start = (datetime.now(timezone.utc) + timedelta(hours=9)).date().isoformat()
     used = {"instagram": set(dedupe.used("instagram")), "youtube": set(dedupe.used("youtube"))}
     plan = []
 
