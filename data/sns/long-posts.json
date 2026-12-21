@@ -440,5 +440,11 @@
   "at": "2026-12-19T18:17+09:00",
   "publish_at": "2026-12-19T09:17:00Z",
   "scheduled": true
+ },
+ "cg-kanpa": {
+  "youtube": "KdE2PomvNsQ",
+  "at": "2026-12-26T18:17+09:00",
+  "publish_at": "2026-12-26T18:17:00+09:00",
+  "scheduled": true
  }
 }
