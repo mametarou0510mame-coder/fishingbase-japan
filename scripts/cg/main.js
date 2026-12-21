@@ -32626,9 +32626,9 @@ Object.assign(SHOTS, {
     if (v === 3) {
       const halfW = W / 2, setAsp = (a) => { camera.aspect = a; camera.updateProjectionMatrix(); };
       setAsp(halfW / H);
-      wgSet(["winter", "night", 0.4], { surf: 0.45, fog: 0.12, snow: 0, sun: 0.95 });
-      wgEggFill(1, -0.25, 0.25, 0.25, 0.65, 1.4);
-      kdcLook([-0.06, 0.16, 0.6], [0.0, 0.08, 0.45], 40);
+      wgSet(["winter", "night", 0.35], { mode: "lake", surf: 0.45, fog: 0.14, snow: 0, sun: 0.9, skyK: 0.85 });
+      wgEggFill(0.7, -0.25, 0.25, 0.25, 0.65, 2.4);
+      kdcLook([-0.03, 0.05, 0.62], [0.0, kdcH(0, 0.45), 0.45], 40);
       renderer.setViewport(0, 0, halfW, H); renderer.setScissor(0, 0, halfW, H); renderer.setScissorTest(true);
       window.__inset = () => {
         renderer.setViewport(halfW, 0, halfW, H); renderer.setScissor(halfW, 0, halfW, H);
@@ -32641,10 +32641,12 @@ Object.assign(SHOTS, {
         renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); setAsp(W / H);
       };
       html += `<div style="position:absolute;left:${halfW - 5}px;top:0;bottom:0;width:10px;background:#fff;box-shadow:0 0 20px rgba(0,0,0,.5)"></div>`;
-      const lab = (x, txt, c) => `<div style="position:absolute;left:${x}px;top:120px;width:${halfW}px;text-align:center"><span style="background:${c};color:#fff;font-weight:900;font-size:76px;padding:6px 36px;border-radius:24px;box-shadow:0 6px 20px rgba(0,0,0,.4)">${txt}</span></div>`;
+      const lab = (x, txt, c) => `<div style="position:absolute;left:${x}px;top:150px;width:${halfW}px;text-align:center"><span style="background:${c};color:#fff;font-weight:900;font-size:76px;padding:6px 36px;border-radius:24px;box-shadow:0 6px 20px rgba(0,0,0,.4)">${txt}</span></div>`;
       html += lab(0, "2月　川", "#c2410c") + lab(halfW, "12月　湖", "#1f6fd1");
       html += `<div style="position:absolute;left:0;width:${halfW}px;top:330px;text-align:center;color:#fff;font-weight:900;font-size:150px;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 3px #000">1mm</div>`;
       html += `<div style="position:absolute;left:${halfW}px;width:${halfW}px;top:330px;text-align:center;color:#ffd166;font-weight:900;font-size:150px;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 3px #000">10cm</div>`;
+      html += `<div style="position:absolute;left:40px;top:40px"><span class="tag" style="font-size:58px;background:#c62828">ワカサギ</span></div>`;   // 2026-12-21 パネルの声「ワカサギの字がない・卵に見えにくい」
+      html += `<div style="position:absolute;left:0;width:${halfW}px;top:520px;text-align:center;color:#fff;font-weight:900;font-size:46px;text-shadow:0 4px 14px #000">卵（イメージ）</div>`;
       html += `<div style="position:absolute;left:0;right:0;bottom:70px;text-align:center;color:#fff;font-weight:900;font-size:96px;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 3px #000">たった<span style="color:#ffd166">10か月</span>!?</div>`;
       return;
     }
@@ -32653,7 +32655,7 @@ Object.assign(SHOTS, {
     const c = [0.22, 0.82, 0.3];
     wgSchool(800, 22, [c[0] + 0.25, c[1] + 0.02, c[2] - 0.35], Math.PI * 0.95, T, { cm: 10, spread: 0.22 });
     wgFishAt(880, KDCp(c[0], c[1], c[2] + 0.08), Math.PI * 0.92, T, { cm: 10, freq: 2.2, amp: 0.05, pitch: 0.05 });
-    kdcLook([c[0] - 0.12, c[1] + 0.02, c[2] + 0.33], [c[0] + 0.02, c[1] + 0.005, c[2] + 0.05], 40);
+    kdcLook([c[0] - 0.02, c[1] + 0.015, c[2] + 0.26], [c[0] - 0.075, c[1] + 0.005, c[2] + 0.08], 40);
     html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.78),rgba(2,14,28,0))"></div>`;
     if (v === 2) {
       html += `<div style="position:absolute;left:70px;top:200px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px;background:#c62828">ワカサギ</span><div style="font-size:170px;line-height:1.1;margin-top:30px;color:#ffd166">1mmの卵</div><div style="font-size:120px;line-height:1.1">から10か月</div></div>`;

@@ -19,6 +19,7 @@
  "voice_credit": "VOICEVOX:青山龍星",
  "thumb_shot": {
   "shot": "kw_thumb",
+  "v": 3,
   "tag": "ワカサギ",
   "l1": "生まれて",
   "l2": "1年たたない"
@@ -147,5 +148,19 @@
    "accent": 1,
    "type": "COMMON_NOUN"
   }
+ ],
+ "yt_lead": [
+  "冬の湖でよく釣れるワカサギは、多くがこの春に、湖に流れこむ川の浅い砂利で生まれた、まだ1年たたない魚です。直径およそ1ミリの卵から、12月に10センチほどの群れになるまでの1年を、県の水産試験場などの資料をもとに3DCGで追いかけました。",
+  "魚の3Dモデルは、ワカサギに近いなかま（キュウリウオ科）のモデルを使ったイメージです。卵・赤ちゃんの点、群れの動き、地図の線は模式図です。「群れが来たら手早く・止まったら1匹ずつ拾う」は釣具メーカーの解説で、研究ではありません。",
+  "",
+  "▼参考にした資料",
+  "神奈川県「淡水魚類図鑑 ワカサギ」 https://www.pref.kanagawa.jp/docs/a4y/images/wakasagi.html",
+  "茨城県「いばらき魚顔帳」079 ワカサギ https://www.pref.ibaraki.jp/nourinsuisan/naisuishi/documents/079_wakasagi.pdf",
+  "滋賀県「琵琶湖におけるワカサギの産卵調査」 https://www.pref.shiga.lg.jp/file/attachment/2018558.pdf",
+  "北海道立中央水産試験場「網走湖産ワカサギの初期生活に関する生態学的研究」 https://www.hro.or.jp/upload/36323/wakasagi1.pdf",
+  "長野県水産試験場諏訪支場（令和5年度 諏訪湖のワカサギ調査） https://www.pref.nagano.lg.jp/lskanken/documents/r5_04_wakasagichosa.pdf",
+  "ダイワ「ワカサギ スキルアップ」 https://www.daiwa.com/jp/column/wakasagi_skillup/d003",
+  "",
+  "ワカサギ釣りの期間やルール（氷上・ボート・ドーム船など）は、湖ごとにちがいます。出かける前に、漁協や地域の規則を確かめてください。"
  ]
 }
