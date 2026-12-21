@@ -32389,9 +32389,10 @@ Object.assign(SHOTS, {
     const c = [0.5 - t * 0.06, 0.85, 0.3];
     wgSchool(800, 26, c, Math.PI, T, { cm: 10, spread: 0.3 });
     const kk = ease(clamp01(t / d));
-    kdcLook([c[0] + 0.25 - 0.1 * kk, 0.84, 0.95 - 0.2 * kk], [c[0] - 0.1, 0.86, 0.3], P ? 58 : 44);
-    wgMonth(12, fadeIn(t, 0.6));
     const t1 = s._k1 != null ? kdKt(t, s, 1) : -9; // ショートは1行だけ
+    if (t1 > 0) kdcLook([c[0] - 0.05 - 0.05 * ease(clamp01(t1 / 4)), 0.87, 0.62], [c[0] - 0.12, 0.86, 0.3], P ? 50 : 38);   // 2026-12-21 レビュー：同じ群れのカットが10秒続く → 2行目で寄る
+    else kdcLook([c[0] + 0.25 - 0.1 * kk, 0.84, 0.95 - 0.2 * kk], [c[0] - 0.1, 0.86, 0.3], P ? 58 : 44);
+    wgMonth(12, fadeIn(t, 0.6));
     wgBig(P ? 900 : 640, "生まれて、<span style='color:#7cf0a8'>まだ1年たたない</span>", fadeIn(t, 1.4) * (1 - fadeIn(t1, 0)));
     wgBig(P ? 900 : 640, "多くは、<span style='color:#ffd166'>この冬が最初で最後</span>", fadeIn(t1, 0.2));
     kyTag(WG_TAG);
@@ -32403,8 +32404,8 @@ Object.assign(SHOTS, {
     wgSet(["winter", "night", 0.5], { surf: 0.45, fog: 0.14, snow: 0, sun: 0.75, skyK: 0.8 });
     kdcMoteFill(T, 0.4, 0.25);
     if (K === 0) {
-      const kk = ease(clamp01(t / 4));
-      kdcLook([-0.8 + 0.4 * kk, 0.32, 1.6 - 0.5 * kk], [0.1, 0.08, 0.4], P ? 60 : 48);
+      const kk = ease(clamp01(t / 4.5));
+      kdcLook([-1.4 + 1.1 * kk, lerp(0.45, 0.2, kk), lerp(2.2, 1.0, kk)], [0.1, 0.06, 0.45], P ? 60 : 48);   // 2026-12-21 レビュー：止め絵 → 水の中を進んで寄る
       html += `<div style="position:absolute;right:${P ? 60 : 90}px;bottom:${P ? 700 : 220}px;color:#fff;font-weight:900;font-size:30px;text-shadow:0 2px 10px rgba(0,0,0,.8)">← 湖へ流れる　川の浅い砂利</div>`;
       wgMonth(lerp(12, 2, ease(clamp01(t / 2.2))), 1, "10か月ほど前");
       kyTag("冬の終わりの川（3DCGのイメージ）");
@@ -32499,7 +32500,7 @@ Object.assign(SHOTS, {
       const c = [0.35 - tk(2) * 0.08, 0.72, 0.3];
       wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.3 });
       kdcLook([-0.2, 0.75, 1.15], [c[0] - 0.1, 0.74, 0.3], P ? 58 : 46);
-      wgBig(P ? 1100 : 250, "群れが来た！ → <span style='color:#7cf0a8'>手早く</span>", fadeIn(tk(2), 0.2));
+      wgBig(P ? 1100 : 250, "群れが来ている間は → <span style='color:#7cf0a8'>テンポよく</span>", fadeIn(tk(2), 0.2));
       wgMonth(12, 1);
       kyTag(WG_TAG);
       return;
@@ -32512,7 +32513,10 @@ Object.assign(SHOTS, {
       [[0.12, 0.74, 0.8], [-0.22, 0.84, 0.65], [0.38, 0.7, 0.55]].forEach(([x, y, z], i) => wgFishAt(870 + i, KDCp(x, y, z), 0.8 + i * 2.1 + 0.3 * Math.sin(T * 0.4 + i), T, { cm: 10, freq: 1.8, amp: 0.07 }));
       kdcLook([-0.05, 0.8, 1.25], [0.08, 0.76, 0.55], P ? 58 : 44);
       if (K === 5) wgBig(P ? 1100 : 250, "急に止まった。<span style='color:#ff9f40'>なぜ？</span>", fadeIn(tt, 0.3));
-      else wgBig(P ? 1100 : 250, "止まったら → <span style='color:#ffd166'>1匹ずつ拾う</span>", fadeIn(tt, 2.2));
+      else {
+        wgBig(P ? 1100 : 250, "止まったら → <span style='color:#ffd166'>1匹ずつ拾う</span>", fadeIn(tt, 2.2));
+        wgNote("釣具メーカーの解説：群れがいる時はミャク釣りでテンポよく、少ない時はフカセ釣り、の使い分けで釣果アップ", fadeIn(tt, 3));
+      }
       wgMonth(12, 1);
       kyTag(WG_TAG);
       return;
@@ -32549,10 +32553,10 @@ Object.assign(SHOTS, {
     // K1：卵が残り、群れは去る
     const tt = tk(1), go = ease(clamp01(tt / 3));
     wgSet(["winter", "spring", 0.5], { mode: "sea", surf: 0.5, fog: 0.12, snow: 0, sun: 1.1 });
-    wgEggFill(1, -0.35, 0.35, 0.2, 0.7, 1);
+    wgEggFill(1, -0.35, 0.35, 0.2, 0.7, 1.6);
     const c = [0.4 + go * 1.6, 0.25 + go * 0.2, 0.45];
     wgSchool(800, 12, c, 0, T, { cm: 10, spread: 0.2 });
-    kdcLook([-0.25, 0.22, 1.05], [0.05, 0.05, 0.45], P ? 54 : 42);
+    kdcLook([-0.3, 0.3, 1.25], [0.3 + 0.6 * go, 0.12 + 0.12 * go, 0.45], P ? 56 : 44);   // 2026-12-21 レビュー：平らな砂だけ → 去っていく群れも入れる
     wgBig(P ? 1100 : 250, "多くは、<span style='color:#ffd166'>卵を産んで一生を終える</span>", fadeIn(tt, 0.4));
     html += `<div style="position:absolute;${P ? "left:40px;top:1500px;right:40px" : "left:70px;bottom:270px"};background:rgba(6,22,42,.85);border:3px solid #9fd3ff;border-radius:14px;padding:6px 16px;color:#fff;font-weight:800;font-size:24px;opacity:${fadeIn(tt, 1.6)}">年を越して2年目を迎えるものもいる（神奈川県の資料）</div>`;
     wgMonth(3, 1);
@@ -32591,17 +32595,15 @@ Object.assign(SHOTS, {
     const kk = ease(clamp01(t / d));
     kdcLook([c[0] + lerp(-0.3, 0.1, kk), 0.84, lerp(1.4, 0.9, kk)], [c[0], 0.82, 0.3], P ? 56 : 44);
     html += acDim(0.4);
-    const row = (i, txt, col) => `<div style="display:flex;gap:16px;align-items:center;margin-top:16px;opacity:${i <= K ? 1 : 0}"><div style="width:54px;height:54px;border-radius:50%;background:${col};color:#fff;font-size:32px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none">${i + 1}</div><div style="font-size:${P ? 34 : 38}px;font-weight:900">${txt}</div></div>`;
-    if (K <= 2) {
-      html += acCard(`<div style="font-size:${P ? 32 : 34}px;font-weight:900;color:#3a5a78">まとめ</div>
-        ${row(0, "冬のワカサギは、多くが<span style='color:#2a9d5c'>春に川で生まれた1年目</span>", "#2a9d5c")}
-        ${row(1, "群れが来たら<span style='color:#2a9d5c'>手早く</span>、止まったら<span style='color:#c2410c'>1匹ずつ拾う</span>", "#1f6fd1")}
-        ${row(2, "行く前に、その湖の<span style='color:#c62828'>釣りの期間とルール</span>を確かめる", "#c62828")}`, 1, P ? [60, 330, 960] : [260, 160, 1400]);
+    // 2026-12-21 レビュー：まとめの言い直しをやめ、持ち帰り1行 → 確かめる先 → 問いかけ
+    if (K <= 1) { wgBig(P ? 900 : 360, "冬の群れは、多くが<br><span style='color:#7cf0a8'>春に川で生まれた1年目</span>", fadeIn(t, 0.2)); return; }
+    if (K === 2) {
+      html += acCard(`<div style="font-size:${P ? 38 : 44}px;font-weight:900">行く前に確かめる</div><div style="font-size:${P ? 34 : 38}px;font-weight:900;margin-top:16px">釣りの期間・<span style="color:#c62828">遊漁券</span>などのルールは<br><span style="color:#c2410c">湖ごとにちがう</span> → 漁協などで確認</div>`, fadeIn(tk(2), 0.2), P ? [60, 360, 960] : [360, 220, 1200]);
       return;
     }
     // K3：コメントで教えて ＋ このあと ▶
     html += acCard(`<div style="font-size:${P ? 38 : 44}px;font-weight:900">あなたの一番の釣果は、何匹？</div><div style="font-size:${P ? 30 : 32}px;font-weight:800;margin-top:14px">数と、だいたいの時期をコメントで<br><span style="font-size:24px;color:#3a5a78">（湖の名前は書かなくて大丈夫です）</span></div>`, fadeIn(tk(3), 0.2), P ? [60, 360, 960] : [360, 200, 1200]);
-    html += `<div style="position:absolute;${P ? "left:60px;top:1250px" : "right:80px;bottom:220px"};background:${KD_TEAL};color:#fff;font-weight:900;font-size:${P ? 34 : 36}px;padding:10px 28px;border-radius:999px;border:4px solid #fff;opacity:${fadeIn(tk(3), 1.0)}">このあと ▶ アユの冬はどこ？</div>`;
+    html += `<div style="position:absolute;${P ? "left:60px;top:1250px" : "right:80px;bottom:220px"};background:${KD_TEAL};color:#fff;font-weight:900;font-size:${P ? 34 : 36}px;padding:10px 28px;border-radius:999px;border:4px solid #fff;opacity:${fadeIn(tk(3), 0.3)}">このあと ▶ アユの冬はどこ？</div>`;
   },
   // エンド画面（次の動画：cg-kawa-ayu。枠には Studio で終了画面を重ねる）
   kw_end(t, d, s) {
