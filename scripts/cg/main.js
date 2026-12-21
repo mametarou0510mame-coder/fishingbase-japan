@@ -29257,6 +29257,8 @@ const dcNear = (t = 0) => (PORTRAIT ? look(V(4, 30, 42), V(2, 0, 25), 48) : look
 const dcLeft = (t = 0) => (PORTRAIT ? look(V(-14, 30, 30), V(-4, 0, 17), 48) : look(V(-16 + 0.3 * Math.sin(t * 0.1), 22, 28), V(-4, 0, 16), 46));
 const dcBig = (main, sub, a = 1) => bigText(PORTRAIT ? 1180 : 730, main, sub, a);
 const dcThink = (t, s) => duThink(t, s);
+// 2026-12-22 オーナーの決まり：注釈の丸・楕円（輪・光の楕円）は使わない → 角の回（dc_*）では描かない。札だけを物の横に
+const dcNoRing = () => {};
 // 流れの札（右上）
 function dcFlowChip(dir, a = 1, stop = false) {
   if (a <= 0.01) return;
@@ -29452,7 +29454,7 @@ Object.assign(SHOTS, {
     if (k >= 2) dcWhole(0, 1); else if (P) look(V(16, 26, 46), V(14, 0, 30), 48); else look(V(18, 20, 46), V(14, 0, 30), 46);
     dmHintBadge(1, "泡やゴミの流れる向き", fadeIn(t, 0.1));
     if (k <= 1) {
-      dmHintRing(V(14, 0.6, 31), 4.5, fadeIn(t, 0.6), T);
+      dcNoRing(V(14, 0.6, 31), 4.5, fadeIn(t, 0.6), T);
       const a = fadeIn(t, 1.2);
       pathLine([V(9, 1.2, 33.5), V(19, 1.2, 33.5)], "#4cc3ff", a, 10);
       dmTag(V(19, 1.2, 33.5), "→", "", a, { dy: 30, dx: 10, fs: 54, bg: "rgba(0,0,0,0)", color: "#4cc3ff" });
@@ -29487,7 +29489,7 @@ Object.assign(SHOTS, {
     dcNear(t);
     dmHintBadge(3, "角のすぐ先の静かな水面", fadeIn(t, 0.1));
     const c = dcV(5, 1.2, 0.6);
-    if (k >= 1) { dmHintRing(c, 3.6, fadeIn(t1, 0.2), T); dmTag(c, "波が立たない・泡がゆっくり", "", fadeIn(t1, 0.8), { dy: P ? 200 : 160, ...dcYel }); }
+    if (k >= 1) { dcNoRing(c, 3.6, fadeIn(t1, 0.2), T); dmTag(c, "波が立たない・泡がゆっくり", "", fadeIn(t1, 0.8), { dy: P ? 200 : 160, ...dcYel }); }
     if (k >= 2) dcBig(P ? "ここがヨレ" : "流れが当たらない所＝ヨレ", P ? "流れが当たらない所" : "角が流れをさえぎる", fadeIn(t2, 0.3));
     dcFlowChip(1);
   },
@@ -29515,12 +29517,12 @@ Object.assign(SHOTS, {
     if (k >= 1) dcSpeedTags(k === 1 ? fadeIn(tk(1), 0.4) : 1);
     if (k === 1) dmTag(DCp(1.4, -4.4, DC_LZ), "足元に沈んだ石", "", fadeIn(tk(1), 0.8), { ...dcYel, dy: -130, dx: P ? 60 : 120 });
     if (k === 2) {
-      dmGlow(DCp, DC_UF, -2.4, 2.4, 1.8, fadeIn(tk(2), 0.3), "255,209,102");
+      dcNoRing(DCp, DC_UF, -2.4, 2.4, 1.8, fadeIn(tk(2), 0.3), "255,209,102");
       dmTag(DCp(DC_UF, -2.4, DC_LZ), "流れが複雑な所", "エサになるプランクトンがわきやすいと言われる", fadeIn(tk(2), 0.6), { ...dcYel, dy: P ? 260 : 200 });
     }
     if (k >= 3) {
       dmTag(DCp(DC_UF + 1.4, -2.0, DC_LZ), "泡の筋のあたりに小魚", "", fadeIn(tk(3), 0.5), { ...dcGreen, dy: P ? -230 : -150, dx: P ? 80 : 150 });
-      dmGlow(DCp, 1.35, -2.2, 1.1, 0.7, fadeIn(tk(3), 2.0));
+      dcNoRing(DCp, 1.35, -2.2, 1.1, 0.7, fadeIn(tk(3), 2.0));
       dmTag(DCp(1.3, -2.8, DC_LZ), "ヨレで待つ大きな魚", "", fadeIn(tk(3), 2.2), { ...dcGreen, dy: P ? 230 : 170, dx: P ? -40 : -60 });
     }
     dcMini(1, [[DC_PINS.B, "#ffd166"]]);
@@ -29564,7 +29566,7 @@ Object.assign(SHOTS, {
       dcScene(T, { flow: 0.2, foam: { yore: 1.4 } });
       dcNear(t);
       const c = dcV(4.6, 1.2, 0.6);
-      dmHintRing(c, 3.4, fadeIn(tk(3), 0.2), T);
+      dcNoRing(c, 3.4, fadeIn(tk(3), 0.2), T);
       dcBig("上から：泡が止まって見える所", "そこがヨレの近道", fadeIn(tk(3), 0.5));
       dcFlowChip(1);
       return;
@@ -29579,7 +29581,7 @@ Object.assign(SHOTS, {
     dcSpeedStrip(1);
     dcSpeedTags(0.8);
     if (k >= 1) dcCard("ヨレの中の魚", "速い流れの中で泳ぎ続けるのは大変。ゆるい所で休みながら、流れてくるエサを待つと言われる", 0, fadeIn(tk(1), 0.4));
-    if (k >= 2) { dmGlow(DCp, DC_UF, -1.8, 0.8, 1.8, fadeIn(tk(2), 0.3), "255,209,102"); dcCard("泡の筋＝さかい目", "流されてきた小魚が、ヨレの中の魚にねらわれる", 1, fadeIn(tk(2), 0.6), "#ffd166"); }
+    if (k >= 2) { dcNoRing(DCp, DC_UF, -1.8, 0.8, 1.8, fadeIn(tk(2), 0.3), "255,209,102"); dcCard("泡の筋＝さかい目", "流されてきた小魚が、ヨレの中の魚にねらわれる", 1, fadeIn(tk(2), 0.6), "#ffd166"); }
     dcMini(1, [[DC_PINS.B, "#2ecc71"]]);
     dcNote();
   },
@@ -29598,7 +29600,7 @@ Object.assign(SHOTS, {
       const a = fadeIn(tk(i + 1), 0.2), on = k === i + 1;
       if (on && i > 0) dmDownLine(DCp, u, y0, y1, "", a, "#ffd166");
       if (on && i === 0) dmTag(DCp(10, 0.9, DC_LZ), "流れは画面の奥へ（左から来て角を回る）", "", a, { dy: -10, ...dcYel });
-      if (on && i === 2) dmGlow(DCp, 1.35, -2.2, 1.1, 0.7, a);
+      if (on && i === 2) dcNoRing(DCp, 1.35, -2.2, 1.1, 0.7, a);
       html += `<div class="card" style="${P ? `left:60px;right:60px;top:${330 + i * 150}px` : `right:70px;width:560px;top:${190 + i * 150}px`};opacity:${on ? a : 0.55};display:flex;align-items:center;gap:18px;padding:12px 22px;z-index:4"><b style="background:#ffd166;color:#06213a;font-size:36px;padding:2px 16px;border-radius:12px">${n}</b><div><div style="font-size:36px;font-weight:900">${a1}</div><div style="font-size:26px;color:#1d6b3e;font-weight:800">→ ${b1}</div></div></div>`;
     });
     if (k === 0) bigText(P ? 1180 : 120, "上のヒントと", "海の中を重ねる", fadeIn(t, 0.2));
@@ -29611,7 +29613,7 @@ Object.assign(SHOTS, {
     const tk = (i) => t - (s["_k" + i] ?? 99);
     dcScene(T);
     dcWhole(t, d);
-    target(DC_PINS.B.x, DC_PINS.B.z, 2.2, fadeIn(t, 0.3), T);
+    dcNoRing(DC_PINS.B.x, DC_PINS.B.z, 2.2, fadeIn(t, 0.3), T);
     mapPin(DC_PINS.B, "B", 1, "#2ecc71");
     mapPin(DC_PINS.A, "A", 1, k >= 2 ? "#e3412b" : "#8a96a3");
     mapPin(DC_PINS.C, "C", 1, k >= 2 ? "#ffd166" : "#8a96a3");
@@ -29636,7 +29638,7 @@ Object.assign(SHOTS, {
       pathLine(dcArc(V(DC_MAN.x, 3.4, DC_MAN.z), land), "#ffb45e", fadeIn(t, 0.3, 1.2), 6, "14 10");
       const pts = []; for (let a = 0; a <= 12; a += 1) pts.push(dcV(a, DC_ZF(a), 0.9));
       pathLine(pts, "#ffffff", 0.7, 5, "10 8");
-      if (k === 0) { dmTag(land, "泡の筋の少し上手、筋の外へ", "", fadeIn(t, 1.4), { dy: -70, ...dcYel }); dmHintRing(DC_PINS.B, 1.6, 0.6, T, "#2ecc71"); }
+      if (k === 0) { dmTag(land, "泡の筋の少し上手、筋の外へ", "", fadeIn(t, 1.4), { dy: -70, ...dcYel }); dcNoRing(DC_PINS.B, 1.6, 0.6, T, "#2ecc71"); }
       if (k === 1) {
         dcRoute(DC_DRIFT, "#ffb45e", clamp01((tk(1) - 0.3) / 5.0), 1);
         dmTag(DC_PINS.B, "流れにのせて、ヨレへ流しこむ", "", fadeIn(tk(1), 1.2), { dy: P ? 200 : 150, ...dcGreen });
@@ -29681,7 +29683,7 @@ Object.assign(SHOTS, {
     const P = PORTRAIT, T = t + 270;
     dcScene(T);
     dcWhole(0, 1);
-    target(DC_PINS.B.x, DC_PINS.B.z, 2.2, 1, T);
+    dcNoRing(DC_PINS.B.x, DC_PINS.B.z, 2.2, 1, T);
     mapPin(DC_PINS.B, "B", 1, "#2ecc71");
     html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.35 * clamp01(t / 0.4)})"></div>`;
     html += `<div class="big" style="top:${P ? 330 : 96}px;font-size:${P ? 60 : 54}px">流れている日：<span style="color:#2ecc71">泡の筋の内側・ヨレ</span></div>`;
@@ -29708,7 +29710,7 @@ Object.assign(SHOTS, {
       const pts = []; for (let a = 0; a <= 12; a += 1) pts.push(dcV(a, DC_ZF(a), 1.0, -1));
       pathLine(pts, "#ffd166", fadeIn(t, 0.3, 1.2), 8, "16 10");
       dmTag(dcV(10, DC_ZF(10), 0.6, -1), "泡の筋が、左の壁ぞいに", "", fadeIn(t, 0.8), { dy: -80, ...dcYel });
-      dmHintRing(DC_REV.B, 3.0, fadeIn(t, 2.4), T);
+      dcNoRing(DC_REV.B, 3.0, fadeIn(t, 2.4), T);
       dmTag(DC_REV.B, "静かな水面も、角の左側へ", "", fadeIn(t, 2.6), { dy: P ? 200 : 150, dx: P ? 120 : 150, ...dcYel });
       dcFlowChip(-1);
       return;
@@ -29723,7 +29725,7 @@ Object.assign(SHOTS, {
       dmDive(t1, null, null, tc);
       dcSpeedStrip(1, "rev");
       dcSpeedTags(1, "rev");
-      dmGlow(DCp, 1.4, -1.8, 1.3, 1.2, fadeIn(t1, tc + 0.3), "227,65,43");
+      dcNoRing(DCp, 1.4, -1.8, 1.3, 1.2, fadeIn(t1, tc + 0.3), "227,65,43");
       dmTag(DCp(1.4, -2.6, DC_LZ), "さっきのヨレ：流れがまっすぐ通る", "", fadeIn(t1, tc + 0.6), { ...dcRed, dy: P ? 250 : 190, dx: P ? 60 : 200 });
       dcMini(1, [[DC_REV.A, "#e3412b"]], -1);
       dcNote();
@@ -29731,7 +29733,7 @@ Object.assign(SHOTS, {
     }
     dcScene(T, { dir: -1 });
     dcWhole(0, 1);
-    target(DC_REV.B.x, DC_REV.B.z, 2.2, fadeIn(tk(2), 0.2), T);
+    dcNoRing(DC_REV.B.x, DC_REV.B.z, 2.2, fadeIn(tk(2), 0.2), T);
     mapPin(DC_REV.B, "B", 1, "#2ecc71");
     mapPin(DC_REV.A, "A", 1, "#8a96a3");
     if (k === 2) bigText(P ? 1180 : 40, "答え B：角の反対側", "潮の向きが変わると、ヨレは反対側へ", fadeIn(tk(2), 0.2));
@@ -29742,14 +29744,14 @@ Object.assign(SHOTS, {
   dc_stop(t, d, s, k) {
     const P = PORTRAIT, T = t + 340;
     const tk = (i) => t - (s["_k" + i] ?? 99);
-    const pins = { A: dcV(8, DC_ZF(8)), B: DC_FOOT, C: dcV(14, 14) };
+    const pins = { A: DC_FOOT, B: dcV(8, DC_ZF(8)), C: dcV(14, 14) }; // 2026-12-22 答えが全部 B にならないよう、足元の底を A に
     if (s.mode === "q" || k === 0) {
       const stop = s.mode === "q" ? ease(clamp01((t - 0.3) / 2.5)) : 1;
       dcScene(T, { stop, flow: 0.3 });
       dcWhole(0, 1);
       if (s.mode === "q") {
         if (k === 0) dcBig("2つ目　潮が止まって", "泡が動かないとき", fadeIn(t, 0.2));
-        if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(pins[n], ["泡の筋のあった所", "角の足元の底", "とにかく遠く"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: 0, dx: [P ? 200 : 240, P ? -190 : -220, P ? 170 : 200][i], fs: 28 }); });
+        if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(pins[n], ["角の足元の底", "泡の筋のあった所", "とにかく遠く"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: 0, dx: [P ? -190 : -220, P ? 200 : 240, P ? 170 : 200][i], fs: 28 }); });
         dcThink(t, s);
       } else {
         dcBig("泡がばらばら", "筋も静かな水面も、見分けがつかない", fadeIn(t, 0.4));
@@ -29766,8 +29768,8 @@ Object.assign(SHOTS, {
     if (k === 1) dmDive(t1, null, null, tc);
     dcSpeedStrip(1, "stop");
     dcSpeedTags(1, "stop");
-    dmGlow(DCp, 1.5, -4.0, 1.7, 0.9, fadeIn(t1, tc + 0.3));
-    if (k === 1) dmTag(DCp(1.5, -3.4, DC_LZ), "答え B：角の足元の底", "岸壁の角の底には、大きな根魚がひそむかもしれないと言われる", fadeIn(t1, tc + 0.5), { ...dcGreen, dy: P ? -330 : -260 });
+    dcNoRing(DCp, 1.5, -4.0, 1.7, 0.9, fadeIn(t1, tc + 0.3));
+    if (k === 1) dmTag(DCp(1.5, -3.4, DC_LZ), "答え A：角の足元の底", "岸壁の角の底には、大きな根魚がひそむかもしれないと言われる", fadeIn(t1, tc + 0.5), { ...dcGreen, dy: P ? -330 : -260 });
     if (k >= 2) dcCard("ガシラなど", "昼は石のすき間にかくれていることが多い。底まで沈めて、石のまわりをゆっくり", 0, fadeIn(tk(2), 0.4));
     dcMini(1, [[DC_FOOT, "#2ecc71"]]);
     dcNote();
@@ -29779,20 +29781,20 @@ Object.assign(SHOTS, {
     if (s.mode === "q") {
       dcScene(T);
       dcWhole(0, 1);
-      target(DC_PINS.B.x, DC_PINS.B.z, 2.2, 0.5, T);
+      dcNoRing(DC_PINS.B.x, DC_PINS.B.z, 2.2, 0.5, T);
       if (k === 0) dcBig("3つ目　ヨレをねらっても", "反応がないとき", fadeIn(t, 0.2));
-      if (k >= 1) [["A", DC_PINS.B, "同じヨレに投げ続ける"], ["B", DC_PINS.C, "流れが当たる壁ぞい"], ["C", DC_MAN, "帰る"]].forEach(([n, p, txt], i) => { mapPin(p, n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(p, txt, "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: [90, 0, -60][i], dx: [P ? 60 : 80, P ? -200 : -240, 0][i], fs: 28 }); });
+      if (k >= 1) [["A", DC_PINS.B, "同じヨレに投げ続ける"], ["B", dcV(14, 14), "とにかく遠く"], ["C", DC_PINS.C, "流れが当たる壁ぞい"]].forEach(([n, p, txt], i) => { mapPin(p, n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(p, txt, "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: [90, 0, 0][i], dx: [P ? 60 : 80, P ? 170 : 200, P ? -200 : -240][i], fs: 28 }); });
       dcFlowChip(1);
       dcThink(t, s);
       return;
     }
     dcScene(T, { foam: { hit: 1.5, fast: 0.6 } });
     dcLeft(t);
-    dmHintRing(DC_PINS.C, 3.4, fadeIn(t, 0.3), T);
+    dcNoRing(DC_PINS.C, 3.4, fadeIn(t, 0.3), T);
     if (k === 0) dmTag(DC_PINS.C, "流れが正面から当たり、泡が壁ぞいに", "", fadeIn(t, 0.6), { dy: -100, ...dcYel });
     if (k >= 1) {
-      mapPin(DC_PINS.C, "B", 1, "#2ecc71");
-      dcBig(k === 1 ? "答え B：流れが当たる壁ぞい" : "壁に当たる潮の面にチヌ、とも", k === 1 ? "エサが流れてきて、やる気のある魚がつくとも言われる" : "ヨレがだめなら当たる面。逆もためす", fadeIn(tk(k), 0.2));
+      mapPin(DC_PINS.C, "C", 1, "#2ecc71");
+      dcBig(k === 1 ? "答え C：流れが当たる壁ぞい" : "壁に当たる潮の面にチヌ、とも", k === 1 ? "エサが流れてきて、やる気のある魚がつくとも言われる" : "ヨレがだめなら当たる面。逆もためす", fadeIn(tk(k), 0.2));
     }
     dcFlowChip(1);
   },
@@ -29825,12 +29827,12 @@ Object.assign(SHOTS, {
     if (k === 0) { mapPin(DC_PINS.B, "B", 1, "#2ecc71"); dcBig("失敗②　流れを見ないで", "いつも同じ所", fadeIn(t, 0.2)); }
     if (k === 1) {
       noMark(DC_PINS.B, "さっきの答え", fadeIn(tk(1), 0.4));
-      target(DC_REV.B.x, DC_REV.B.z, 2.0, fadeIn(tk(1), 1.4), T);
+      dcNoRing(DC_REV.B.x, DC_REV.B.z, 2.0, fadeIn(tk(1), 1.4), T);
       dmTag(DC_REV.B, "今のヨレ", "", fadeIn(tk(1), 1.6), { ...dcGreen, dy: P ? 170 : 130, dx: P ? 100 : 140 });
       dcBig("さっきの答えが、今のまちがい", "潮の向きでヨレが移る", fadeIn(tk(1), 2.2));
     }
     if (k >= 2) {
-      dmHintRing(V(4, 0.6, 30), 7, fadeIn(tk(2), 0.2), T);
+      dcNoRing(V(4, 0.6, 30), 7, fadeIn(tk(2), 0.2), T);
       html += `<div style="position:absolute;${P ? "left:0;right:0;top:1100px;text-align:center" : "right:90px;top:430px"};opacity:${fadeIn(tk(2), 0.4)};z-index:5"><div style="display:inline-block;background:rgba(6,22,42,.9);border:5px solid #ffd166;border-radius:24px;padding:14px 30px;color:#fff;font-weight:900;text-align:center"><div style="font-size:34px;color:#ffd166">投げる前に</div><div style="font-size:72px">泡を10秒見る</div></div></div>`;
     }
     dcFlowChip(dir);
@@ -29852,11 +29854,11 @@ Object.assign(SHOTS, {
     ftFlush();
     const rt = (u) => dcFloor(u, DC_LZ - 0.8) + 0.12;
     const drag = []; for (let u = 2.6; u >= 0.7; u -= 0.08) drag.push([u, rt(u)]);
-    if (k === 0) dcBig("失敗③　角の足元で", "根がかり", fadeIn(t, 0.2));
+    if (k === 0) dcBig("最後に　角の足元の", "根がかり", fadeIn(t, 0.2));
     if (k === 1) {
       dcPath(drag, "#e3412b", fadeIn(tk(1), 0.2, 2.0), 7);
       dmTag(DCp(1.4, -4.0, DC_LZ), "ずるずる引くと、すき間にはさまる", "", fadeIn(tk(1), 1.6), { ...dcRed, dy: -10 });
-      dmGlow(DCp, 1.2, rt(1.2) - 0.1, 0.4, 0.3, fadeIn(tk(1), 1.6), "227,65,43");
+      dcNoRing(DCp, 1.2, rt(1.2) - 0.1, 0.4, 0.3, fadeIn(tk(1), 1.6), "227,65,43");
     }
     if (k === 2) {
       const hop = []; for (let u = 2.6; u >= 0.5; u -= 0.06) { const ph = ((2.6 - u) / 0.6) % 1; hop.push([u, rt(u) + 0.35 * Math.sin(Math.PI * ph)]); }
@@ -29868,17 +29870,19 @@ Object.assign(SHOTS, {
   },
   // まとめ
   dc_sum(t, d, s, k) {
+    // 2026-12-22 レビュー：5行の止め絵が26秒 → 3行を声と同時に出し、同時に「このあと ▶ 次の回」
     const P = PORTRAIT, T = t + 540;
     dcScene(T, { flow: 0.2 });
-    dcWhole(0, 1);
-    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.5 * clamp01(t / 0.4)})"></div>`;
-    html += `<div class="big" style="top:${P ? 300 : 50}px;font-size:${P ? 64 : 56}px"><span style="color:#ffd166">港の角</span>、投げる場所</div>`;
-    const rows = [["上から", "泡の向き・泡の筋・静かな水面"], ["流れている日", "泡の筋の内側のヨレ"], ["潮の向きが逆", "角の反対側"], ["潮が止まった", "角の足元の底"], ["反応がない", "流れが当たる壁"]];
-    rows.forEach(([a1, b1], i) => {
-      const a = clamp01((t - 0.4 - i * 0.5) / 0.3);
-      html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${(P ? 520 : 150) + i * (P ? 140 : 104)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:8px 24px"><b style="background:#ffd166;color:#06213a;font-size:${P ? 32 : 32}px;padding:2px 16px;border-radius:12px;white-space:nowrap">${a1}</b><div style="font-size:${P ? 36 : 38}px;font-weight:900">${b1}</div></div>`;
+    const e = ease(clamp01(t / 12));
+    if (P) look(V(lerp(12, 6, e), lerp(48, 40, e), lerp(58, 50, e)), V(4, 0, 26), 48); else look(V(lerp(16, 8, e), lerp(40, 32, e), lerp(56, 48, e)), V(4, 0, 26), 46);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.45 * clamp01(t / 0.3)})"></div>`;
+    html += `<div class="big" style="top:${P ? 300 : 60}px;font-size:${P ? 64 : 58}px"><span style="color:#ffd166">港の角</span>、投げる前に<span style="color:#ffd166">まず泡を見る</span></div>`;
+    const rows = [["流れている日", "泡の筋の内側のヨレ", 0], ["潮が逆", "角の反対側", 1], ["潮が止まった", "角の足元の底", 1], ["反応がない", "流れが当たる壁", 1]];
+    rows.forEach(([a1, b1, kk], i) => {
+      const a = fadeIn(t - (kk ? (s._k1 ?? 0) + (i - 1) * 0.4 : 0), 0.1, 0.25);
+      html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${(P ? 520 : 170) + i * (P ? 140 : 100)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:8px 24px"><b style="background:#ffd166;color:#06213a;font-size:32px;padding:2px 16px;border-radius:12px;white-space:nowrap">${a1}</b><div style="font-size:${P ? 36 : 40}px;font-weight:900">${b1}</div></div>`;
     });
-    if (k >= 2) html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${P ? 1240 : 690}px;border-left:16px solid #4cc3ff;padding:12px 24px;opacity:${fadeIn(t - (s._k2 ?? 0), 0.3)}"><b style="font-size:40px">投げる前に、まず泡を見る</b></div>`;
+    html += `<div style="position:absolute;${P ? "left:50px;right:50px;top:1180px" : "right:90px;bottom:120px"};opacity:${fadeIn(t, 0.3)};background:#2ecc71;color:#06213a;font-weight:900;font-size:${P ? 34 : 34}px;padding:12px 28px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.4)">このあと ▶ 堤防の外側に遠投、実はもったいない？</div>`;
   },
   // ショートの最後：答えの上空
   dc_back(t, d, s) {
