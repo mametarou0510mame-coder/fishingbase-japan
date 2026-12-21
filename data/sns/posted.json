@@ -8557,6 +8557,18 @@
    "run": "50792413741",
    "id": "18134578463308629",
    "done_at": "2026-12-21T20:40+09:00"
+  },
+  {
+   "platform": "instagram",
+   "keys": [
+    "trivia-sawara-seichou",
+    "slot-night-2026-12-21"
+   ],
+   "state": "posting",
+   "at": "2026-12-21T23:00+09:00",
+   "kind": "carousel",
+   "line": "【釣りの豆知識】サワラは1か月で何cm育つ？",
+   "run": "50812911936"
   }
  ]
 }
