@@ -21,7 +21,7 @@
 - [x] サムネ3案＋模擬パネル（thumb-panel.md 2026-12-21。1位 t3 左右比較「2月 川 1mm｜12月 湖 10cm たった10か月!?」→ 赤札「ワカサギ」と「卵（イメージ）」を足して本命、thumb_shot v=3）。画像はプロジェクト資料 claude/cg-kawa-wakasagi/。説明欄 yt_lead・固定コメント data/sns/yt-comments/cg-kawa-wakasagi.txt。
 - [x] 第1版 cg-video 50702225259（2:36）→ 動画レビュー2人（視聴維持・オーナー目線）1巡目：2人とも「条件付き」→ 第2版で直した（まとめ・地図を詰め、使い分けの表と仔魚の昼夜を削る、冒頭と砂利の止め絵に動き、メーカーの解説の具体を注に）。
 - [x] 第2版 cg-video 50707172697（1:59）・ショート cg-short 50707174964（27秒・30秒、publish=false、long-media preview/）→ 2巡目も2人「条件付き」→ 第3版で直した（地図を湖へ の次へ移して2行、まとめの言い直しを削る、暗いコマ、群れのカット、「アタリが止まったら」）。2巡で打ち切り（軽い版の上限）。
-- [ ] 第3版 cg-video 50716816487 → オーナーの最終チェック（12/21 に依頼）。go まで kawa-slots に入れない。go のあと：kawa-slots の 2026-12-26 → cg-compress（run_id・slug）→ long-upload → yt-thumb（サムネは thumb_shot v=3 を docs/strategy/thumbs/ に）。ショートは第2版のコードで書き出し済み（直した場面は本編だけ）
+- [ ] 第3版 cg-video 50716816487（1:47、success）→ **12/21 12:3x JST オーナーに最終チェックを依頼ずみ（本編・ショート2本・サムネ3案）。go 待ち**。go まで kawa-slots に入れない。go のあと：kawa-slots の 2026-12-26 → cg-compress（run_id・slug）→ long-upload → yt-thumb（サムネは thumb_shot v=3 を docs/strategy/thumbs/ に）。ショートは第2版のコードで書き出し済み（直した場面は本編だけ）
 
 ## 予約：cg-ito-mieru（「魚に釣り糸は見えている？」2分38秒。2026-12-18 オーナー依頼の特別制作）
 - **2026-12-19 6:06 JST オーナー go。「ハゼの回と差し替え。ハゼの回は無し」→ 12/19（土）18:17 の枠を cg-haze から cg-ito-mieru に入れかえた。** cg-haze の記録は long-posts-retired.json へ（YouTube lMTwCE9oPdg の予約はオーナーが Studio で取り消す）。cg-haze を別の枠に入れ直さない。ショート short-cg-haze・-b も出さない。
