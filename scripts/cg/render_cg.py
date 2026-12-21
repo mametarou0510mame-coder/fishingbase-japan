@@ -50,8 +50,9 @@ def frame_args(timeline, total, tg, T_offset=0.0):
     s = it["scene"]
     t = tg - it["start"]
     d = it["end"] - it["start"]
-    k, cap = 0, ""
+    cap = ""
     kmap = s.get("kmap")  # ショート用：セリフの番号 → 本編のラベル番号
+    k = kmap[0] if kmap else 0  # 最初のセリフの前も kmap の最初の番号（0 のままだと、使っていない 0 番の絵が一瞬映る。2026-12-21 オーナー指摘）
     for i, (c0, c1, ln) in enumerate(it["cues"]):
         if tg >= c0 - 0.05:
             k = kmap[i] if kmap else i
