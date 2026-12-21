@@ -32281,6 +32281,390 @@ Object.assign(SHOTS, {
 });
 
 // =====================================================================
+// カワドキ #3「冬に釣れるワカサギ、生まれは川だった」（cg-kawa-wakasagi、kw_*。2026-12-21）
+// 型：1匹の1年を早回しで追う（右上の「月」の目盛りだけが進む）。事実は docs/research/fish-knowledge.md「ワカサギ」の節だけ。
+// セットは ky_* と同じ KDC（kycSet で 川／湖 に切りかえ）。魚：Fish Kit（fishkit2）にワカサギが無いので、同じキュウリウオ科の
+// shishamo の3Dモデルを使う（色は3Dモデルのまま。画面に「近いなかまの3Dモデル」と出す）。卵・仔魚は点のイメージ（形は大きく写さない）
+// 使い回せる部品：wgFishAt（shishamo を置く・すきまチェック）、wgSchool（群れ⇔ばらける を 0..1 で）、wgMonth（右上の月の目盛り）、wgJapanRange（自然分布の海岸線）
+// =====================================================================
+const WG_FISH = "shishamo";
+const WG_TAG = "3DCGのイメージ（魚はワカサギに近いなかまの3Dモデル）";
+Object.assign(KD_SEASON, {
+  wlake: { sh: 0x9cc6d2, dp: 0x24607a, bank: 0x6a7a5a, snow: 0, leaf: 0, top: 0xe4eef2, bot: 0x173f56, fog: 0x447f98, sky: 0xe6eff3 },
+  wnight: { sh: 0x2a4660, dp: 0x061424, bank: 0x222a30, snow: 0, leaf: 0, top: 0x24344c, bot: 0x030a14, fog: 0x0b1c30, sky: 0x24364f },
+});
+const wgDots = kdPoints(600, { order: 14, add: true }); // 仔魚（光る点のイメージ）
+const wgEggs = kdPoints(500, { order: 13, hard: true }); // 砂利についた卵
+kdcGrp.add(wgDots, wgEggs);
+function wgSet(season, opts = {}) {
+  const S = kycSet(season, opts);
+  wgDots.visible = wgEggs.visible = false;
+  return S;
+}
+function wgFishAt(i, p, yaw, T, o = {}) {
+  const cm = o.cm ?? 10;
+  const f = fkGet(WG_FISH, i, cm);
+  if (!f) return null;
+  if (KD_ENV) {
+    p = p.clone();
+    let c = kdClearance(p, yaw, cm / 100);
+    for (let n = 0; n < 4 && c < 0.02; n++) { p.y += 0.02 - c + 0.005; c = kdClearance(p, yaw, cm / 100); }
+    if (typeof window !== "undefined" && c < (window.__ftClear ?? 99)) { window.__ftClear = c; window.__ftClearWho = i; }
+  }
+  fkPlace(f, p, yaw, o.pitch ?? 0, T, { freq: o.freq ?? 2.6, amp: o.amp ?? 0.08, seed: o.seed ?? i, roll: o.roll });
+  return f;
+}
+// 群れ：c（中心・KDC 基準）、dir（進む向き）、n 匹。sc：0＝まとまった群れ、1＝ばらばら（向きも深さもそろわない）
+function wgSchool(base, n, c, dir, T, o = {}) {
+  const sc = o.scatter ?? 0, sp = (o.spread ?? 0.35) * lerp(1, 3.2, sc), cm0 = o.cm ?? 10;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = _fh(i * 1.7 + 0.3), b = _fh(i * 2.9 + 0.7), e = _fh(i * 4.3 + 0.1);
+    const ox = (a - 0.5) * sp * 2 + 0.04 * Math.sin(T * 0.9 + i), oy = (b - 0.5) * sp * lerp(0.45, 0.9, sc) + 0.02 * Math.sin(T * 1.3 + i * 2), oz = (e - 0.5) * sp * 1.4 + 0.04 * Math.cos(T * 0.7 + i);
+    const own = (_fh(i * 6.1 + 2) - 0.5) * 2 * Math.PI;
+    const yaw = lerp(dir, own, sc) + 0.2 * Math.sin(T * (0.6 + 0.4 * sc) + i * 1.9);
+    const cm = cm0 * lerp(0.85, 1.15, _fh(i * 7.7));
+    out.push(wgFishAt(base + i, KDCp(c[0] + ox, c[1] + oy, c[2] + oz), yaw, T, { cm, freq: lerp(3.0, 1.8, sc), amp: 0.09, pitch: 0.08 * Math.sin(T * 1.1 + i), seed: i * 1.3 }));
+  }
+  return out;
+}
+// 右上の「月」の目盛り（m：1〜12 の小数も可。lab：下の小さな説明）
+function wgMonth(m, a = 1, lab = "") {
+  if (a <= 0.01) return;
+  const P = PORTRAIT, R = P ? 92 : 100, cx = R + 26, cy = R + 26, mm = ((Math.round(m) - 1) % 12 + 12) % 12 + 1;
+  let ticks = "";
+  for (let i = 1; i <= 12; i++) {
+    const an = ((i - 1) / 12) * Math.PI * 2 - Math.PI / 2, on = i === mm, win = i === 12 || i <= 3;
+    ticks += `<circle cx="${cx + Math.cos(an) * R * 0.8}" cy="${cy + Math.sin(an) * R * 0.8}" r="${on ? 13 : 7}" fill="${on ? "#ffd166" : win ? "#9fd3ff" : "#ffffff"}" opacity="${on ? 1 : 0.7}"/>`;
+  }
+  const an = ((m - 1) / 12) * Math.PI * 2 - Math.PI / 2;
+  html += `<div style="position:absolute;right:${P ? 36 : 60}px;top:${P ? 300 : 110}px;opacity:${a};z-index:4;text-align:center;color:#fff;font-weight:900">
+    <svg width="${2 * cx}" height="${2 * cy}"><circle cx="${cx}" cy="${cy}" r="${R + 18}" fill="rgba(6,22,42,.82)" stroke="#ffd166" stroke-width="4"/>${ticks}
+    <line x1="${cx}" y1="${cy}" x2="${cx + Math.cos(an) * R * 0.55}" y2="${cy + Math.sin(an) * R * 0.55}" stroke="#ffd166" stroke-width="7" stroke-linecap="round"/>
+    <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="${P ? 44 : 48}" font-weight="900" fill="#fff" stroke="rgba(6,22,42,.9)" stroke-width="8" paint-order="stroke">${mm}月</text></svg>
+    ${lab ? `<div style="font-size:22px;margin-top:-4px;text-shadow:0 2px 6px #000">${lab}</div>` : ""}</div>`;
+}
+// 画面の注（左下。数字はここへ）
+const wgNote = (txt, a = 1) => { if (a > 0.01) html += `<div style="position:absolute;left:${PORTRAIT ? 40 : 70}px;${PORTRAIT ? "top:1560px;right:40px" : "bottom:196px"};opacity:${a};color:#eaf6ff;font-size:${PORTRAIT ? 30 : 28}px;font-weight:800;text-shadow:0 2px 6px #000,0 0 3px #000">※${txt}</div>`; };
+// 大きな字（問い＝橙、答え＝緑）
+const wgBig = (top, txt, a, col = "#fff") => { if (a > 0.01) html += `<div style="position:absolute;left:0;right:0;top:${top}px;text-align:center;padding:0 ${PORTRAIT ? 40 : 60}px;opacity:${a};color:${col};font-weight:900;font-size:${PORTRAIT ? 64 : 78}px;line-height:1.2;text-shadow:0 4px 0 rgba(0,0,0,.35),0 0 26px rgba(0,0,0,.7)">${txt}</div>`; };
+// 砂利の上の卵（KDC の x0..x1, z0..z1 の範囲。a：見える量 0..1）
+function wgEggFill(a, x0 = -0.3, x1 = 0.3, z0 = 0.2, z1 = 0.7, k = 1) {
+  wgEggs.visible = true;
+  kdPtsFill(wgEggs, (i) => {
+    if (_fh(i * 3.3) > a) return null;
+    const x = lerp(x0, x1, _fh(i * 1.1)), z = lerp(z0, z1, _fh(i * 2.2));
+    return [KDC.x + x, KDC.y + kdcH(x, z) + 0.002 + 0.002 * _fh(i * 4.4), KDC.z + z, 1.0, 0.93, 0.7, 0.95, 0.0045 * k];
+  });
+}
+// 仔魚（光る点）：c の中心・高さ y、広がり w。flow：流れ（+x 方向へ秒速）
+function wgDotFill(T, a, c, w, flow = 0, h = 0.12) {
+  wgDots.visible = true;
+  kdPtsFill(wgDots, (i) => {
+    const x = ((((_fh(i * 1.3) * w * 2 + T * flow) % (w * 2)) + w * 2) % (w * 2)) - w;
+    const y = c[1] + (_fh(i * 3.7) - 0.5) * h * 2 + 0.02 * Math.sin(T * 1.7 + i);
+    const z = c[2] + (_fh(i * 5.1) - 0.5) * w * 1.4;
+    return [KDC.x + c[0] + x, KDC.y + y, KDC.z + z, 0.85, 1.0, 0.95, a * (0.6 + 0.4 * Math.sin(T * 3 + i)) * smooth01((w - Math.abs(x)) / (w * 0.25)), 0.012 + 0.008 * _fh(i * 7.7)];
+  });
+}
+// 日本地図：自然分布の海岸線（日本海側は島根県から北、太平洋側は千葉県から北。北海道を含む）を光らせる。g：0..1 の描き進み
+function wgJapanRange(J, w, h, g, id = "kw") {
+  const poly = (pts) => pts.map(([lo, la]) => J.at(lo, la).map((v) => v.toFixed(1)).join(",")).join(" ");
+  const sea = poly([[131.62, 35.0], [131.75, 34.5], [132.8, 34.95], [134.2, 35.25], [135.5, 35.35], [136.5, 35.75], [137.6, 36.4], [138.6, 36.95], [139.6, 37.6], [140.35, 38.6], [140.55, 40.0], [140.75, 41.1], [140.0, 41.6], [138.5, 40.5], [136.5, 38.6], [134.5, 37.0], [132.0, 35.9]]);
+  const pac = poly([[139.84, 34.7], [141.6, 34.6], [142.6, 37.5], [142.6, 40.6], [141.7, 41.45], [141.05, 41.2], [141.2, 40.0], [141.05, 38.6], [140.7, 37.5], [140.45, 36.5], [139.84, 35.75]]);
+  const hok = poly([[139.0, 41.35], [146.5, 41.35], [146.5, 46], [139.0, 46]]);
+  const rv = clamp01(g);
+  return `<defs><clipPath id="${id}c"><polygon points="${sea}"/><polygon points="${pac}"/><polygon points="${hok}"/></clipPath>
+    <linearGradient id="${id}g" x1="0" y1="1" x2="0.4" y2="0"><stop offset="${rv}" stop-color="#fff"/><stop offset="${Math.min(1, rv + 0.001)}" stop-color="#000"/></linearGradient>
+    <mask id="${id}m"><rect width="${w}" height="${h}" fill="url(#${id}g)"/></mask></defs>
+    <path d="${J.d}" fill="none" stroke="#1fa36b" stroke-width="12" stroke-linejoin="round" clip-path="url(#${id}c)" mask="url(#${id}m)" opacity=".95"/>`;
+}
+Object.assign(SHOTS, {
+  // 0 つかみ：冬の湖の中層、銀色の群れがカメラの前を横切る
+  kw_open(t, d, s, k) {
+    kdBase();
+    const T = t + 10, P = PORTRAIT;
+    wgSet("wlake", { mode: "lake", surf: 1.8, fog: 0.13, snow: 0, sun: 1.15, skyK: 1.05 });
+    kdcMoteFill(T, 0.5, 0.03);
+    const c = [0.5 - t * 0.06, 0.85, 0.3];
+    wgSchool(800, 26, c, Math.PI, T, { cm: 10, spread: 0.3 });
+    const kk = ease(clamp01(t / d));
+    kdcLook([c[0] + 0.25 - 0.1 * kk, 0.84, 0.95 - 0.2 * kk], [c[0] - 0.1, 0.86, 0.3], P ? 58 : 44);
+    wgMonth(12, fadeIn(t, 0.6));
+    const t1 = s._k1 != null ? kdKt(t, s, 1) : -9; // ショートは1行だけ
+    wgBig(P ? 900 : 640, "生まれて、<span style='color:#7cf0a8'>まだ1年たたない</span>", fadeIn(t, 1.4) * (1 - fadeIn(t1, 0)));
+    wgBig(P ? 900 : 640, "多くは、<span style='color:#ffd166'>この冬が最初で最後</span>", fadeIn(t1, 0.2));
+    kyTag(WG_TAG);
+  },
+  // 1 生まれたのは川：夜の浅い川（冬の終わり）→ 砂利の上の卵の寄り
+  kw_egg(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 60 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i);
+    wgSet(["winter", "night", 0.5], { surf: 0.45, fog: 0.14, snow: 0, sun: 0.75, skyK: 0.8 });
+    kdcMoteFill(T, 0.4, 0.25);
+    if (K === 0) {
+      const kk = ease(clamp01(t / 4));
+      kdcLook([-0.8 + 0.4 * kk, 0.32, 1.6 - 0.5 * kk], [0.1, 0.08, 0.4], P ? 60 : 48);
+      html += `<div style="position:absolute;right:${P ? 60 : 90}px;bottom:${P ? 700 : 220}px;color:#fff;font-weight:900;font-size:30px;text-shadow:0 2px 10px rgba(0,0,0,.8)">← 湖へ流れる　川の浅い砂利</div>`;
+      wgMonth(lerp(12, 2, ease(clamp01(t / 2.2))), 1, "10か月ほど前");
+      kyTag("冬の終わりの川（3DCGのイメージ）");
+      return;
+    }
+    // K1：卵の寄り（細かい砂の床。大きな石は外す）
+    wgSet(["winter", "night", 0.35], { mode: "lake", surf: 0.45, fog: 0.14, snow: 0, sun: 0.8, skyK: 0.85 });
+    wgEggFill(clamp01(tk(1) / 1.2), -0.25, 0.25, 0.25, 0.65, 1);
+    const kk = ease(clamp01(tk(1) / 3));
+    kdcLook([lerp(-0.12, -0.03, kk), lerp(0.12, 0.045, kk), lerp(0.85, 0.62, kk)], [0.0, kdcH(0, 0.45) + 0.0, 0.45], P ? 46 : 36);
+    imPop("直径 <span style='color:#ffd166'>約1ミリ</span>", P ? 540 : 960, P ? 420 : 300, P ? 70 : 76, fadeIn(tk(1), 0.4));
+    wgNote("水温7℃で約38日でふ化（茨城県の資料）。卵の点は見やすく大きめ（イメージ）", fadeIn(tk(1), 1.2));
+    wgMonth(2, 1);
+    kyTag("砂利の上の卵（3DCGのイメージ）");
+  },
+  // 2 湖へ：春の川を流れる仔魚 → 湖の昼・夜（深い／水面近く）→ 育つ（3cm→6cm→10cm）
+  kw_grow(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 120 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i);
+    if (K === 0) {
+      wgSet("spring", { surf: 0.6, fog: 0.12, snow: 0, sun: 1.25 });
+      kdcMoteFill(T, 0.7, 0.3);
+      wgDotFill(T, 1, [0, 0.3, 0.4], 1.6, -0.35, 0.15);
+      kdcLook([0.4, 0.3, 1.5], [-0.4, 0.3, 0.3], P ? 58 : 44);
+      html += `<div style="position:absolute;left:${P ? 60 : 90}px;bottom:${P ? 700 : 220}px;color:#fff;font-weight:900;font-size:${P ? 40 : 44}px;text-shadow:0 2px 10px rgba(0,0,0,.8)">← 流れに運ばれて、湖へ</div>`;
+      wgMonth(lerp(3, 4, ease(clamp01(t / 2))), 1);
+      kyTag("光る点＝ふ化した赤ちゃん（イメージ）");
+      return;
+    }
+    if (K === 1) {
+      // 湖の中を横から：前半＝昼（点は底の近く）、後半＝夜（点は水面の近く）
+      const tt = tk(1), dd = (s._k2 ?? d) - (s._k1 ?? 0), night = smooth01((tt - dd * 0.45) / 0.8);
+      wgSet(night > 0.5 ? "wnight" : "lake", { mode: "lake", surf: 1.8, fog: 0.12, snow: 0, sun: lerp(1.3, 0.35, night), skyK: lerp(1.1, 0.6, night) });
+      kdcMoteFill(T, 0.4, 0.03);
+      const y = lerp(0.35, 1.55, smooth01((tt - dd * 0.45) / 1.6));
+      wgDotFill(T, 1, [0, y, 0.3], 1.2, 0.02, 0.12);
+      kdcLook([0, 0.95, 2.6], [0, 0.95, 0.2], P ? 64 : 50);
+      const dayA = fadeIn(tt, 0.3) * (1 - night), nA = night;
+      wgBig(P ? 1150 : 250, "昼は <span style='color:#7cf0a8'>深いところ</span>", dayA);
+      wgBig(P ? 1150 : 250, "夜は <span style='color:#ffd166'>水面の近く</span>", nA);
+      html += `<div style="position:absolute;${P ? "left:60px;top:1350px" : "left:90px;top:360px"};color:#fff;font-weight:900;font-size:28px;text-shadow:0 2px 8px #000;opacity:${fadeIn(tt, 0.6)}">北海道（網走湖）の研究・小さいうち</div>`;
+      wgMonth(5, 1);
+      kyTag("湖の中（光る点＝赤ちゃん。深さは模式図）");
+      return;
+    }
+    // K2：育つ（5月 約3cm → 7月初め 約6cm → 12月 約10cm）
+    wgSet("wlake", { mode: "lake", surf: 1.8, fog: 0.12, snow: 0, sun: 1.2, skyK: 1.05 });
+    kdcMoteFill(T, 0.5, 0.03);
+    const tt = tk(2), g = clamp01(tt / 2.4);
+    const sizes = [[5, 3, "5月 約3cm"], [7, 6, "7月初め 約6cm"], [12, 10, "12月 約10cm"]];
+    sizes.forEach(([m, cm, lb], i) => {
+      const a = clamp01(g * 3 - i);
+      if (a <= 0) return;
+      const y = 0.98 - i * 0.06, p = KDCp(-0.08 + cm / 200, y, 0.3);
+      wgFishAt(830 + i, p, 0, T, { cm, freq: 2.2, amp: 0.05, seed: i * 2 });
+      imLab(KDCp(0.1, y, 0.3), lb, "", a, i === 2 ? "gold ans" : "", P ? 0 : 150, 30);
+    });
+    kdcLook([0.03, 0.92, 0.72], [0.03, 0.92, 0.3], P ? 50 : 36);
+    wgMonth(lerp(5, 12, ease(g)), 1);
+    wgNote("茨城県（霞ヶ浦）の目安。並べ方はイメージ", fadeIn(tt, 0.6));
+    kyTag(WG_TAG);
+  },
+  // 3 冬の群れ：昼は群れ・夜はばらける。釣れ始めたら手早く／止まったら1匹ずつ拾う
+  kw_school(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 200 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i);
+    const nightK = K === 1 ? smooth01((tk(1) - 2.2) / 1.2) : 0;
+    wgSet(nightK > 0.5 ? "wnight" : "wlake", { mode: "lake", surf: 1.8, fog: 0.13, snow: 0, sun: lerp(1.15, 0.35, nightK), skyK: lerp(1.05, 0.6, nightK) });
+    kdcMoteFill(T, 0.5, 0.03);
+    if (K === 0) {
+      const c = [0.6 - t * 0.07, 0.8, 0.3];
+      wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.32 });
+      kdcLook([0.1, 0.82, 1.3], [c[0] - 0.05, 0.82, 0.3], P ? 58 : 44);
+      imLab(KDCp(c[0], c[1] + 0.16, 0.3), "多くが、この春生まれ", "1年目の魚", fadeIn(tk(0), 1.2), "gold ans", 0, -40);
+      wgMonth(12, 1);
+      kyTag(WG_TAG);
+      return;
+    }
+    if (K === 1) {
+      const c = [0.0, 0.8, 0.3];
+      wgSchool(800, 30, c, Math.PI + 0.2 * Math.sin(T * 0.1), T, { cm: 10, spread: 0.32, scatter: nightK });
+      kdcLook([0.1, 0.85, 1.9], [0, 0.8, 0.3], P ? 60 : 46);
+      wgBig(P ? 1150 : 250, "日中は <span style='color:#7cf0a8'>群れ</span>", fadeIn(tk(1), 0.2) * (1 - nightK));
+      wgBig(P ? 1150 : 250, "日が沈むと <span style='color:#ffd166'>ばらばら</span>", nightK);
+      html += `<div style="position:absolute;${P ? "left:60px;top:1350px" : "left:90px;top:360px"};color:#fff;font-weight:900;font-size:28px;text-shadow:0 2px 8px #000;opacity:${fadeIn(tk(1), 0.6)}">長野県の調査（とされる）</div>`;
+      wgMonth(12, 1);
+      kyTag(WG_TAG);
+      return;
+    }
+    if (K === 2) {
+      // 群れが来た：釣れ始めたら手早く
+      const c = [0.35 - tk(2) * 0.08, 0.72, 0.3];
+      wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.3 });
+      kdcLook([-0.2, 0.75, 1.15], [c[0] - 0.1, 0.74, 0.3], P ? 58 : 46);
+      wgBig(P ? 1100 : 250, "群れが来た！ → <span style='color:#7cf0a8'>手早く</span>", fadeIn(tk(2), 0.2));
+      wgMonth(12, 1);
+      kyTag(WG_TAG);
+      return;
+    }
+    if (K === 3 || K === 5) {
+      // 群れが離れる：残った数匹 → 1匹ずつ拾う（K5：ショートの問い「急に止まった、なぜ？」）
+      const tt = K === 5 ? t : tk(3), go = ease(clamp01(tt / 3.5));
+      const c = [-0.4 - go * 2.2, 0.72, 0.3 - go * 0.8];
+      wgSchool(800, 26, c, Math.PI + 0.3, T, { cm: 10, spread: 0.3 });
+      [[0.12, 0.74, 0.8], [-0.22, 0.84, 0.65], [0.38, 0.7, 0.55]].forEach(([x, y, z], i) => wgFishAt(870 + i, KDCp(x, y, z), 0.8 + i * 2.1 + 0.3 * Math.sin(T * 0.4 + i), T, { cm: 10, freq: 1.8, amp: 0.07 }));
+      kdcLook([-0.05, 0.8, 1.25], [0.08, 0.76, 0.55], P ? 58 : 44);
+      if (K === 5) wgBig(P ? 1100 : 250, "急に止まった。<span style='color:#ff9f40'>なぜ？</span>", fadeIn(tt, 0.3));
+      else wgBig(P ? 1100 : 250, "止まったら → <span style='color:#ffd166'>1匹ずつ拾う</span>", fadeIn(tt, 2.2));
+      wgMonth(12, 1);
+      kyTag(WG_TAG);
+      return;
+    }
+    // K4：使い分けのまとめ（カード）
+    const c = [0.0, 0.8, 0.3];
+    wgSchool(800, 30, c, Math.PI + 0.2 * Math.sin(T * 0.1), T, { cm: 10, spread: 0.32 });
+    kdcLook([0.1, 0.85, 1.9], [0, 0.8, 0.3], P ? 60 : 46);
+    html += acDim(0.45);
+    html += acCard(`<div style="font-size:${P ? 36 : 40}px;font-weight:900">釣り方の使い分け</div>
+      <div style="display:flex;gap:20px;margin-top:18px;${P ? "flex-direction:column" : ""}">
+        <div style="flex:1;background:#e3f5ea;border:3px solid #2a9d5c;border-radius:18px;padding:16px"><div style="font-size:${P ? 32 : 34}px;font-weight:900;color:#2a9d5c">群れが来ている</div><div style="font-size:${P ? 40 : 44}px;font-weight:900;margin-top:6px">テンポよく、手早く</div></div>
+        <div style="flex:1;background:#fdf0e4;border:3px solid #c2410c;border-radius:18px;padding:16px"><div style="font-size:${P ? 32 : 34}px;font-weight:900;color:#c2410c">群れが離れた</div><div style="font-size:${P ? 40 : 44}px;font-weight:900;margin-top:6px">1匹ずつ拾う</div></div></div>
+      <div style="font-size:22px;color:#3a5a78;margin-top:10px">研究ではなく、釣具メーカーの解説</div>`, fadeIn(tk(4), 0.2), P ? [60, 330, 960] : [300, 150, 1320]);
+  },
+  // 4 最初で最後の春：川を上る群れ → 砂利の瀬に卵
+  kw_spawn(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 300 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i);
+    wgSet(["winter", "spring", 0.5], { surf: 0.5, fog: 0.12, snow: 0, sun: 1.1 });
+    kdcMoteFill(T, 0.6, 0.3);
+    if (K === 0) {
+      const run = -1.6 + t * 0.22, c = [run, 0.2, 0.45];
+      wgSchool(800, 18, c, 0, T, { cm: 10, spread: 0.22 });
+      kdcLook([c[0] - 0.55, 0.24, c[2] + 0.75], [c[0] + 0.1, 0.2, c[2]], P ? 58 : 46);
+      html += `<div style="position:absolute;right:${P ? 60 : 90}px;bottom:${P ? 700 : 220}px;color:#fff;font-weight:900;font-size:34px;text-shadow:0 2px 10px rgba(0,0,0,.8)">川上へ →</div>`;
+      imPop("また、<span style='color:#7cf0a8'>川の砂利の瀬</span>へ", P ? 540 : 960, P ? 420 : 300, P ? 64 : 70, fadeIn(tk(0), 2.2));
+      html += `<div style="position:absolute;${P ? "left:40px;top:1500px;right:40px" : "left:70px;bottom:270px"};background:rgba(6,22,42,.85);border:3px solid #9fd3ff;border-radius:14px;padding:6px 16px;color:#fff;font-weight:800;font-size:24px;opacity:${fadeIn(tk(0), 3.2)}">湖岸の浅い砂利で産むものもいる（神奈川県・茨城県の資料）</div>`;
+      wgMonth(lerp(2, 3, ease(clamp01(t / 4))), 1);
+      wgNote("1匹の卵は 2,000〜20,000粒（茨城県の資料）", fadeIn(tk(0), 3.6));
+      kyTag(WG_TAG);
+      return;
+    }
+    // K1：卵が残り、群れは去る
+    const tt = tk(1), go = ease(clamp01(tt / 3));
+    wgSet(["winter", "spring", 0.5], { mode: "sea", surf: 0.5, fog: 0.12, snow: 0, sun: 1.1 });
+    wgEggFill(1, -0.35, 0.35, 0.2, 0.7, 1);
+    const c = [0.4 + go * 1.6, 0.25 + go * 0.2, 0.45];
+    wgSchool(800, 12, c, 0, T, { cm: 10, spread: 0.2 });
+    kdcLook([-0.25, 0.22, 1.05], [0.05, 0.05, 0.45], P ? 54 : 42);
+    wgBig(P ? 1100 : 250, "多くは、<span style='color:#ffd166'>卵を産んで一生を終える</span>", fadeIn(tt, 0.4));
+    html += `<div style="position:absolute;${P ? "left:40px;top:1500px;right:40px" : "left:70px;bottom:270px"};background:rgba(6,22,42,.85);border:3px solid #9fd3ff;border-radius:14px;padding:6px 16px;color:#fff;font-weight:800;font-size:24px;opacity:${fadeIn(tt, 1.6)}">年を越して2年目を迎えるものもいる（神奈川県の資料）</div>`;
+    wgMonth(3, 1);
+    kyTag("砂利の瀬と卵（3DCGのイメージ）");
+  },
+  // 5 もともと、どこの魚？（日本地図）
+  kw_map(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 360 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i);
+    wgSet("wlake", { mode: "lake", surf: 1.8, fog: 0.13, snow: 0, sun: 1.1 });
+    kdcMoteFill(T, 0.5, 0.03);
+    wgSchool(800, 26, [0.2 + 0.2 * Math.sin(T * 0.1), 0.8, 0.3], Math.PI, T, { cm: 10, spread: 0.3 });
+    kdcLook([0.6, 0.85, 1.7], [0.1, 0.8, 0.3], P ? 58 : 44);
+    if (K === 0) { wgBig(P ? 900 : 380, "ワカサギは、<br><span style='color:#ff9f40'>もともと、どこの魚？</span>", fadeIn(t, 0.2)); kyTag(WG_TAG); return; }
+    html += acDim(0.35);
+    const w = P ? 880 : 600, h = P ? 900 : 600, J = kyJapan(w, h, 129.5, 146, 31, 45.8);
+    const g1 = clamp01(tk(1) / 2.5), g2 = K >= 2 ? clamp01(tk(2) / 2.5) : 0;
+    const [bx, by] = J.at(136.1, 35.25);
+    const tg = [[135.9, 35.3], [138.4, 36.2], [137.3, 35.6], [134.5, 34.9], [133.3, 34.9], [132.5, 34.6], [136.6, 34.6], [131.3, 33.4], [130.6, 32.8], [138.8, 35.4]];
+    const src = J.at(140.2, 36.1);
+    const arrows = tg.map(([lo, la], i) => { const [x, y] = J.at(lo, la), q = clamp01(g2 * 2 - i * 0.1); return q > 0 ? `<line x1="${src[0]}" y1="${src[1]}" x2="${lerp(src[0], x, q)}" y2="${lerp(src[1], y, q)}" stroke="#e3412b" stroke-width="4" stroke-dasharray="10 6"/><circle cx="${lerp(src[0], x, q)}" cy="${lerp(src[1], y, q)}" r="7" fill="#e3412b"/>` : ""; }).join("");
+    const biwa = K === 3 ? `<ellipse cx="${bx}" cy="${by}" rx="9" ry="20" fill="#1f6fd1" stroke="#fff" stroke-width="4" opacity="${fadeIn(tk(3), 0.2)}"/><text x="${bx + 24}" y="${by + 10}" font-size="34" font-weight="900" fill="#1f6fd1" stroke="#fff" stroke-width="7" paint-order="stroke" opacity="${fadeIn(tk(3), 0.2)}">琵琶湖</text>` : "";
+    const leg = K === 1 ? `<span style="color:#1fa36b">━ もともといた海岸（自然分布）</span>` : K === 2 ? `<span style="color:#e3412b">┅ 約100年前から各地の湖へ（線は模式図）</span>` : `<span style="color:#1f6fd1">琵琶湖：1994年ごろから多くとれる・1995年に川の砂利で卵</span>`;
+    html += `<div class="card" style="left:${P ? 60 : 640}px;top:${P ? 300 : 95}px;width:${w + 60}px;padding:20px 30px;opacity:${fadeIn(tk(1), 0.2)}"><div style="font-size:${P ? 32 : 34}px;font-weight:900">${leg}</div>
+      <svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#e6f1f7"/><path d="${J.d}" fill="#d9dfcf" stroke="#8a9a80" stroke-width="1.5"/>${wgJapanRange(J, w, h, g1 * 1.3)}${arrows}${biwa}</svg>
+      <div style="font-size:21px;color:#3a5a78">出典：神奈川県（自然分布・移植）／滋賀県水産試験場（琵琶湖、1995年の調査）</div></div>`;
+  },
+  // 6 まとめ
+  kw_sum(t, d, s, k) {
+    kdBase();
+    const K = kdK(s, k), T = t + 420 + K * 9, P = PORTRAIT, tk = (i) => kdKt(t, s, i);
+    wgSet("wlake", { mode: "lake", surf: 1.8, fog: 0.13, snow: 0, sun: 1.15, skyK: 1.05 });
+    kdcMoteFill(T, 0.5, 0.03);
+    const c = [0.1 + 0.15 * Math.sin(T * 0.12), 0.82, 0.3];
+    wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.3 });
+    const kk = ease(clamp01(t / d));
+    kdcLook([c[0] + lerp(-0.3, 0.1, kk), 0.84, lerp(1.4, 0.9, kk)], [c[0], 0.82, 0.3], P ? 56 : 44);
+    html += acDim(0.4);
+    const row = (i, txt, col) => `<div style="display:flex;gap:16px;align-items:center;margin-top:16px;opacity:${i <= K ? 1 : 0}"><div style="width:54px;height:54px;border-radius:50%;background:${col};color:#fff;font-size:32px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none">${i + 1}</div><div style="font-size:${P ? 34 : 38}px;font-weight:900">${txt}</div></div>`;
+    if (K <= 2) {
+      html += acCard(`<div style="font-size:${P ? 32 : 34}px;font-weight:900;color:#3a5a78">まとめ</div>
+        ${row(0, "冬のワカサギは、多くが<span style='color:#2a9d5c'>春に川で生まれた1年目</span>", "#2a9d5c")}
+        ${row(1, "群れが来たら<span style='color:#2a9d5c'>手早く</span>、止まったら<span style='color:#c2410c'>1匹ずつ拾う</span>", "#1f6fd1")}
+        ${row(2, "行く前に、その湖の<span style='color:#c62828'>釣りの期間とルール</span>を確かめる", "#c62828")}`, 1, P ? [60, 330, 960] : [260, 160, 1400]);
+      return;
+    }
+    // K3：コメントで教えて ＋ このあと ▶
+    html += acCard(`<div style="font-size:${P ? 38 : 44}px;font-weight:900">あなたの一番の釣果は、何匹？</div><div style="font-size:${P ? 30 : 32}px;font-weight:800;margin-top:14px">数と、だいたいの時期をコメントで<br><span style="font-size:24px;color:#3a5a78">（湖の名前は書かなくて大丈夫です）</span></div>`, fadeIn(tk(3), 0.2), P ? [60, 360, 960] : [360, 200, 1200]);
+    html += `<div style="position:absolute;${P ? "left:60px;top:1250px" : "right:80px;bottom:220px"};background:${KD_TEAL};color:#fff;font-weight:900;font-size:${P ? 34 : 36}px;padding:10px 28px;border-radius:999px;border:4px solid #fff;opacity:${fadeIn(tk(3), 1.0)}">このあと ▶ アユの冬はどこ？</div>`;
+  },
+  // エンド画面（次の動画：cg-kawa-ayu。枠には Studio で終了画面を重ねる）
+  kw_end(t, d, s) {
+    kdBase();
+    const T = t + 480, P = PORTRAIT;
+    wgSet("wlake", { mode: "lake", surf: 1.8, fog: 0.13, snow: 0, sun: 1.15, skyK: 1.05 });
+    kdcMoteFill(T, 0.5, 0.03);
+    const c = [0.4 - t * 0.04, 0.82, 0.3];
+    wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.3 });
+    kdcLook([c[0] - 0.2 - t * 0.01, 0.84, 1.3 - t * 0.015], [c[0], 0.82, 0.3], 46);
+    html += acDim(0.3);
+    const a = fadeIn(t, 0.3);
+    html += `<div style="position:absolute;left:0;right:0;top:${P ? 360 : 70}px;text-align:center;color:#fff;font-weight:900;opacity:${a};text-shadow:0 4px 20px rgba(0,0,0,.6)"><div style="font-size:${P ? 96 : 96}px">カワドキ</div><div style="font-size:36px;margin-top:6px">ツレドキ 川Ver.｜川と湖の中を3DCGで見える化</div></div>`;
+    html += `<div style="position:absolute;left:${P ? 120 : 1080}px;top:${P ? 800 : 330}px;width:${P ? 840 : 720}px;height:${P ? 472 : 405}px;border:6px solid #fff;border-radius:18px;background:rgba(6,22,42,.45);opacity:${a};color:#fff;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="font-size:34px;color:#ffd166">次はこちら</div><div style="font-size:46px;margin-top:10px">冬、アユはどこにいる？</div><div style="font-size:26px;margin-top:8px;opacity:.85">同じく1年で一生を終える魚</div></div>`;
+    html += `<div style="position:absolute;left:${P ? 120 : 130}px;top:${P ? 1320 : 380}px;color:#fff;font-weight:900;font-size:${P ? 40 : 46}px;line-height:1.5;opacity:${fadeIn(t, 1)};text-shadow:0 3px 12px #000">一番の釣果を<br>コメントで教えてください</div>`;
+    html += `<div style="position:absolute;left:${P ? 60 : 130}px;bottom:${P ? 300 : 70}px;color:#fff;font-size:22px;opacity:${a}">VOICEVOX:青山龍星／魚の3Dモデル：Fish Kit（CC0。ワカサギに近いなかまのモデル）</div>`;
+  },
+  // サムネ（v：1 本命「生まれて／1年たたない」大アップ、2「1mmの卵から」、3 左右比較 2月の卵｜12月の群れ）
+  kw_thumb(t, d, s) {
+    kdBase();
+    const v = s.v ?? 1, T = s.T ?? 12.3;
+    if (v === 3) {
+      const halfW = W / 2, setAsp = (a) => { camera.aspect = a; camera.updateProjectionMatrix(); };
+      setAsp(halfW / H);
+      wgSet(["winter", "night", 0.4], { surf: 0.45, fog: 0.12, snow: 0, sun: 0.95 });
+      wgEggFill(1, -0.25, 0.25, 0.25, 0.65, 1.4);
+      kdcLook([-0.06, 0.16, 0.6], [0.0, 0.08, 0.45], 40);
+      renderer.setViewport(0, 0, halfW, H); renderer.setScissor(0, 0, halfW, H); renderer.setScissorTest(true);
+      window.__inset = () => {
+        renderer.setViewport(halfW, 0, halfW, H); renderer.setScissor(halfW, 0, halfW, H);
+        wgEggs.visible = false;
+        wgSet("wlake", { mode: "lake", surf: 1.8, fog: 0.12, snow: 0, sun: 1.2, skyK: 1.05 });
+        wgSchool(800, 30, [0.1, 0.82, 0.3], Math.PI * 0.9, T, { cm: 10, spread: 0.26 });
+        kdcLook([-0.1, 0.84, 1.0], [0.1, 0.82, 0.3], 44);
+        scene.background = new THREE.Color(kdFogHex);
+        renderer.render(scene, camera);
+        renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); setAsp(W / H);
+      };
+      html += `<div style="position:absolute;left:${halfW - 5}px;top:0;bottom:0;width:10px;background:#fff;box-shadow:0 0 20px rgba(0,0,0,.5)"></div>`;
+      const lab = (x, txt, c) => `<div style="position:absolute;left:${x}px;top:120px;width:${halfW}px;text-align:center"><span style="background:${c};color:#fff;font-weight:900;font-size:76px;padding:6px 36px;border-radius:24px;box-shadow:0 6px 20px rgba(0,0,0,.4)">${txt}</span></div>`;
+      html += lab(0, "2月　川", "#c2410c") + lab(halfW, "12月　湖", "#1f6fd1");
+      html += `<div style="position:absolute;left:0;width:${halfW}px;top:330px;text-align:center;color:#fff;font-weight:900;font-size:150px;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 3px #000">1mm</div>`;
+      html += `<div style="position:absolute;left:${halfW}px;width:${halfW}px;top:330px;text-align:center;color:#ffd166;font-weight:900;font-size:150px;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 3px #000">10cm</div>`;
+      html += `<div style="position:absolute;left:0;right:0;bottom:70px;text-align:center;color:#fff;font-weight:900;font-size:96px;text-shadow:0 8px 30px rgba(0,0,0,.85),0 0 3px #000">たった<span style="color:#ffd166">10か月</span>!?</div>`;
+      return;
+    }
+    wgSet("wlake", { mode: "lake", surf: 1.8, fog: 0.12, snow: 0, sun: 1.3, skyK: 1.1 });
+    kdcMoteFill(T, 0.5, 0.03);
+    const c = [0.22, 0.82, 0.3];
+    wgSchool(800, 22, [c[0] + 0.25, c[1] + 0.02, c[2] - 0.35], Math.PI * 0.95, T, { cm: 10, spread: 0.22 });
+    wgFishAt(880, KDCp(c[0], c[1], c[2] + 0.08), Math.PI * 0.92, T, { cm: 10, freq: 2.2, amp: 0.05, pitch: 0.05 });
+    kdcLook([c[0] - 0.12, c[1] + 0.02, c[2] + 0.33], [c[0] + 0.02, c[1] + 0.005, c[2] + 0.05], 40);
+    html += `<div style="position:absolute;left:0;top:0;bottom:0;width:1000px;background:linear-gradient(90deg,rgba(2,14,28,.78),rgba(2,14,28,0))"></div>`;
+    if (v === 2) {
+      html += `<div style="position:absolute;left:70px;top:200px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px;background:#c62828">ワカサギ</span><div style="font-size:170px;line-height:1.1;margin-top:30px;color:#ffd166">1mmの卵</div><div style="font-size:120px;line-height:1.1">から10か月</div></div>`;
+      return;
+    }
+    html += `<div style="position:absolute;left:70px;top:200px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px;background:#c62828">${s.tag ?? "ワカサギ"}</span><div style="font-size:150px;line-height:1.1;margin-top:30px">${s.l1 ?? "生まれて"}</div><div style="font-size:170px;line-height:1.1;color:#ffd166">${s.l2 ?? "1年たたない"}</div></div>`;
+    wgMonth(12, 1);
+  },
+});
+
+// =====================================================================
 // 船のうえから「船のサワラ、巻く速さで海の中はどう変わる？」（cg-fune-sawara、fsw_*。2026-12-07）
 // 船の上の手元（竿先・リール）と、真下のブレードジグ・サワラを同じ時刻で。ジグの動きは ftSim（ブレードジグ 45g・長さ約5cm を想定した係数。
 // 実物の計測値ではない）。水深は 25m（大阪湾の船のサワラを想定した模式図。海底の板を 45m 上げる）。サワラの動きはイメージ。
