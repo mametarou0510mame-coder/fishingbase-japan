@@ -29402,6 +29402,21 @@ Object.assign(SHOTS, {
   // サムネ：上空から見た角＋光る流れ＋泡の筋＋A（流れのまん中）の赤い輪
   dc_thumb(t, d, s) {
     const T = 40;
+    if (s.v === 2) {
+      // 2026-12-22 左右比較（模擬パネル1位 t4）：断面の左＝静かなヨレ（大きな魚）、右＝速い流れ
+      dcBase();
+      dcKasago(T); dcAji(T, { cx: DC_UF + 1.0, sx: 1.2 }); dcSuzuki(T, { sc: 2.2 });
+      dcLook(3.0, 10, 0, -2.6);
+      ftFlush();
+      if (s.clean) return;
+      html += `<div style="position:absolute;left:0;right:0;top:0;height:330px;background:linear-gradient(180deg,rgba(2,14,28,.85),rgba(2,14,28,0))"></div>`;
+      html += `<div style="position:absolute;left:60px;top:46px;background:#ffd166;color:#06213a;font-weight:900;font-size:60px;padding:6px 30px;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.4)">どこに投げる？</div>`;
+      html += `<div style="position:absolute;left:0;right:0;top:150px;text-align:center;color:#fff;font-weight:900;font-size:170px;line-height:1;-webkit-text-stroke:4px #06213a;text-shadow:0 8px 30px rgba(0,0,0,.7)">魚は<span style="color:#ffd166">どっち？</span></div>`;
+      const tag = (x, l1, l2, bg) => { html += `<div style="position:absolute;left:${x}px;top:800px;transform:translateX(-50%);text-align:center;background:${bg};color:#fff;font-weight:900;border-radius:22px;padding:10px 34px;box-shadow:0 8px 24px rgba(0,0,0,.45);white-space:nowrap"><div style="font-size:78px;line-height:1.1">${l1}</div><div style="font-size:40px">${l2}</div></div>`; };
+      tag(520, "静かな所", "角のすぐ先のヨレ", "rgba(26,140,80,.94)");
+      tag(1420, "速い流れ", "流れのまん中", "rgba(200,50,30,.94)");
+      return;
+    }
     dcScene(T, { flow: 0.5 });
     look(V(16, 34, 50), V(4, 0, 27), 50);
     dmHintRing(DC_PINS.A, 4.0, 1, 0, "#e3412b");
