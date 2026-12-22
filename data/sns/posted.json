@@ -8671,11 +8671,13 @@
    "keys": [
     "short-cg-doko-kado"
    ],
-   "state": "posting",
+   "state": "done",
    "at": "2026-12-23T00:50+09:00",
    "kind": "short",
    "line": "港の角、魚はどこ？【どこに投げる？】【ツレドキ関西】 #Shorts",
-   "run": "51094127903"
+   "run": "51094127903",
+   "id": "ZFFHJqjjRYo",
+   "done_at": "2026-12-23T00:50+09:00"
   }
  ]
 }
