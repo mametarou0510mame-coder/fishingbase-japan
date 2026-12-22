@@ -68,6 +68,44 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra > /dev/null
           pip install --quiet pillow
+      # サイトの公開が止まっていると /sns/today.json が古いまま（12/21 の「明日の釣れる時間」が出なかった原因。2026-12-22）。
+      # 明日の日付がない・作ってから24時間を過ぎているときは、main のデータからここでサイトを組み立てて、その today.json を使う（公開はしない）
+      - name: Check site data (jikan)
+        if: steps.s.outputs.slot == 'jikan'
+        id: site
+        run: |
+          git pull -q origin main || true
+          python - <<'PY'
+          import json, os, sys
+          from datetime import datetime, timedelta, timezone
+          sys.path.insert(0, "scripts/sns")
+          from video_post import SITE
+          from reels import get_json
+          n = datetime.now(timezone(timedelta(hours=9)))
+          fresh = False
+          try:
+              d = get_json(f"{SITE}/sns/today.json")
+              age = n - datetime.fromisoformat(d["generatedAt"].replace("Z", "+00:00"))
+              tomorrow = (n + timedelta(days=1)).date().isoformat()
+              fresh = tomorrow in [x["date"] for x in d["dates"]] and age < timedelta(hours=24)
+          except Exception as e:
+              print(f"::warning::サイトのデータを読めません: {e}")
+          if not fresh:
+              print("::warning::サイトのデータが古いので、main のデータから作ります")
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"fresh={'true' if fresh else 'false'}\n")
+          PY
+      - uses: actions/setup-node@v4
+        if: steps.s.outputs.slot == 'jikan' && steps.site.outputs.fresh == 'false'
+        with:
+          node-version: 22
+      - name: Build today.json from main (jikan)
+        if: steps.s.outputs.slot == 'jikan' && steps.site.outputs.fresh == 'false'
+        run: |
+          npm install --no-audit --no-fund --no-package-lock > /dev/null
+          npx next build > /tmp/next-build.log 2>&1 || { tail -40 /tmp/next-build.log; exit 1; }
+          cp out/sns/today.json /tmp/today.json
+          echo "TODAY_JSON=/tmp/today.json" >> $GITHUB_ENV
+          git checkout -- . # ビルドで変わったファイルを戻す（あとの記録の commit に混ぜない）
       - name: Make
         id: make
         run: |

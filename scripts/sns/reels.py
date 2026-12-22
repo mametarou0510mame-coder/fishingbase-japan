@@ -535,14 +535,17 @@ def publish(outdir):
     p = json.load(open(f"{outdir}/post.json", encoding="utf-8"))
     vid = p["id"]
     keys = p.get("keys") or dedupe.legacy_reel_keys(p["slot"], p["key"])
-    url = f"{SITE}/sns/{vid}.mp4"
+    url, cover = f"{SITE}/sns/{vid}.mp4", f"{SITE}/sns/{vid}.jpg"
     if not wait_url(url):
-        raise SystemExit(f"動画がサイトに公開されていません: {url}")
+        # サイトの更新が止まっているときは、GitHub に置いた同じ動画を使う（cg_short.py と同じ。2026-12-22：12/21・12/22 の豆知識リールがこれで出なかった）
+        raw = "https://raw.githubusercontent.com/mametarou0510mame-coder/fishingbase-japan/main/public/sns"
+        print(f"::warning::動画がサイトに公開されていません。GitHub の URL で投稿します: {url}")
+        url, cover = f"{raw}/{vid}.mp4", f"{raw}/{vid}.jpg"
     log = load_log()
     rec = {"slot": p["slot"], "key": p["key"], "id": vid, "at": now().isoformat(timespec="minutes")}
     failed = False
     try:
-        ig = ig_reel(url, f"{SITE}/sns/{vid}.jpg", discuss.with_yt(p["caption"]), key=keys) if "instagram" in p.get("platforms", ["instagram"]) else None
+        ig = ig_reel(url, cover, discuss.with_yt(p["caption"]), key=keys) if "instagram" in p.get("platforms", ["instagram"]) else None
         if ig:
             rec["instagram"] = ig
             print(f"::notice::instagram ok {ig}")
