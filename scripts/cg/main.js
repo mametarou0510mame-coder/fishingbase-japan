@@ -806,7 +806,7 @@ const SHOTS = {
     look(V(c.x - 9, -3.6, c.z + 13), V(c.x + 2, -3.4, c.z - 4), 60);
     html += `<div style="position:absolute;left:70px;top:250px;color:#fff;font-weight:900;text-shadow:0 8px 30px rgba(0,0,0,.7),0 0 3px #000"><span class="tag" style="font-size:54px">3D解剖</span><div style="font-size:150px;line-height:1.1;margin-top:30px;-webkit-text-stroke:3px #06213a">堤防の海の中<br><span style="color:#ffd166">魚はどこ？</span></div></div>`;
   },
-  end(t, d) {
+  end(t, d, s = {}) {
     base(0);
     // 2026-11-12 オーナー：エンディングの魚も Fish Kit（写真から作った3Dモデル）に。今後の動画共通
     if (typeof FK !== "undefined" && FK.ok) {
@@ -824,6 +824,8 @@ const SHOTS = {
     }
     const a = clamp01(t / 0.6);
     html += `<div class="big" style="top:300px;opacity:${a}"><div style="font-size:110px">ツレドキ<span style="font-size:50px;border:4px solid #fff;border-radius:12px;padding:0 12px;margin-left:12px;vertical-align:20px">関西</span></div><div style="font-size:52px;margin-top:20px">釣れる時間・釣り場・釣果をまとめてチェック</div><div style="margin-top:40px"><span style="background:#f2b630;color:#10345a;font-size:56px;padding:14px 46px;border-radius:999px">「ツレドキ関西」で検索</span></div></div>`;
+    // 2026-12-22 終了画面に次の1本の題（s.next）を大きく
+    if (s.next) html += `<div style="position:absolute;left:0;right:0;top:${PORTRAIT ? 1250 : 760}px;text-align:center;opacity:${clamp01((t - 0.4) / 0.5)}"><span style="display:inline-block;background:#2ecc71;color:#06213a;font-weight:900;font-size:${PORTRAIT ? 40 : 52}px;padding:14px 40px;border-radius:24px">次は ▶ ${s.next}</span></div>`;
   },
 };
 
@@ -29553,7 +29555,7 @@ Object.assign(SHOTS, {
       dmTag(DCp(1.3, -3.0, DC_LZ), "Bの真下：ヨレ", "流れがゆるく、流されてくる小魚を待ちぶせ", fadeIn(tk(2), 0.8), { ...dcGreen, dy: P ? 260 : 190, dx: P ? 80 : 220 });
     }
     if (k >= 3) {
-      dcCard("C：流れが当たる壁", "ここも魚がつく所。でも今日のいちばんは別の場所", 0, fadeIn(tk(3), 0.4), "#ffd166");
+      dcCard("C：流れが当たる壁", "ここも魚がつく所（あとで出てきます）", 0, fadeIn(tk(3), 0.4), "#ffd166");
     }
     dcMini(1, [[DC_PINS.A, "#ffd166"], [DC_PINS.B, "#ffd166"], [DC_PINS.C, "#ffd166"]]);
     dcNote();
@@ -29701,7 +29703,7 @@ Object.assign(SHOTS, {
       if (k === 0) dcBig("では、潮の向きが逆になったら？", "条件① 潮の向きが逆", fadeIn(t, 0.2));
       if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(DC_REV[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(DC_REV[n], ["さっきの角の右側のヨレ", "角を回った、左の壁ぞい", "流れのまん中"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: [0, 80, -60][i], dx: [P ? 210 : 260, P ? -200 : -240, P ? -120 : -150][i], fs: 28 }); });
       dcFlowChip(-1);
-      dcThink(t, s);
+      dcThink(t, s.tail ? { ...s, think_at: d - s.tail } : s);
       return;
     }
     if (k === 0) {
@@ -29752,7 +29754,7 @@ Object.assign(SHOTS, {
       if (s.mode === "q") {
         if (k === 0) dcBig("2つ目　潮が止まって", "泡が動かないとき", fadeIn(t, 0.2));
         if (k >= 1) ["A", "B", "C"].forEach((n, i) => { mapPin(pins[n], n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(pins[n], ["角の足元の底", "泡の筋のあった所", "とにかく遠く"][i], "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: 0, dx: [P ? -190 : -220, P ? 200 : 240, P ? 170 : 200][i], fs: 28 }); });
-        dcThink(t, s);
+        dcThink(t, s.tail ? { ...s, think_at: d - s.tail } : s);
       } else {
         dcBig("泡がばらばら", "筋も静かな水面も、見分けがつかない", fadeIn(t, 0.4));
       }
@@ -29785,7 +29787,7 @@ Object.assign(SHOTS, {
       if (k === 0) dcBig("3つ目　ヨレをねらっても", "反応がないとき", fadeIn(t, 0.2));
       if (k >= 1) [["A", DC_PINS.B, "同じヨレに投げ続ける"], ["B", dcV(14, 14), "とにかく遠く"], ["C", DC_PINS.C, "流れが当たる壁ぞい"]].forEach(([n, p, txt], i) => { mapPin(p, n, fadeIn(tk(1), 0.2 + i * 0.5, 0.3)); dmTag(p, txt, "", fadeIn(tk(1), 0.3 + i * 0.5), { dy: [90, 0, 0][i], dx: [P ? 60 : 80, P ? 170 : 200, P ? -200 : -240][i], fs: 28 }); });
       dcFlowChip(1);
-      dcThink(t, s);
+      dcThink(t, s.tail ? { ...s, think_at: d - s.tail } : s);
       return;
     }
     dcScene(T, { foam: { hit: 1.5, fast: 0.6 } });
@@ -29882,7 +29884,7 @@ Object.assign(SHOTS, {
       const a = fadeIn(t - (kk ? (s._k1 ?? 0) + (i - 1) * 0.4 : 0), 0.1, 0.25);
       html += `<div class="card" style="left:${P ? 50 : 330}px;right:${P ? 50 : 330}px;top:${(P ? 520 : 170) + i * (P ? 140 : 100)}px;opacity:${a};display:flex;align-items:center;gap:22px;padding:8px 24px"><b style="background:#ffd166;color:#06213a;font-size:32px;padding:2px 16px;border-radius:12px;white-space:nowrap">${a1}</b><div style="font-size:${P ? 36 : 40}px;font-weight:900">${b1}</div></div>`;
     });
-    html += `<div style="position:absolute;${P ? "left:50px;right:50px;top:1180px" : "right:90px;bottom:120px"};opacity:${fadeIn(t, 0.3)};background:#2ecc71;color:#06213a;font-weight:900;font-size:${P ? 34 : 34}px;padding:12px 28px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.4)">このあと ▶ 堤防の外側に遠投、実はもったいない？</div>`;
+    html += `<div style="position:absolute;${P ? "left:50px;right:50px;top:1180px" : "left:330px;right:330px;top:600px"};text-align:center;opacity:${fadeIn(t, 0.3)};background:#2ecc71;color:#06213a;font-weight:900;font-size:${P ? 34 : 34}px;padding:12px 28px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.4)">このあと ▶ 堤防の外側に遠投、実はもったいない？</div>`;
   },
   // ショートの最後：答えの上空
   dc_back(t, d, s) {

@@ -11,8 +11,6 @@
     "mode": "q",
     "nocap": true,
     "think": true,
-    "think_at": 9.0,
-    "min": 13,
     "kmap": [
      1,
      1
@@ -22,7 +20,8 @@
      "潮が止まって、泡が動かない。港の角の、どこに投げる？",
      "A、角の足元の底。B、泡の筋のあった所。C、とにかく遠く。"
     ],
-    "nodim": true
+    "nodim": true,
+    "tail": 3.3
    },
    {
     "type": "dc_stop",
