@@ -29439,7 +29439,7 @@ Object.assign(SHOTS, {
       if (k === 0) dmTag(DC_PINS.A, "目立つ流れのまん中へ遠投", "", fadeIn(t, 1.6), { dy: -70, bg: "rgba(120,20,10,.88)" });
       if (k === 1) {
         dcRoute(DC_FAST, "#ff8a7a", clamp01((t1 - 0.3) / 4.5), 1);
-        dmTag(dcV(20, 7), "すぐ流されて、手前へ", "底まで沈む前に戻ってくる", fadeIn(t1, 1.2), { ...dcRed, dy: P ? -230 : -160 });
+        dmTag(dcV(20, 7), "流れが速く、底が取りにくい", "軽いルアーだと流されやすい・変化も少ない", fadeIn(t1, 1.2), { ...dcRed, dy: P ? -230 : -160 });
       }
     } else {
       dcWhole(t2, d - t2);
@@ -29548,7 +29548,7 @@ Object.assign(SHOTS, {
       dmDownLine(DCp, pins.A[0], 0.9, pins.A[1], "A", 1, "#ffd166");
       const f = (tk(1) * 0.9) % 1;
       [0, 1, 2].forEach((j) => { const p = project(DCp(11 + 0.8 * j, -1.5 - j * 0.6, DC_LZ)); html += `<div style="position:absolute;left:${p.x}px;top:${p.y}px;transform:translate(-50%,-50%) scale(${(1 - 0.6 * ((f + j / 3) % 1)).toFixed(2)});opacity:${(1 - ((f + j / 3) % 1)).toFixed(2)};color:#bfe8ff;font-size:70px;font-weight:900">⊗</div>`; });
-      dmTag(DCp(11, -3.4, DC_LZ), "Aの真下：流れのまん中", "ルアーも小魚も、どんどん流される（⊗＝奥へ流れる）", fadeIn(tk(1), 0.8), { ...dcYel, dy: P ? 260 : 200 });
+      dmTag(DCp(11, -3.4, DC_LZ), "Aの真下：流れのまん中", "流れが速く、身を寄せる変化が少ない（⊗＝奥へ流れる）", fadeIn(tk(1), 0.8), { ...dcYel, dy: P ? 260 : 200 });
     }
     if (k === 2) {
       dmDownLine(DCp, pins.B[0], 0.9, pins.B[1] + 0.8, "B", 1, "#ffd166");
@@ -29622,7 +29622,7 @@ Object.assign(SHOTS, {
     if (k === 0) bigText(P ? 1180 : 40, "正解は B", "泡の筋の内側のヨレ", 1);
     if (k === 1) bigText(P ? 1180 : 40, "潮目＋ヨレが重なる所", "魚がついている見込みが高いと言われる", fadeIn(tk(1), 0.2));
     if (k === 2) {
-      dmTag(DC_PINS.A, "A：目立つけれど、すぐ流される", "", fadeIn(tk(2), 0.2), { ...dcRed, dy: 0, dx: P ? 200 : 280 });
+      dmTag(DC_PINS.A, "A：魚がいれば釣れるが、変化が少ない", "", fadeIn(tk(2), 0.2), { ...dcRed, dy: 0, dx: P ? 200 : 280 });
       dmTag(DC_PINS.C, "C：別の条件のときの答え", "", fadeIn(tk(2), 1.2), { ...dcYel, dy: 0, dx: P ? -200 : -260 });
     }
     if (k >= 3) bigText(P ? 1180 : 40, "流れのまん中の、すぐ横", "静かな所に答えがある", fadeIn(tk(3), 0.2));
