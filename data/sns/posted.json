@@ -8718,6 +8718,18 @@
    "run": "51299855394",
    "id": "18104530382653843",
    "done_at": "2026-12-23T18:40+09:00"
+  },
+  {
+   "platform": "instagram",
+   "keys": [
+    "trivia-gingameaji-suion",
+    "slot-night-2026-12-23"
+   ],
+   "state": "posting",
+   "at": "2026-12-23T23:00+09:00",
+   "kind": "carousel",
+   "line": "【釣りの豆知識】ギンガメアジは寒さに弱い？",
+   "run": "51346008903"
   }
  ]
 }
