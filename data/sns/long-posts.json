@@ -452,5 +452,12 @@
   "at": "2026-12-23T18:17+09:00",
   "publish_at": "2026-12-23T18:17:00+09:00",
   "scheduled": true
+ },
+ "cg-kawa-wakasagi": {
+  "youtube": "wwJn2wKRbjs",
+  "at": "2026-12-26T12:17+09:00",
+  "kawa": true,
+  "publish_at": "2026-12-26T12:17:00+09:00",
+  "scheduled": true
  }
 }
