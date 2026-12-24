@@ -218,6 +218,7 @@ def setall(t):
         M0=pose(max(0,t-.07)); dq=(M.to_quaternion().inverted()@M0.to_quaternion()).to_euler(); v=math.hypot(at(t,4),at(t,5)); e.rotation_mode="XYZ"
         back=-1.05*min(1,max(0,at(t,4))/1.0)*(1 if not(SHOT=="jig") else .2)
         e.rotation_euler=(.9*dq.x+.10*math.sin(7*t+i),.8*dq.y,back-(0 if SHOT=="jig" else .9*dq.z)+(-.5 if (tl and SHOT!="jig") else 0))
+        if SHOT=="jig": d=1 if i==0 else -1; e.rotation_euler=(max(-.35,min(.35,.5*dq.x)),d*(.04+min(.35,max(0,.8*dq.y*d))),max(-.30,min(.22,-.6*dq.z+.05*math.sin(6*t+2*i)+.05*d)))   # 体の両わきにそわせ、体にめりこませない
     line(t,M); camera(t); return M
 NF=int((T1-T0)/SLOW*FPS); print("frames",NF)
 for f in range(F0,min(F1,NF)+1,STEP):

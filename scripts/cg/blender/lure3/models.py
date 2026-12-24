@@ -162,10 +162,10 @@ def build(k, wrap=lambda m: m):
         t, b = g(0.); ex, ey = L/2+.0040+.0030, (t+b)/2; so = loop("solid", (ex+.0020, ey, 0), .0029, .00080, steel, "xz"); parts.append(so)
         # アシストフック：ソリッドリングから、編んだ赤い糸と太い針2本
         cord = simple("cord", wrap, (.62, .03, .03), 0, .75)
-        for d in (1, -1):
-            e = piv((ex+.0050, ey, 0), True); o = _mesh("c", sweep([(-.0205*q, .002*math.sin(q*math.pi/2), .0105*d*math.sin(min(1, q*1.5)*math.pi/2)**.8) for q in np.linspace(0, 1, 16)**1.5], lambda q: .00095, 10), cord); o.parent = e
-            hv, hf, _, _ = hook_geo(length=.030, gap=.0125, wire=.0015, pt=.0115); hv = np.array(hv); R = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]); o = _mesh("h", (hv@R.T+np.array([-.0195, .002, .0105*d]), hf), tin); o.parent = e
-            o = tube("wrap", [(-.0195, .002, .0105*d), (-.0265, .002, .0105*d)], .0014, cord); o.parent = e
+        for d in (1, -1):   # 体の左右の面にそって1本ずつ。曲がりは体の前から4割ほど、針先は腹の側
+            e = piv((ex+.0046, ey, 0), True); zz = .0086*d; o = _mesh("c", sweep([(-.0175*q, .0012*math.sin(q*math.pi), zz*math.sin(min(1, q*1.25)*math.pi/2)) for q in np.linspace(0, 1, 16)], lambda q: .00085, 10), cord); o.parent = e
+            hv, hf, _, _ = hook_geo(length=.030, gap=.0118, wire=.0014, pt=.0115); hv = np.array(hv); R = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]); o = _mesh("h", (hv@R.T+np.array([-.0165, .0012, zz]), hf), tin); o.parent = e
+            o = tube("wrap", [(-.0160, .0011, zz), (-.0245, .0012, zz)], .00125, cord); o.parent = e
         eye_p = (ex+.0048, ey, 0)
     else:
         nq = 64; V = []; UV = []; F = []; T = OUT[k]["T"]; mi = None

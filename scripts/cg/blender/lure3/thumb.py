@@ -39,6 +39,38 @@ def A(t1="横を向いた",t2="この瞬間",tg="竿を止めると"):
     f=grade(fit(cut("fish5/B.png"),1130,-2)); put(b,f,668,190)
     j=grade(fit(cut("cut/jig.png"),480,5)); curve(b,[(266,590),(190,628),(90,640),(40,560),(-20,500)],3); put(b,j,262,520); bubbles(b,700,600,24,50,45,4,7)
     tag(b,44,44,tg,50); text(b,40,128,t1,132,WT); text(b,40,280,t2,166,YL); brand(b); return b
+def motion(im,L=60,ang=0,keep=.5):
+    # 尾の側だけ流れてぶれる（頭はくっきり）
+    a=np.asarray(im).astype(np.float32)/255; pm=a.copy(); pm[...,:3]*=pm[...,3:]; o=np.zeros_like(pm); n=16
+    for i in range(n): o+=np.roll(pm,(int(i*L/n*math.sin(ang)),int(i*L/n*math.cos(ang))),(0,1))/n
+    o[...,:3]/=np.maximum(o[...,3:],1e-4); k=np.clip((np.linspace(0,1,a.shape[1])-keep)/(1-keep),0,1)[None,:,None]; return Image.fromarray((np.clip(a*(1-k)+o*k,0,1)*255).astype(np.uint8))
+def glow(b,cx,cy,r,k):
+    L=Image.radial_gradient("L").resize((r*2,r*2)).point(lambda v:int(max(0,1-v/178)*255*k)); o=Image.new("RGBA",(r*2,r*2),(170,235,255,255)); o.putalpha(L); put(b,o,cx-r,cy-r)
+def streaks(b,x0,y0,ang,n,seed,L=(120,420),sp=300,k=90):
+    # 突進でできる水の流れ（魚の進む向きにそった細い光のすじ）
+    r=np.random.default_rng(seed); o=Image.new("L",(W*2,H*2)); d=ImageDraw.Draw(o); c,s=math.cos(ang),math.sin(ang)
+    for _ in range(n):
+        u=r.uniform(-250,700); v=r.normal(0,sp); l=r.uniform(*L); w=r.uniform(2,7); x,y=x0+u*c-v*s,y0+u*s+v*c; d.polygon([(2*x,2*y),(2*(x+l*c)-w*s,2*(y+l*s)+w*c),(2*(x+l*c)+w*s,2*(y+l*s)-w*c)],fill=int(r.uniform(.3,1)*k))
+    o=o.resize((W,H),Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.6)); q=Image.new("RGBA",(W,H),(205,242,255,255)); q.putalpha(o); b.alpha_composite(q)
+def spray(b,P,n,seed,rm=5,sd=26):
+    # 泡の帯：あごの下・えらの後ろ・尾から後ろへ流れる
+    r=np.random.default_rng(seed); o=Image.new("RGBA",(W*2,H*2)); d=ImageDraw.Draw(o); P=np.array(P,float)
+    for _ in range(n):
+        t=r.beta(1.1,1.6)*(len(P)-1); i=min(int(t),len(P)-2); p=P[i]*(1-t+i)+P[i+1]*(t-i)+r.normal(0,sd*(.4+t*.8),2); q=min(rm*2.4,r.lognormal(math.log(rm*.42),.6))*2; d.ellipse((p[0]*2-q,p[1]*2-q,p[0]*2+q,p[1]*2+q),fill=(214,244,255,int(r.uniform(60,190)))); q*=.4; d.ellipse((p[0]*2-q*1.4,p[1]*2-q*1.6,p[0]*2,p[1]*2-q*.2),fill=(255,255,255,235))
+    b.alpha_composite(o.resize((W,H),Image.LANCZOS))
+def A2(lines=(("止めた瞬間の",92,WT,118),("水中の動き",124,YL,232)),tg="ジグ・ミノー・ダイペン",tgs=46,rot=17,w=1010,at=(476,-120),jj=(560,40,455,-3),jn="jig2",ty=34,eye=(166,344)):
+    b=bg("bgj/0118.png",7,1.25,.66); rays(b,980,1,.40); glow(b,900,250,700,.42); a=-math.radians(rot)-.32; streaks(b,760,430,a,46,4)
+    f=cut("fish5/P.png"); f=motion(grade(f.resize((w,int(f.height*w/f.width)),Image.LANCZOS),con=1.08,sat=1.1),70,-.3,.55).rotate(rot,expand=True,resample=Image.BICUBIC); put(b,f,*at)
+    streaks(b,1000,60,a,8,8,(100,260),120,100)
+    m=cut("cut/%s.png"%jn); full=Image.open("cut/%s.png"%jn); bb=full.split()[3].point(lambda v:255 if v>8 else 0).getbbox(); sc=jj[0]/m.width; ex,ey=(eye[0]-bb[0])*sc,(eye[1]-bb[1])*sc
+    j=grade(fit(m,jj[0]),(1.06,1.08,1.09),1.18,1.12); hw,hh=j.width/2,j.height/2; q=math.radians(jj[3]); ex,ey=ex-hw,ey-hh; ex,ey=ex*math.cos(q)+ey*math.sin(q),-ex*math.sin(q)+ey*math.cos(q); j=j.rotate(jj[3],expand=True,resample=Image.BICUBIC); X,Y=jj[1],jj[2]; ex,ey=X+j.width/2+ex,Y+j.height/2+ey
+    curve(b,[(ex,ey),(ex-30,ey+60),(ex-90,ey+20),(-60,ey-60)],3)
+    sh=Image.new("RGBA",j.size,(0,12,24,255)); sh.putalpha(j.split()[3].point(lambda v:int(v*.6))); sb=Image.new("RGBA",(W,H)); put(sb,sh,X+12,Y+22); b.alpha_composite(sb.filter(ImageFilter.GaussianBlur(12))); put(b,j,X,Y)
+    spray(b,[(X+j.width-10,Y+60),(760,660),(960,600),(1180,480)],150,4); spray(b,[(1010,430),(1180,300),(1300,200)],60,6,4,30)
+    dark(b,560,90) if 0 else None
+    x=tag(b,38,ty,tg,tgs)
+    for s,z,c,y in lines: text(b,34,y,s,z,c)
+    return b
 def B(t1="なぜ",t2="潜らない？",tg="ダイビングペンシル"):
     b=bg("bgp/0040.png",1.5,1.15,1.25); b=b.transpose(Image.FLIP_LEFT_RIGHT); rays(b,900,5); dark(b,800,190)
     f=grade(fit(cut("fish4/H1.png"),980,-52)); put(b,f,560,215)
