@@ -4,14 +4,7 @@
  "speaker": "青山龍星",
  "speed": 1.05,
  "voice_credit": "VOICEVOX:青山龍星",
- "dict": [
-  {
-   "surface": "速巻き",
-   "pron": "ハヤマキ",
-   "accent": 0,
-   "type": "COMMON_NOUN"
-  }
- ],
+ "dict": [],
  "video": {
   "scenes": [
    {
