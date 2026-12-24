@@ -39,6 +39,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
+      max-parallel: 14   # ほかの自動投稿の順番をふさがないように
       matrix: { include: "${{ fromJson(needs.plan.outputs.m) }}" }
     steps:
       - uses: actions/checkout@v4
