@@ -54,6 +54,9 @@ def hand(n):
         if c["act"] in("j_free","j_tens","j_fast","m_chi"): fast=0
         a+=fast*dt*(1. if fast>0 else 1.)-a*dt*(1.1 if v[i]>-.75 else 0); a=max(0,min(1.1,a)); r+=max(0,(v[i] if abs(v[i])<=.75 or fast==0 else 0)+a*1.1)*dt; ang[i]=a; reel[i]=r
     ta=(o[:,8]>-.03).astype(float); k=61; ta=np.convolve(np.pad(ta,k//2,mode="edge"),np.ones(k)/k,"valid")
+    if c["act"]=="j_pitch":      # 1回しゃくって、戻しながらリールを1回転。体が横を向いている間は糸がゆるんでいる
+        e_=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1)); up=[e_((T-.4-i*1.2)/.24) for i in range(4)]; dn=[e_((T-.69-i*1.2)/.75) for i in range(4)]
+        ang=.75*sum(u-d for u,d in zip(up,dn)); reel=2*math.pi/9*sum(dn); lie=(np.abs(np.sin(o[:,3]))<.72).astype(float); ta=1-np.convolve(np.pad(lie,10,mode="edge"),np.ones(21)/21,"valid")
     return T,ang,reel,ta
 def state(n,ct):
     c=clips.CLIPS[n]; tt=float(np.interp(ct,[q[0] for q in c["tm"]],[q[1] for q in c["tm"]])); T,a,r,ta=hand(n); hit=c.get("hit")
