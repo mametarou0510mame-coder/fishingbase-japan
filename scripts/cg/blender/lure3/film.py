@@ -18,7 +18,7 @@ cy.caustics_reflective=False; cy.caustics_refractive=False
 sc.render.use_persistent_data=True; sc.render.threads_mode="FIXED"; sc.render.threads=1 if os.environ.get("ONE") else 4
 sc.render.resolution_x,sc.render.resolution_y=[int(v) for v in (os.environ.get("RES") or "%dx%d"%tuple(int(v*float(os.environ.get("K","1"))) for v in C["res"])).split("x")]; sc.render.fps=FPS; sc.render.image_settings.file_format="JPEG"; sc.render.image_settings.quality=96
 sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"; sc.view_settings.exposure=.35
-sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=.25
+sc.render.use_motion_blur=True; sc.render.motion_blur_shutter=C.get('shutter',.25)
 SURF={"jig":9.,"minnow":1.6,"tight":1.6,"pencil":0.}[SHOT]; FLOOR=SURF-{"jig":15.,"minnow":2.75,"tight":2.75,"pencil":6.}[SHOT]
 FOG=.20; DEEP=(.0015,.022,.050) if SHOT=='jig' else (.0025,.036,.062) if SHOT=='minnow' else (.0035,.052,.100); MID=(.008,.115,.185) if SHOT=='jig' else (.014,.165,.225) if SHOT=='minnow' else (.012,.150,.225)
 # ---- 水のかすみ：カメラからの距離で水の色へ（全部の材質に入れる）
@@ -82,7 +82,7 @@ def free(t):
     if SHOT in("minnow","tight"):
         ph=2*math.pi*s/.105; am=min(1,sp/.6); roll=am*math.radians(17)*C.get('wob',1)*math.sin(ph)-max(-1.15,min(1.15,.16*w*1.0+1.1*vn/.35*min(1,abs(vn)/.1)))*(1 if SHOT=="minnow" else .5)
         for tj,k_ in C.get('flash',[]): d_=t-tj; roll+=math.radians(78)*k_*math.exp(-(d_/.13)**2)      # しゃくった直後の横倒し
-        yaw=a+am*math.radians(6.5)*C.get('wob',1)*math.sin(ph)
+        yaw=a*C.get('yawk',1)+am*math.radians(6.5)*C.get('wob',1)*math.sin(ph)
         k=1-min(1,sp/.35); zz=STOPV*float(np.interp(t,T,ZS)); return Matrix.Translation((x,y,zz))@Matrix.Rotation(yaw,4,"Z")@Matrix.Rotation(math.radians(7)*(1-k)-math.radians(C.get('nose',0))*k,4,"Y")@Matrix.Rotation(math.pi/2,4,"X")@Matrix.Rotation(roll,4,"X")
     # ダイビングペンシル：鉛直面の計算＋左右のS字（水平面の計算で出た周期：進む道のり約1.9mで1往復・±25度）
     k=min(1,max(0,va-.2)/.8)*max(0,math.cos(a)); ph=2*math.pi*s/1.25
@@ -108,7 +108,7 @@ def fishM(t):
     return Matrix.Translation(Vector(pos))@R@Matrix.Translation(-tip),shake
 def swim(t):
     if not FI: return
-    s=t-TB; M,sh=fishM(t); mo=float(np.interp(s,[-.34,-.10,.015,.10,.34,.6],[0,1,1,.22,.16,HIT.get("open",.16)]))
+    s=t-TB; M,sh=fishM(t); mo=float(np.interp(s,[-.26,-.07,.012,.07,.34,.6],[0,1,1,.20,.16,HIT.get("open",.16)]))
     sp=sfi(s,SPD); FI.pose(M,sfi(s,PH),min(1.,.30+.28*sp),float(np.clip(-sfi(s,TB_)*1.0-sh*1.2,-1.1,1.1)),mo,.26*float(np.interp(s,[-.15,.0,.12,.5],[0,.6,1,.1])),.35+.6*float(np.interp(s,[-.3,0,.4],[0,1,.3])),.6+.4*(s>-.2))
 def heldM(t):
     """口にかかったあとの、ルアーの位置（魚の口を基準）"""
@@ -123,7 +123,7 @@ root.rotation_mode="QUATERNION"
 # ---- 糸（ゆるむと、たわむ）
 LV=mat("line",simple((.75,.95,.85),0,.3,1,.25)); cu=bpy.data.curves.new("line","CURVE"); cu.dimensions="3D"; cu.bevel_depth=.00032 if SHOT!="pencil" else .0006; sp_=cu.splines.new("POLY"); sp_.points.add(139); lo=bpy.data.objects.new("line",cu); sc.collection.objects.link(lo); cu.materials.append(LV)
 def line(t,M):
-    e=M@EYE; slack=max(0.,-at(t,8)) if not(HIT and t>TB+.05) else 0.; 
+    e=M@EYE; slack=max(0.,-at(t,8)-.02) if not(HIT and t>TB+.05) and t>C.get('taut',-1) else 0.; 
     tip={"jig":Vector((0,0,5.5)),"minnow":Vector((at(t,1)+4,0,.9)),"tight":Vector((at(t,1)+4,0,.9)),"pencil":Vector((at(t,1)+5,0,C.get("tip",.45)))}[SHOT]
     if HIT and t>TB: tip=tip.lerp(e+Vector(HIT["pull"])*4,min(1,(t-TB)/.25))
     ln=(tip-e).length; dr=(tip-e)/ln; a1=dr.cross(Vector((0,1,0))).normalized(); a2=dr.cross(a1); k=min(1,max(0,slack)/.10); A=.030*math.sqrt(k); hd=(M.to_quaternion()@Vector((1,0,0)))
@@ -262,6 +262,7 @@ def setall(t,f):
     for i,(e,tl) in enumerate(swing):   # 針は水の抵抗で遅れてゆれる
         M0=pose(max(0,t-.07)) if not(HIT and t>TB-.03) else pose(max(TB+.03,t-.02)); dq=(M.to_quaternion().inverted()@M0.to_quaternion()).to_euler(); v=math.hypot(at(t,4),at(t,5)); e.rotation_mode="XYZ"
         back=-1.05*min(1,max(0,at(t,4) if not(HIT and t>TB) else .4)/1.0)*(1 if not(SHOT=="jig") else .2)
+        if SHOT=='pencil' and not(HIT and t>TB): back=min(back,-1.32*max(0,math.sin(at(t,3)))-.12)      # 立っている間は、針の重さで下へたれる
         e.rotation_euler=(.9*dq.x+.10*math.sin(7*t+i),.8*dq.y,back-(0 if SHOT=="jig" else .9*dq.z)+(-.5 if (tl and SHOT!="jig") else 0))
         if SHOT=="jig": d=1 if i==0 else -1; e.rotation_euler=(max(-.35,min(.35,.5*dq.x)),d*(.04+min(.35,max(0,.8*dq.y*d))),max(-.30,min(.22,-.6*dq.z+.05*math.sin(6*t+2*i)+.05*d)))   # 体の両わきにそわせ、体にめりこませない
     line(t,M); camera(t,f); swim(t); return M
@@ -276,5 +277,5 @@ for f in range(F0,min(F1,NF)+1,STEP):
     setall(t,f-1); sc.frame_set(f); line(t,pose(t))
     te=(f-1)/FPS*.45+7   # 海（波・光・海藻）の時刻は、動きの時刻とは別に進める
     z=wave(X.ravel(),Y.ravel(),t if SHOT=="pencil" else te); co=np.stack([X.ravel(),Y.ravel(),z],-1); sm.vertices.foreach_set("co",co.ravel()); sm.update(); gm.node_tree.nodes["V"].inputs[1].default_value=(te*.12,te*.05,te*.45); smat.node_tree.nodes["W"].inputs["W"].default_value=te*.6
-    if "C" in smat.node_tree.nodes: smat.node_tree.nodes["C"].inputs[1].default_value=pose(t).to_translation(); R_=smat.node_tree.nodes["R"]; dc=(cam.location-root.location).length; R_.inputs[2].default_value=.34+.8*min(1,max(0,(dc-.62)/.25)); R_.inputs[3].default_value=1.02+.31*(min(1,max(0,(t-TB-.05)/.15)) if HIT else 0)   # 引いた絵では、ゆるやかに本物の屈折へ
+    if "C" in smat.node_tree.nodes: smat.node_tree.nodes["C"].inputs[1].default_value=pose(t).to_translation(); R_=smat.node_tree.nodes["R"]; dc=(cam.location-root.location).length; near=min(1,max(0,(dc-.62)/.25)); R_.inputs[1].default_value=.17+.55*near; R_.inputs[2].default_value=.42+1.5*near; R_.inputs[3].default_value=1.0   # 引いた絵では、ゆるやかに本物の屈折へ
     bubbles(t); school(te); sway(te); t0=time.time(); sc.render.filepath=f"{OUT}/{f:04d}.jpg"; bpy.ops.render.render(write_still=True); print("F",f,round(time.time()-t0,1),flush=True)

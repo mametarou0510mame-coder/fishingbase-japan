@@ -12,6 +12,11 @@ from functools import lru_cache
 @lru_cache(None)
 def font(s): return ImageFont.truetype(FONT,max(6,px(s)))
 OR,BL,GR,WH=(255,150,40),(110,215,255),(90,235,130),(255,255,255); COL=dict(o=OR,b=BL,g=GR,w=WH)
+def cue(S,s):
+    """"1+0.5" ＝ 2行目の頭＋0.5秒、"1e" ＝ 2行目の終わり、"1%.4" ＝ 2行目の4割の所、"end" """
+    if s=="end": return 1e9
+    import re; m=re.match(r"(\d)(e|%([\d.]+))?([+-][\d.]+)?$",s); a,b,_=S["cues"][int(m.group(1))]; a-=S["start"]; b-=S["start"]
+    return (b if m.group(2)=="e" else a+(b-a)*float(m.group(3)) if m.group(3) else a)+float(m.group(4) or 0)
 # ---- 声の時刻
 TL=json.load(open(VD+"/timeline.json")); SCN=[]; t=0.
 for s,e in zip(TL["scenes"],edit.SCENES):
@@ -19,6 +24,8 @@ for s,e in zip(TL["scenes"],edit.SCENES):
     for i,l in enumerate(s["lines"]):
         c+=e.get("gaps",{}).get(i,0); cues.append((c,c+l["dur"],dict(l,wav=VD+"/"+os.path.basename(l["wav"])))); c+=l["dur"]+.30
     end=max(c-.30+e.get("tail",.55),t+e.get("sec",0)); SCN.append(dict(e=e,start=t,end=end,cues=cues,scene=s)); t=end
+for S in SCN:
+    for g in S['e']['segs']: g['at']=cue(S,g['at']) if isinstance(g['at'],str) else g['at']
 TOTAL=t; NF=int(round(TOTAL*FPS))
 # ---- カットを読む
 CACHE={}
@@ -108,6 +115,12 @@ def fr_at(n,ct): c=clip(n); return c[max(0,min(len(c)-1,int(round(ct*FPS))))]
 def cover(im,z=1.,cx=.5,cy=.5):
     if z<=1.001: return im
     h,w=im.shape[:2]; cw,ch=int(w/z),int(h/z); x=int((w-cw)*cx); y=int((h-ch)*cy); return cv2.resize(im[y:y+ch,x:x+cw],(w,h),interpolation=cv2.INTER_CUBIC)
+gy_,gx_=np.mgrid[-200:201,-200:201].astype(np.float32)/200
+GL=np.maximum(0,1-np.hypot(gx_,gy_))**2*(.9*np.exp(-np.abs(gx_)*70)+.9*np.exp(-np.abs(gy_)*70)+1.3*np.exp(-np.hypot(gx_,gy_)*13))
+def glint(fr,x,y,s):   # ギラッ：反射の光
+    r=px(520*s)//2*2
+    if r<8: return
+    g=(np.clip(cv2.resize(GL,(r,r)),0,1)*255*min(1,s*1.4)).astype(np.uint8); g=np.stack([g,g,g],-1); x,y=int(x*W-r/2),int(y*H-r/2); x0,y0,x1,y1=max(0,x),max(0,y),min(W,x+r),min(H,y+r); fr[y0:y1,x0:x1]=cv2.add(fr[y0:y1,x0:x1],g[y0-y:y1-y,x0-x:x1-x])
 THUMB=None
 def poff(seg,j): o=seg.get("off",0); return o[j] if isinstance(o,list) else o
 def scene_frame(i,t):
@@ -116,9 +129,11 @@ def scene_frame(i,t):
     S=SCN[i]; e=S["e"]; seg=[g for g in e["segs"] if t>=g["at"]][-1]; u=t-seg["at"]; k=seg["kind"]; rods=[]
     if k=="full":
         n=seg["clip"]; ct=seg.get("off",0)+u*seg.get("speed",1.); L=clips.CLIPS[n]["sec"]-1/FPS; ct=max(0,min(L,ct)); fr=fr_at(n,ct); z=1+seg.get("zoom",0.)*min(1,u/max(.1,seg.get("zt",3.))); hit=clips.CLIPS[n].get("hit")
-        if seg.get("shake") is not None and 0<=t-seg["shake"]<.6: a_=(t-seg["shake"]); z*=1+.09*math.exp(-a_*7); 
+        if seg.get("shake") is not None and 0<=t-seg["shake"]<.6: a_=(t-seg["shake"]); z*=1.03+.15*math.exp(-a_*6); jx=math.exp(-a_*6)*.45; seg=dict(seg,cx=.5+jx*math.sin(a_*71),cy=.5+jx*math.cos(a_*53)); 
         fr=grade(cover(fr,z,seg.get("cx",.5),seg.get("cy",.5)),S["start"]+t,clips.CLIPS[n]["env"])
-        if seg.get("rod",True): rods=[(n,ct,px(48),H-px(48)-px(250),1.)]
+        if seg.get("rod",True): rs=seg.get('rs',1.); rods=[(n,ct,px(48) if rs==1 else W-px(70)-px(330*rs),H-px(48)-px(250) if rs==1 else px(150),rs)]
+        for g0,gx,gy,gs in seg.get('glint',[]):
+            if abs(t-g0)<.30: glint(fr,gx,gy,gs*(1-abs(t-g0)/.30)**1.5)
         if seg.get("rew"):   # 巻き戻し
             fr=fr.copy(); 
             for q in range(5): y=int((q*.23+u*1.7)%1*H); fr[y:y+px(7)]=cv2.add(fr[y:y+px(7)],60); d_=px(14); fr[y:y+px(40)]=np.roll(fr[y:y+px(40)],d_ if q%2 else -d_,1)
@@ -153,15 +168,10 @@ def scene_frame(i,t):
     for q in e.get("text",[]):
         a,b,s=q[:3]; o=dict(q[3]) if len(q)>3 else {}; a,b=[v if not isinstance(v,str) else cue(S,v) for v in(a,b)]
         if a<=t<b:
-            im=text(s,o.get("size",84),o.get("col","w"),o.get("st",10)); z=pop(t-a) if o.get("pop",1) else 1; al=min(1,(b-t)/.12); lim=(W-px(420)-px(24) if k=="full" and rods else W-px(60)); z*=min(1,lim/im.shape[1]); cx,cy=o.get("x",.605 if k=="full" and rods else .5)*W,o.get("y",.885)*H; paste(fr,im,cx-im.shape[1]*z/2,cy-im.shape[0]*z/2,al,z)
-    if e.get("note") and t>=e.get("noteat",0): im=text(e["note"],30,"w",4); paste(fr,im,W-px(30)-im.shape[1],H-px(14)-im.shape[0],.92)
+            im=text(s,o.get("size",84),o.get("col","w"),o.get("st",10)); z=pop(t-a) if o.get("pop",1) else 1; al=min(1,(b-t)/.12); lim=(W-px(420)-px(24) if k=="full" and rods and rods[0][4]==1 else W-px(60)); z*=min(1,lim/im.shape[1]); cx,cy=o.get("x",.605 if k=="full" and rods and rods[0][4]==1 else .5)*W,o.get("y",.885)*H; paste(fr,im,cx-im.shape[1]*z/2,cy-im.shape[0]*z/2,al,z)
+    if e.get("note") and e.get("noteat",0)<=t<e.get("noteto",1e9): im=text(e["note"],30,"w",4); paste(fr,im,W-px(30)-im.shape[1],H-px(14)-im.shape[0],.92)
     if e.get("chap") and t<3.2: im=text(e["chap"],80,"w",10); paste(fr,im,px(40)-px(300)*max(0,1-t/.25)**2,px(24),min(1,(3.2-t)/.2))
     return fr
-def cue(S,s):
-    """"1+0.5" ＝ 2行目の頭＋0.5秒、"1e" ＝ 2行目の終わり、"1%.4" ＝ 2行目の4割の所、"end" """
-    if s=="end": return 1e9
-    import re; m=re.match(r"(\d)(e|%([\d.]+))?([+-][\d.]+)?$",s); a,b,_=S["cues"][int(m.group(1))]; a-=S["start"]; b-=S["start"]
-    return (b if m.group(2)=="e" else a+(b-a)*float(m.group(3)) if m.group(3) else a)+float(m.group(4) or 0)
 def audio(path):
     import sfx
     sr=24000; buf=np.zeros(int((TOTAL+.05)*sr),np.float32)
