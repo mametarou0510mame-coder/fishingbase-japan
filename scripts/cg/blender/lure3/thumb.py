@@ -37,7 +37,7 @@ YL=(255,221,48); WT=(255,255,255)
 def A(t1="横を向いた",t2="この瞬間",tg="竿を止めると"):
     b=bg("bgj/0118.png",2.2,1.2,.82); rays(b,980); dark(b)
     f=grade(fit(cut("fish5/B.png"),1130,-2)); put(b,f,668,190)
-    j=grade(fit(cut("cut/jig.png"),480,5)); curve(b,[(268,582),(190,628),(90,640),(40,560),(-20,500)],3); put(b,j,262,520); bubbles(b,700,600,24,50,45,4,7)
+    j=grade(fit(cut("cut/jig.png"),480,5)); curve(b,[(266,590),(190,628),(90,640),(40,560),(-20,500)],3); put(b,j,262,520); bubbles(b,700,600,24,50,45,4,7)
     tag(b,44,44,tg,50); text(b,40,128,t1,132,WT); text(b,40,280,t2,166,YL); brand(b); return b
 def B(t1="なぜ",t2="潜らない？",tg="ダイビングペンシル"):
     b=bg("bgp/0040.png",1.5,1.15,1.25); b=b.transpose(Image.FLIP_LEFT_RIGHT); rays(b,900,5); dark(b,800,190)

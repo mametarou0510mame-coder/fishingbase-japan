@@ -2,7 +2,7 @@
 # 塗りは numpy で描く（写真は貼らない）。build(kind, wrap) → dict(L, eye＝糸を結ぶ点, parts, swing)
 import bpy, math, numpy as np
 from lures import sweep, treble_geo, hook_geo, _mesh
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 rng = np.random.default_rng(11)
 W, H = 2048, 512                                   # 塗りの大きさ（横＝全長、縦＝HW の高さ）
 # 輪郭：参考画像の画素（頭の先から尾へ x, 背 y, 腹 y）
@@ -97,15 +97,16 @@ def build(k, wrap=lambda m: m):
         # ---- 表：丸くふくらむ面＋頭のエラぶたの段。裏：頭がわは2枚の斜面、尾がわは平らな面
         nq = 49; qs = np.sin(np.linspace(-1, 1, nq)*math.pi/2); T = OUT[k]["T"]; V = []; UV = []; F = []; mi = []
         def tz(u): return np.minimum(1, (.42+.58*ss(0, .22, u)))*(1-.35*ss(.62, 1, u))
+        def face(sd, u, q):
+            e = (1-abs(q)**2.3)**.55 if abs(q) < 1 else 0
+            if sd < 0: return -(.56*T*tz(u)*e+.0004)
+            roof = 1.0-.80*abs(q+.04); flat = 1.02-.72*ss(.40, .86, u); m_ = -math.log(math.exp(-26*roof)+math.exp(-26*flat))/26
+            return .46*T*(.42+.58*ss(0, .22, u))*min(m_, 1.4*e)+.0004
         for sd in (1, -1):
             for u in us:
                 t, b = g(u); yc, h = (t+b)/2, (t-b)/2
                 for q in qs:
-                    e = (1-abs(q)**2.3)**.55 if abs(q) < 1 else 0
-                    if sd < 0: z = -(.56*T*tz(u)*e+.0004)
-                    else:
-                        roof = 1.0-.80*abs(q+.04); flat = 1.02-.72*ss(.40, .86, u); m_ = -math.log(math.exp(-26*roof)+math.exp(-26*flat))/26
-                        z = (.46*T*(.42+.58*ss(0, .22, u))*min(m_, 1.4*e)+.0004*(1 if abs(q) < 1 else 1))
+                    z = face(sd, u, q)
                     if abs(q) == 1: z = .0004*sd
                     V.append((L/2-u*L, yc+q*h, z)); UV.append((u, (yc+q*h)/sk.HW+.5))
         n1 = nu*nq
@@ -135,20 +136,30 @@ def build(k, wrap=lambda m: m):
         sk.col = lerp(sk.col, (.10, .10, .13), gap*low*body*(ss(-.93, -.80, Q))*.85)
         sk.h = dome*(.45+.55*low)*body+.30*dome*(1-body); sk.col = lerp(sk.col, (.98, .99, 1.), .55*np.exp(-((a*a+b*b)**.5-.40)**2/.006)*(a+b > .1)*(1-low)*ss(.95, .6, Q)*body); sk.col = lerp(sk.col, (.99, .99, 1.), .5*low*body*np.exp(-((a+.12)**2+(b-.14)**2)/.03)); sk.holo = (.08+.36*low)*np.clip(dome*1.6, 0, 1)*ss(-.86, -.72, Q)*(1-ss(.55, .8, Q)); sk.ph = (.55*rnd+a*.5+b*.5) % 1
         sk.line(gill, .00045, 1.0, (.90, .45, .72), .85); sk.line([(p[0]+6, p[1]) for p in gill], .0005, .8, (.10, .25, .36), .75)
-        sk.line([(100, 232), (112, 262), (112, 292)], .0004, .5, (.75, .55, .75), .5); eye(sk, 141, 250, 33, 18, .10); m1 = skin_mat("jigA", sk, wrap, .00075, .68, sat=.42)
+        sk.line([(100, 232), (112, 262), (112, 292)], .0004, .5, (.75, .55, .75), .5); m1 = skin_mat("jigA", sk, wrap, .00075, .68, sat=.42)
         # 裏
         sk = Skin(k); dome, rnd, a, b = scales(sk, .0036, .0034); roof = 1.0-.80*np.abs(Q+.04); flat = 1.02-.72*ss(.40, .86, U); sil = ss(-.03, .03, roof-flat); up = ss(-.10, .02, Q)
         A = sk.ramp([(-1, PK), (-.55, (.93, .52, .80)), (-.30, (.80, .68, .84)), (-.05, (.66, .72, .84))], Q); B = sk.ramp([(-.05, (.62, .83, .90)), (.18, (.28, .62, .82)), (.6, (.08, .43, .70)), (1, (.05, .32, .55))], Q)
         sk.col = A*(1-up[..., None])+B*up[..., None]; sk.col = lerp(sk.col, SIL, sil); edge = ss(-1.0, -.86, Q); sk.col = lerp(sk.col, PK, 1-edge); sk.col = lerp(sk.col, BLUE, ss(.88, .98, Q))
         hd = (1-ss(.235, .25, U+.04*Q*Q)); sk.col = lerp(sk.col, sk.ramp([(-1, PK), (-.6, (.88, .72, .86)), (-.2, SIL), (.35, (.70, .84, .91)), (.8, (.15, .50, .70))], Q), hd)
         sk.h = dome*(.35+.35*sil)*(1-.4*up*(1-sil)); sk.holo = (.10+.22*sil)*np.clip(dome*1.6, 0, 1)*edge; sk.ph = (.5*rnd+a*.5+b*.5) % 1
-        sk.line(gill, .00042, .9, (.80, .60, .78), .7); sk.line([(p[0]+5, p[1]) for p in gill], .0004, .5, (.15, .45, .65), .6); eye(sk, 141, 250, 33, 18, .10); m2 = skin_mat("jigB", sk, wrap, .00075, .68, sat=.42)
+        sk.line(gill, .00042, .9, (.80, .60, .78), .7); sk.line([(p[0]+5, p[1]) for p in gill], .0004, .5, (.15, .45, .65), .6); m2 = skin_mat("jigB", sk, wrap, .00075, .68, sat=.42)
         parts.append(uvmesh("body", V, F, UV, [m1, m2], mi))
-        # ワイヤーのアイ（両端の細長いU字）
-        for sg, (x0, y0) in ((1, (75, 240)), (-1, (764, 242))):
-            px, py, _ = P(x0, y0); r = .0030; ln = .0047; a = np.linspace(-math.pi/2, math.pi/2, 17)
-            pts = [(px-sg*.004, py-r, 0)]+[(px+sg*(ln+r*math.cos(q)*.95), py+r*math.sin(q), 0) for q in a]+[(px-sg*.004, py+r, 0)]; parts.append(tube("eye", pts, .00072, steel))
-        ex, ey, _ = P(75, 240); ex += .0076; so = loop("solid", (ex+.0022, ey, 0), .0031, .00085, steel, "xz"); parts.append(so)
+        # アイ：体の先の中心から出て、丸く回って戻る1本のワイヤー（根元は体の中）
+        for sg, u0 in ((1, 0.), (-1, 1.)):
+            t, b = g(u0); py = (t+b)/2; px = sg*L/2; R = .0030; cx = px+sg*.0040; a = np.linspace(math.radians(142), math.radians(-142), 41)
+            pts = [(px-sg*.007, py+.0008, 0), (px-sg*.0004, py+.0009, 0)]+[(cx+sg*R*math.cos(q), py+R*math.sin(q), 0) for q in a]+[(px-sg*.0004, py-.0009, 0), (px-sg*.007, py-.0008, 0)]
+            parts.append(tube("eye", pts, .00070, steel))
+        # 目：ふつうの丸い目（黒い縁・金銀の虹彩・黒い瞳）
+        rim = simple("rim", wrap, (.012, .012, .015), 0, .2, 1); iris = simple("iris", wrap, (.86, .74, .42), .9, .25, 1); pup = simple("pup", wrap, (.004, .004, .005), 0, .06, 1)
+        x, y, _ = P(143, 250); u = .5-x/L; t, b = g(u); q = (y-(t+b)/2)/((t-b)/2); er = .0027
+        for sd in (1, -1):
+            z = face(sd, u, q); dx = (face(sd, u-.03, q)-face(sd, u+.03, q))/(.06*L); dy = (face(sd, u, q+.12)-face(sd, u, q-.12))/(.24*(t-b)/2)
+            nv = Vector((-dx*sd, -dy*sd, 1.)).normalized()*sd; nv.x *= .35
+            e = bpy.data.objects.new("eye", None); sc.collection.objects.link(e); e.location = Vector((x, y, z))-nv*er*.02; e.rotation_mode = "QUATERNION"; e.rotation_quaternion = nv.to_track_quat("Z", "Y"); parts.append(e)
+            for r_, zz, mm, sq in ((1.12, 0, rim, .30), (.97, .055, iris, .34), (.58, .30, pup, .24)):
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=r_*er); o = bpy.context.object; o.scale = (1, 1, sq); o.location = (0, 0, zz*er); bpy.ops.object.shade_smooth(); o.data.materials.append(mm); o.parent = e
+        t, b = g(0.); ex, ey = L/2+.0040+.0030, (t+b)/2; so = loop("solid", (ex+.0020, ey, 0), .0029, .00080, steel, "xz"); parts.append(so)
         # アシストフック：ソリッドリングから、編んだ赤い糸と太い針2本
         cord = simple("cord", wrap, (.62, .03, .03), 0, .75)
         for d in (1, -1):

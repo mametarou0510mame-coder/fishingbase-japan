@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shot: [jig, minnow, pencil]
+        shot: [jig]   # 直した場面だけ書く（全部なら [jig, minnow, pencil]）
         part: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +48,6 @@ jobs:
         with: { pattern: "f-*", path: out, merge-multiple: true }
       - run: |
           sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg > /dev/null
-          for s in jig minnow pencil; do ls out/$s | wc -l; ffmpeg -loglevel error -y -framerate 24 -pattern_type glob -i "out/$s/*.png" -c:v libx264 -crf 17 -pix_fmt yuv420p $s.mp4; done
+          for s in $(ls out); do ls out/$s | wc -l; ffmpeg -loglevel error -y -framerate 24 -pattern_type glob -i "out/$s/*.png" -c:v libx264 -crf 17 -pix_fmt yuv420p $s.mp4; done
           git config user.name github-actions; git config user.email github-actions@github.com
-          git checkout --orphan cg-lure3-preview; git rm -rfq --cached . ; git add -f jig.mp4 minnow.mp4 pencil.mp4; git commit -qm "cg-lure3 preview ${{ github.run_id }}"; git push -f origin cg-lure3-preview
+          git checkout --orphan cg-lure3-preview; git rm -rfq --cached . ; git add -f *.mp4; git commit -qm "cg-lure3 preview ${{ github.run_id }}"; git push -f origin cg-lure3-preview
