@@ -1,0 +1,45 @@
+name: SNS duplicate check
+
+# 毎日の見張り（2026-12-11 オーナー「ダブりは確実にないように」）：Instagram の最近50件と YouTube の最近50件（予約中も含む）を読み、
+# 同じ内容（キャプションの1行目・タイトル）が2つ以上ないか調べる。結果は data/sns/dup-audit.json（動画担当のタスクが毎朝読む）。
+# あわせて、今までの記録（reels-log など）で posted.json にまだ無いものを取りこむ。
+on:
+  schedule:
+    - cron: "3 23 * * *" # 08:03 JST（動画担当のタスクの前）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sns-dup-check
+  cancel-in-progress: false
+
+env:
+  GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import records and check accounts
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          python scripts/sns/dedupe.py import
+          python scripts/sns/dedupe.py audit data/sns/dup-audit.json
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/sns/dup-audit.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "SNS の重複の見張り"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done
+          exit 1

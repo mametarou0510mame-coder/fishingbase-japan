@@ -1,0 +1,157 @@
+name: Instagram images
+
+# Instagram の画像投稿（カルーセル）。scripts/sns/ig_images.py
+# 2026-12-11 オーナー決定：
+#   ・カルーセルは1日2件：night（23:00）と day（12:30）。まだ出していない題材（機能紹介・釣り方・豆知識・コラム）。出し切ったら出さない。
+#   ・釣れる時間はすべてカルーセル：jikan（18:00〜23:59）に「明日の釣れる時間」（金曜は週末＝土・日）。1つの日付につき1回だけ。
+#     18:07 に出し、出せなかったときだけ 21:07 にもう一度（関所で二重にならない）。日付が変わったら出さない。
+#   ・投稿は関所（scripts/sns/dedupe.py）を通す。決まった時刻を過ぎた回は出さない（night・day は12時間、jikan は当日になったら）。
+# 6:00 の「今アツい釣り場」（morning）は 2026-11-09 オーナー判断で定期投稿をやめた（手動の slot=morning では作れる）
+on:
+  schedule:
+    - cron: "40 13 * * *" # 22:40 JST に作り始め、23:00 に投稿（night）
+    - cron: "10 3 * * *" # 12:10 JST に作り始め、12:30 に投稿（day）
+    - cron: "7 9 * * *" # 18:07 JST 明日の釣れる時間（jikan）
+    - cron: "7 12 * * *" # 21:07 JST 明日の釣れる時間（出せていなければ）
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: "night / day / jikan / morning"
+        required: true
+        default: night
+      publish:
+        description: "true で投稿する"
+        required: true
+        default: "false"
+      wait:
+        description: "true で決まった時刻まで待ってから投稿する"
+        required: true
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ig-images-${{ github.event.schedule || github.event.inputs.slot }}
+  cancel-in-progress: false
+
+env:
+  GITHUB_TOKEN: ${{ github.token }} # 投稿の関所（scripts/sns/dedupe.py）が「投稿中・済み」の記録を main に書く
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ig-post # Instagram に投稿する workflow は全部この group（同時に2つ投稿しない。2026-12-11）
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decide
+        id: s
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "slot=${{ github.event.inputs.slot }}" >> $GITHUB_OUTPUT
+            echo "publish=${{ github.event.inputs.publish }}" >> $GITHUB_OUTPUT
+            echo "wait=${{ github.event.inputs.wait }}" >> $GITHUB_OUTPUT
+          else
+            case "${{ github.event.schedule }}" in
+              "40 13 * * *") echo "slot=night" >> $GITHUB_OUTPUT ;;
+              "10 3 * * *") echo "slot=day" >> $GITHUB_OUTPUT ;;
+              *) echo "slot=jikan" >> $GITHUB_OUTPUT ;;
+            esac
+            echo "publish=true" >> $GITHUB_OUTPUT
+            echo "wait=true" >> $GITHUB_OUTPUT
+          fi
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra > /dev/null
+          pip install --quiet pillow
+      # サイトの公開が止まっていると /sns/today.json が古いまま（12/21 の「明日の釣れる時間」が出なかった原因。2026-12-22）。
+      # 明日の日付がない・作ってから24時間を過ぎているときは、main のデータからここでサイトを組み立てて、その today.json を使う（公開はしない）
+      - name: Check site data (jikan)
+        if: steps.s.outputs.slot == 'jikan'
+        id: site
+        run: |
+          git pull -q origin main || true
+          python - <<'PY'
+          import json, os, sys
+          from datetime import datetime, timedelta, timezone
+          sys.path.insert(0, "scripts/sns")
+          from video_post import SITE
+          from reels import get_json
+          n = datetime.now(timezone(timedelta(hours=9)))
+          fresh = False
+          try:
+              d = get_json(f"{SITE}/sns/today.json")
+              age = n - datetime.fromisoformat(d["generatedAt"].replace("Z", "+00:00"))
+              tomorrow = (n + timedelta(days=1)).date().isoformat()
+              fresh = tomorrow in [x["date"] for x in d["dates"]] and age < timedelta(hours=24)
+          except Exception as e:
+              print(f"::warning::サイトのデータを読めません: {e}")
+          if not fresh:
+              print("::warning::サイトのデータが古いので、main のデータから作ります")
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"fresh={'true' if fresh else 'false'}\n")
+          PY
+      - uses: actions/setup-node@v4
+        if: steps.s.outputs.slot == 'jikan' && steps.site.outputs.fresh == 'false'
+        with:
+          node-version: 22
+      - name: Build today.json from main (jikan)
+        if: steps.s.outputs.slot == 'jikan' && steps.site.outputs.fresh == 'false'
+        run: |
+          npm install --no-audit --no-fund --no-package-lock > /dev/null
+          npx next build > /tmp/next-build.log 2>&1 || { tail -40 /tmp/next-build.log; exit 1; }
+          cp out/sns/today.json /tmp/today.json
+          echo "TODAY_JSON=/tmp/today.json" >> $GITHUB_ENV
+          git checkout -- . # ビルドで変わったファイルを戻す（あとの記録の commit に混ぜない）
+      - name: Make
+        id: make
+        run: |
+          git pull -q origin main || true
+          python scripts/sns/ig_images.py make ${{ steps.s.outputs.slot }} /tmp/ig
+          [ -f /tmp/ig/post.json ] && echo "ok=true" >> $GITHUB_OUTPUT || echo "ok=false" >> $GITHUB_OUTPUT
+      - name: Upload images (sns-media branch)
+        if: steps.make.outputs.ok == 'true'
+        run: |
+          STAMP=$(python -c "import json;print(json.load(open('/tmp/ig/post.json'))['stamp'])")
+          git config user.name "tsuredoki-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin sns-media || true
+          if git rev-parse --verify origin/sns-media >/dev/null 2>&1; then
+            git worktree add /tmp/media origin/sns-media && cd /tmp/media && git checkout -B sns-media
+          else
+            git worktree add --detach /tmp/media && cd /tmp/media && git checkout --orphan sns-media && git rm -rf . -q || true
+          fi
+          for f in /tmp/ig/*.jpg; do cp "$f" "/tmp/media/$STAMP-$(basename $f)"; done
+          ls -1t /tmp/media/*.jpg 2>/dev/null | tail -n +121 | xargs -r rm -f
+          git add -A && git commit -qm "ig images $STAMP" && git push -f origin sns-media
+      - name: Wait until posting time
+        if: steps.s.outputs.wait == 'true' && steps.make.outputs.ok == 'true' && steps.s.outputs.slot != 'jikan'
+        run: |
+          case "${{ steps.s.outputs.slot }}" in morning) H=6; M=0 ;; day) H=12; M=30 ;; *) H=23; M=0 ;; esac
+          python - <<PY
+          import time
+          from datetime import datetime, timedelta, timezone
+          jst = timezone(timedelta(hours=9)); now = datetime.now(jst)
+          t = now.replace(hour=$H, minute=$M, second=0, microsecond=0)
+          if t < now - timedelta(minutes=30): t += timedelta(days=1)
+          s = (t - now).total_seconds()
+          if 0 < s < 3600: print(f"wait {s:.0f}s"); time.sleep(s)
+          PY
+      - name: Publish
+        if: steps.s.outputs.publish == 'true' && steps.make.outputs.ok == 'true'
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: python scripts/sns/ig_images.py publish /tmp/ig "https://raw.githubusercontent.com/${{ github.repository }}/sns-media"
+      - name: Save log
+        if: steps.s.outputs.publish == 'true' && steps.make.outputs.ok == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/sns/ig-images.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Instagram 画像投稿の記録"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done

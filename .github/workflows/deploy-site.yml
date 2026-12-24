@@ -1,0 +1,54 @@
+name: Deploy site
+
+# サイト（Cloudflare Workers の静的アセット）を GitHub Actions から公開する。
+# 2026-12-20 オーナー判断：Cloudflare の Workers Builds が無料枠（月3,000分）を使い切って
+# 止まったため、公開をこちらに移した。リポジトリは公開なので Actions の時間は無料。
+# 鍵：リポジトリの Secrets に CLOUDFLARE_API_TOKEN（「Edit Cloudflare Workers」の型で作ったトークン）。
+# 鍵が無いあいだは何もしないで終わる（失敗にしない）。
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  schedule:
+    - cron: "5 15 * * *" # 毎日 0:05 JST（日付で出す記事・予定を切りかえる）
+  workflow_dispatch:
+
+# 続けて push されたら、古い公開は取り消して最新だけを出す
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ee44cd04e14ea47810ec717dbe717728
+    steps:
+      - name: 鍵の確認
+        id: key
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN が未設定のため公開しません"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+      - name: インストール
+        if: steps.key.outputs.ok == 'true'
+        run: npm install --no-audit --no-fund
+      - name: ビルド（Cloudflare と同じ npx next build）
+        if: steps.key.outputs.ok == 'true'
+        run: npx next build
+      - name: 公開（npx wrangler deploy）
+        if: steps.key.outputs.ok == 'true'
+        run: npx --yes wrangler@4 deploy
