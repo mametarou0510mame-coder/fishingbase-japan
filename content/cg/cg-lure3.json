@@ -1,0 +1,204 @@
+{
+ "title": "しゃくりを止めた1秒後、水中のルアーはどうなる？ ジグ・ミノー・ダイペンを3Dで再現",
+ "series": "見える化",
+ "speaker": "青山龍星",
+ "speed": 1.05,
+ "voice_credit": "VOICEVOX:青山龍星",
+ "dict": [],
+ "video": {
+  "scenes": [
+   {
+    "type": "hook",
+    "lines": [
+     "しゃくりを止めて、1秒後。ジグは、横を向く。そこへ、ブリ。",
+     "手元でやったのは、1回引いて、止めただけ。",
+     "同じ1回で、ジグは上へ。ミノーは横へ。ダイビングペンシルは、下へ。",
+     "止めたあとは、3本とも別の動き。3本目は、糸の張り方ひとつで、潜らなくなります。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "tense"
+   },
+   {
+    "type": "j_taut",
+    "lines": [
+     "まず、ジグ。糸が張っている間は、縦。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "chapter": "ジグ：糸を張ると縦、ゆるめると横",
+    "mood": "calm"
+   },
+   {
+    "type": "j_power",
+    "lines": [
+     "しゃくりの強さは、上へ跳ねる勢い。強くしゃくるほど、高く跳ねます。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "calm"
+   },
+   {
+    "type": "j_side",
+    "lines": [
+     "そして、止めた瞬間。糸がゆるんで、横を向く。ここから、フォールです。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "tense"
+   },
+   {
+    "type": "j_fall",
+    "lines": [
+     "糸を出して落とすのが、フリーフォール。糸を張ったまま落とすのが、テンションフォール。",
+     "ジグによっては、この2つで落ち方が変わります。糸を出すと、水平のまま、ひらひら。糸を張ると、頭を上げて、すっと。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "calm"
+   },
+   {
+    "type": "j_hit",
+    "lines": [
+     "フォールで、食った。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "min": 7.5,
+    "mood": "tense"
+   },
+   {
+    "type": "m_swim",
+    "lines": [
+     "次は、ミノー。ただ巻くだけで、泳ぎます。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "chapter": "ミノー：巻くと泳ぐ、しゃくると横へ飛ぶ",
+    "mood": "calm"
+   },
+   {
+    "type": "m_lip",
+    "lines": [
+     "体を傾けながら、首を振る。この泳ぎのもとが、リップです。",
+     "実験で外すと、泳ぎが大きく変わりました。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "calm"
+   },
+   {
+    "type": "m_q",
+    "lines": [
+     "では、しゃくると？"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "tail": 1.4,
+    "mood": "tense"
+   },
+   {
+    "type": "m_dart",
+    "lines": [
+     "右へ。左へ。横に倒れて、ギラッと光る。弱った小魚の光です。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "tense"
+   },
+   {
+    "type": "m_stop",
+    "lines": [
+     "止めると、浮くタイプは、ゆっくり浮く。沈むタイプは、沈む。止まるタイプは、その場で止まる。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "calm"
+   },
+   {
+    "type": "m_hit",
+    "lines": [
+     "ストップで、食った。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "min": 7.5,
+    "mood": "tense"
+   },
+   {
+    "type": "p_skid",
+    "lines": [
+     "3本目は、ダイビングペンシル。",
+     "引いたら、水面を滑って飛び出した。ありませんか？"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "chapter": "ダイビングペンシル：滑る理由は、糸の張り",
+    "mood": "tense"
+   },
+   {
+    "type": "p_dive",
+    "lines": [
+     "本当は、水面に立って浮きます。",
+     "ゆっくり大きく引くと、頭から潜る。体を左右に振って、S字に泳ぎます。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "calm"
+   },
+   {
+    "type": "p_bub",
+    "lines": [
+     "この泡が、小魚の群れに見えるんです。",
+     "引くのをやめると、浮き上がって、また立つ。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "calm"
+   },
+   {
+    "type": "p_why",
+    "lines": [
+     "さっき滑った理由は、糸です。張ったままだと、体が寝る。寝たまま引くから、滑る。",
+     "糸をゆるめて、立ってから引く。これで、潜ります。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "mood": "calm"
+   },
+   {
+    "type": "p_hit",
+    "lines": [
+     "止める長さは、基本1秒。追ってくるだけなら、3秒。",
+     "浮き上がったところに、ヒラマサ。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "min": 11,
+    "mood": "tense"
+   },
+   {
+    "type": "recap",
+    "lines": [
+     "もう一度、同じ1回。今度は、見えますよね。",
+     "張ると、走る。ゆるめると、ジグは横を向き、ダイペンは立つ。",
+     "巻き、しゃくり、フォール、ストップ、ダイブ。どこでも食う。だから、水中の姿を思い浮かべて動かす。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "chapter": "もう一度、同じ1回",
+    "mood": "calm"
+   },
+   {
+    "type": "next",
+    "lines": [
+     "では、その糸は、魚に見えているのか。答えは、こちらで。"
+    ],
+    "nocap": true,
+    "nodim": true,
+    "min": 9,
+    "mood": "calm"
+   }
+  ]
+ }
+}
