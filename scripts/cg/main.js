@@ -35354,9 +35354,9 @@ Object.assign(SHOTS, {
       html += `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(2,14,28,.75),rgba(2,14,28,0) 45%)"></div>`;
       txt(60, 60, 92, "#fff", "満潮なのに", red); txt(60, 700, 300, "#ffd23f", "なぜ走る？");
     } else if (v === 2) {
-      sdSea(T, { bridge: true, rough: 1.25, foam: 1.15, adv: -60 }); look(SDp(4, 2.7, 10), SDp(-2, 5.2, -40), 50); sdSeaEnd();
-      html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,.72),rgba(2,14,28,.25) 70%,rgba(2,14,28,0))"></div>`;
-      txt(60, 70, 88, "#fff", "満潮 8:38", red); txt(60, 290, 170, "#fff", "止まるのは約"); txt(60, 500, 380, "#ffd23f", "3時間後");
+      sdSea(T, { bridge: true, rough: 1.5, foam: 1.7, adv: -60 }); look(SDp(4, 2.7, 10), SDp(-2, 5.2, -40), 50); sdSeaEnd();
+      html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,.6),rgba(2,14,28,.1) 60%,rgba(2,14,28,0))"></div>`;
+      txt(60, 60, 88, "#fff", "神戸 満潮 8:38", red); txt(60, 270, 170, "#fff", "潮が止まるのは"); txt(60, 760, 130, "#ffd23f", "約"); txt(190, 500, 380, "#ffd23f", "3時間後");
     } else {
       const q = sdSec(T, SD_HI, -20, -1); look(SDp(5, 9, 46), SDp(0, -1.5, 0), 44);
       sdArrow(SDp(0, -7, 7), -1, 1, 900);
