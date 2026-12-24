@@ -4,7 +4,14 @@
  "speaker": "青山龍星",
  "speed": 1.05,
  "voice_credit": "VOICEVOX:青山龍星",
- "dict": [],
+ "dict": [
+  {
+   "surface": "速巻き",
+   "pron": "ハヤマキ",
+   "accent": 0,
+   "type": "COMMON_NOUN"
+  }
+ ],
  "video": {
   "scenes": [
    {
@@ -92,7 +99,7 @@
    {
     "type": "m_chi",
     "lines": [
-     "ルアーによっては、ただ巻きでも、不規則にフラつきます。",
+     "ルアーによっては、ただ巻きでも、不規則に、ふらつきます。",
      "この、泳ぎが崩れた瞬間に、食うことも多い。"
     ],
     "nocap": true,

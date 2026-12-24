@@ -78,11 +78,14 @@ def free(t):
         M=Matrix.Translation((x,0,y))@Matrix.Rotation(math.pi/2,4,"X").to_4x4()     # 体の上(+y)→世界の +z
         R=Matrix.Rotation(-a,4,"Y")@Matrix.Rotation(math.pi/2,4,"X")
         hz=abs(math.cos(a)); roll=hz*(math.radians(32)+math.radians(46)*math.sin(2*math.pi*.2*s/.027)) + (1-hz)*math.radians(15)*math.sin(4*t)   # 横を向くと平たい面で水を受け、ゆれる
+        if C.get('jw'): roll=math.radians(24)*C['jw']*math.sin(2*math.pi*s/.19)+math.radians(20); R=Matrix.Rotation(math.radians(5)*C['jw']*math.sin(2*math.pi*s/.19+.6),4,"Z")@R      # 糸が張ったままの時は、小さくふるえる
         return Matrix.Translation((x,0,y))@R@Matrix.Rotation(roll,4,"X")
     if SHOT in("minnow","tight"):
         ph=2*math.pi*s/.105; am=min(1,sp/.6); roll=am*math.radians(17)*C.get('wob',1)*math.sin(ph)-max(-1.15,min(1.15,.16*w*1.0+1.1*vn/.35*min(1,abs(vn)/.1)))*(1 if SHOT=="minnow" else .5)
         for tj,k_ in C.get('flash',[]): d_=t-tj; roll+=math.radians(78)*k_*math.exp(-(d_/.13)**2)      # しゃくった直後の横倒し
         yaw=a*C.get('yawk',1)+am*math.radians(6.5)*C.get('wob',1)*math.sin(ph)
+        for tj,k_ in C.get('chi',[]):      # 泳ぎの破綻：体が横に倒れ、進む向きがそれて、また戻る
+            d_=t-tj; g_=math.exp(-(d_/.17)**2) if d_<0 else math.exp(-(d_/.30)**2); roll+=math.radians(82)*k_*g_; yaw+=math.radians(34)*k_*(math.exp(-((d_+.02)/.15)**2)-.55*math.exp(-((d_-.42)/.22)**2)); y+=.085*k_*.5*(1+math.tanh(d_/.13))*math.exp(-max(0,d_-.1)/.55)
         k=1-min(1,sp/.35); zz=STOPV*float(np.interp(t,T,ZS)); return Matrix.Translation((x,y,zz))@Matrix.Rotation(yaw,4,"Z")@Matrix.Rotation(math.radians(7)*(1-k)-math.radians(C.get('nose',0))*k,4,"Y")@Matrix.Rotation(math.pi/2,4,"X")@Matrix.Rotation(roll,4,"X")
     # ダイビングペンシル：鉛直面の計算＋左右のS字（水平面の計算で出た周期：進む道のり約1.9mで1往復・±25度）
     k=min(1,max(0,va-.2)/.8)*max(0,math.cos(a)); ph=2*math.pi*s/1.25
@@ -125,7 +128,7 @@ root.rotation_mode="QUATERNION"
 LV=mat("line",simple((.75,.95,.85),0,.3,1,.25)); cu=bpy.data.curves.new("line","CURVE"); cu.dimensions="3D"; cu.bevel_depth=.00032 if SHOT!="pencil" else .0006; sp_=cu.splines.new("POLY"); sp_.points.add(139); lo=bpy.data.objects.new("line",cu); lo.cycles.use_motion_blur=not C.get('lnb'); sc.collection.objects.link(lo); cu.materials.append(LV)
 def line(t,M):
     e=M@EYE; slack=max(0.,-at(t,8)-.02) if not(HIT and t>TB+.05) and t>C.get('taut',-1) else 0.; 
-    tip={"jig":Vector((0,0,5.5)),"minnow":Vector((at(t,1)+4,0,.9)),"tight":Vector((at(t,1)+4,0,.9)),"pencil":Vector((at(t,1)+5,0,C.get("tip",.45)))}[SHOT]
+    tip={"jig":Vector((0,0,5.5)) if 'la' not in C else e+Vector((math.cos(math.radians(C['la'])),0,math.sin(math.radians(C['la']))))*6,"minnow":Vector((at(t,1)+4,0,.9)),"tight":Vector((at(t,1)+4,0,.9)),"pencil":Vector((at(t,1)+5,0,C.get("tip",.45)))}[SHOT]
     if HIT and t>TB: tip=tip.lerp(e+Vector(HIT["pull"])*4,min(1,(t-TB)/.25))
     e0=e
     if C.get('hl'): lo.visible_transmission=lo.visible_glossy=e.z>-.02      # 潜っている間は、水面の上の糸を見せない（二重に見えるため）

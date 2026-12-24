@@ -1,1 +1,8 @@
+j_pitch
+j_fast
 j_freeF
+j_tensF
+j_free
+j_tens
+m_swim
+m_chi

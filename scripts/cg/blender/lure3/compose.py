@@ -25,7 +25,9 @@ for s,e in zip(TL["scenes"],edit.SCENES):
         c+=e.get("gaps",{}).get(i,0); cues.append((c,c+l["dur"],dict(l,wav=VD+"/"+os.path.basename(l["wav"])))); c+=l["dur"]+.30
     end=max(c-.30+e.get("tail",.55),t+e.get("sec",0)); SCN.append(dict(e=e,start=t,end=end,cues=cues,scene=s)); t=end
 for S in SCN:
-    for g in S['e']['segs']: g['at']=cue(S,g['at']) if isinstance(g['at'],str) else g['at']
+    for g in S['e']['segs']+[S['e']]:
+        for k in("at","shake","noteat","noteto"):
+            if isinstance(g.get(k),str): g[k]=cue(S,g[k])
 TOTAL=t; NF=int(round(TOTAL*FPS))
 # ---- カットを読む
 CACHE={}
@@ -45,12 +47,12 @@ def hand(n):
     acts.run=spy
     try: acts.one(c["act"])
     except Exception: pass
-    acts.run=r0; T=o[:,0]; tip=np.array([np.array(keep["c"](x)[0]) for x in T]); d=tip[:,1]-tip[0,1] if c["env"]=="jig" else tip[:,0]-tip[0,0]
+    acts.run=r0; T=o[:,0]; tip=np.array([np.array(keep["c"](x)[0]) for x in T]); d=tip[:,1]-tip[0,1] if c["env"]=="jig" else tip[:,0]-tip[0,0]; d=d-np.array([keep["c"](x)[1] for x in T]); d=d-d[0]
     v=np.gradient(d,T); ang=np.zeros(len(T)); reel=np.zeros(len(T)); a=0.; r=0.; dt=T[1]-T[0]
     for i in range(len(T)):
         fast=v[i] if abs(v[i])>.75 else 0.
-        if c["act"] in("j_free",): fast=0
-        a+=fast*dt*(1. if fast>0 else 1.)-a*dt*(1.1 if v[i]>-.75 else 0); a=max(0,min(1.1,a)); r+=max(0,(v[i] if abs(v[i])<=.75 else 0)+a*1.1)*dt; ang[i]=a; reel[i]=r
+        if c["act"] in("j_free","j_tens","j_fast","m_chi"): fast=0
+        a+=fast*dt*(1. if fast>0 else 1.)-a*dt*(1.1 if v[i]>-.75 else 0); a=max(0,min(1.1,a)); r+=max(0,(v[i] if abs(v[i])<=.75 or fast==0 else 0)+a*1.1)*dt; ang[i]=a; reel[i]=r
     ta=(o[:,8]>-.03).astype(float); k=61; ta=np.convolve(np.pad(ta,k//2,mode="edge"),np.ones(k)/k,"valid")
     return T,ang,reel,ta
 def state(n,ct):
