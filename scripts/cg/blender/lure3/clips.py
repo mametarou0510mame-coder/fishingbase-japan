@@ -33,7 +33,7 @@ C["j_taut"]=dict(env="jig",act="j_taut",sec=5.0,tm=[(0,.9),(5,2.9)],cam=jigcam(.
 C["j_weak"]=dict(env="jig",act="j_weak",sec=6.2,res=HALF,tm=[(0,.1),(1.2,.4),(6.2,1.9)],cam=fixed((0,0,.235),(.15,-.67,.16)),sch=(0,2.3,.4))
 C["j_strong"]=dict(C["j_weak"],act="j_strong")
 C["j_side"]=dict(env="jig",act="j_side",sec=6.8,tm=[(0,.45),(1.4,.95),(4.2,1.70),(6.8,2.7)],cam=jigcam(.33,-.5,-.05,w=.085))
-C["j_free"]=dict(env="jig",act="j_free",sec=15.8,res=HALF,tm=[(0,.05),(15.8,5.0)],cam=jigcam(.29,-.5,.25,-.06),c0=(-.9,-2.),schf=.92,sch=(-.6,1.9,0.))
+C["j_free"]=dict(env="jig",act="j_free",sec=15.8,res=HALF,tm=[(0,.05),(15.8,5.0)],cam=jigcam(.29,-.5,.25,-.06),c0=(-.9,-2.),schf=.92,lnb=1,sch=(-.6,1.9,0.))
 C["j_tens"]=dict(C["j_free"],act="j_tens")
 C["j_freeF"]=dict(C["j_free"],res=FULL,sec=5.2,tm=[(0,2.2),(5.2,4.0)],cam=jigcam(.25,-.7,.1,.10,34))
 C["j_tensF"]=dict(C["j_tens"],res=FULL,sec=5.2,tm=[(0,2.2),(5.2,4.0)],cam=jigcam(.27,.5,-.3,-.12,36))
