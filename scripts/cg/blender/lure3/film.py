@@ -122,19 +122,20 @@ def pose(t):
     return F_.lerp(H,u) if u<1 else H
 root.rotation_mode="QUATERNION"
 # ---- 糸（ゆるむと、たわむ）
-LV=mat("line",simple((.75,.95,.85),0,.3,1,.25)); cu=bpy.data.curves.new("line","CURVE"); cu.dimensions="3D"; cu.bevel_depth=.00032 if SHOT!="pencil" else .0006; sp_=cu.splines.new("POLY"); sp_.points.add(139); lo=bpy.data.objects.new("line",cu); sc.collection.objects.link(lo); cu.materials.append(LV)
+LV=mat("line",simple((.75,.95,.85),0,.3,1,.25)); cu=bpy.data.curves.new("line","CURVE"); cu.dimensions="3D"; cu.bevel_depth=.00032 if SHOT!="pencil" else .0006; sp_=cu.splines.new("POLY"); sp_.points.add(139); lo=bpy.data.objects.new("line",cu); lo.cycles.use_motion_blur=not C.get('lnb'); sc.collection.objects.link(lo); cu.materials.append(LV)
 def line(t,M):
     e=M@EYE; slack=max(0.,-at(t,8)-.02) if not(HIT and t>TB+.05) and t>C.get('taut',-1) else 0.; 
     tip={"jig":Vector((0,0,5.5)),"minnow":Vector((at(t,1)+4,0,.9)),"tight":Vector((at(t,1)+4,0,.9)),"pencil":Vector((at(t,1)+5,0,C.get("tip",.45)))}[SHOT]
     if HIT and t>TB: tip=tip.lerp(e+Vector(HIT["pull"])*4,min(1,(t-TB)/.25))
     e0=e
+    if C.get('hl'): lo.visible_transmission=lo.visible_glossy=e.z>-.02      # 潜っている間は、水面の上の糸を見せない（二重に見えるため）
     if HIT and t>TB and HIT.get('via'): e=e.lerp(mouthM(t)@Vector(HIT['via']),min(1,(t-TB)/.06))      # 糸は、口の前から出る
     ln=(tip-e).length; dr=(tip-e)/ln; a1=dr.cross(Vector((0,1,0))).normalized(); a2=dr.cross(a1); k=min(1,max(0,slack)/.10); A=.030*math.sqrt(k); hd=(M.to_quaternion()@Vector((1,0,0)))
     for i in range(140):
         u=(i/139)**2.6; d=u*ln; en=(1-math.exp(-d/.05))*math.exp(-d/.75); b=4*u*(1-u)
         q=e+dr*d+a1*(A*en*math.sin(2*math.pi*d/.27+.9*t)*1.1+.30*math.sqrt(k)*b*math.sin(5*u))+a2*(A*en*math.sin(2*math.pi*d/.36+1.3-.7*t)+.30*math.sqrt(k)*b*math.sin(7*u+1))
         if k>0: q+=(hd-dr)*(.030*k*d/.03*math.exp(-d/.03))      # ゆるむと、糸は頭の向きへ出てから曲がる
-        if SHOT=="pencil" and slack>.03 and i>2: q.z=.012-.02*math.log1p(math.exp(min(30,(.012-q.z)/.02)))   # 水面にそって、なめらかに
+        if SHOT=="pencil" and slack>.0 and i>0: h_=.012+max(0,e.z-.012)*math.exp(-(d/.30)**2); q.z=q.z+((h_-.02*math.log1p(math.exp(min(30,(h_-q.z)/.02))))-q.z)*min(1,slack/.05)*(1-math.exp(-d/.04))   # 水面にそって、なめらかに
         if e0 is not e and i<12: q=e0.lerp(e,i/12)
         sp_.points[i].co=(*q,1)
 # ---- 水面（下から見上げる）・空
@@ -146,6 +147,8 @@ def surf(nt,n,l):
     if SHOT=="pencil":
         ge=n.new("ShaderNodeNewGeometry"); ds_=n.new("ShaderNodeVectorMath"); ds_.operation="DISTANCE"; ds_.name="C"; l.new(ge.outputs["Position"],ds_.inputs[0]); mr=n.new("ShaderNodeMapRange"); mr.interpolation_type="SMOOTHSTEP"; mr.inputs[1].default_value=.07; mr.name='R'; mr.inputs[2].default_value=.34; mr.inputs[3].default_value=1.02; mr.inputs[4].default_value=1.33; l.new(ds_.outputs["Value"],mr.inputs[0]); l.new(mr.outputs[0],g.inputs["IOR"])
     tr=n.new("ShaderNodeBsdfTransparent"); lp=n.new("ShaderNodeLightPath"); mx=n.new("ShaderNodeMixShader"); l.new(lp.outputs["Is Shadow Ray"],mx.inputs[0]); l.new(g.outputs[0],mx.inputs[1]); l.new(tr.outputs[0],mx.inputs[2]); l.new(mx.outputs[0],out.inputs["Surface"])
+    if C.get('far'):      # 遠くの水面は、水の色へとけこませる（板のはしを見せない）
+        cdn=n.new("ShaderNodeCameraData"); m2=n.new("ShaderNodeMapRange"); m2.interpolation_type="SMOOTHSTEP"; m2.inputs[1].default_value=1.2; m2.inputs[2].default_value=4.6; l.new(cdn.outputs["View Distance"],m2.inputs[0]); t2=n.new("ShaderNodeBsdfTransparent"); mz=n.new("ShaderNodeMixShader"); l.new(m2.outputs[0],mz.inputs[0]); l.new(mx.outputs[0],mz.inputs[1]); l.new(t2.outputs[0],mz.inputs[2]); l.new(mz.outputs[0],out.inputs["Surface"])
 G=180; g=np.linspace(-9,9,G); X,Y=np.meshgrid(g+1.5,g,indexing="ij"); idx=np.arange(G*G).reshape(G,G); q=np.stack([idx[:-1,:-1],idx[1:,:-1],idx[1:,1:],idx[:-1,1:]],-1).reshape(-1,4)   # 法線は上（空気の側）
 def wave(x,y,t):
     z=0
