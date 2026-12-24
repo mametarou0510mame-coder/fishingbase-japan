@@ -8784,6 +8784,18 @@
    "run": "51460186115",
    "id": "wwJn2wKRbjs",
    "done_at": "2026-12-24T08:22+09:00"
+  },
+  {
+   "platform": "instagram",
+   "keys": [
+    "trivia-mizu-oto-hayasa",
+    "slot-day-2026-12-24"
+   ],
+   "state": "posting",
+   "at": "2026-12-24T12:38+09:00",
+   "kind": "carousel",
+   "line": "【釣りの豆知識】水の中の音は、空気中より速い？",
+   "run": "51502062350"
   }
  ]
 }
