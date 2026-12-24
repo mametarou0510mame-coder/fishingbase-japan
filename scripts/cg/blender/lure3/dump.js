@@ -1,0 +1,17 @@
+// 魚の形を取り出す： node dump.js 出力フォルダ
+const {chromium}=require("playwright"),fs=require("fs"),http=require("http"),path=require("path"); const root="/home/user/fishingbase-japan/scripts/cg";
+const T={".js":"text/javascript",".html":"text/html",".glb":"model/gltf-binary",".webp":"image/webp"};
+const page=`<!doctype html><script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script><script type="module">
+import * as THREE from "three"; import { loadFish, createFish } from "./vendor/fishkit/fish-kit.js";
+await loadFish("./vendor/fishkit/fish/",["buri","hiramasa","seabass"]);
+const img=m=>{if(!m||!m.image)return null;const i=m.image,c=document.createElement("canvas");c.width=i.width;c.height=i.height;c.getContext("2d").drawImage(i,0,0);return {w:i.width,h:i.height,flipY:m.flipY,png:c.toDataURL("image/png")}};
+window.dump=(id,cm)=>{const f=createFish(id,cm);const out=[];f.object.updateMatrixWorld(true);f.object.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,A={};for(const k in g.attributes){const a=g.attributes[k];A[k]={n:a.itemSize,d:Array.from({length:a.count*a.itemSize},(_,i)=>a.getComponent(Math.floor(i/a.itemSize),i%a.itemSize))}}
+ const ms=[].concat(o.material);const U={};const u0=ms[0].userData?.uniforms||o.mesh?.uniforms||{};
+ out.push({name:o.name,vis:o.visible,mw:o.matrixWorld.toArray(),index:g.index?Array.from(g.index.array):null,groups:g.groups,A,mats:ms.map(m=>({type:m.type,name:m.name,side:m.side,transparent:m.transparent,alphaTest:m.alphaTest,color:m.color&&m.color.toArray(),rough:m.roughness,metal:m.metalness,map:img(m.map),normalMap:img(m.normalMap),roughnessMap:img(m.roughnessMap),emissiveMap:img(m.emissiveMap)}))})});
+ const un={};const fm=f.mesh;const src=fm.uniforms||{};for(const k in src){const v=src[k].value;un[k]=v&&v.toArray?v.toArray():Array.isArray(v)?v.map(x=>x.toArray?x.toArray():x):(typeof v==="number"?v:String(v))}
+ return {id,keys:Object.keys(fm),max:fm.mouthMax,uni:un,out}};window.ready=1;</script>`;
+const sv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split("?")[0]);if(u=="/d.html"){r.writeHead(200,{"content-type":"text/html"});return r.end(page)}fs.readFile(path.join(root,u),(e,b)=>{r.writeHead(e?404:200,{"content-type":T[path.extname(u)]||"application/octet-stream"});r.end(b)})}).listen(0,async()=>{
+ const b=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});const p=await b.newPage();p.on("pageerror",e=>console.log(e.message));await p.goto(`http://localhost:${sv.address().port}/d.html`);await p.waitForFunction("window.ready",{timeout:60000});
+ for(const [id,cm] of [["buri",85],["hiramasa",85],["seabass",75]]){const r=await p.evaluate(([i,c])=>dump(i,c),[id,cm]);r.out.forEach((o,k)=>{o.mats.forEach((m,j)=>{for(const t of["map","normalMap","roughnessMap","emissiveMap"])if(m[t]){const f=`${id}_${k}_${j}_${t}.png`;fs.writeFileSync(process.argv[2]+"/"+f,Buffer.from(m[t].png.split(",")[1],"base64"));m[t]={...m[t],png:f}}});console.log(id,k,o.name,o.vis,Object.entries(o.A).map(([k,a])=>k+":"+a.d.length/a.n+"x"+a.n).join(" "),o.index&&o.index.length/3,JSON.stringify(o.mats),JSON.stringify(o.groups),o.mw.map(v=>+v.toFixed(3)).join())});
+  console.log(r.keys.join(),r.max,JSON.stringify(r.uni).slice(0,1800));fs.writeFileSync(`${process.argv[2]}/${id}.json`,JSON.stringify(r))}
+ await b.close();sv.close()});
