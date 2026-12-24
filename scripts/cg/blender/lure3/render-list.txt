@@ -1,5 +1,2 @@
-p_hit
-p_skid
-p_bad
-p_bub
-m_dart
+j_freeF
+j_tensF
