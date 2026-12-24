@@ -1,0 +1,53 @@
+name: CG lure3 preview
+# ルアーの水中の動き（cg-lure3）の試し書き出し。ブランチ cg-lure3 に push すると動く。投稿はしない。
+# できた動画は cg-lure3-preview ブランチに置く。
+on:
+  push:
+    branches: [cg-lure3]
+    paths: ["scripts/cg/blender/lure3/**", ".github/workflows/cg-lure3.yml"]
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [jig]   # 直した場面だけ書く（全部なら [jig, minnow, pencil]）
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/cg/blender
+            scripts/cg/vendor/fishkit/fish
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+          pip install --quiet bpy==5.1.2 numpy
+      - env: { RES: "1280x720" }
+        run: |
+          cd scripts/cg/blender/lure3 && python3 motions.py > /dev/null
+          P=${{ matrix.part }}
+          REPO=$GITHUB_WORKSPACE python3 render.py ${{ matrix.shot }} $((P*26+1)) $((P*26+26)) $GITHUB_WORKSPACE/out/${{ matrix.shot }} 24 | grep -E "^F |frames|Error"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: f-${{ matrix.shot }}-${{ matrix.part }}
+          path: out/
+          retention-days: 5
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: README.md }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "f-*", path: out, merge-multiple: true }
+      - run: |
+          sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg > /dev/null
+          for s in $(ls out); do ls out/$s | wc -l; ffmpeg -loglevel error -y -framerate 24 -pattern_type glob -i "out/$s/*.png" -c:v libx264 -crf 17 -pix_fmt yuv420p $s.mp4; done
+          git config user.name github-actions; git config user.email github-actions@github.com
+          git checkout --orphan cg-lure3-preview; git rm -rfq --cached . ; git add -f *.mp4; git commit -qm "cg-lure3 preview ${{ github.run_id }}"; git push -f origin cg-lure3-preview

@@ -1,0 +1,31 @@
+name: YouTube research
+# 他チャンネルの再生数の多い動画をキーワードで集める（分析用・手動・読むだけ）。data/sns/yt-research.json に保存する
+on:
+  workflow_dispatch:
+    inputs:
+      queries:
+        description: "キーワード（| 区切り。空なら既定）"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          QS: ${{ github.event.inputs.queries }}
+        run: |
+          if [ -n "$QS" ]; then IFS='|' read -ra A <<< "$QS"; python scripts/sns/yt_research.py "${A[@]}"; else python scripts/sns/yt_research.py; fi
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/sns/yt-research.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "他チャンネルの調査の記録"
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done
+          exit 1

@@ -1,0 +1,103 @@
+{
+  "slug": "fuyu-teibou-mebaru-gashira-doko",
+  "no": 3,
+  "date": "2026-12-06",
+  "theme": "どこに投げる？",
+  "keyword": "冬 堤防 メバル ガシラ どこ",
+  "title": "冬の堤防、メバルとガシラはどこにいる？ 同じ足元でも「高さ」がちがう",
+  "description": "冬の堤防でねらえるメバルとガシラ（カサゴ）。同じ足元にいても、いる高さがちがいます。底のすき間、浮いた層、常夜灯の明暗の境目を、出典と海の中の動画つきでまとめました。",
+  "answer": "ガシラ（カサゴ）は底の石やすき間のまわり、メバルは底から少し浮いた所や、常夜灯の明るい所と暗い所の境目にいることが多いと言われます。同じ足元でも、ねらう高さを分けるのがコツです。",
+  "sections": [
+    {
+      "h": "ガシラは、底のすき間",
+      "p": [
+        "カサゴは岩場にすみ、季節的な回遊はしないとされています（三重県の資源評価）。冬の堤防でもねらえる魚です。",
+        "昼は堤防のきわ、消波ブロック、石のすき間にひそみ、夜は活発にエサをとると言われます。ねらうのは、底からあまり離れない高さです。"
+      ]
+    },
+    {
+      "h": "メバルは、浮いている",
+      "p": [
+        "メバルは目が大きく、夜にエサをとることが多い魚とされています。群れで動き、底から数m上までを探るよう説明されています。",
+        "岸壁や障害物の影にひそんでいることが多いと言われます。ガシラと同じつもりで底だけを探っていると、メバルの下を通してしまいます。"
+      ]
+    },
+    {
+      "h": "常夜灯は、明暗の境目",
+      "p": [
+        "常夜灯の明るい所には、プランクトンや小魚が集まりやすいとされています。メバルは暗い側にひそみ、境目に来たエサを食べる、と考えられています。",
+        "明るい真ん中よりも、明るい所と暗い所の境目を、ゆっくり通します。"
+      ]
+    },
+    {
+      "h": "時期は、晩秋から春",
+      "p": [
+        "堤防や漁港のメバルは、晩秋から春の寒い時期がおもなシーズンとされています。メバルは卵ではなく子どもを産む魚で、愛媛県の資料では、メスは1月から子を産むとされています。"
+      ]
+    },
+    {
+      "h": "冬の夜の堤防は、安全が先",
+      "p": [
+        "夜はライトで足元を照らし、ライフジャケットを正しく着けます。海でのもしもの時は118番です。釣り禁止・立入禁止の場所には入りません。"
+      ]
+    }
+  ],
+  "takeaway": "同じ足元で、まず底をゆっくり探る（ガシラ）。反応がなければ、底から1mずつ上げて探る（メバル）。",
+  "video": {
+    "youtube": "Cg3Kr9Br7k0",
+    "title": "冬の堤防、メバルとガシラはどこにいる？ 同じ足元でも「高さ」がちがう 夕方・夜・朝で追う"
+  },
+  "guide": "mebaring",
+  "links": [
+    {
+      "href": "/guide/anazuri/",
+      "label": "釣り方ガイド：穴釣り（ガシラをねらう）"
+    },
+    {
+      "href": "/species/mebaru/",
+      "label": "メバルの釣れる時期と釣り場"
+    },
+    {
+      "href": "/species/gashira/",
+      "label": "ガシラ（カサゴ）の釣れる時期と釣り場"
+    }
+  ],
+  "sources": [
+    {
+      "label": "三重県「2024年度 三重県におけるカサゴの資源評価」",
+      "url": "https://www.pref.mie.lg.jp/common/content/001119086.pdf"
+    },
+    {
+      "label": "愛媛県「メバルの種苗生産技術開発について」",
+      "url": "https://www.pref.ehime.jp/uploaded/attachment/98434.pdf"
+    },
+    {
+      "label": "Honda釣り倶楽部「メバリング」（2011年2月）",
+      "url": "https://www.honda.co.jp/fishing/enjoy/season/season-201102/index.html"
+    },
+    {
+      "label": "ダイワ「メバル・カサゴの胴突き釣り」",
+      "url": "https://www.daiwa.com/jp/beginner/place/mebaru_kasago_doutuki"
+    },
+    {
+      "label": "シマノ「メバルの特徴と釣り方」",
+      "url": "https://fish.shimano.com/ja-JP/content/beginners/fish/mebaru/index.html"
+    },
+    {
+      "label": "Honda釣り倶楽部 釣魚図鑑「カサゴ」",
+      "url": "https://www.honda.co.jp/fishing/picture-book/kasago/trap01/index.html"
+    },
+    {
+      "label": "TSURI HACK「夜釣りと常夜灯」",
+      "url": "https://tsurihack.com/5454"
+    },
+    {
+      "label": "シマノ「ライトゲーム」",
+      "url": "https://fish.shimano.com/ja-JP/content/beginners/fishingstyle/lurefishing/lightgame/index.html"
+    },
+    {
+      "label": "田辺海上保安部「夜釣りの注意」",
+      "url": "https://www6.kaiho.mlit.go.jp/05kanku/tanabe/info/yotsuri.pdf"
+    }
+  ]
+}

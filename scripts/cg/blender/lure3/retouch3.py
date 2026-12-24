@@ -1,0 +1,58 @@
+# サムネA改：大きく口を開けたブリ（f6/P.png）の手直し → fish5/P.png
+import cv2, numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+m=Image.open("f6/P.png"); m=m.crop(m.getbbox()); a=np.asarray(m).copy(); H,W=a.shape[:2]; rgb=a[...,:3].astype(np.float32); al=a[...,3].astype(np.float32)
+y,x=np.mgrid[0:H,0:W].astype(np.float32)
+def blur(v,s): return cv2.GaussianBlur(v.astype(np.float32),(0,0),s)
+def poly(P,s=1.2):
+    L=Image.new("L",(W*2,H*2)); ImageDraw.Draw(L).polygon([(p[0]*2,p[1]*2) for p in P],fill=255); return blur(np.asarray(L.resize((W,H),Image.LANCZOS))/255.,s)
+def spl(P,n=40):
+    P=np.array(P,float); Q=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]); o=[]
+    for i in range(1,len(Q)-2):
+        for t in np.linspace(0,1,n,endpoint=False): o.append(.5*((2*Q[i])+(-Q[i-1]+Q[i+1])*t+(2*Q[i-1]-5*Q[i]+4*Q[i+1]-Q[i+2])*t*t+(-Q[i-1]+3*Q[i]-3*Q[i+1]+Q[i+2])*t**3))
+    return [tuple(p) for p in o]+[tuple(P[-1])]
+def line(P,w,s=1.):
+    L=Image.new("L",(W*2,H*2)); ImageDraw.Draw(L).line([(p[0]*2,p[1]*2) for p in P],fill=255,width=int(w*2),joint="curve"); return blur(np.asarray(L.resize((W,H),Image.LANCZOS))/255.,s)
+def mix(c,k): 
+    global rgb; k=np.clip(k,0,1)[...,None]; rgb=rgb*(1-k)+np.asarray(c,np.float32)*k
+def inp(z,r=9):
+    global rgb; rgb=cv2.inpaint(np.clip(rgb,0,255).astype(np.uint8),z.astype(np.uint8)*255,r,cv2.INPAINT_TELEA).astype(np.float32)
+g=lambda cx,cy,rx,ry,r=0:np.exp(-(((x-cx)*np.cos(r)+(y-cy)*np.sin(r))/rx)**2-((-(x-cx)*np.sin(r)+(y-cy)*np.cos(r))/ry)**2)
+def el(cx,cy,rx,ry,s=1.): return blur((((x-cx)/rx)**2+((y-cy)/ry)**2<1).astype(np.float32),s)
+al[(x<66)&(y>440)&(y<498)&(x<40+(498-y)*.42)]=0
+hsv=cv2.cvtColor(rgb.astype(np.uint8),cv2.COLOR_RGB2HSV)
+# 目：欠けを埋めて、丸い目を描き直す（黒い縁・金の虹彩・前を見る黒い瞳・光）
+z=(x>256)&(x<332)&(y>415)&(y<470)&(hsv[...,1]<70)&(hsv[...,2]>85); inp(cv2.dilate(z.astype(np.uint8),np.ones((9,9)))>0,7)
+mix([70,88,62],g(296,440,40,20)*.85); E=(303,503)
+mix([14,18,14],el(E[0],E[1],41,52,2.2)); ir=el(E[0],E[1],36.5,47,1.1); rr=np.sqrt(((x-E[0]+4)/36)**2+((y-E[1])/47)**2); an=np.arctan2((y-E[1])/47,(x-E[0])/36)
+c=np.array([150,128,54],np.float32)*(1.12-.62*np.clip(rr,0,1.2)**2)[...,None]*(1+.05*np.sin(an*37+3*np.sin(an*9)))[...,None]*(.72+.5*np.clip((y-E[1]+47)/94,0,1))[...,None]; rgb=rgb*(1-ir[...,None])+c*ir[...,None]
+mix([206,186,112],el(E[0]-5,E[1]+1,25.5,33.5)); mix([5,6,8],el(E[0]-5,E[1]+1,23.5,31)); mix([190,225,235],g(E[0]+2,E[1]-37,20,7)*.55*ir); mix([255,255,255],el(E[0]-13,E[1]-14,5.5,6.5,.8)); mix([220,240,245],el(E[0]+5,E[1]+16,2.6,3,.7)*.7)
+k_=g(292,424,58,20)*.85*(1-ir); mix(np.array([66,84,62],np.float32)*(1+.10*blur(np.random.default_rng(5).normal(0,1,(H,W)),2.2)*6)[...,None],k_)
+# 額と背：ぼけた所へ細かい模様
+hp=rgb-blur(rgb,8); src=hp[600:690,430:540]; src=np.concatenate([src,src[:,::-1]],1); src=np.concatenate([src,src[::-1]],0); t=np.tile(src,(H//src.shape[0]+1,W//src.shape[1]+1,1))[:H,:W]
+w=np.clip(g(180,335,190,62,-.86)*1.3+g(312,262,40,18,.3)*.9,0,1); base=blur(rgb,3); mix(base*.4+np.array([56,84,80],np.float32)*.6,w*.62); rgb+=t*w[...,None]*.7
+# 口
+up=spl([(2,614),(18,612),(36,619),(120,617),(240,612),(312,602)]); lo=spl([(312,602),(286,632),(252,668),(212,700),(170,738),(118,790),(72,834),(48,844),(24,842)]); far=spl([(24,842),(17,818),(20,785),(34,740),(40,700),(40,655),(48,619)])
+inside=poly(up[80:]+lo+far)
+u=np.clip((x-20)/290,0,1); v=np.clip((y-612)/230,0,1); deep=np.clip(np.exp(-((x-205)/84)**2-((y-640)/52)**2)*1.3,0,1)
+c=np.array([138,78,74],np.float32)*(1-u[...,None]*.5)*(.5+.6*v[...,None]); c=c*(1-.94*deep)[...,None]+np.array([9,5,7])*deep[...,None]
+n=blur(np.random.default_rng(3).normal(0,1,(H,W)),3); n/=n.std(); c*=(1+.05*n)[...,None]; rgb=rgb*(1-inside[...,None])+c*inside[...,None]; al=np.maximum(al,inside*255)
+for i in range(4):
+    k=i*20; arc=spl([(118+k,618),(102+k,655),(112+k,694-i*9),(136+k,722-i*17)]); mix([22,8,10],line([(p[0]+6,p[1]) for p in arc],4,2)*inside*.6); mix([190,104,94],line(arc,4.5-i*.7,1.6)*inside*(.5-.1*i))
+tg=poly(spl([(38,818),(48,770),(74,730),(112,712),(134,728),(118,770),(80,812),(44,826)]),3); mix([196,118,108],tg*inside*.3); mix([240,188,178],line(spl([(56,784),(80,744),(112,726)]),5,5)*tg*.16); mix([60,22,22],line(spl([(46,828),(84,814),(124,770),(142,730)]),6,4)*inside*.7)
+mix([30,12,14],line([(p[0],p[1]+7) for p in up[90:]],8,4)*inside*.85); mix([172,180,178],line(up[6:],5,1.2)*(al>20)*.85)
+mix([146,148,148],line(far[6:-4],8,1.5)*(al>20)); mix([110,80,78],line([(p[0]+7,p[1]) for p in far[6:-4]],5,2)*inside*.7)
+mix([152,158,160],line(lo[8:],9,1.5)*(al>20)*.95); mix([84,44,42],line([(p[0]-4,p[1]-6) for p in lo[10:-20]],5,2)*inside*.7)
+# 細かい歯
+def teeth(P,dy,h,step,k):
+    L=Image.new("L",(W*3,H*3)); d=ImageDraw.Draw(L); acc=0
+    for p,q in zip(P[:-1],P[1:]):
+        acc+=np.hypot(q[0]-p[0],q[1]-p[1])
+        if acc>=step: acc=0; d.polygon([((p[0]-2.4)*3,(p[1]+dy)*3),((p[0]+2.4)*3,(p[1]+dy)*3),((p[0]-1)*3,(p[1]+dy+h)*3)],fill=255)
+    mix([240,238,226],np.asarray(L.resize((W,H),Image.LANCZOS))/255.*k*(al>20))
+teeth(up[90:190],3,4,6,.22); teeth(lo[40:260],-4,-4,6,.22)
+z=(x<75)&(y>846)&(y<885)&(al>0); inp(z&(rgb.max(2)<60),5); mix([86,96,96],np.exp(-((x-44)/34)**4-((y-866)/20)**4)*.8*(al>0)); mix([150,158,158],g(40,857,20,5)*.6*(al>0))
+# 光：上から青白く、下は暗く締める
+top=np.clip((520-y)/360,0,1); rgb*=(1+.18*top-.22*np.clip((y-600)/260,0,1)*(x>300))[...,None]; rgb=128+(rgb-128)*1.12
+Image.fromarray(np.dstack([np.clip(rgb,0,255),np.clip(al,0,255)]).astype(np.uint8)).save("fish5/P.png")
+b=Image.new("RGBA",(W,H),(11,90,120,255)); b.alpha_composite(Image.open("fish5/P.png")); b.convert("RGB").save("f.jpg",quality=92)

@@ -1,0 +1,38 @@
+name: SNS tests
+
+# 投稿の関所（scripts/sns/dedupe.py）のテスト。push のたびに動く（2026-12-11 オーナー「ダブりは確実にないように」）
+#   ① 同じ内容キーを2回出そうとすると2回目が止まる ② 今の記録で30日分の予定に重なりがない ③ 出し切ったら何も出さない
+on:
+  push:
+    paths:
+      - "scripts/sns/**"
+      - "tests/**"
+      - "data/sns/weekly-slots.json"
+      - "data/sns/kawa-slots.json"
+      - "data/sns/ig-clips.json"
+      - "content/trivia.json"
+      - "content/guides/**"
+      - "content/columns/**"
+      - "content/cg/short-*"
+      - ".github/workflows/sns-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-cjk > /dev/null
+          pip install --quiet pytest pillow
+      - name: Test
+        env:
+          DEDUPE_LOCAL: "1"
+          DEDUPE_LIVE: "0"
+        run: python -m pytest -q tests/test_dedupe.py

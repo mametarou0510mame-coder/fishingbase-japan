@@ -1,0 +1,31 @@
+name: Instagram carousel
+
+# オーナーが確認したカルーセルを投稿する（content/sns/ig/<name>/1.jpg… と caption.txt）
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "例 anglers-club"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ig-post # Instagram に投稿する workflow は全部この group（同時に2つ投稿しない。2026-12-11）
+  cancel-in-progress: false
+
+env:
+  GITHUB_TOKEN: ${{ github.token }} # 投稿の関所（scripts/sns/dedupe.py）が「投稿中・済み」の記録を main に書く
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: python scripts/sns/ig_carousel.py "${{ github.event.inputs.name }}"

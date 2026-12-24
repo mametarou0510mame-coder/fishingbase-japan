@@ -1,0 +1,410 @@
+{
+ "notes": "釣り場の休園・再開・ルール変更・新規掲載の記録。新しいものを上に追加する。source は必ず公式情報のURL。",
+ "items": [
+  {
+   "date": "2026-11-27",
+   "kind": "新規掲載",
+   "spot": "toba-fishing-park-triton",
+   "text": "フィッシングパークトリトン（三重県鳥羽市）を掲載しました。海上釣り堀（8:00〜14:00）と釣り筏（5:30〜18:00）があり、マダイ・ヒラメなどを放流しています。",
+   "source": "https://www.kankomie.or.jp/spot/23735"
+  },
+  {
+   "date": "2026-11-27",
+   "kind": "新規掲載",
+   "spot": "kashikojima-kaiyuen",
+   "text": "賢島フィッシングパーク 海遊苑（三重県志摩市）を掲載しました。英虞湾の海上釣り堀（9:00〜17:00）で、釣った魚を料理してもらえます。",
+   "source": "https://www.kankomie.or.jp/spot/24987"
+  },
+  {
+   "date": "2026-11-27",
+   "kind": "新規掲載",
+   "spot": "matsunase-fishing-park",
+   "text": "松名瀬フィッシングパーク（三重県松阪市）を掲載しました。陸続きの釣り堀で予約不要、7:00〜16:00です。",
+   "source": "https://www.kankomie.or.jp/spot/24656"
+  },
+  {
+   "date": "2026-11-27",
+   "kind": "新規掲載",
+   "spot": "tsuri-koen-sasukeya",
+   "text": "釣り公園 佐助屋（三重県南伊勢町）を掲載しました。マダイを中心に青物も放流している釣り堀です。",
+   "source": "https://www.kankomie.or.jp/spot/24646"
+  },
+  {
+   "date": "2026-11-27",
+   "kind": "新規掲載",
+   "spot": "nishiki-fishing-park",
+   "text": "錦フィッシングパーク（三重県大紀町）を掲載しました。錦漁港から船で渡る海上釣り堀で、要予約・月曜と火曜が休みです。",
+   "source": "https://www.kankomie.or.jp/spot/24657"
+  },
+  {
+   "date": "2026-11-27",
+   "kind": "新規掲載",
+   "spot": "tsuribori-shotokumaru",
+   "text": "釣り堀 正徳丸（三重県紀北町）を掲載しました。完全予約制の海上釣り堀で、火曜が休みです。",
+   "source": "https://www.kankomie.or.jp/spot/24397"
+  },
+  {
+   "date": "2026-11-20",
+   "kind": "新規掲載",
+   "spot": "sendaiko-umi-no-hiroba",
+   "text": "NX仙台港パーク 海の広場（宮城県仙台市）を掲載しました。仙台塩釜港の中は全面釣り禁止で、釣りができるのはここだけです。竿は1人2本まで。",
+   "source": "https://www.pref.miyagi.jp/soshiki/sdsgkown/fishing.html"
+  },
+  {
+   "date": "2026-11-20",
+   "kind": "新規掲載",
+   "spot": "akaguri-umitsuri-koen",
+   "text": "あかぐり海釣り公園（福井県おおい町）を掲載しました。海に55mのびる円形の桟橋の釣り公園で、12月25日〜2月末日は冬季休業です。",
+   "source": "https://www.fuku-e.com/en/attractions/detail_2108.html"
+  },
+  {
+   "date": "2026-11-20",
+   "kind": "新規掲載",
+   "spot": "tsuruga-nako-ikada",
+   "text": "敦賀湾のいかだ釣り（福井県敦賀市名子）を掲載しました。トイレつきのいかだ3基で、竿セットを借りられます。毎週水曜日は休みです。",
+   "source": "https://www.fuku-e.com/en/attractions/detail_2079.html"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "niigata-higashiko-dai2-higashi-bohatei",
+   "text": "新潟東港 第2東防波堤（新潟県聖籠町）を掲載しました。有料の管理釣り場で、ライフジャケットの着用が必要です。2026年の開放は11月15日まで延長されています。",
+   "source": "https://www.niigata-kankou.or.jp/spot/detail_11907.html"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "niigata-nishikaigan-tottei",
+   "text": "新潟港海岸（西海岸地区）の第1〜4突堤（新潟市中央区）を掲載しました。新潟県が魚釣りに利用できる施設として案内しています。",
+   "source": "https://www.pref.niigata.lg.jp/sec/niigata_kouwan/1356894878931.html"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "onahama-2go-futo",
+   "text": "小名浜港 2号埠頭先端部（福島県いわき市）を掲載しました。20m以上の投げ釣りは禁止です。",
+   "source": "https://www.pref.fukushima.lg.jp/sec/41400a/turieriamap.html"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "iwaki-sun-marina-tsuri-sanbashi",
+   "text": "いわきサンマリーナの釣り桟橋（福島県いわき市）を掲載しました。夜は閉鎖されます。",
+   "source": "https://www.pref.fukushima.lg.jp/sec/41400a/turieriamap.html"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "atami-umizuri-shisetsu",
+   "text": "熱海港海釣り施設（静岡県熱海市）を掲載しました。熱海港のほかの岸壁・物揚場では釣りが禁止されています。",
+   "source": "https://www.pref.shizuoka.jp/machizukuri/dobokujimusho/atamidoboku/1047126/1047133.html"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "tateyama-yuhi-sanbashi",
+   "text": "館山港の多目的桟橋（館山夕日桟橋、千葉県館山市）を掲載しました。2号防波堤はまだ開放されていません。",
+   "source": "https://www.pref.chiba.lg.jp/kouwan/press/2024/documents/press-r6tsuribunka.pdf"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "ganryujima",
+   "text": "巌流島（山口県下関市）を掲載しました。連絡船で渡り、島の釣りデッキで釣りができます。",
+   "source": "https://yamaguchi-tourism.jp/spot/detail_10426.html"
+  },
+  {
+   "date": "2026-11-13",
+   "kind": "新規掲載",
+   "spot": "aokata-ko-tsuri",
+   "text": "青方港の釣り（長崎県新上五島町）を掲載しました。4〜11月の予約制で、船で沖の防波堤に渡ります。",
+   "source": "https://www.discover-nagasaki.com/en/sightseeing/101516"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "yokosuka-umibe-tsuri-koen",
+   "text": "海辺つり公園（横須賀市平成町）を掲載しました。入園無料で、5:00〜22:00に使えます。遠投・ひしゃくでのまき餌は禁止です。",
+   "source": "https://www.kanagawaparks.com/umibeturi/about.html"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "higashi-ogishima-nishi-koen",
+   "text": "東扇島西公園（川崎市川崎区）を掲載しました。川崎市観光協会が「海釣りもできる公園」と案内しています。",
+   "source": "https://www.k-kankou.jp/spot/play/detail.html?CN=53745"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "kashimako-uotsurien",
+   "text": "鹿島港魚釣園（茨城県鹿嶋市）を掲載しました。ライフジャケットの着用が必要です。",
+   "source": "https://city.kashima.ibaraki.jp/site/kankou/52891.html"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "asamushi-umizuri-koen",
+   "text": "浅虫海づり公園（青森市）を掲載しました。2026年の営業は10月12日で終わり、次は春からです。",
+   "source": "https://www.city.aomori.aomori.jp/sangyo_koyou/nourinsuisangyou/1004278/1004288.html"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "hekinan-tsuri-hiroba",
+   "text": "碧南釣り広場（愛知県碧南市）を掲載しました。無料・年中無休の岸壁の釣り場です。",
+   "source": "https://nishimikawanavi.jp/spots/detail/579/"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "shinchi-umitsuri-koen",
+   "text": "新地町海釣り公園（福島県新地町）を掲載しました。半日ごとの事前申し込み制です。",
+   "source": "https://www.fukushima-dc-cp.jp/spot/%E6%96%B0%E5%9C%B0%E7%94%BA%E6%B5%B7%E9%87%A3%E3%82%8A%E5%85%AC%E5%9C%92/"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "tomakomai-ippon-bohatei",
+   "text": "苫小牧港海釣り施設「一本防波堤」（北海道苫小牧市）を掲載しました。2026年のシーズンは11月3日で終わりました。",
+   "source": "https://ippon-b.com/"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "kannon-higashi-bohatei",
+   "text": "観音東防波堤（広島市西区）を掲載しました。入場無料です。投げ釣り・まき餌釣りは禁止です。",
+   "source": "https://www.pref.hiroshima.lg.jp/soshiki/221/park-park03.html"
+  },
+  {
+   "date": "2026-11-06",
+   "kind": "新規掲載",
+   "spot": "takashima-tobishima-isotsuri-koen",
+   "text": "高島飛島磯釣り公園（長崎市高島町）を掲載しました。竿を借りられます。",
+   "source": "https://www.at-nagasaki.jp/spot/399"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "honmoku-umizuri-shisetsu",
+   "text": "本牧海づり施設（横浜市中区）を掲載しました。全国に広げて最初に載せる釣り場の一つです。料金・営業時間は横浜市港湾局のページで確認しました。",
+   "source": "https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/umizuri.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "daikoku-umizuri-shisetsu",
+   "text": "大黒海づり施設（横浜市鶴見区）を掲載しました。",
+   "source": "https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/umizuri.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "isogo-umizuri-shisetsu",
+   "text": "磯子海づり施設（横浜市磯子区）を掲載しました。",
+   "source": "https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/umizuri.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "wakasu-kaihin-koen-umizuri",
+   "text": "若洲海浜公園の海釣り施設（東京都江東区）を掲載しました。無料で、6:00〜21:00に使えます。",
+   "source": "https://www.kouwan.metro.tokyo.lg.jp/kanko/11_kaijokouen_kwakasu_202404.pdf"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "ichihara-umizuri-koen",
+   "text": "オリジナルメーカー海づり公園（市原市海づり施設）を掲載しました。中学生以下は無料です。",
+   "source": "https://maruchiba.jp/spot/detail_10603.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "shimizuko-umizuri-koen",
+   "text": "清水港海づり公園（静岡市清水区興津）を掲載しました。2026年4月29日に暫定オープンした新しい施設で、2026年度は土日祝だけの営業です。ライフジャケットの着用が必要です。",
+   "source": "https://www.city.shizuoka.lg.jp/s7524/s013047.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "fishing-park-hikari",
+   "text": "フィッシングパーク光（山口県光市）を掲載しました。",
+   "source": "https://yamaguchi-tourism.jp/spot/detail_11926.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "wakita-umizuri-sanbashi",
+   "text": "脇田海釣り桟橋（北九州市若松区）を掲載しました。",
+   "source": "https://www.city.kitakyushu.lg.jp/wakamatsu/file_0021.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "kamoike-umizuri-koen",
+   "text": "鴨池海づり公園（鹿児島市）を掲載しました。投げ釣りは禁止です。",
+   "source": "https://www.city.kagoshima.lg.jp/seisanryutu/shisetsu/kanko/017.html"
+  },
+  {
+   "date": "2026-10-30",
+   "kind": "新規掲載",
+   "spot": "sakurajima-umizuri-koen",
+   "text": "桜島海づり公園（鹿児島市）を掲載しました。釣り竿を無料で借りられます。",
+   "source": "https://www.city.kagoshima.lg.jp/seisanryutu/shisetsu/kanko/018.html"
+  },
+  {
+   "date": "2026-10-27",
+   "kind": "ルール変更",
+   "spot": "okura-kaigan-higashi",
+   "text": "明石市沿岸のタコ釣りのルール：明石市漁業組合連合会が、令和8年（2026年）からマダコを採れる期間を12月1日〜3月31日、時間を正午までにすると告知しています（これまでは12月1日〜4月30日）。1人10匹まで・100g以下は放す・タコエギ2個まで。陸からの釣りも同じルールです。",
+   "source": "https://www.hyogo-suigi.jp/fishing/wp-content/uploads/sites/4/2025/04/19e77d5339b5909ea86ba657a0e3f281.pdf"
+  },
+  {
+   "date": "2026-10-27",
+   "kind": "ルール変更",
+   "spot": "nakasaki-veranda-gogan",
+   "text": "中崎のベランダ護岸を含む明石市沿岸のタコ釣りも、上と同じルール（令和8年から12月1日〜3月31日・正午まで、1人10匹まで）です。",
+   "source": "https://www.hyogo-suigi.jp/fishing/wp-content/uploads/sites/4/2025/04/19e77d5339b5909ea86ba657a0e3f281.pdf"
+  },
+  {
+   "date": "2026-10-26",
+   "kind": "機能追加",
+   "text": "アプリ版（/app/）を公開しました。地図で釣り場を選ぶと、潮・天気・風・波（7日間）、いまの風、その釣り場でおすすめの釣り方と道具が見られます。ホーム画面に追加して使えます。",
+   "source": "https://tsuredoki-kansai.mametarou0510mame.workers.dev/app/"
+  },
+  {
+   "date": "2026-10-26",
+   "kind": "新規掲載",
+   "spot": "kaijo-tsuribori-misaki",
+   "text": "海上釣り堀 岬（岬町深日）を掲載しました。大阪府が府内の釣り堀として案内している施設で、マダイ・シマアジなどが狙えます。営業日・料金は公式サイトで確認してください。",
+   "source": "https://www.pref.osaka.lg.jp/o120130/suisan/tab/index.html"
+  },
+  {
+   "date": "2026-10-26",
+   "kind": "新規掲載",
+   "spot": "kaijo-tsuribori-tajiri",
+   "text": "海上釣り堀 海釣ぽーと田尻（田尻町）を掲載しました。大阪府が府内の釣り堀として案内している施設です。営業日・料金は公式サイトで確認してください。",
+   "source": "https://www.pref.osaka.lg.jp/o120130/suisan/tab/index.html"
+  },
+  {
+   "date": "2026-10-24",
+   "kind": "新規掲載",
+   "spot": "katsuura-watarinoshima",
+   "text": "勝浦港 渡の島（那智勝浦町）を掲載しました。にぎわい市場から歩いて約5分の島で、市場で釣り具を借りられます。",
+   "source": "https://nigiwaiichiba.com/fishing/"
+  },
+  {
+   "date": "2026-10-24",
+   "kind": "新規掲載",
+   "spot": "yamatogawa-kita-bohatei",
+   "text": "大和川北防波堤（大阪市住之江区）を掲載しました。釣り場への通路は一部が未舗装で、狭い階段があります。",
+   "source": "https://www.city.osaka.lg.jp/port/page/0000653654.html"
+  },
+  {
+   "date": "2026-10-24",
+   "kind": "新規掲載",
+   "spot": "cosmo-square-kaihin-ryokuchi",
+   "text": "コスモスクエア海浜緑地（大阪市住之江区）を掲載しました。釣りができるのは看板・路面表示のある釣り開放区域だけです。",
+   "source": "https://www.city.osaka.lg.jp/seisakukikakushitsu/page/0000666979.html"
+  },
+  {
+   "date": "2026-10-23",
+   "kind": "新規掲載",
+   "spot": "takasago-kaihin-koen",
+   "text": "高砂海浜公園（向島公園、高砂市）を掲載しました。白砂青松100選の浜辺がある公園で、水遊びや釣りを楽しめます。釣りができる場所は現地の掲示を確認してください。",
+   "source": "https://www.mlit.go.jp/tagengo-db/R5-00233.html"
+  },
+  {
+   "date": "2026-10-22",
+   "kind": "新規掲載",
+   "spot": "tomogashima",
+   "text": "友ヶ島（和歌山市）を掲載しました。加太港から友ヶ島汽船で渡る無人島で、島にはゴミ箱がないため持ち帰りが必要です。",
+   "source": "https://wakayamakanko.jp/ja/spot/detail/917"
+  },
+  {
+   "date": "2026-10-22",
+   "kind": "新規掲載",
+   "spot": "kada-ohato",
+   "text": "加太大波止（和歌山市）を掲載しました。加太駅から歩いて行ける防波堤で、チヌ・アジ・グレなどが狙えます。",
+   "source": "https://wakayamakanko.jp/ja/spot/detail/917"
+  },
+  {
+   "date": "2026-10-21",
+   "kind": "新規掲載",
+   "spot": "tsuribori-kishu",
+   "text": "釣堀紀州（広川町）を掲載しました。唐尾港から船で渡る予約制の海上釣り堀です。2026年12月1日から貸し竿の料金が上がります。",
+   "source": "https://www.tsuribori-kishu.com/fee/"
+  },
+  {
+   "date": "2026-10-21",
+   "kind": "新規掲載",
+   "spot": "shirahama-katata-ikada",
+   "text": "カタタの筏釣り（白浜町）を掲載しました。予約なしで湾内の筏に渡り、マダイ・チヌ・クエなどを狙えます。",
+   "source": "https://nankishirahama.jp/spot/detail.php?spot_id=139"
+  },
+  {
+   "date": "2026-10-21",
+   "kind": "新規掲載",
+   "spot": "shirahama-katata-tsuribori",
+   "text": "カタタの釣堀（白浜町）を掲載しました。予約不要で、大物コースと竿・エサ付きの小物コースがあります。",
+   "source": "https://www.nankishirahama.jp/spot/601/"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "新規掲載",
+   "spot": "saikazaki-seapark",
+   "text": "雑賀崎シーパーク（和歌山市）を掲載しました。予約制の海上釣堀と、予約なしの「ちょい釣り」があります。",
+   "source": "https://saikazaki-seapark.com/about/"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "新規掲載",
+   "spot": "awaji-janohire-fishing-park",
+   "text": "淡路じゃのひれ フィッシングパーク（南あわじ市）を掲載しました。撒き餌・2本針・サビキ・ルアーは禁止です。",
+   "source": "https://janohire.co.jp/play/fishing-park/"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "新規掲載",
+   "spot": "rokko-marine-park-umigo",
+   "text": "海釣りGO!! ROKKO MARINE PARK（神戸市東灘区）を掲載しました。アプリで1時間単位に予約して使います。",
+   "source": "https://umigo.co.jp/rokko-marine-park/"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "新規掲載",
+   "spot": "wakayama-hokko-umizuri-koen",
+   "text": "和歌山北港海つり公園（和歌山市）を掲載しました。入園には誓約書の持参が必要です。",
+   "source": "https://wakayama-fising.jp/pages/51/"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "再開",
+   "spot": "wakayama-hokko-umizuri-koen",
+   "text": "和歌山北港海つり公園は、2018年の台風21号による休園から2026年4月1日に営業を再開しています。",
+   "source": "https://wakayama-fising.jp/pages/50?detail=1&b_id=239&r_id=59#block239"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "新規掲載",
+   "spot": "kaijo-tsuribori-opa",
+   "text": "海上釣り堀 オーパ!!（岬町）を掲載しました。料金・定休日・禁止事項は公式サイトで確認しています。",
+   "source": "https://tsuribori-opa.com/system.html"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "新規掲載",
+   "spot": "sennan-fishing-park-sazan",
+   "text": "泉南フィッシング・パーク SAZAN（泉南市）を掲載しました。撒き餌・サビキ・ルアーは禁止です。",
+   "source": "https://www.sazanfisher.com/beginner/"
+  },
+  {
+   "date": "2026-10-20",
+   "kind": "新規掲載",
+   "spot": "yura-umizuri-koen",
+   "text": "由良海つり公園（由良町）を掲載しました。",
+   "source": "https://www.mlit.go.jp/tagengo-db/R5-00654.html"
+  }
+ ]
+}

@@ -1,0 +1,456 @@
+{
+ "long-shore-jigging": {
+  "youtube": "ymAgZL_zvE8"
+ },
+ "long-sawara": {
+  "youtube": "nSB_yfozBgE"
+ },
+ "long-tachiuo": {
+  "youtube": "teAYuEY_kic"
+ },
+ "long-sabiki": {
+  "youtube": "jrcjOlIcpSk"
+ },
+ "long-light-game": {
+  "youtube": "S32tB39qh7I"
+ },
+ "long-ika-tako": {
+  "youtube": "BEjvuM6-12E"
+ },
+ "long-chinu": {
+  "youtube": "GcNA_pqnARQ"
+ },
+ "long-big-game": {
+  "youtube": "rI9cabDwLHI"
+ },
+ "long-gomoku": {
+  "youtube": "zkQWIbNaQpI"
+ },
+ "long-basics": {
+  "youtube": "PNHJQ1k-B7A"
+ },
+ "long-weather": {
+  "youtube": "VIATF3-jVT8"
+ },
+ "long-calendar": {
+  "youtube": "m4cext-0wu8"
+ },
+ "long-zukan": {
+  "youtube": "wvOaj0HrJV4",
+  "at": "2026-10-25T18:44+09:00"
+ },
+ "long-jiai": {
+  "youtube": "fgeXPcpij10",
+  "at": "2026-10-26T18:57+09:00"
+ },
+ "long-family": {
+  "youtube": "fygbHXIi4EY",
+  "at": "2026-10-27T18:53+09:00"
+ },
+ "long-month-11": {
+  "youtube": "Ka_ArwHa8p0",
+  "at": "2026-10-28T19:01+09:00"
+ },
+ "cg-teibou-3d": {
+  "youtube": "bMvmhpT_lvQ",
+  "at": "2026-10-28T20:59+09:00"
+ },
+ "cg-shokumotsu": {
+  "youtube": "NJ6qU2O7Xfs",
+  "at": "2026-10-29T18:38+09:00"
+ },
+ "cg-nagare": {
+  "youtube": "XvL8P2kFZEE",
+  "at": "2026-10-29T23:28+09:00"
+ },
+ "cg-kiken": {
+  "youtube": "qER1xlCC8ZY",
+  "at": "2026-10-29T23:33+09:00"
+ },
+ "cg-lure": {
+  "youtube": "Q3ZhwBz7bRs",
+  "at": "2026-10-29T23:36+09:00"
+ },
+ "cg-suion": {
+  "youtube": "DRv8quzvAY8",
+  "at": "2026-10-30T14:00+09:00"
+ },
+ "long-asaichi": {
+  "youtube": "xbfbuTl1230",
+  "at": "2026-10-30T19:03+09:00"
+ },
+ "long-ng10": {
+  "youtube": "ZK6-Lrjmaak",
+  "at": "2026-10-31T07:47+09:00"
+ },
+ "long-winter-night": {
+  "youtube": "tHyHFN6NrFQ",
+  "at": "2026-10-31T18:53+09:00"
+ },
+ "cg-sawara": {
+  "youtube": "JelRCFJxl7c",
+  "at": "2026-10-31T19:05+09:00"
+ },
+ "cg-buri": {
+  "youtube": "Z3kiZUYsqvE",
+  "at": "2026-11-01T07:45+09:00"
+ },
+ "long-keep-rules": {
+  "youtube": "PhHprqe8nVI",
+  "at": "2026-11-01T18:56+09:00"
+ },
+ "long-quiz30": {
+  "youtube": "IiY3WQmHRIk",
+  "at": "2026-11-02T07:46+09:00"
+ },
+ "long-weekday": {
+  "youtube": "IfoVnkafe4Q",
+  "at": "2026-11-02T19:20+09:00"
+ },
+ "cg-tachiuo": {
+  "youtube": "OaKHBZ2OVWg",
+  "at": "2026-11-03T07:54+09:00"
+ },
+ "cg-iso": {
+  "youtube": "ohjiKS3j_z0",
+  "at": "2026-11-03T10:26+09:00"
+ },
+ "cg-rantai": {
+  "youtube": "yEcXeEts-rA",
+  "at": "2026-11-03T10:44+09:00"
+ },
+ "cg-jissen-katachi": {
+  "youtube": "hL2X9854AgU",
+  "at": "2026-11-03T14:53+09:00"
+ },
+ "cg-gashira": {
+  "youtube": "JVRNuwhtDnA",
+  "at": "2026-11-04T07:59+09:00"
+ },
+ "cg-chinu": {
+  "youtube": "Mm-H3FQclqU",
+  "at": "2026-11-04T19:22+09:00"
+ },
+ "long-aomono-end": {
+  "youtube": "eY6Ow7bqXYc",
+  "at": "2026-11-04T19:27+09:00"
+ },
+ "cg-gear-tackle": {
+  "youtube": "K9EVCGgGxTw",
+  "at": "2026-11-04T21:05+09:00"
+ },
+ "long-kiken10": {
+  "youtube": "ARrgxjgRGxA",
+  "at": "2026-11-05T07:58+09:00"
+ },
+ "cg-jissen-ichimonji": {
+  "youtube": "MQ5vybsEq34",
+  "at": "2026-11-05T18:52+09:00"
+ },
+ "long-kinou": {
+  "youtube": "Do67IEwa6qA",
+  "at": "2026-11-06T07:57+09:00"
+ },
+ "cg-michihiki": {
+  "youtube": "7aaMBSAXvdY",
+  "at": "2026-11-06T14:30+09:00"
+ },
+ "cg-gear-lure": {
+  "youtube": "MWOymkNuDho",
+  "at": "2026-11-06T21:11+09:00"
+ },
+ "long-kanji30": {
+  "youtube": "9h2wUGFlprQ",
+  "at": "2026-11-07T07:54+09:00"
+ },
+ "long-issho": {
+  "youtube": "u6TeVJ2TIvs",
+  "at": "2026-11-07T19:00+09:00"
+ },
+ "long-dataquiz": {
+  "youtube": "Rs_8B-bsZbk",
+  "at": "2026-11-08T07:49+09:00"
+ },
+ "long-iitsutae": {
+  "youtube": "e6Yb7-tIcY0",
+  "at": "2026-11-08T19:01+09:00"
+ },
+ "cg-gear-goods": {
+  "youtube": "LX-HBtEjeNU",
+  "at": "2026-11-08T20:45+09:00"
+ },
+ "long-hatsumono": {
+  "youtube": "a6V7u6wWtzk",
+  "at": "2026-11-09T07:50+09:00"
+ },
+ "cg-aori": {
+  "youtube": "ZCVEH_-aQeE",
+  "at": "2026-11-10T14:09+09:00"
+ },
+ "cg-fune-tachiuo": {
+  "youtube": "oklq-boG-do",
+  "at": "2026-11-11T18:18+09:00"
+ },
+ "cg-fune-tairaba": {
+  "youtube": "u6sQgEsw1GA",
+  "at": "2026-11-12T18:39+09:00"
+ },
+ "long-shokuchudoku": {
+  "youtube": "lp-Gm-XgjdM",
+  "at": "2026-11-13T19:15+09:00"
+ },
+ "long-kisetsu-quiz": {
+  "youtube": "T9ORli_dzP4",
+  "at": "2026-11-14T19:01+09:00"
+ },
+ "cg-fune-aomono": {
+  "youtube": "J09No3MFww8",
+  "at": "2026-11-14T20:51+09:00"
+ },
+ "long-osaka-kobe": {
+  "youtube": "KSKPTNhgiSU",
+  "at": "2026-11-15T19:01+09:00"
+ },
+ "cg-surf": {
+  "youtube": "UsrsrEUTzhA",
+  "at": "2026-11-16T19:32+09:00"
+ },
+ "cg-fune-mebaru": {
+  "youtube": "wNuIXIuVX_k",
+  "at": "2026-11-17T00:25+09:00"
+ },
+ "cg-akai": {
+  "youtube": "P4GxUsJxEQ4",
+  "at": "2026-11-17T18:23+09:00"
+ },
+ "cg-kakou": {
+  "youtube": "xdFe0M0phgA",
+  "at": "2026-11-18T19:03+09:00"
+ },
+ "cg-tetra": {
+  "youtube": "3aUCAV78060",
+  "at": "2026-11-19T03:12+09:00"
+ },
+ "cg-iwashi": {
+  "youtube": "lJMd5RDCRMY",
+  "at": "2026-11-21T00:54+09:00"
+ },
+ "cg-slope": {
+  "youtube": "QrNZ8yJ21GE",
+  "at": "2026-11-21T01:15+09:00"
+ },
+ "cg-aji": {
+  "youtube": "tP60jAt81z0",
+  "at": "2026-11-22T01:51+09:00"
+ },
+ "cg-nabura": {
+  "youtube": "IpNzWzGAYo0",
+  "at": "2026-11-23T08:30+09:00"
+ },
+ "cg-sawara-moshi": {
+  "youtube": "4BvMayWtRKM",
+  "at": "2026-11-24T06:32+09:00"
+ },
+ "cg-kaze": {
+  "youtube": "598cBgwftW8",
+  "at": "2026-11-25T05:18+09:00"
+ },
+ "cg-hiruyoru": {
+  "youtube": "RAQydM1vPPQ",
+  "at": "2026-11-26T04:26+09:00"
+ },
+ "cg-shikai": {
+  "youtube": "RUcgKVILnKo",
+  "at": "2026-11-27T06:43+09:00"
+ },
+ "cg-rigan": {
+  "youtube": "hsOeg5n9vkc",
+  "at": "2026-11-28T03:11+09:00",
+  "publish_at": "2026-11-28T06:00:00+09:00",
+  "extra": true
+ },
+ "cg-nori": {
+  "youtube": "tDDB3ACAcHs",
+  "at": "2026-11-28T04:13+09:00"
+ },
+ "long-fuyu-teibou": {
+  "youtube": "1oW0PR7AMS0",
+  "at": "2026-11-28T05:06+09:00"
+ },
+ "long-hajimete-ichinichi": {
+  "youtube": "8pnN-SzUuXY",
+  "at": "2026-11-28T07:49+09:00"
+ },
+ "cg-oto": {
+  "youtube": "0cNHStlI_xM",
+  "at": "2026-11-29T02:40+09:00"
+ },
+ "long-shime": {
+  "youtube": "EirISnlqpqI",
+  "at": "2026-11-29T04:02+09:00"
+ },
+ "long-tsureta-jikan": {
+  "youtube": "t1Kj8PLUMFg",
+  "at": "2026-11-29T06:50+09:00"
+ },
+ "long-mukoichi": {
+  "youtube": "2JCcWqsBxPE",
+  "at": "2026-11-29T08:54+09:00",
+  "publish_at": "2026-11-29T11:17:00+09:00",
+  "extra": true
+ },
+ "cg-tachiuo-kari": {
+  "youtube": "M9GknThwC2A",
+  "at": "2026-11-29T19:57+09:00"
+ },
+ "cg-tairaba-awasenai": {
+  "youtube": "5wEOiTJxQsg",
+  "at": "2026-11-29T20:06+09:00"
+ },
+ "cg-komase": {
+  "youtube": "lflqbdmlV-k",
+  "at": "2026-11-29T20:21+09:00"
+ },
+ "cg-tiprun": {
+  "youtube": "i80SJXiw_o4",
+  "at": "2026-11-29T20:31+09:00"
+ },
+ "cg-neuo-fuyu": {
+  "youtube": "LUPkE51rRdE",
+  "at": "2026-11-29T20:41+09:00"
+ },
+ "cg-katsuo": {
+  "youtube": "7HyogcKB0u8",
+  "at": "2026-11-30T03:03+09:00"
+ },
+ "long-nakama-quiz": {
+  "youtube": "knv2TxnkuWQ",
+  "at": "2026-11-30T04:28+09:00"
+ },
+ "long-shun-quiz": {
+  "youtube": "THVZz99yodE",
+  "at": "2026-11-30T06:57+09:00"
+ },
+ "cg-doko-massugu": {
+  "youtube": "8GZDMkRLZ2c",
+  "at": "2026-11-30T20:33+09:00"
+ },
+ "cg-tairaba-awasenai2": {
+  "youtube": "qNVRcWkWf5M",
+  "at": "2026-11-30T22:26+09:00"
+ },
+ "cg-komase2": {
+  "youtube": "DTFmY7L51C4",
+  "at": "2026-12-01T02:32+09:00"
+ },
+ "cg-tiprun2": {
+  "youtube": "u_2gPDVW53U",
+  "at": "2026-12-01T02:38+09:00"
+ },
+ "cg-neuo-fuyu2": {
+  "youtube": "Cg3Kr9Br7k0",
+  "at": "2026-12-01T02:47+09:00"
+ },
+ "cg-doko-ashimoto": {
+  "youtube": "sJyGjfGCvaU",
+  "at": "2026-12-02T06:23+09:00"
+ },
+ "cg-nimaishio": {
+  "youtube": "kK80nAY7t0c",
+  "at": "2026-12-02T16:05+09:00"
+ },
+ "cg-nayami-tonari": {
+  "youtube": "CH6Ecfyce8s",
+  "at": "2026-12-03T19:39+09:00",
+  "extra": true
+ },
+ "cg-ikanago": {
+  "youtube": "Xqk8Q7ADRhA",
+  "at": "2026-12-03T20:48+09:00"
+ },
+ "cg-shio-tsuki": {
+  "youtube": "r0ggH73E3aQ",
+  "at": "2026-12-04T00:16+09:00"
+ },
+ "cg-nayami-kakaranai": {
+  "youtube": "MU8iM586k7Y",
+  "at": "2026-12-04T18:46+09:00",
+  "extra": true
+ },
+ "cg-hirame-me": {
+  "youtube": "ij6DSNzlfVk",
+  "at": "2026-12-05T03:10+09:00"
+ },
+ "cg-doko-gyoko": {
+  "youtube": "GFjOvxgxAE8",
+  "at": "2026-12-05T04:55+09:00"
+ },
+ "cg-kawa-amago": {
+  "youtube": "8vX2IWwWy_M",
+  "at": "2026-12-05T20:32+09:00",
+  "kawa": true
+ },
+ "cg-doko-uchisoto": {
+  "youtube": "qLm8eSoJFHI",
+  "at": "2026-12-06T03:13+09:00"
+ },
+ "cg-houryu": {
+  "youtube": "LMnXMeGnYdM",
+  "at": "2026-12-07T03:05+09:00"
+ },
+ "cg-fune-sawara": {
+  "youtube": "nQzdcKThXNM",
+  "at": "2026-12-08T08:00+09:00"
+ },
+ "cg-nayami-asamazume": {
+  "youtube": "3v7Ch0QxoFI",
+  "at": "2026-12-09T06:35+09:00"
+ },
+ "cg-jiseki": {
+  "youtube": "WWe9zyOFsok",
+  "at": "2026-12-10T09:17+09:00"
+ },
+ "cg-doko-kanman": {
+  "youtube": "veP_1_bchF4",
+  "at": "2026-12-11T18:17+09:00",
+  "publish_at": "2026-12-11T09:17:00Z",
+  "scheduled": true
+ },
+ "cg-suzuki-kawa": {
+  "youtube": "fKPq7cc4UJw",
+  "at": "2026-12-12T18:17+09:00",
+  "publish_at": "2026-12-12T09:17:00Z",
+  "scheduled": true
+ },
+ "cg-fune-ito": {
+  "youtube": "3QXW_MPBULM",
+  "at": "2026-12-16T18:17+09:00",
+  "publish_at": "2026-12-16T09:17:00Z",
+  "scheduled": true
+ },
+ "cg-kawa-ayu": {
+  "youtube": "1u5dF61cSGg",
+  "at": "2026-12-19T12:17+09:00",
+  "kawa": true,
+  "publish_at": "2026-12-19T03:17:00Z",
+  "scheduled": true
+ },
+ "cg-ito-mieru": {
+  "youtube": "20-Hsdm5pGs",
+  "at": "2026-12-19T18:17+09:00",
+  "publish_at": "2026-12-19T09:17:00Z",
+  "scheduled": true
+ },
+ "cg-kanpa": {
+  "youtube": "KdE2PomvNsQ",
+  "at": "2026-12-26T18:17+09:00",
+  "publish_at": "2026-12-26T18:17:00+09:00",
+  "scheduled": true
+ },
+ "cg-doko-kado": {
+  "youtube": "JTK8vFzZNz8",
+  "at": "2026-12-23T18:17+09:00",
+  "publish_at": "2026-12-23T18:17:00+09:00",
+  "scheduled": true
+ }
+}

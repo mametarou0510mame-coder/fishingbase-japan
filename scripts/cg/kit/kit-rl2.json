@@ -1,0 +1,22 @@
+{
+ "title": "実物に近いエギ・サビキ・コマセカゴ・フカセの見本（動画にはしない。2026-11-29 第2段）",
+ "video": {
+  "scenes": [
+   {"type": "kit_rl2_egi", "nocap": true, "min": 6, "lines": ["エギの見本です。"]},
+   {"type": "kit_rl2_egi", "nocap": true, "min": 6, "view": "kanna", "lines": ["カンナの拡大です。"]},
+   {"type": "kit_rl2_hug", "nocap": true, "min": 6, "lines": ["アオリイカがエギを抱いた見本です。"]},
+   {"type": "kit_rl2_hug", "nocap": true, "min": 6, "view": "close", "lines": ["カンナが掛かる所の拡大です。"]},
+   {"type": "kit_rl2_sabiki", "nocap": true, "min": 6, "lines": ["サビキの針の見本です。"]},
+   {"type": "kit_rl2_sabiki", "nocap": true, "min": 6, "skin": "skin", "lines": ["スキンの見本です。"]},
+   {"type": "kit_rl2_sb_hit", "nocap": true, "min": 6, "lines": ["アジの口にサビキの針が掛かった見本です。"]},
+   {"type": "kit_rl2_sb_hit", "nocap": true, "min": 6, "view": "mouth", "lines": ["口元の拡大です。"]},
+   {"type": "kit_rl2_cage", "nocap": true, "min": 6, "lines": ["コマセカゴの見本です。"]},
+   {"type": "kit_rl2_fukase", "nocap": true, "min": 6, "lines": ["フカセ仕掛けの見本です。"]},
+   {"type": "kit_rl2_fukase", "nocap": true, "min": 6, "view": "bait", "lines": ["付けエサの拡大です。"]},
+   {"type": "kit_rl2_fs_hit", "nocap": true, "min": 6, "fish": "kuchibuto", "lines": ["グレの口にフカセの針が掛かった見本です。"]},
+   {"type": "kit_rl2_fs_hit", "nocap": true, "min": 6, "fish": "kuchibuto", "view": "mouth", "lines": ["口元の拡大です。"]},
+   {"type": "kit_rl2_fs_hit", "nocap": true, "min": 6, "fish": "kurodai", "lines": ["チヌの口にフカセの針が掛かった見本です。"]},
+   {"type": "kit_rl2_fs_hit", "nocap": true, "min": 6, "fish": "kurodai", "view": "mouth", "lines": ["口元の拡大です。"]}
+  ]
+ }
+}

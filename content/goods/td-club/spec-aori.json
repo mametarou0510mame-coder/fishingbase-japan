@@ -1,0 +1,506 @@
+{
+ "materials": [
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ）ドライTシャツ",
+   "texture": "content/goods/td-club/print/aori-mono-light-tee.png",
+   "price": 300,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|mono|light|tee",
+   "products": [
+    {
+     "itemId": 910,
+     "exemplaryItemVariantId": 5780,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "material_id": 21384435,
+   "created_prices": [
+    [
+     "united-athle-4-1oz-dry-athletic-t-shirt-for-shop",
+     2560,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ）ロングTシャツ",
+   "texture": "content/goods/td-club/print/front-text-light.png",
+   "price": 470,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|mono|light|longt",
+   "products": [
+    {
+     "itemId": 15,
+     "exemplaryItemVariantId": 623,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-mono-light-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384436
+   ],
+   "material_id": 21387737,
+   "created_prices": [
+    [
+     "long-sleeve-t-shirt",
+     4180,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ）パーカー",
+   "texture": "content/goods/td-club/print/front-text-light.png",
+   "price": 485,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|mono|light|hoodie",
+   "products": [
+    {
+     "itemId": 9,
+     "exemplaryItemVariantId": 466,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-mono-light-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384438
+   ],
+   "material_id": 21387740,
+   "created_prices": [
+    [
+     "hoodie",
+     5544,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ）キャップ",
+   "texture": "content/goods/td-club/print/aori-mono-light-cap.png",
+   "price": 219,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|mono|light|cap",
+   "products": [
+    {
+     "itemId": 1378,
+     "exemplaryItemVariantId": 7769,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "old_material_ids": [
+    21384440,
+    21387742
+   ],
+   "material_id": 21388623,
+   "created_prices": [
+    [
+     "toms-club-cap-for-shop",
+     1817,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ・濃い色用）ドライTシャツ",
+   "texture": "content/goods/td-club/print/aori-mono-dark-tee.png",
+   "price": 300,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|mono|dark|tee",
+   "products": [
+    {
+     "itemId": 910,
+     "exemplaryItemVariantId": 5782,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "material_id": 21384441,
+   "created_prices": [
+    [
+     "united-athle-4-1oz-dry-athletic-t-shirt-for-shop",
+     2560,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ・濃い色用）ロングTシャツ",
+   "texture": "content/goods/td-club/print/front-text-dark.png",
+   "price": 513,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|mono|dark|longt",
+   "products": [
+    {
+     "itemId": 15,
+     "exemplaryItemVariantId": 626,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-mono-dark-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384442
+   ],
+   "material_id": 21387743,
+   "created_prices": [
+    [
+     "long-sleeve-t-shirt",
+     4908,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ・濃い色用）パーカー",
+   "texture": "content/goods/td-club/print/front-text-dark.png",
+   "price": 551,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|mono|dark|hoodie",
+   "products": [
+    {
+     "itemId": 9,
+     "exemplaryItemVariantId": 492,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-mono-dark-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384445
+   ],
+   "material_id": 21387750,
+   "created_prices": [
+    [
+     "hoodie",
+     6180,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ・濃い色用）キャップ",
+   "texture": "content/goods/td-club/print/aori-mono-dark-cap.png",
+   "price": 219,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|mono|dark|cap",
+   "products": [
+    {
+     "itemId": 1378,
+     "exemplaryItemVariantId": 7773,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "old_material_ids": [
+    21384448,
+    21387753
+   ],
+   "material_id": 21388624,
+   "created_prices": [
+    [
+     "toms-club-cap-for-shop",
+     1817,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（モノクロ）ステッカー",
+   "texture": "content/goods/td-club/print/aori-mono-light-art.png",
+   "price": 78,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※ステッカーです。",
+   "key": "aori|mono|light|sticker",
+   "products": [
+    {
+     "itemId": 11,
+     "exemplaryItemVariantId": 606,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "material_id": 21384450,
+   "created_prices": [
+    [
+     "sticker",
+     544,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー）ドライTシャツ",
+   "texture": "content/goods/td-club/print/aori-color-light-tee.png",
+   "price": 300,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|color|light|tee",
+   "products": [
+    {
+     "itemId": 910,
+     "exemplaryItemVariantId": 5780,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "material_id": 21384452,
+   "created_prices": [
+    [
+     "united-athle-4-1oz-dry-athletic-t-shirt-for-shop",
+     2560,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー）ロングTシャツ",
+   "texture": "content/goods/td-club/print/front-text-light.png",
+   "price": 470,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|color|light|longt",
+   "products": [
+    {
+     "itemId": 15,
+     "exemplaryItemVariantId": 623,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-color-light-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384453
+   ],
+   "material_id": 21387754,
+   "created_prices": [
+    [
+     "long-sleeve-t-shirt",
+     4180,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー）パーカー",
+   "texture": "content/goods/td-club/print/front-text-light.png",
+   "price": 485,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|color|light|hoodie",
+   "products": [
+    {
+     "itemId": 9,
+     "exemplaryItemVariantId": 466,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-color-light-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384456
+   ],
+   "material_id": 21387756,
+   "created_prices": [
+    [
+     "hoodie",
+     5544,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー）キャップ",
+   "texture": "content/goods/td-club/print/aori-color-light-cap.png",
+   "price": 219,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※明るい色の服向け（黒いロゴ）のページです。",
+   "key": "aori|color|light|cap",
+   "products": [
+    {
+     "itemId": 1378,
+     "exemplaryItemVariantId": 7769,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "old_material_ids": [
+    21384459,
+    21387760
+   ],
+   "material_id": 21388626,
+   "created_prices": [
+    [
+     "toms-club-cap-for-shop",
+     1817,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー・濃い色用）ドライTシャツ",
+   "texture": "content/goods/td-club/print/aori-color-dark-tee.png",
+   "price": 300,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|color|dark|tee",
+   "products": [
+    {
+     "itemId": 910,
+     "exemplaryItemVariantId": 5782,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "material_id": 21384460,
+   "created_prices": [
+    [
+     "united-athle-4-1oz-dry-athletic-t-shirt-for-shop",
+     2560,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー・濃い色用）ロングTシャツ",
+   "texture": "content/goods/td-club/print/front-text-dark.png",
+   "price": 513,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|color|dark|longt",
+   "products": [
+    {
+     "itemId": 15,
+     "exemplaryItemVariantId": 626,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-color-dark-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384462
+   ],
+   "material_id": 21387761,
+   "created_prices": [
+    [
+     "long-sleeve-t-shirt",
+     4908,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー・濃い色用）パーカー",
+   "texture": "content/goods/td-club/print/front-text-dark.png",
+   "price": 551,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|color|dark|hoodie",
+   "products": [
+    {
+     "itemId": 9,
+     "exemplaryItemVariantId": 492,
+     "published": false,
+     "resizeMode": "contain",
+     "sub_materials": [
+      {
+       "texture": "content/goods/td-club/print/aori-color-dark-back.png",
+       "printSide": "back"
+      }
+     ]
+    }
+   ],
+   "old_material_ids": [
+    21384464
+   ],
+   "material_id": 21387764,
+   "created_prices": [
+    [
+     "hoodie",
+     6180,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー・濃い色用）キャップ",
+   "texture": "content/goods/td-club/print/aori-color-dark-cap.png",
+   "price": 219,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※濃い色の服向け（白いロゴ）のページです。",
+   "key": "aori|color|dark|cap",
+   "products": [
+    {
+     "itemId": 1378,
+     "exemplaryItemVariantId": 7773,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "old_material_ids": [
+    21384466,
+    21387767
+   ],
+   "material_id": 21388627,
+   "created_prices": [
+    [
+     "toms-club-cap-for-shop",
+     1817,
+     null
+    ]
+   ]
+  },
+  {
+   "title": "ANGLER'S CLUB アオリイカ（カラー）ステッカー",
+   "texture": "content/goods/td-club/print/aori-color-light-art.png",
+   "price": 78,
+   "description": "TSUREDOKI ANGLER'S CLUB（ツレドキ アングラーズクラブ）。関西の釣れる時間がわかるサイト「ツレドキ」のオリジナル。釣り針とTDのロゴに、ポリゴン（多面体）風のアオリイカ。仲間と魚種ちがいでそろえられるシリーズです。\n\n※ステッカーです。",
+   "key": "aori|color|light|sticker",
+   "products": [
+    {
+     "itemId": 11,
+     "exemplaryItemVariantId": 606,
+     "published": false,
+     "resizeMode": "contain"
+    }
+   ],
+   "material_id": 21384468,
+   "created_prices": [
+    [
+     "sticker",
+     544,
+     null
+    ]
+   ]
+  }
+ ]
+}
