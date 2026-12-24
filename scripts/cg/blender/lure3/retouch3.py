@@ -50,9 +50,17 @@ def teeth(P,dy,h,step,k):
         acc+=np.hypot(q[0]-p[0],q[1]-p[1])
         if acc>=step: acc=0; d.polygon([((p[0]-2.4)*3,(p[1]+dy)*3),((p[0]+2.4)*3,(p[1]+dy)*3),((p[0]-1)*3,(p[1]+dy+h)*3)],fill=255)
     mix([240,238,226],np.asarray(L.resize((W,H),Image.LANCZOS))/255.*k*(al>20))
-teeth(up[90:190],3,4,6,.22); teeth(lo[40:260],-4,-4,6,.22)
+
 z=(x<75)&(y>846)&(y<885)&(al>0); inp(z&(rgb.max(2)<60),5); mix([86,96,96],np.exp(-((x-44)/34)**4-((y-866)/20)**4)*.8*(al>0)); mix([150,158,158],g(40,857,20,5)*.6*(al>0))
 # 光：上から青白く、下は暗く締める
 top=np.clip((520-y)/360,0,1); rgb*=(1+.18*top-.22*np.clip((y-600)/260,0,1)*(x>300))[...,None]; rgb=128+(rgb-128)*1.12
+# 上あごの先：灰色のもやを肌の色にして、角を丸く
+mix(np.array([92,104,84],np.float32)*(1+.5*blur(np.random.default_rng(7).normal(0,1,(H,W)),2.5))[...,None],np.clip(1-(x-(2+(614-y)*.25))/62,0,1)*(y>380)*(y<622)*.55*(al>0))
+al*=1-((x<34)&(y>585)&(((x-34)/33)**2+((y-585)/34)**2>1)&(y<640)&(x<34)).astype(np.float32); al=np.where((x<44)&(y>560)&(y<640),blur(al,1.3),al)
+mix([150,158,152],line(spl([(3,592),(12,608),(34,617)]),4,1.2)*(al>60)*.8)
+# 額の丸いふくらみを減らして、とがった顔に（輪郭を内側へ寄せる）
+P0,P1=np.array([2.,612.]),np.array([500.,168.]); Lc=np.hypot(*(P1-P0)); cx,cy=(P1-P0)/Lc; nx,ny=cy,-cx
+u=(x-P0[0])*cx+(y-P0[1])*cy; d=(x-P0[0])*nx+(y-P0[1])*ny; wu=np.sin(np.pi*np.clip(u/Lc,0,1))**1.2; k=np.clip((d+80)/135,0,1.6); dd=48*wu*k**1.6
+mx,my=(x+nx*dd).astype(np.float32),(y+ny*dd).astype(np.float32); im=np.dstack([np.clip(rgb,0,255)*al[...,None]/255,al]).astype(np.float32); im=cv2.remap(im,mx,my,cv2.INTER_CUBIC,borderValue=0); al=np.clip(im[...,3],0,255); rgb=im[...,:3]/np.maximum(al[...,None]/255,1e-3)
 Image.fromarray(np.dstack([np.clip(rgb,0,255),np.clip(al,0,255)]).astype(np.uint8)).save("fish5/P.png")
 b=Image.new("RGBA",(W,H),(11,90,120,255)); b.alpha_composite(Image.open("fish5/P.png")); b.convert("RGB").save("f.jpg",quality=92)

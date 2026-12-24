@@ -63,8 +63,8 @@ def A2(lines=(("止めた瞬間の",92,WT,118),("水中の動き",124,YL,232)),t
     f=cut("fish5/P.png"); f=motion(grade(f.resize((w,int(f.height*w/f.width)),Image.LANCZOS),con=1.08,sat=1.1),70,-.3,.55).rotate(rot,expand=True,resample=Image.BICUBIC); put(b,f,*at)
     streaks(b,1000,60,a,8,8,(100,260),120,100)
     m=cut("cut/%s.png"%jn); full=Image.open("cut/%s.png"%jn); bb=full.split()[3].point(lambda v:255 if v>8 else 0).getbbox(); sc=jj[0]/m.width; ex,ey=(eye[0]-bb[0])*sc,(eye[1]-bb[1])*sc
-    j=grade(fit(m,jj[0]),(1.06,1.08,1.09),1.18,1.12); hw,hh=j.width/2,j.height/2; q=math.radians(jj[3]); ex,ey=ex-hw,ey-hh; ex,ey=ex*math.cos(q)+ey*math.sin(q),-ex*math.sin(q)+ey*math.cos(q); j=j.rotate(jj[3],expand=True,resample=Image.BICUBIC); X,Y=jj[1],jj[2]; ex,ey=X+j.width/2+ex,Y+j.height/2+ey
-    curve(b,[(ex,ey),(ex-30,ey+60),(ex-90,ey+20),(-60,ey-60)],3)
+    j=grade(fit(m,jj[0]),(1.06,1.08,1.09),1.18,1.12); hw,hh=j.width/2,j.height/2; q=math.radians(jj[3]); ex,ey=ex-hw,ey-hh; ex,ey=ex*math.cos(q)+ey*math.sin(q),-ex*math.sin(q)+ey*math.cos(q); n_=np.asarray(j).astype(np.float32); k_=np.clip((np.arange(j.width)-j.width*.90)/(j.width*.10),0,1)[None,:,None]; n_[...,:3]*=1-.5*k_; j=Image.fromarray(n_.astype(np.uint8)); j=j.rotate(jj[3],expand=True,resample=Image.BICUBIC); X,Y=jj[1],jj[2]; ex,ey=X+j.width/2+ex,Y+j.height/2+ey
+    curve(b,[(ex,ey),(ex-30,ey+60),(ex-90,ey+20),(-60,ey-60)],4)
     sh=Image.new("RGBA",j.size,(0,12,24,255)); sh.putalpha(j.split()[3].point(lambda v:int(v*.6))); sb=Image.new("RGBA",(W,H)); put(sb,sh,X+12,Y+22); b.alpha_composite(sb.filter(ImageFilter.GaussianBlur(12))); put(b,j,X,Y)
     spray(b,[(X+j.width-10,Y+60),(760,660),(960,600),(1180,480)],150,4); spray(b,[(1010,430),(1180,300),(1300,200)],60,6,4,30)
     dark(b,560,90) if 0 else None

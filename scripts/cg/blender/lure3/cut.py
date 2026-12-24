@@ -5,7 +5,7 @@ k, out = sys.argv[1:3]; ya, pi_, ro = [math.radians(float(v)) for v in sys.argv[
 bpy.ops.wm.read_factory_settings(use_empty=True); import models; r = models.build(k); sc = bpy.context.scene
 root = bpy.data.objects.new("r", None); sc.collection.objects.link(root)
 for o in r["parts"]: o.parent = root
-for i, (e, _) in enumerate(r["swing"]): e.parent = root; e.rotation_euler = (0, .05*(-1 if i else 1), hk if i else .20) if k == "jig" else (.25*(1 if i else -1), .3, hk*(1 if i else .8))
+for i, (e, _) in enumerate(r["swing"]): e.parent = root; e.rotation_euler = (0, .05*(-1 if i else 1), hk if i else -.04) if k == "jig" else (.25*(1 if i else -1), .3, hk*(1 if i else .8))
 root.matrix_world = Matrix.Rotation(ya, 4, "Z")@Matrix.Rotation(-pi_, 4, "Y")@Matrix.Rotation(math.pi/2, 4, "X")@Matrix.Rotation(ro, 4, "X")
 sc.render.engine = "CYCLES"; sc.cycles.samples = 96; sc.cycles.use_denoising = True; sc.render.resolution_x = W; sc.render.resolution_y = H; sc.render.film_transparent = True; sc.render.image_settings.color_mode = "RGBA"
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - High Contrast"; sc.view_settings.exposure = .0
