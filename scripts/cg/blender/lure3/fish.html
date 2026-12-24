@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script></head><body style="margin:0;background:transparent"><script type="module">
+import * as THREE from "three"; import { loadFish, createFish } from "./vendor/fishkit/fish-kit.js";
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); R.setClearColor(0,0); R.outputColorSpace=THREE.SRGBColorSpace; R.toneMapping=THREE.ACESFilmicToneMapping; document.body.appendChild(R.domElement);
+await loadFish("./vendor/fishkit/fish/",["buri","hiramasa","seabass"]);
+window.shot=(o)=>{ // o:{id,cm,W,H,fov,cam:[x,y,z],at:[..],mouth,t,sky,sun,fill,up,rot}
+  R.setPixelRatio(1); R.setSize(o.W,o.H); const s=new THREE.Scene(); const f=createFish(o.id,o.cm); s.add(f.object); f.setMotion(o.mo||"swim"); for(let i=0;i<(o.n||40);i++) f.update(1/30);
+  f.object.rotation.set(...(o.rot||[0,0,0])); f.mesh.mouth&&f.mesh.mouth(f.mesh.mouthMax*(o.mouth??1)); if(f.mesh.gill) f.mesh.gill(o.gill??.5);
+  // 水中の環境光（上は明るい青、下は暗い）
+  const c=document.createElement("canvas"); c.width=16;c.height=64; const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,64); gr.addColorStop(0,"#dff6ff");gr.addColorStop(.35,"#5fb4cf");gr.addColorStop(.6,"#1d6f8c");gr.addColorStop(1,"#0a3850"); g.fillStyle=gr;g.fillRect(0,0,16,64);
+  const tx=new THREE.CanvasTexture(c); tx.mapping=THREE.EquirectangularReflectionMapping; tx.colorSpace=THREE.SRGBColorSpace; const pm=new THREE.PMREMGenerator(R); s.environment=pm.fromEquirectangular(tx).texture; s.environmentIntensity=o.env??1.1;
+  const d=new THREE.DirectionalLight(0xe8fbff,o.sun??3); d.position.set(...(o.sunp||[.6,2,1])); s.add(d); const d2=new THREE.DirectionalLight(0xffffff,o.fill??1); 
+  const cam=new THREE.PerspectiveCamera(o.fov||35,o.W/o.H,.01,50); if(o.up)cam.up.set(...o.up); cam.position.set(...o.cam); cam.lookAt(...o.at); d2.position.copy(cam.position); s.add(d2);
+  R.toneMappingExposure=o.exp??1.1; R.render(s,cam); const m=f.getMouth(); return {png:R.domElement.toDataURL("image/png"),mouth:m.clone().project(cam).toArray(),max:f.mesh.mouthMax,m:m.toArray()}; };
+window.ready=1;
+</script></body></html>

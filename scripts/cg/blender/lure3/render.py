@@ -1,7 +1,7 @@
 # 試作の書き出し（bpy・Cycles CPU）： python3 render.py jig|minnow|tight|pencil 開始 終了 出力先 [samples]
 import bpy, sys, math, os, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)),".."))
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import lures
 from lures import sweep, body_geo, treble_geo, hook_geo, _mesh
 from mathutils import Matrix, Vector
@@ -60,6 +60,9 @@ import models
 KIND={"jig":"jig","minnow":"minnow","tight":"minnow","pencil":"pencil"}[SHOT]; MD=models.build(KIND,fogged); L=MD["L"]; EYE=Vector(MD["eye"]); parts=MD["parts"]; swing=MD["swing"]
 for e,_ in swing: e.parent=root
 for o in parts: o.parent=root
+if os.environ.get("HIDE"):   # サムネの背景用：ルアーと糸を消す
+    for o in bpy.data.objects:
+        if o.type=="MESH": o.hide_render=True
 # ---- 動き（計算の結果）→ 位置と向き
 o=D[{"jig":"jig","minnow":"ms","tight":"mt","pencil":"pencil"}[SHOT]]; T=o[:,0]
 def at(t,c): return float(np.interp(t,T,o[:,c]))
@@ -225,4 +228,4 @@ for f in range(F0,min(F1,NF)+1,STEP):
             ob.keyframe_insert("location",frame=f+df); ob.keyframe_insert("rotation_quaternion" if ob.rotation_mode=="QUATERNION" else "rotation_euler",frame=f+df)
     setall(t); sc.frame_set(f); line(t,pose(t))
     z=wave(X.ravel(),Y.ravel(),t); co=np.stack([X.ravel(),Y.ravel(),z],-1); sm.vertices.foreach_set("co",co.ravel()); sm.update(); gm.node_tree.nodes["V"].inputs[1].default_value=(t*.12,t*.05,t*.45); smat.node_tree.nodes["W"].inputs["W"].default_value=t*.6
-    bubbles(t); school(t); sway(t); t0=time.time(); sc.render.filepath=f"{OUT}/{f:04d}.png"; bpy.ops.render.render(write_still=True); print("F",f,round(time.time()-t0,1),flush=True)
+    bubbles(t); school(t); sway(t); lo.hide_render=bool(os.environ.get("HIDE")); t0=time.time(); sc.render.filepath=f"{OUT}/{f:04d}.png"; bpy.ops.render.render(write_still=True); print("F",f,round(time.time()-t0,1),flush=True)
