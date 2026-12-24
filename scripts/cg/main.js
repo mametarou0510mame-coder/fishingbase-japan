@@ -35081,7 +35081,7 @@ function sdSea(T, o = {}) {
     const a = r(), b = r(), c = r(), L = o.quay ? 22 : 60, x1 = o.quay ? 4 : 30, s = i < n ? 0.05 + 0.11 * c * c : 0;
     const x = x1 - L + ((((a * L + (o.adv ?? 0) * (0.85 + 0.3 * b)) % L) + L) % L), z = o.along !== undefined ? -25 + ((((b * 30 + (o.adv2 ?? 0) * (0.85 + 0.3 * a)) % 30) + 30) % 30) : o.quay ? 5 - 30 * b : 9 - 40 * b;
     const ed = Math.min(1, (x - (x1 - L)) / 1.5, o.quay ? 1 : (x1 - x) / 1.5);
-    m.compose(V(x + 0.12 * Math.sin(T * 0.5 + i), 0.05 + 0.02 * Math.sin(T * 1.3 + i), z + 0.1 * Math.cos(T * 0.4 + i * 2)), Q, V(1, 1, 1 + 9 * (o.along ?? 0)).multiplyScalar(Math.max(0.0001, s * ed)));
+    m.compose(V(x + 0.12 * Math.sin(T * 0.5 + i), 0.05 + 0.02 * Math.sin(T * 1.3 + i), z + 0.1 * Math.cos(T * 0.4 + i * 2)), Q, V(1 - 0.5 * (o.along ?? 0), 1, 1 + 4.5 * (o.along ?? 0)).multiplyScalar(Math.max(0.0001, s * ed)));
     g.bub.setMatrixAt(i, m);
   }
   g.bub.instanceMatrix.needsUpdate = true;
@@ -35164,8 +35164,8 @@ const SD_CHIP = "rgba(2,16,28,.82)", SD_BLUE = "#7fe9ff";
 Object.assign(SHOTS, {
   // つかみ：同じ時刻の2つの海
   sd_hook(t, d, s, k) {
-    const T = t + 8, P = PORTRAIT, k1 = s._k1 ?? 4, k2 = s._k2 ?? 8, op = Math.max(1 - ease((t - 2.1) / 0.5), ease((t - k2 + 0.25) / 0.7)), cold = t < 2.1; // 最初の2秒は2つの海をならべて見せる
-    const calm = (asp) => { sdSea(T, { quay: true, rough: 0, foam: 0, bub: 90, adv: 0.25 * Math.sin(T * 0.2) }); sdLook(SDp(-5.2 + 0.05 * t, 4.2, 6.5 - 0.1 * t), SDp(1.4, 1.0, -9), 48, asp); };
+    const T = t + 8, P = PORTRAIT, k1 = s._k1 ?? 4, k2 = s._k2 ?? 8, op = Math.max(1 - ease((t - 2.8) / 0.5), ease((t - k2 + 0.25) / 0.7)), cold = t < 2.8; // 最初の3秒は2つの海をならべて見せる
+    const calm = (asp) => { sdSea(T, { quay: true, rough: 0, foam: 0, bub: 90, adv: 0.25 * Math.sin(T * 0.2) }); sdLook(SDp(-5.2 + 0.12 * t, 4.2 - 0.06 * t, 6.5 - 0.3 * t), SDp(1.4, 1.0, -9), 48, asp); };
     const race = (asp) => { sdSea(T, { bridge: true, rough: 1, foam: 1, adv: -5.2 * T }); sdLook(SDp(3 - 0.15 * (cold ? t : t - k2), 3.4, 12 - 0.12 * (cold ? t : t - k2)), SDp(-1, 3.6, -40), 50, asp); };
     if (op <= 0.01) { calm(0); sdSeaEnd(); }
     else if (P) sdSplit(calm, race, lerp(0.999, 0.5, op));
@@ -35174,9 +35174,12 @@ Object.assign(SHOTS, {
     const cl = P ? [W / 2, 330, 74] : [W / 2, 150, 92];
     sdClock(SD_HI, ...cl, fadeIn(t, 0, 0.2), { sub: "1月9日　神戸 満潮" });
     const lx = P ? W / 2 : W * lerp(0.5, 0.25, op), ly = P ? lerp(H * 0.72, H * 0.42, op) : 800;
-    if (k >= 1) imPop("潮が<span style='color:" + IM_OK + "'>止まるころ</span>…？", lx, ly, lerp(110, 84, op), (t - k1 - 1.4) / 0.35, { py: P });
-    if (t < 2.6) imPop("同じ時刻の、<span style='color:" + IM_Q + "'>2つの海</span>", W / 2, P ? H * 0.44 : 560, P ? 104 : 130, (t - 0.1) / 0.3, { al: 1 - fadeIn(t, 2.1, 0.3), py: P });
-    imPop("潮見表のイメージ", lx, P ? ly + 90 : ly + 105, P ? 50 : 42, t > 3 && op > 0.3 ? 1 : 0, { bg: SD_CHIP, py: P });
+    const tStop = Math.max(k1 + 1.4, 3.3);
+    if (k < 1) imPop("神戸は、<span style='color:#ffd166'>満潮</span>", lx, ly, 120, (t - 3.2) / 0.35, { py: P });
+    else if (t < tStop && k1 > 2) imPop("神戸は、<span style='color:#ffd166'>満潮</span>", lx, ly, 120, 1, { py: P });
+    if (k >= 1) imPop("潮が<span style='color:" + IM_OK + "'>止まるころ</span>…？", lx, ly, lerp(110, 84, op), (t - tStop) / 0.35, { py: P });
+    if (t < 3.2) imPop("同じ時刻の、<span style='color:" + IM_Q + "'>2つの海</span>", W / 2, P ? H * 0.44 : 560, P ? 104 : 130, (t - 0.1) / 0.3, { al: 1 - fadeIn(t, 2.8, 0.3), py: P });
+    imPop("潮見表のイメージ", lx, P ? ly + 90 : ly + 105, P ? 50 : 42, t > 4 && op > 0.3 ? 1 : 0, { bg: SD_CHIP, py: P });
     if (k >= 2) {
       const rx = P ? W / 2 : W * 0.75, ry = P ? H * 0.68 : 800;
       imPop("<span style='color:" + IM_Q + "'>いちばん速い</span>ころ", rx, ry, P ? 118 : 92, (t - k2 - 2.2) / 0.35, { py: P });
@@ -35252,7 +35255,7 @@ Object.assign(SHOTS, {
     sdSecCam(0, 6);
     imTop(0.55);
     const xE = P ? 13 : 25, xW = P ? -13 : -25, st = clamp01(1 - Math.abs(c) / 0.12);
-    sdTag(SDp(xE, q.hE, 7), t < k2 - 0.6 ? "東 ▼ 下がる" : "東・神戸 干潮へ", 1, { dy: -75, col: "#ffd166" }); sdTag(SDp(xW, q.hW, 7), h > SD_W ? "西・満潮をすぎた" : "西 ▲ 上がる", 1, { dy: -75, col: SD_BLUE });
+    sdTag(SDp(xE, q.hE, 7), t < k2 - 0.6 ? "東 ▼ 下がる" : h > SD_LO - 0.05 ? "東・神戸 干潮" : "東・神戸 干潮へ", 1, { dy: -75, col: "#ffd166" }); sdTag(SDp(xW, q.hW, 7), h > SD_W ? "西・満潮をすぎた" : "西 ▲ 上がる", 1, { dy: -75, col: SD_BLUE });
     sdArrow(SDp(0, -6.5, 7), c < 0 ? -1 : 1, clamp01((Math.abs(c) - 0.1) / 0.25), 200 + 380 * Math.abs(c), c < 0 ? "#7fe9ff" : "#ffb45e");
     sdClock(h, W / 2, P ? 360 : 330, P ? 80 : 78, 1, { about: t > 0.8, sub: st > 0.5 ? "流れが止まる" : c < 0 ? "西へ流れる" : "東へ流れる", col: st > 0.5 ? "#7dffb0" : c < 0 ? SD_BLUE : "#ffcf9a" });
     if (k < 1) imPop("時計を<span style='color:" + IM_Q + "'>進める</span>", W / 2, P ? 180 : 170, 84, (t - 0.4) / 0.3);
@@ -35314,7 +35317,7 @@ Object.assign(SHOTS, {
     const T = t + 120, P = PORTRAIT, k1 = s._k1 ?? 5;
     sdSea(T, { bridge: true, rough: 0.55, foam: 0.6, adv: -2.6 * T }); look(SDp(-3 + 0.15 * t, 3.6, 12), SDp(P ? 0 : -6, P ? -4 : 3.2, -40), 48); sdSeaEnd();
     imFlash((1 - t / 0.3) * 0.55); imTop(0.55);
-    const rows = [["いまの流れの向き", "西へ", 0.4], ["流れの速さ", "例 4.0ノット", 1.6], ["次に止まる時刻", "例 11:30", 3.0], ["次にいちばん速い時刻", "例 14:40", 5.0]], up = 40 * (1 - ease((t - 0.2) / 0.6));
+    const rows = [["いまの流れの向き", "西へ", 0.4], ["流れの速さ", "例 4.0ノット", 1.6], ["次に止まる時刻", "例 11:30", 3.0], ["次にいちばん速い時刻", "例 13:50", 5.0]], up = 40 * (1 - ease((t - 0.2) / 0.6));
     html += `<div style="position:absolute;${P ? "left:190px;top:640px;width:700px" : `right:150px;top:${200 + up}px;width:690px`};background:#0c1b2b;border:12px solid #dfe6ec;border-radius:56px;padding:34px 30px 38px;box-shadow:0 24px 60px rgba(0,0,0,.5);opacity:${ease(t / 0.4)}">
       <div style="color:#9fdcff;font-size:36px;font-weight:900;text-align:center;margin-bottom:18px">明石海峡の潮の流れ（画面の例）</div>
       ${rows.map(([n, v, dt], i) => { const a = k >= 1 ? fadeIn(t, k1 + dt, 0.3) : 0, hi = i === 2; return `<div style="display:flex;justify-content:space-between;align-items:center;background:${hi && a > 0.5 ? IM_OK : "#fff"};color:${hi && a > 0.5 ? "#fff" : "#10345a"};border-radius:18px;padding:16px 22px;margin-top:14px;font-weight:900;opacity:${0.25 + 0.75 * a};transform:scale(${hi ? 1 + 0.03 * a : 1})"><span style="font-size:36px">${n}</span><span style="font-size:42px;opacity:${a}">${v}</span></div>`; }).join("")}</div>`;
@@ -35332,35 +35335,44 @@ Object.assign(SHOTS, {
       sdSea(T, { quay: true, bub: 230, along: 0, adv2: 0.2 * Math.sin(T * 0.2) });
       look(path(SDp(-5.5, 5.2, 6), SDp(-4.6, 4.3, 3.5), ease(t / d)), SDp(P ? 2.0 : 0.6, P ? 1.2 : 2.3, -8), 48); sdSeaEnd(); imFlash((1 - t / 0.3) * 0.55);
     } else { // 海の側から堤防を見る。左：止まっている／右：流れている
-      const op = ease((t - mv + 0.25) / 0.6), u = Math.max(0, t - mv), cam = (asp) => sdLook(SDp(-8.6 + 0.12 * (t - k1), 4.6, -6.2), SDp(4, 2.7, -6.2), 46, asp);
+      const op = ease((t - mv + 0.25) / 0.6), u = Math.max(0, t - mv), cam = (asp) => sdLook(SDp(-8.6 + 0.12 * (t - k1), 4.6, -6.2), SDp(4, 2.9, -6.2), 46, asp);
       const still = (asp) => { sdSea(T, { quay: true, bub: 230, along: 0, adv2: 0.15 * Math.sin(T * 0.2) }); cam(asp); }, run = (asp) => { sdSea(T, { quay: true, bub: 230, rough: 0.1, along: 1, adv2: 3.4 * u }); cam(asp); };
       if (op <= 0.01) { still(0); sdSeaEnd(); } else sdSplit(still, run, lerp(0.999, 0.5, op));
-      const lx = P ? W / 2 : W * lerp(0.5, 0.25, op), rx = P ? W / 2 : W * 0.75, ry = P ? H * 0.56 : 200;
-      imPop("<span style='color:" + IM_OK + "'>止まっている</span>", lx, 200, 92, (t - k1) / 0.35, { py: P }); imPop("潮見表に近い釣り場", lx, 315, 48, (t - k1 - 0.9) / 0.3, { bg: SD_CHIP, py: P });
-      imPop("<span style='color:" + IM_Q + "'>流れている</span>", rx, ry, 92, (t - mv - 0.3) / 0.35, { py: P }); imPop("時刻が、ずれているのかも", rx, ry + 115, 48, (t - mv - 1.2) / 0.3, { bg: SD_CHIP, py: P });
+      const lx = P ? W / 2 : W * lerp(0.5, 0.25, op), rx = P ? W / 2 : W * 0.75, ry = P ? H * 0.56 : 160;
+      imPop("<span style='color:" + IM_OK + "'>止まっている</span>", lx, 160, 92, (t - k1) / 0.35, { py: P }); imPop("潮見表に近い釣り場", lx, 262, 46, (t - k1 - 0.9) / 0.3, { bg: SD_CHIP, py: P });
+      imPop("<span style='color:" + IM_Q + "'>流れている</span>", rx, ry, 92, (t - mv - 0.3) / 0.35, { py: P }); imPop("時刻が、ずれているのかも", rx, ry + 102, 46, (t - mv - 1.2) / 0.3, { bg: SD_CHIP, py: P });
     }
     if (k < 1) { imPop("いつもの堤防では", W / 2, 195, 76, (t - 0.3) / 0.3); imPop("満潮の時刻に、<span style='color:" + IM_Q + "'>泡を見る</span>", W / 2, 310, 104, (t - (s._k0 ?? 0.6) - 3.2) / 0.35); }
-    imPop("風の弱い日に、何度か見くらべる", W / 2, P ? 1380 : 940, 46, k >= 1 ? (t - mv - 3) / 0.3 : 0, { bg: SD_CHIP, py: P });
+    imPop("風の弱い日に、何度か見くらべる", W / 2, P ? 1380 : 940, 46, k >= 1 ? (t - mv - 2) / 0.3 : 0, { bg: SD_CHIP, py: P });
     sdNote("海面の動きはイメージ。ライフジャケットを着て、柵の内側・安全な場所から");
   },
   // まとめ
   sd_sum(t, d, s, k) {
-    const T = t + 180, P = PORTRAIT, k1 = s._k1 ?? 5;
-    sdSea(T, { bridge: true, rough: 0.8, foam: 0.85, adv: -4 * T }); look(SDp(4 - 0.25 * t, 4.4, 12), SDp(-2, 3.6, -40), 48); sdSeaEnd();
-    imFlash((1 - t / 0.3) * 0.55);
-    const row = (a, b, c) => `<div style="display:flex;align-items:center;gap:26px;margin-top:16px"><b style="font-size:${P ? 58 : 72}px;color:${c};min-width:${P ? 300 : 350}px">${a}</b><span style="font-size:${P ? 58 : 72}px;font-weight:900">＝ ${b}</span></div>`;
-    html += `<div style="position:absolute;${P ? "left:60px;right:60px;top:560px" : "left:330px;top:250px;width:1260px;box-sizing:border-box"};background:rgba(8,28,52,.88);border-radius:30px;padding:32px 54px 40px;color:#fff;opacity:${fadeIn(t, 0, 0.2)}">${row("満潮", "水がいちばん高い時", "#ffd166")}${row("潮止まり", "流れが止まる時", "#7dffb0")}</div>`;
-    imPop("満潮でも<span style='color:" + IM_Q + "'>流れていた場所</span>、ありますか？", W / 2, P ? 1030 : 660, P ? 50 : 58, (t - k1) / 0.3, { bg: SD_CHIP, py: P });
+    const T = t + 180, P = PORTRAIT, k0 = s._k0 ?? 0.6, k1 = s._k1 ?? 5;
+    if (t < k1 - 0.1) {
+      sdSea(T, { bridge: true, rough: 0.8, foam: 0.85, adv: -4 * T }); look(SDp(4 - 0.25 * t, 4.4, 12), SDp(-2, 3.6, -40), 48); sdSeaEnd();
+      imFlash((1 - t / 0.3) * 0.55);
+      const row = (a, b, c, al) => `<div style="display:flex;align-items:center;gap:26px;margin-top:16px;opacity:${al}"><b style="font-size:${P ? 54 : 72}px;color:${c};min-width:${P ? 300 : 520}px">${a}</b><span style="font-size:${P ? 54 : 72}px;font-weight:900">＝ ${b}</span></div>`;
+      html += `<div style="position:absolute;${P ? "left:60px;right:60px;top:560px" : "left:250px;top:270px;width:1420px;box-sizing:border-box"};background:rgba(8,28,52,.88);border-radius:30px;padding:32px 54px 40px;color:#fff;opacity:${fadeIn(t, 0, 0.2)}">${row("満潮", "水がいちばん高い時", "#ffd166", fadeIn(t, k0, 0.3))}${row("潮止まり<span style='font-size:.6em'>（転流）</span>", "流れが止まる時", "#7dffb0", fadeIn(t, k0 + 2.7, 0.3))}</div>`;
+      imPop("同じとは、<span style='color:" + IM_Q + "'>限らない</span>", W / 2, P ? 1030 : 670, P ? 76 : 88, (t - k0 - 5.2) / 0.35, { py: P });
+    } else { // 問いかけ：流れている堤防
+      const u = t - k1 + 0.1;
+      sdSea(T, { quay: true, bub: 230, rough: 0.1, along: 1, adv2: 3.4 * u }); look(SDp(-8.6 + 0.12 * u, 4.6, -6.2), SDp(4, 2.9, -6.2), 46); sdSeaEnd();
+      imFlash((1 - u / 0.3) * 0.4); imTop(0.6);
+      imPop("満潮でも<span style='color:" + IM_Q + "'>流れていた場所</span>、ありますか？", W / 2, P ? 330 : 165, P ? 56 : 80, (t - k1) / 0.3, { py: P });
+      imPop("コメントで教えてください", W / 2, P ? 430 : 268, 46, (t - k1 - 1.4) / 0.3, { bg: SD_CHIP, py: P });
+    }
     imPop("このあと ▶ 潮が満ちると、堤防の下で何が？", P ? W / 2 : 1330, P ? 1180 : 905, P ? 42 : 46, (t - 0.6) / 0.3, { bg: "#1f9d57", py: P });
     sdNote("海の絵はイメージ");
   },
   // 終了画面：cg-michihiki（潮が満ちる・引くと、堤防の下で何が起きる？）
   sd_next(t, d, s, k) {
-    SHOTS.mh_in(Math.min(14, 2 + t), 16, {}, 0); html = ""; lines = "";
-    mhCam(-4 + 0.3 * t, -2.5, 30 - 0.4 * t, t);
-    imBub(t, 0.75, 54, 49);
+    // 枠の中：浅い所へ寄ってくるチヌ
+    sdBuild(); const T = t + 200; uwBase(5, { camY: 1.2, surfY: 3.2 }); imReset();
+    [[0.62, 1.15, 0, 45, 0], [1.75, 1.45, -0.9, 38, 2], [0.1, 1.55, -1.5, 36, 4], [2.6, 1.0, -1.7, 40, 6]].forEach(([x, y, z, cm, sd], i) => { const f = fkGet("kurodai", 1230 + i, cm); if (!f) return; const px = x + 0.18 - 0.022 * t + 0.03 * Math.sin(T * 0.6 + sd); fkPlace(f, DPp(px, y + 0.03 * Math.sin(T + sd), z), Math.PI + 0.06 * Math.sin(T * 0.5 + sd), 0.04, T, { freq: 1.5, amp: 0.08, seed: sd }); dpShadowOn(f.object); });
+    look(DPp(0.25, 1.25, 1.55), DPp(0.2, 1.12, 0), 44, 0.03); uwSurf(T, 0.35); dpEnd(DPp(0.6, 1.1, 0), 5);
     const b = ease((t - 0.2) / 0.6);
-    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.3 * b})"></div><div style="position:absolute;left:1010px;top:300px;width:820px;height:461px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div><div style="position:absolute;left:1034px;top:683px;background:#06182b;color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">潮が満ちると、堤防の下で何が？</div>`;
+    html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,${0.55 * b}),rgba(2,14,28,0) 55%)"></div><div style="position:absolute;left:1010px;top:300px;width:820px;height:461px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div><div style="position:absolute;left:1034px;top:683px;background:#06182b;color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">潮が満ちると、堤防の下で何が？</div>`;
     imPop("潮が満ちる時、", 500, 420, 78, (t - 0.4) / 0.3, { bg: SD_CHIP }); imPop("魚は<span style='color:" + IM_Q + "'>足元</span>へ？", 500, 545, 92, (t - 1.2) / 0.35, { bg: SD_CHIP }); imPop("この動画で ▶", 500, 690, 60, (t - 2.6) / 0.3, { col: "#ffe7a8" });
   },
   // サムネ。s.v：1 激流の中のブリ／2 数字／3 断面
