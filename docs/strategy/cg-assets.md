@@ -152,3 +152,12 @@
 | **テンヤの口掛け** | `fiDpHit(...)`：fkHookAt で針先（`fiHookTip`）をタチウオの口に合わせる（`window.__hitGap` にずれ） | FK_CORNER.tachiuo を使う |
 | **Blender のテンヤ** | lures.py `build_static("tenya")`（原点＝オモリの頭、+x が頭）。場面で `LURE="jig"`・`JIG_KIND="tenya"`・`JIG_CENTER=0.0` | テンヤのときはリングとアシストフックを隠す（opening.py の place_jig）。見本 scenes/fune_ito.py（斜めに沈むテンヤ・底近くで立つタチウオ・上を回るカタクチの群れ） |
 | **C++ の場面（群れ・光・深場の空気）** | `scripts/cg/cpp/render.sh out.mp4 --small maiwashi_lo --big tachiuo --depth 70`、差しこみは `insert_clip.py 元 クリップ 開始秒 出力` | 2026-12-13 オーナー go：次の動画から群れ・光の場面は C++ で作る（main.js を読まずに済みトークンが少ない）。魚のアップ・口掛けは Fish Kit／Blender のまま。詳細 scripts/cg/cpp/README.md |
+
+## 2つの海・海峡の潮（2026-12-24 追加、cg-shiodomari の sd_*）
+| 部品 | 使い方 | メモ |
+|---|---|---|
+| **海面の場面** | `sdSea(T, { quay, bridge, rough, foam, bub, adv })` → `look` → `sdSeaEnd()` | 堤防／海峡の橋。`rough` で波、`adv` で泡と模様の流れた距離。`sdSplit` で左右（縦は上下）に2つの海 |
+| **大阪湾〜播磨灘の立体地図** | `sdFlowMap(T, { from, sp })`、位置は `sdLL(経度, 緯度)`、札は `sdMapLab` | 海岸線は Natural Earth（パブリックドメイン）。明石海峡は見やすく広げてある＝「模式図」と出す |
+| **海峡の断面と水位** | `sdSec(T, 時刻, …)`、水位 `sdE`・`sdWst`、流れ `sdCur` | 2027-01-09 の満潮・干潮の時刻に合わせた式。段差は大げさ |
+| **時計** | `sdClock(時刻, x, y, 半径, a, { sub, about })` | about で「約」 |
+| **画面の下の注記** | `sdNote(文)` | 大きな文字と重ならない |

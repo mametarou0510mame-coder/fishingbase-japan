@@ -34932,6 +34932,439 @@ Object.assign(SHOTS, {
   },
 });
 
+// =====================================================================
+// 【見える化】満潮なのに、潮が止まらない海がある（cg-shiodomari、sd_*）2026-12-24。型は「同じ時刻の2つの海」（左右分割と時計）。
+// 台本 docs/strategy/scripts/cg-shiodomari.md（第3版）。事実は docs/research/fish-knowledge.md「満潮・干潮と、潮が止まる時刻（転流）のずれ」。
+// 部品：sdSea（海面。流れの速さで白波と筋が変わる）・sdBridge・sdQuay、sdMap（大阪湾〜播磨灘の立体地図。海岸線は Natural Earth 1:10m、パブリックドメイン。
+//   明石海峡の幅は見やすく広げた模式図）、sdSec（東西に切った断面。水面の段差は大げさ）、sdClock（時計）。どれも最初に使うときに作る（ほかの回には影響しない）。
+// 画面の左＝西、右＝東。流れの量（adv）は時刻だけで決まる。
+// =====================================================================
+const SD = V(-6000, 0, 9000), SDp = (x, y, z = 0) => V(SD.x + x, SD.y + y, SD.z + z);
+const SD_LAND = [[[-36.92,-27.6],[32.3,-27.6],[32.3,36.45],[32.08,36.96],[31.96,37.1],[31.72,38.31],[31.01,38.72],[30.89,39.39],[30.18,39.73],[30.3,40.27],[30.52,40.4],[12.14,40.4],[12.14,40.07],[12.26,39.66],[11.9,38.92],[11.67,38.65],[11.55,38.58],[11.19,38.24],[10.6,38.11],[10.12,37.57],[10.6,36.62],[11.78,36.49],[12.62,36.35],[12.26,35.88],[10.6,34.6],[9.89,34.26],[9.65,33.79],[9.06,33.85],[8.11,33.18],[7.04,33.11],[6.92,32.44],[5.85,31.83],[5.02,30.88],[4.43,29.4],[3.24,28.65],[2.65,28.79],[1.46,28.99],[1.22,29.19],[1.34,28.79],[1.58,28.52],[1.22,28.32],[1.46,28.18],[1.94,28.18],[1.94,27.64],[1.58,27.17],[2.17,26.69],[2.65,26.22],[2.53,26.02],[1.94,26.02],[1.82,25.28],[2.41,24.74],[3.12,24.67],[3.6,24.47],[4.43,23.99],[4.67,23.38],[4.67,22.84],[4.43,22.44],[3.72,22.1],[3.0,21.76],[2.41,21.7],[3.12,20.34],[3.24,20.28],[3.48,20.14],[3.6,20.07],[3.6,19.87],[3.6,19.53],[3.36,18.93],[4.19,18.86],[5.5,18.99],[5.61,18.39],[5.26,17.78],[4.78,16.9],[4.19,16.97],[3.83,15.28],[3.24,14.74],[2.41,14.0],[1.34,13.73],[1.7,12.98],[2.77,11.7],[6.21,10.69],[7.75,9.34],[8.58,8.52],[9.89,7.24],[10.95,5.69],[11.67,5.01],[11.67,4.07],[11.67,3.66],[12.26,3.46],[12.5,3.05],[12.85,2.78],[12.97,2.11],[12.97,1.23],[13.09,0.01],[12.73,-1.0],[12.62,-1.94],[12.97,-3.3],[12.5,-3.02],[11.9,-2.82],[11.31,-3.16],[10.6,-3.97],[9.77,-3.9],[8.82,-3.84],[8.82,-2.82],[7.75,-2.69],[7.75,-3.63],[6.56,-3.23],[7.28,-1.61],[6.33,-1.81],[6.09,-2.69],[5.5,-2.62],[5.38,-1.67],[3.0,-1.2],[1.94,-0.73],[0.87,-0.59],[-0.08,-1.27],[-1.39,-1.27],[-1.98,-1.34],[-2.69,-2.28],[-3.76,-2.69],[-4.35,-3.23],[-6.13,-4.44],[-7.2,-4.85],[-8.51,-5.86],[-9.1,-6.27],[-10.64,-6.67],[-14.91,-6.27],[-15.15,-6.33],[-15.39,-6.47],[-15.51,-6.54],[-15.74,-6.4],[-15.86,-6.27],[-16.1,-6.13],[-16.34,-6.0],[-16.46,-6.0],[-16.93,-6.06],[-17.29,-6.2],[-17.4,-6.54],[-17.4,-7.08],[-17.64,-7.01],[-17.88,-6.87],[-18.0,-6.67],[-18.12,-6.4],[-18.12,-6.06],[-18.24,-6.06],[-18.35,-6.06],[-18.59,-6.0],[-19.42,-4.85],[-19.66,-4.65],[-20.13,-4.65],[-20.49,-4.85],[-20.73,-5.12],[-21.08,-5.19],[-21.44,-5.05],[-21.8,-4.71],[-22.03,-4.24],[-21.91,-3.84],[-22.86,-3.77],[-24.52,-4.24],[-25.47,-4.31],[-26.3,-4.71],[-26.78,-4.71],[-26.42,-4.11],[-26.19,-3.9],[-24.41,-3.5],[-24.64,-3.43],[-25.35,-3.36],[-25.59,-3.23],[-26.19,-2.28],[-26.3,-2.15],[-26.66,-2.08],[-27.13,-1.67],[-27.73,-1.54],[-27.97,-1.47],[-28.56,-1.07],[-28.32,-0.86],[-27.97,-0.86],[-27.73,-0.86],[-27.37,-1.07],[-27.73,-0.19],[-28.8,0.49],[-29.86,0.96],[-30.81,1.16],[-31.29,0.96],[-32.0,0.22],[-32.71,0.01],[-33.78,0.08],[-34.25,0.15],[-35.08,0.69],[-35.68,0.89],[-36.03,1.3],[-35.92,1.97],[-35.56,2.18],[-34.97,1.84],[-34.14,0.83],[-33.54,0.62],[-32.95,0.55],[-32.47,0.69],[-32.12,1.16],[-32.12,1.84],[-32.47,2.31],[-33.07,2.65],[-33.42,3.05],[-33.42,3.19],[-33.3,3.26],[-33.19,3.59],[-34.14,3.26],[-34.73,4.13],[-35.08,5.42],[-35.68,6.36],[-36.92,6.14]],[[-0.56,1.2],[0.28,1.79],[0.28,2.2],[-0.08,2.66],[-0.56,3.13],[-0.79,3.89],[-1.15,4.77],[-2.1,5.47],[-2.93,6.52],[-3.88,7.75],[-4.0,9.13],[-4.12,9.47],[-4.0,9.94],[-4.0,10.42],[-3.4,10.89],[-3.28,11.56],[-3.05,12.04],[-2.34,12.92],[-1.98,13.59],[-2.69,13.86],[-3.64,14.13],[-4.47,14.6],[-5.42,14.94],[-6.13,15.35],[-7.2,16.36],[-8.86,16.7],[-9.57,16.77],[-9.69,16.02],[-10.4,15.68],[-10.52,15.55],[-10.05,14.81],[-9.81,14.27],[-11.0,14.67],[-11.71,13.79],[-11.95,12.85],[-11.59,12.31],[-11.12,11.29],[-10.4,11.5],[-9.81,11.23],[-7.32,6.75],[-6.49,6.29],[-5.89,5.99],[-5.54,5.76],[-5.42,5.53],[-5.06,4.94],[-4.95,4.59],[-4.47,3.89],[-3.17,3.36],[-2.69,3.19],[-1.86,2.14],[-1.27,1.38]],[[-21.56,2.24],[-21.68,2.58],[-21.56,2.92],[-21.44,3.39],[-21.32,3.86],[-21.44,5.01],[-22.15,7.17],[-22.39,6.84],[-22.63,6.63],[-23.1,6.57],[-23.57,6.57],[-23.57,6.36],[-22.86,6.23],[-22.74,5.89],[-23.1,5.62],[-23.81,5.82],[-24.29,6.3],[-24.52,6.97],[-25.0,7.58],[-25.59,7.71],[-25.47,6.3],[-25.59,5.82],[-26.3,5.49],[-26.9,5.55],[-27.49,5.76],[-27.97,5.76],[-28.32,5.22],[-27.97,4.95],[-27.97,4.54],[-27.97,4.07],[-27.85,3.59],[-26.9,3.93],[-26.07,3.66],[-24.64,2.78],[-24.29,2.65],[-23.1,2.51],[-21.91,2.24]],[[-32.0,5.42],[-32.36,5.28],[-32.36,5.15],[-32.36,5.08],[-32.12,4.88],[-31.76,4.88],[-31.29,4.47],[-30.81,4.4],[-30.69,4.47],[-30.46,4.74],[-30.22,4.74],[-30.22,4.81],[-30.22,5.15],[-30.81,6.03],[-31.05,5.96],[-31.41,5.76],[-31.41,5.69]],[[-10.88,31.29],[-9.81,31.02],[-9.22,30.81],[-8.86,31.02],[-9.45,31.35],[-10.52,31.83],[-11.71,32.44],[-12.18,32.98],[-13.25,33.11],[-13.61,33.79],[-14.56,33.85],[-14.79,34.93],[-15.62,35.07],[-15.86,35.74],[-18.59,37.57],[-20.25,38.24],[-21.2,38.99],[-20.85,39.46],[-21.68,40.34],[-21.69,40.4],[-36.92,40.4],[-36.92,9.78],[-36.51,9.61],[-36.27,9.61],[-35.68,9.4],[-35.32,9.34],[-35.08,9.47],[-34.61,9.81],[-34.02,9.94],[-33.54,10.28],[-33.19,10.42],[-32.95,10.42],[-32.36,10.21],[-32.12,10.21],[-30.93,10.48],[-30.69,10.21],[-30.34,9.34],[-29.75,10.01],[-29.63,9.74],[-29.51,9.13],[-29.39,8.8],[-28.91,8.73],[-28.56,9.0],[-28.44,9.4],[-28.32,9.88],[-28.32,11.02],[-28.08,11.43],[-27.61,11.56],[-27.37,11.36],[-26.66,10.48],[-26.42,10.21],[-25.83,10.75],[-25.0,11.02],[-24.64,11.5],[-25.12,12.65],[-23.81,13.39],[-23.46,13.46],[-22.98,13.66],[-22.27,14.4],[-21.8,14.54],[-20.96,14.4],[-20.49,14.4],[-20.37,14.67],[-20.25,15.01],[-19.9,15.41],[-19.07,16.09],[-18.12,16.09],[-17.29,15.41],[-15.15,15.55],[-14.44,15.21],[-14.08,15.14],[-13.61,14.33],[-13.49,14.81],[-13.84,15.28],[-14.08,15.82],[-13.49,15.75],[-12.9,15.08],[-12.3,14.81],[-12.54,15.41],[-12.9,16.02],[-13.01,16.36],[-13.01,16.63],[-12.9,16.9],[-13.61,17.04],[-13.25,17.1],[-12.9,17.31],[-12.42,17.24],[-12.66,17.78],[-13.01,18.39],[-13.13,18.79],[-13.13,18.99],[-13.73,19.94],[-13.73,21.02],[-13.61,21.7],[-13.73,21.83],[-13.96,22.57],[-14.08,22.84],[-13.96,23.18],[-13.84,23.99],[-13.73,24.33],[-13.49,24.53],[-13.01,24.47],[-13.01,24.06],[-12.66,23.99],[-12.18,24.94],[-11.83,25.61],[-10.64,26.36],[-10.88,26.69],[-10.4,26.9],[-10.52,27.57],[-10.4,28.18],[-10.88,28.59],[-11.0,28.92],[-11.47,29.13],[-11.83,29.4],[-12.3,30.27],[-11.83,30.54],[-9.93,30.48],[-9.93,30.75],[-10.29,30.75],[-10.64,30.95],[-10.88,31.02]]];
+let sdG = null;
+const SD_N = `float sdh(vec2 p){ p = fract(p*vec2(0.1031,0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y)*p.x*7.13); }
+  float sdn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(sdh(i), sdh(i+vec2(1,0)), f.x), mix(sdh(i+vec2(0,1)), sdh(i+vec2(1,1)), f.x), f.y); }
+  float sdf(vec2 p){ return 0.5*sdn(p) + 0.27*sdn(p*2.03 + 7.1) + 0.15*sdn(p*4.1 + 3.7) + 0.08*sdn(p*8.3 + 1.3); }`;
+// 流れの道（経度・緯度・片側の幅）：紀伊水道 → 友ヶ島水道 → 大阪湾 → 明石海峡 → 播磨灘
+const SD_WAY = [[134.93, 33.80, 0.12], [134.97, 33.98, 0.1], [135.0, 34.14, 0.06], [135.012, 34.262, 0.024], [135.07, 34.36, 0.05], [135.17, 34.45, 0.07], [135.2, 34.54, 0.06], [135.12, 34.585, 0.034], [135.03, 34.607, 0.015], [134.94, 34.605, 0.03], [134.8, 34.57, 0.07], [134.62, 34.54, 0.1], [134.42, 34.52, 0.1]];
+const sdLL = (lo, la, y = 0) => SDp((lo - 135.02) * 0.824 * 40, y, -(la - 34.61) * 40);
+function sdBuild() {
+  if (sdG) return sdG;
+  const g = {}, grp = () => { const q = new THREE.Group(); q.position.copy(SD); q.visible = false; world.add(q); extras.push(q); return q; };
+  const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
+  // ---- 空と海面 ----
+  g.sea = grp();
+  g.u = { time: U.time, adv: { value: 0 }, rough: { value: 0 }, foam: { value: 0 }, sun: { value: V(-0.35, 0.42, -0.8).normalize() } };
+  const SKY = `vec3 sdSky(vec3 d){ float h = max(d.y, 0.0); vec3 c = mix(vec3(0.80,0.90,0.96), vec3(0.20,0.47,0.78), pow(h, 0.55)); float cl = smoothstep(0.52, 0.78, sdf(d.xz/(d.y + 0.16)*1.3 + 11.0)); return mix(c, vec3(0.97), cl*0.75*smoothstep(0.02, 0.2, h)); }`;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: g.u,
+    vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec3 vD; ${SD_N} ${SKY} void main(){ gl_FragColor = vec4(sdSky(normalize(vD)), 1.0); }` }));
+  sky.renderOrder = -10; g.sea.add(sky); g.sky = sky;
+  const WAVE = `float sdw(vec2 p){ return rough*(0.34*sin(p.x*0.62 + 1.3*sin(p.y*0.21) - time*1.7)*sin(p.y*0.37 + 0.8*sin(p.x*0.17) + time*0.6) + 0.42*(sdf(vec2(p.x*0.42 - adv*0.13, p.y*0.55)) - 0.5) + 0.2*(sdf(vec2(p.x*1.3 - adv*0.5, p.y*1.5) + time*0.3) - 0.5)) + 0.07*(sdf(p*0.6 + time*0.16) - 0.5); }`;
+  const gs = new THREE.PlaneGeometry(110, 80, 260, 190).rotateX(-Math.PI / 2).translate(0, 0, -18), gf = new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2).translate(0, -0.35, -150);
+  const mat = new THREE.ShaderMaterial({ fog: false, uniforms: g.u,
+    vertexShader: `varying vec3 vP; uniform float time; uniform float adv; uniform float rough; ${SD_N} ${WAVE} void main(){ vec3 p = position; if (p.y > -0.1) { float e = smoothstep(55.0, 40.0, abs(p.x))*smoothstep(-58.0, -40.0, p.z); p.y += sdw(p.xz)*e; } vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader: `varying vec3 vP; uniform float time; uniform float adv; uniform float rough; uniform float foam; uniform vec3 sun; uniform vec3 camP; ${SD_N} ${SKY} ${WAVE}
+      void main(){ vec2 p = vP.xz; vec3 E = camP - vP; float d = length(E); E /= d; float e = 0.05 + d*0.004;
+        float h0 = sdw(p), sm = 1.0/(1.0 + d*0.02);
+        vec3 n = normalize(vec3(-(sdw(p + vec2(e,0)) - h0)/e*sm*1.5, 1.0, -(sdw(p + vec2(0,e)) - h0)/e*sm*1.5));
+        vec2 rp = p*3.1 + vec2(-adv*0.9, 0.0) + time*0.35; n = normalize(n + vec3(sdn(rp) - 0.5, 0.0, sdn(rp + 17.0) - 0.5)*(0.10 + 0.22*rough)*sm);
+        float fr = 0.03 + 0.97*pow(1.0 - max(dot(n, E), 0.0), 5.0);
+        vec3 R = reflect(-E, n); R.y = abs(R.y);
+        vec3 deep = mix(vec3(0.03,0.25,0.33), vec3(0.015,0.17,0.24), rough); deep += vec3(0.02,0.16,0.15)*max(h0, 0.0)*rough*1.6;
+        vec3 c = mix(deep, sdSky(R)*0.92, clamp(fr, 0.0, 0.85));
+        c += vec3(1.0,0.95,0.82)*pow(max(dot(R, sun), 0.0), 260.0)*1.4;
+        // 白い筋（流れの向きに長い）と、白波
+        float x = p.x - adv, wx = sdf(vec2(x*0.05, p.y*0.12))*5.0;
+        float st = sdf(vec2(x*0.10, p.y*0.85 + wx)), fi = sdf(vec2(x*1.1, p.y*2.4 + wx*0.6));
+        float fm = smoothstep(0.50, 0.66, st)*smoothstep(0.34, 0.66, fi) + smoothstep(0.10, 0.34, h0)*smoothstep(0.40, 0.62, fi)*1.1;
+        fm *= foam*(1.0 - smoothstep(60.0, 260.0, d)*0.6);
+        c = mix(c, vec3(0.93,0.97,0.98), clamp(fm, 0.0, 0.94));
+        c = mix(c, vec3(0.74,0.86,0.93), 1.0 - exp(-max(d - 30.0, 0.0)*0.0045));
+        gl_FragColor = vec4(c, 1.0); }` });
+  g.u.camP = { value: V(0, 0, 0) };
+  const s1 = new THREE.Mesh(gs, mat), s2 = new THREE.Mesh(gf, mat); s1.frustumCulled = s2.frustumCulled = false;
+  g.sea.add(s1, s2);
+  // 海面に浮く泡（流れの目印）
+  g.bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6).scale(1, 0.35, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, emissive: 0x9fb8c4, emissiveIntensity: 0.35 }), 260);
+  g.bub.frustumCulled = false; g.sea.add(g.bub);
+  // ---- 橋（形は単純にした模型）と向こう岸 ----
+  g.bridge = new THREE.Group(); g.sea.add(g.bridge);
+  const bm = new THREE.MeshBasicMaterial({ color: 0x7f9c9f }), bz = -115, bx = 58, tube = (pts, r) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, r, 6), bm);
+  [-bx, bx].forEach((x) => [-2, 2].forEach((z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2, 44, 1.6), bm); m.position.set(x, 22, bz + z); g.bridge.add(m); }));
+  { const m = new THREE.Mesh(new THREE.BoxGeometry(420, 1.5, 5), bm); m.position.set(0, 11, bz); g.bridge.add(m); }
+  const cy = (x) => { const a = Math.abs(x); return a <= bx ? 13 + 30.5 * (x / bx) ** 2 : lerp(43.5, 11, clamp01((a - bx) / 62)); };
+  [-2, 2].forEach((z) => { const pts = []; for (let x = -bx; x <= bx; x += 4) pts.push(V(x, cy(x), bz + z)); g.bridge.add(tube(pts, 0.42)); [-1, 1].forEach((sd) => g.bridge.add(tube([V(sd * bx, 43.5, bz + z), V(sd * (bx + 31), 27, bz + z), V(sd * (bx + 62), 11, bz + z)], 0.42))); });
+  for (let x = -116; x <= 116; x += 5) { const hh = cy(x) - 11; if (hh < 1) continue; const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, hh, 0.2), bm); m.position.set(x, 11 + hh / 2, bz + 2); g.bridge.add(m); }
+  g.hills = new THREE.Group(); g.sea.add(g.hills);
+  [[-300, 0x8fb0ad, 30, 3.1], [-240, 0x6f958c, 17, 8.4]].forEach(([z, c, hh, sd]) => {
+    const pts = [new THREE.Vector2(-420, -3)]; for (let x = -420; x <= 420; x += 6) pts.push(new THREE.Vector2(x, hh * (0.45 + 0.3 * Math.sin(x * 0.012 + sd) + 0.16 * Math.sin(x * 0.043 + sd * 2) + 0.05 * Math.sin(x * 0.17)))); pts.push(new THREE.Vector2(420, -3));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts)), new THREE.MeshBasicMaterial({ color: c })); m.position.z = z; g.hills.add(m);
+  });
+  // ---- ふつうの堤防と釣り人 ----
+  g.quay = new THREE.Group(); g.sea.add(g.quay);
+  { const con = std(0xa9aca8), b = new THREE.Mesh(new THREE.BoxGeometry(9, 5, 90), con); b.position.set(8.5, -0.7, -32); const wet = new THREE.Mesh(new THREE.BoxGeometry(9.04, 1.1, 90.04), std(0x4c5a4e)); wet.position.set(8.5, 0.15, -32); const ed = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 90), std(0xc3c5c0)); ed.position.set(4.3, 1.9, -32); g.quay.add(b, wet, ed);
+    for (let i = 0; i < 6; i++) { const j = new THREE.Mesh(new THREE.BoxGeometry(9.06, 5.02, 0.06), std(0x6d716e)); j.position.set(8.5, -0.7, 4 - i * 9); g.quay.add(j); }
+    [-2, -16].forEach((z) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.5, 14), std(0x33383c)), q = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.14, 14), std(0x33383c)); p.position.set(5.2, 2.05, z); q.position.set(5.2, 2.34, z); g.quay.add(p, q); });
+    const man = mannequin(0x7d8a96, true); man.children.forEach((ch) => (ch.material = ch === man.userData.vest ? std(0xff7a1a) : std(0x5b6b7c))); man.position.set(4.9, 1.8, -7); man.rotation.y = -Math.PI / 2; g.quay.add(man);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.035, 1, 6), std(0x22272c)), a = V(4.6, 3.0, -7.1), c = V(0.6, 5.0, -7.1), dv = c.clone().sub(a); rod.scale.y = dv.length(); rod.position.copy(a).add(c).multiplyScalar(0.5); rod.quaternion.setFromUnitVectors(V(0, 1, 0), dv.normalize()); g.quay.add(rod);
+    const ln = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 5, 5), new THREE.MeshBasicMaterial({ color: 0xffffff })); ln.position.set(0.6, 2.5, -7.1); g.quay.add(ln); }
+  // ---- 立体地図 ----
+  g.map = grp();
+  { const wm = new THREE.ShaderMaterial({ fog: false, uniforms: { time: U.time },
+      vertexShader: `varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec2 vQ; uniform float time; ${SD_N} void main(){ float a = sdf(vQ*0.16 + 3.0), b = sdf(vQ*1.6 + vec2(time*0.25, -time*0.2)); vec3 c = mix(vec3(0.02,0.17,0.32), vec3(0.03,0.32,0.46), smoothstep(0.3,0.75,a)); c += vec3(0.10,0.17,0.2)*smoothstep(0.55,0.8,b); gl_FragColor = vec4(c, 1.0); }` });
+    g.map.add(new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), wm));
+    const cm = std(0xd9cfa8), top = std(0x4d7a45), polys = SD_LAND;
+    polys.forEach((P) => {
+      const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const base = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.3, bevelEnabled: false }).rotateX(-Math.PI / 2), [top, cm]); base.receiveShadow = true; g.map.add(base);
+      const line = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelSize: 0.16, bevelThickness: 0.02, bevelSegments: 1 }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fe0e6 })); line.position.y = 0.01; g.map.add(line);
+    });
+    // 山（海岸から離れるほど高い。形はイメージ）
+    const inP = (x, z) => polys.some((P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; });
+    const dist = (x, z) => { let m = 1e9; polys.forEach((P) => { for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const ax = P[j][0], az = P[j][1], bx2 = P[i][0] - ax, bz2 = P[i][1] - az, k = clamp01(((x - ax) * bx2 + (z - az) * bz2) / (bx2 * bx2 + bz2 * bz2 || 1)); m = Math.min(m, Math.hypot(x - ax - bx2 * k, z - az - bz2 * k)); } }); return m; };
+    const hg = new THREE.PlaneGeometry(66, 64, 230, 224).rotateX(-Math.PI / 2).translate(-2, 0, 4), q = hg.attributes.position, col = [], rr = (x, z) => 0.5 + 0.28 * Math.sin(x * 0.9 + 1.7 * Math.sin(z * 0.5)) * Math.sin(z * 1.1 + Math.sin(x * 0.7)) + 0.16 * Math.sin(x * 2.7 + z * 1.9) * Math.sin(z * 2.3 - x) + 0.08 * Math.sin(x * 6.1) * Math.sin(z * 5.3 + x);
+    const c0 = new THREE.Color(0x5f8a4a), c1 = new THREE.Color(0x2c5a38), c2 = new THREE.Color(0x5e6a4a), cc = new THREE.Color();
+    for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i); let h = -0.5; if (inP(x, z)) { const dd = dist(x, z); h = 0.26 + 1.7 * clamp01((dd - 0.35) / 3.2) * Math.max(0.05, rr(x, z)); } q.setY(i, h); const k = clamp01((h - 0.3) / 1.2); cc.copy(c0).lerp(c1, clamp01(k * 2.2)).lerp(c2, clamp01(k * 1.6 - 0.8)); col.push(cc.r, cc.g, cc.b); }
+    hg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); hg.computeVertexNormals();
+    g.map.add(new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })));
+    // 流れの粒：道にそって。狭い所ほど速い
+    const cur = new THREE.CatmullRomCurve3(SD_WAY.map(([lo, la, w]) => V((lo - 135.02) * 0.824 * 40, w * 40, -(la - 34.61) * 40)), false, "centripetal"), N = 400, tab = []; let acc = 0;
+    for (let i = 0; i <= N; i++) { const a = cur.getPoint(i / N), b = cur.getPoint(Math.min(1, i / N + 0.002)), c = cur.getPoint(Math.max(0, i / N - 0.002)), dx = b.x - c.x, dz = b.z - c.z, L = Math.hypot(dx, dz) || 1, w = Math.max(0.3, a.y), v = Math.pow(0.62 / w, 0.62); if (i) acc += Math.hypot(a.x - tab[i - 1].x, a.z - tab[i - 1].z) / v; tab.push({ x: a.x, z: a.z, dx: dx / L, dz: dz / L, w, v, s: acc }); }
+    g.way = { tab, len: acc, at(s) { let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m].s > s) hi = m; else lo = m; } return tab[lo]; } };
+    g.way.strait = tab.reduce((m, e) => (e.w < m.w && e.z < 6 ? e : m), { w: 9 }).s;
+    g.dots = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.05, 0.085), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }), 900); g.dots.frustumCulled = false; g.map.add(g.dots); }
+  // ---- 断面（x：西 -36 〜 東 36、z：-7 〜 7） ----
+  g.sec = grp();
+  { const bed = (x) => -13 - 1.6 * Math.exp(-((x / 7) ** 2)) + 1.0 * Math.sin(x * 0.17 + 0.6) + 0.35 * Math.sin(x * 0.55); g.bed = bed;
+    g.su = { time: U.time, hW: { value: 0 }, hE: { value: 0 }, adv: { value: 0 } };
+    const HX = `uniform float hW; uniform float hE; float hx(float x){ return mix(hW, hE, 1.0/(1.0 + exp(-x*0.42))); }`;
+    const pv = (geo, m) => { const k = new THREE.Mesh(geo, m); g.sec.add(k); return k; };
+    const back = pv(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 vD; void main(){ float h = normalize(vD).y; gl_FragColor = vec4(mix(vec3(0.05,0.13,0.22), vec3(0.16,0.34,0.47), smoothstep(-0.35, 0.35, h)), 1.0); }` })); back.renderOrder = -10;
+    const bs = new THREE.Shape([new THREE.Vector2(-36, -19)]); for (let x = -36; x <= 36; x += 0.75) bs.lineTo(x, bed(x)); bs.lineTo(36, -19);
+    const bgm = new THREE.ExtrudeGeometry(bs, { depth: 14, bevelEnabled: false }).translate(0, 0, -7); pv(bgm, [std(0x8a6a48), std(0xcdb98a)]);
+    // 海峡：奥から張り出した陸（岸が狭まる）。上は緑
+    [[-7, 6.6, 0], [-7.2, 4.2, 5]].forEach(([z, r, dx]) => { const cg = new THREE.CylinderGeometry(r * 0.72, r, 18.6, 40, 8), cp = cg.attributes.position; for (let i = 0; i < cp.count; i++) { const a = Math.atan2(cp.getZ(i), cp.getX(i)), k = 1 + 0.07 * Math.sin(a * 5 + cp.getY(i) * 0.5) + 0.05 * Math.sin(a * 11 - cp.getY(i) * 0.9); cp.setX(i, cp.getX(i) * k); cp.setZ(i, cp.getZ(i) * k); } cg.computeVertexNormals(); const m = pv(cg, std(0x7b7466)); m.position.set(dx, -5.2, z - 0.6); const t2 = pv(new THREE.SphereGeometry(r * 0.76, 32, 12, 0, 6.283, 0, 1.57).scale(1, 0.35, 1), std(0x568650)); t2.position.set(dx, 4.0, z - 0.6); });
+    const fr = new THREE.PlaneGeometry(72, 1, 160, 24), wmat = (front) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: g.su,
+      vertexShader: front ? `varying vec3 vP; varying float vT; ${HX} float bd(float x){ return -13.0 - 1.6*exp(-pow(x/7.0,2.0)) + sin(x*0.17+0.6) + 0.35*sin(x*0.55); } void main(){ vec3 p = position; float t = p.y + 0.5; p.y = mix(bd(p.x), hx(p.x), t); vP = p; vT = hx(p.x) - p.y; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`
+        : `varying vec3 vP; varying float vT; uniform float time; uniform float adv; ${HX} void main(){ vec3 p = position; p.y = hx(p.x) + 0.07*sin(p.x*1.1 - adv*0.6 + time)*sin(p.z*1.4 + time*0.7); vP = p; vT = 0.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+      fragmentShader: front ? `varying vec3 vP; varying float vT; void main(){ vec3 c = mix(vec3(0.10,0.56,0.74), vec3(0.02,0.17,0.36), clamp(vT/15.0, 0.0, 1.0)); float e = smoothstep(0.32, 0.1, vT); c = mix(c, vec3(0.85,0.97,1.0), e); gl_FragColor = vec4(c, mix(0.62, 1.0, e)); }`
+        : `varying vec3 vP; uniform float time; uniform float adv; ${SD_N} void main(){ float n = sdf(vec2(vP.x*0.35 - adv*0.35, vP.z*0.9) + time*0.05); vec3 c = mix(vec3(0.12,0.52,0.68), vec3(0.42,0.80,0.90), smoothstep(0.4, 0.75, n)); gl_FragColor = vec4(c, 0.86); }` });
+    const sf = pv(new THREE.PlaneGeometry(72, 14, 160, 24).rotateX(-Math.PI / 2), wmat(false)); sf.renderOrder = 2;
+    const ff = pv(fr.translate(0, 0, 7), wmat(true)); ff.renderOrder = 4; sf.frustumCulled = ff.frustumCulled = false;
+    const M = 500, tb = [0]; for (let i = 1; i <= M; i++) { const x = -36 + (72 * i) / M; tb.push(tb[i - 1] + (72 / M) / (1 + 1.9 * Math.exp(-((x / 6.5) ** 2)))); } g.stab = tb;
+    g.sdots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 6).scale(1, 0.16, 0.16), new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.95, depthTest: false }), 330); g.sdots.frustumCulled = false; g.sdots.renderOrder = 5; g.sec.add(g.sdots); }
+  // 水中の道糸（曲がる）：短い棒をつなぐ
+  g.line = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshBasicMaterial({ color: 0xffd9a0 })); m.visible = false; world.add(m); extras.push(m); return m; });
+  return (sdG = g);
+}
+function sdOn(what) {
+  const g = sdBuild();
+  base(0); U.under.value = 0; hideSurface = true;
+  wall.visible = top.visible = false; if (WALL_BAR) WALL_BAR.visible = false;
+  dpHemi.visible = dpSun.visible = true; dpHemi.intensity = 1.5; dpSun.intensity = 2.4;
+  const c = SDp(0, 0, 0); dpSun.target.position.copy(c); dpSun.position.copy(c).add(V(-20, 40, 18)); dpSun.target.updateMatrixWorld(true);
+  g[what].visible = true;
+  return g;
+}
+// 画面を分けるときのカメラ（asp：その枠の縦横比）
+function sdLook(p, q, fov, asp) { look(p, q, fov); if (asp) { camera.aspect = asp; camera.fov = fov; camera.updateProjectionMatrix(); } }
+// 海面。o：adv（流れた距離。西＝マイナス）・rough・foam・bridge・quay・bub（泡の数）
+function sdSea(T, o = {}) {
+  const g = sdOn("sea"), r = rng(5511);
+  g.u.adv.value = o.adv ?? 0; g.u.rough.value = o.rough ?? 0; g.u.foam.value = o.foam ?? 0;
+  g.bridge.visible = !!o.bridge; g.hills.visible = true; g.quay.visible = !!o.quay;
+  const n = o.bub ?? 0, m = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  for (let i = 0; i < 260; i++) {
+    const a = r(), b = r(), c = r(), L = o.quay ? 22 : 60, x1 = o.quay ? 4 : 30, s = i < n ? 0.05 + 0.11 * c * c : 0;
+    const x = x1 - L + ((((a * L + (o.adv ?? 0) * (0.85 + 0.3 * b)) % L) + L) % L), z = o.quay ? 5 - 30 * b : 9 - 40 * b;
+    const ed = Math.min(1, (x - (x1 - L)) / 1.5, o.quay ? 1 : (x1 - x) / 1.5);
+    m.compose(V(x + 0.12 * Math.sin(T * 0.5 + i), 0.05 + 0.02 * Math.sin(T * 1.3 + i), z + 0.1 * Math.cos(T * 0.4 + i * 2)), Q, V(1, 1, 1).multiplyScalar(Math.max(0.0001, s * ed)));
+    g.bub.setMatrixAt(i, m);
+  }
+  g.bub.instanceMatrix.needsUpdate = true;
+  return g;
+}
+const sdSeaEnd = () => { const g = sdG; g.u.camP.value.copy(camera.position).sub(SD); g.sky.position.copy(camera.position).sub(SD); };
+// 2つの海の左右分割（縦は上下）。A・B：枠の中を描く関数
+function sdSplit(A, B, k = 0.5) {
+  const P = PORTRAIT, w = P ? W : Math.round(W * k), h = P ? Math.round(H * k) : H, asp = P ? W / h : w / H, aspB = P ? W / (H - h) : (W - w) / H;
+  A(asp); sdSeaEnd();
+  renderer.setScissorTest(true);
+  const vpA = P ? [0, H - h, W, h] : [0, 0, w, H], vpB = P ? [0, 0, W, H - h] : [w, 0, W - w, H];
+  renderer.setViewport(...vpA); renderer.setScissor(...vpA);
+  window.__inset = () => {
+    renderer.setViewport(...vpB); renderer.setScissor(...vpB);
+    B(aspB); sdSeaEnd(); renderer.render(scene, camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); camera.aspect = W / H; camera.updateProjectionMatrix();
+  };
+  html += P ? `<div style="position:absolute;left:0;right:0;top:${h - 5}px;height:10px;background:#fff"></div>` : `<div style="position:absolute;left:${w - 5}px;top:0;bottom:0;width:10px;background:#fff"></div>`;
+}
+const sdHM = (h) => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+// 時計（h：時刻、x・y：中心、R：半径）。o.sub：下の文字、o.col
+function sdClock(h, x, y, R, a = 1, o = {}) {
+  if (a <= 0.01) return;
+  const an = (v) => v * Math.PI * 2 - Math.PI / 2, hand = (v, L, w, c) => `<line x1="100" y1="100" x2="${100 + Math.cos(an(v)) * L}" y2="${100 + Math.sin(an(v)) * L}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  let tk = ""; for (let i = 0; i < 12; i++) { const c = Math.cos(an(i / 12)), s2 = Math.sin(an(i / 12)); tk += `<line x1="${100 + c * 78}" y1="${100 + s2 * 78}" x2="${100 + c * 88}" y2="${100 + s2 * 88}" stroke="#10345a" stroke-width="${i % 3 ? 4 : 8}"/>`; }
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:${R * 0.22}px;background:rgba(2,16,28,.86);border-radius:${R}px;padding:${R * 0.12}px ${R * 0.42}px ${R * 0.12}px ${R * 0.12}px;opacity:${a};white-space:nowrap">
+    <svg width="${R * 2}" height="${R * 2}" viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="#fff" stroke="#ffd166" stroke-width="8"/>${tk}${hand((h % 12) / 12, 48, 12, "#10345a")}${hand(h % 1, 72, 8, "#e3412b")}<circle cx="100" cy="100" r="8" fill="#10345a"/></svg>
+    <div style="color:#fff;font-weight:900;line-height:1.1"><div style="font-size:${R * 0.92}px">${o.about ? "<span style='font-size:.55em'>約</span>" : ""}${sdHM(h)}</div>${o.sub ? `<div style="font-size:${R * 0.4}px;color:${o.col ?? "#ffe7a8"};margin-top:4px">${o.sub}</div>` : ""}</div></div>`;
+}
+// 地図の粒。u：先頭がどこまで来たか（道の長さの割合。1 以上で全部）、sp：進む速さ、from：始まり
+function sdFlowMap(T, o = {}) {
+  const g = sdG, w = g.way, r = rng(77123), m = new THREE.Matrix4(), Q = new THREE.Quaternion(), s0 = (o.from ?? 0) * w.len, L = w.len - s0, head = (o.u ?? 1) * w.len;
+  for (let i = 0; i < 900; i++) {
+    const a = r(), b = r() * 2 - 1, c = r(), s = s0 + ((a * L + T * (o.sp ?? 1.3)) % L), e = w.at(s), off = b * e.w * 0.92;
+    const near = (o.u ?? 1) >= 1 ? 1 : clamp01((head - s) / 1.2), ed = Math.min(1, (s - s0) / 1.5, (w.len - s) / 1.5) * near;
+    Q.setFromAxisAngle(V(0, 1, 0), Math.atan2(-e.dz, e.dx));
+    m.compose(V(e.x - e.dz * off, 0.34, e.z + e.dx * off), Q, V(Math.max(0.0001, ed * (0.16 + 0.34 * e.v) * (0.7 + 0.6 * c)), ed > 0 ? 1 : 0.0001, Math.max(0.0001, ed * (0.7 + 0.5 * c))));
+    g.dots.setMatrixAt(i, m);
+  }
+  g.dots.instanceMatrix.needsUpdate = true;
+}
+function sdMapLab(lo, la, txt, a, o = {}) { if (a <= 0.01) return; const p = project(sdLL(lo, la, 0.6)); html += `<div style="position:absolute;left:${p.x + (o.dx ?? 0)}px;top:${p.y + (o.dy ?? 0)}px;transform:translate(-50%,-50%);opacity:${a};color:${o.col ?? "#fff"};font-size:${(o.fs ?? 44) * (PORTRAIT ? 0.85 : 1)}px;font-weight:900;white-space:nowrap;text-shadow:0 0 10px #02101c,0 0 5px #02101c,0 3px 0 rgba(0,0,0,.5);${o.bg ? `background:${o.bg};padding:4px 22px;border-radius:14px;text-shadow:none;` : ""}">${txt}</div>`; }
+// 断面の水位（形は模式。東＝神戸 満潮 8:38・干潮 13:44、西＝淡路島の西岸 満潮 13:21）。11時半ごろに同じ高さ
+const SD_HI = 8 + 38 / 60, SD_LO = 13 + 44 / 60, SD_W = 13 + 21 / 60, SD_T0 = 11.5;
+const sdE = (h) => 1 - 0.36 * (0.5 - 0.5 * Math.cos((Math.PI * (h - SD_HI)) / (SD_LO - SD_HI)));
+const sdWst = (h) => Math.pow(0.5 - 0.5 * Math.cos((Math.PI * (h - 5)) / (SD_W - 5)), 1.9);
+const sdCur = (h) => -Math.cos(((Math.PI / 2) * (h - SD_HI)) / (SD_T0 - SD_HI)); // −1＝西へいちばん速い、＋＝東へ
+const SD_AMP = 4.2;
+// adv：粒の進み（断面の距離）、cur：いまの速さ（粒の長さ）
+function sdSec(T, h, adv, cur) {
+  const g = sdOn("sec"), r = rng(9021), m = new THREE.Matrix4(), Q = new THREE.Quaternion(), tb = g.stab, S = tb[tb.length - 1];
+  const hE = (sdE(h) - 0.72) * SD_AMP, hW = (sdWst(h) - 0.72) * SD_AMP; g.su.hE.value = hE; g.su.hW.value = hW; g.su.adv.value = adv;
+  const hx = (x) => lerp(hW, hE, 1 / (1 + Math.exp(-x * 0.42)));
+  for (let i = 0; i < 330; i++) {
+    const a = r(), b = r(), c = r(), s = (((a * S + adv) % S) + S) % S; let lo = 0, hi = tb.length - 1; while (hi - lo > 1) { const k = (lo + hi) >> 1; if (tb[k] > s) hi = k; else lo = k; }
+    const x = -36 + (72 * lo) / (tb.length - 1) + ((s - tb[lo]) / (tb[hi] - tb[lo])) * (72 / (tb.length - 1)), v = 1 + 1.9 * Math.exp(-((x / 6.5) ** 2));
+    const y = lerp(g.bed(x) + 0.7, hx(x) - 0.7, b), ed = clamp01(Math.min(s, S - s) / 1.2), L = 0.3 + 1.5 * Math.abs(cur) * v * 0.8;
+    m.compose(V(x, y, 6.8 - 1.5 * c), Q, V(Math.max(0.0001, L * ed), Math.max(0.0001, 1.1 * ed), 1)); g.sdots.setMatrixAt(i, m);
+  }
+  g.sdots.instanceMatrix.needsUpdate = true;
+  return { g, hx, hE, hW };
+}
+// 断面のカメラ
+const sdSecCam = (t, z = 0) => (PORTRAIT ? look(SDp(6 + 0.3 * t, 13, 66 - z), SDp(0, -4, 0), 62) : look(SDp(9 - 0.35 * t, 14, 58 - z), SDp(0, -3.2, 0), 46));
+function sdTag(p3, txt, a, o = {}) { if (a <= 0.01) return; const p = project(p3), P = PORTRAIT, f = o.fs ?? 44; html += `<div style="position:absolute;left:${Math.max(P ? 200 : 260, Math.min(W - (P ? 200 : 260), p.x + (o.dx ?? 0)))}px;top:${p.y + (o.dy ?? 0)}px;transform:translate(-50%,-50%);opacity:${a};background:${o.bg ?? "rgba(2,16,28,.82)"};color:${o.col ?? "#fff"};border-radius:18px;padding:8px 26px;font-size:${P ? f * 0.78 : f}px;font-weight:900;line-height:1.2;text-align:center;white-space:nowrap">${txt}</div>`; }
+// 流れの矢印（画面。dir −1＝西へ）
+function sdArrow(p3, dir, a, L = 420, col = "#7fe9ff") { if (a <= 0.01) return; const p = project(p3), k = PORTRAIT ? 0.62 : 1, x0 = p.x - (dir * L * k) / 2, x1 = p.x + (dir * L * k) / 2; lines += `<path d="M${x0} ${p.y} L${x1} ${p.y} M${x1 - dir * 62 * k} ${p.y - 46 * k} L${x1} ${p.y} L${x1 - dir * 62 * k} ${p.y + 46 * k}" fill="none" stroke="#02101c" stroke-width="${34 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${0.55 * a}"/><path d="M${x0} ${p.y} L${x1} ${p.y} M${x1 - dir * 62 * k} ${p.y - 46 * k} L${x1} ${p.y} L${x1 - dir * 62 * k} ${p.y + 46 * k}" fill="none" stroke="${col}" stroke-width="${22 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`; }
+// 水中を横へ流れる筋（adv：進んだ量 px）
+function sdStreak(adv, a, len) { if (a <= 0.01) return; let g = ""; for (let i = 0; i < 26; i++) { const r = rng((910 + i) * 2654435761); r(); r(); const y = H * (0.2 + 0.68 * r()), z = 0.6 + 0.8 * r(), L = len * z, S = W + 700, x = ((((r() * S + adv * z) % S) + S) % S) - 350; g += `<line x1="${x}" y1="${y}" x2="${x + L}" y2="${y + 5 * Math.sin(i)}" stroke="#e8f8ff" stroke-width="${3.5 * z}" stroke-linecap="round" opacity="${0.42 * a * z}"/>`; } lines += g; }
+function sdLine(pts, r = 0.006) { const g = sdG; pts.slice(0, -1).forEach((a, i) => { const m = g.line[i], b = pts[i + 1]; if (!m) return; const dv = b.clone().sub(a); m.visible = true; m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(r, dv.length() * 1.02, r); m.quaternion.setFromUnitVectors(V(0, 1, 0), dv.normalize()); }); }
+// ジグ（表示は大きく）。p：dp の中の位置、rot：頭の向き、戻り値：道糸を結ぶ点
+function sdJig(p, rot, T, vis) { const j = ftJigBlade; j.visible = true; j.position.copy(DPp(p.x, p.y, p.z)); j.rotation.set(0, 0, rot); j.scale.setScalar(vis * FT_JIG_U); j.userData.blade.rotation.y = T * 14; rlHang(j, T); dpShadowOn(j); return DPp(p.x + Math.cos(rot) * 0.03 * vis, p.y + Math.sin(rot) * 0.03 * vis, p.z); }
+function sdBuris(T, dir, n = 5, o = {}) { // 群れ（dir −1＝左向き）。奥をゆったり
+  for (let i = 0; i < n; i++) { const f = fkGet("buri", 1200 + i, 72 + (i % 3) * 5); if (!f) continue; const x = (o.x ?? 0) + (i - (n - 1) / 2) * 1.15 + 0.25 * Math.sin(T * 0.4 + i * 1.7), y = (o.y ?? 1.9) + 0.45 * Math.sin(i * 2.3) + 0.06 * Math.sin(T * 0.9 + i), z = (o.z ?? -2.4) - 0.5 * (i % 3); fkPlace(f, DPp(x, y, z), dir < 0 ? Math.PI : 0, 0.03 * Math.sin(T * 0.7 + i), T, { freq: o.freq ?? 1.8, amp: 0.08, seed: i * 3 }); dpShadowOn(f.object); window.__ftClear = Math.min(window.__ftClear ?? 99, y - 0.17 - dpH(x, z)); window.__ftClearWho = "buri"; } }
+// 注記（字幕帯がない回なので、画面のいちばん下に小さく）
+const sdNote = (txt) => { html += `<div style="position:absolute;${PORTRAIT ? "left:60px;right:60px;bottom:330px;text-align:center" : "left:70px;bottom:34px"};color:#eaf6ff;font-size:26px;font-weight:800;line-height:1.3;text-shadow:0 2px 6px #000,0 0 4px #000,0 0 3px #000">※${txt}</div>`; };
+const SD_CHIP = "rgba(2,16,28,.82)", SD_BLUE = "#7fe9ff";
+
+Object.assign(SHOTS, {
+  // つかみ：同じ時刻の2つの海
+  sd_hook(t, d, s, k) {
+    const T = t + 8, P = PORTRAIT, k1 = s._k1 ?? 4, k2 = s._k2 ?? 8, op = ease((t - k2 + 0.25) / 0.7);
+    const calm = (asp) => { sdSea(T, { quay: true, rough: 0, foam: 0, bub: 90, adv: 0.25 * Math.sin(T * 0.2) }); sdLook(SDp(-5.2 + 0.05 * t, 4.2, 6.5 - 0.1 * t), SDp(1.4, 1.0, -9), 48, asp); };
+    const race = (asp) => { sdSea(T, { bridge: true, rough: 1, foam: 1, adv: -5.2 * T }); sdLook(SDp(3 - 0.15 * (t - k2), 3.4, 12 - 0.12 * (t - k2)), SDp(-1, 3.6, -40), 50, asp); };
+    if (op <= 0.01) { calm(0); sdSeaEnd(); }
+    else if (P) sdSplit(calm, race, lerp(0.999, 0.5, op));
+    else sdSplit(calm, race, lerp(0.999, 0.5, op));
+    if (s.clean) return;
+    const cl = P ? [W / 2, 330, 74] : [W / 2, 150, 92];
+    sdClock(SD_HI, ...cl, fadeIn(t, 0, 0.2), { sub: "1月9日　神戸 満潮" });
+    const lx = P ? W / 2 : W * lerp(0.5, 0.25, op), ly = P ? lerp(H * 0.72, H * 0.42, op) : 800;
+    if (k >= 1) imPop("潮が<span style='color:" + IM_OK + "'>止まるころ</span>…？", lx, ly, lerp(110, 84, op), (t - k1 - 1.4) / 0.35, { py: P });
+    imPop("潮見表のイメージ", lx, P ? ly + 90 : ly + 105, P ? 50 : 42, op > 0.3 ? 1 : 0, { bg: SD_CHIP, py: P });
+    if (k >= 2) {
+      const rx = P ? W / 2 : W * 0.75, ry = P ? H * 0.68 : 800;
+      imPop("<span style='color:" + IM_Q + "'>いちばん速い</span>ころ", rx, ry, P ? 118 : 92, (t - k2 - 2.2) / 0.35, { py: P });
+      imPop("明石海峡（イメージ）", rx, ry + (P ? 100 : 105), P ? 50 : 42, (t - k2 - 0.5) / 0.3, { bg: SD_CHIP, py: P });
+    }
+    sdNote("時刻は気象庁の潮位表の予測（2027年1月9日）。海の絵はイメージ");
+  },
+  // 上から：大阪湾 → 明石海峡 → 播磨灘
+  sd_map(t, d, s, k) {
+    const T = t + 20, P = PORTRAIT, k1 = s._k1 ?? 8, k2 = s._k2 ?? 12, g = sdOn("map");
+    sdFlowMap(T, { from: 0.36, sp: 1.9 });
+    const e = ease(t / 7), z = ease((t - k1) / 2.5);
+    look(sdLL(135.0, 34.61).add(path(V(1.5, 27, 21), V(0.4, 13.5, 11.5), e * 0.72 + 0.28 * z)), sdLL(135.01, 34.575).add(V(0, 0, -1.6 * z)), 44);
+    imTop(0.6);
+    imFlash(1 - t / 0.35);
+    const a = fadeIn(t, 0.6, 0.5), out = 1 - fadeIn(t, k2, 0.4);
+    sdMapLab(135.19, 34.5, "大阪湾", a * out, { fs: 60 }); sdMapLab(134.79, 34.535, "播磨灘", a * out, { fs: 60 }); sdMapLab(134.87, 34.38, "淡路島", a * out, { fs: 48, col: "#eaffd8" });
+    sdMapLab(135.15, 34.695, "神戸", a * (1 - fadeIn(t, k2, 0.3)), { fs: 42, bg: "#e3412b" }); sdMapLab(135.02, 34.66, "明石海峡", fadeIn(t, 2.2, 0.4) * (1 - fadeIn(t, k2, 0.3)), { fs: 52, bg: "#ffd166", col: "#10345a" });
+    if (k < 1) imPop("神戸が満潮でも、<span style='color:" + IM_Q + "'>西へ走る</span>", W / 2, P ? 210 : 210, 92, (t - (s._k0 ?? 0.6) - 3.2) / 0.35);
+    else if (k < 2) imPop("止まるのは<span style='color:" + IM_OK + "'>約3時間あと</span>", W / 2, 215, 112, (t - k1) / 0.35);
+    else { imPop("あなたの堤防でも、<span style='color:" + IM_Q + "'>ずれている？</span>", W / 2, 215, 96, (t - k2) / 0.35); imPop("見分け方は、最後に", W / 2, 335, 50, (t - k2 - 2.4) / 0.3, { bg: SD_CHIP }); }
+    if (k === 0) sdClock(SD_HI, P ? W / 2 : 1640, P ? 1400 : 930, 66, a, { sub: "神戸 満潮" });
+    else sdClock(lerp(SD_HI, SD_T0, ease((t - k1) / 2)), P ? W / 2 : 1640, P ? 1400 : 930, 66, 1, { sub: "目安。日によって変わる", about: t > k1 });
+    sdNote("模式図。海峡の幅は広げて表示。海岸線：Natural Earth");
+  },
+  // なぜ：満ち潮の通り道（地図）→ 断面
+  sd_why(t, d, s, k) {
+    const T = t + 40, P = PORTRAIT, off = s.noMap ? -1 : 0, k1 = s._k1 ?? 3, k2 = s._k2 ?? 12, k3 = s._k3 ?? 20;
+    if (k < 2) {
+      sdOn("map");
+      const u = 0.1 + 0.9 * clamp01((t - k1 + 0.3) / Math.max(3, k2 - k1 - 0.8));
+      sdFlowMap(T, { u, sp: 0.9 });
+      const e = ease(t / k2);
+      look(sdLL(135.0, 34.4).add(path(V(1, 36, 22), V(-2, 31, 17), e)), sdLL(135.0, 34.42), 46);
+      imTop(0.6); imBub(t, 0.75, 54, 41);
+      sdMapLab(135.19, 34.5, "東・大阪湾", 1, { fs: 54, col: u > 0.42 ? SD_BLUE : "#fff" }); sdMapLab(134.72, 34.5, "西・播磨灘", 1, { fs: 54, col: u > 0.8 ? SD_BLUE : "#fff" }); sdMapLab(134.86, 34.37, "淡路島", 1, { fs: 44, col: "#eaffd8" }); sdMapLab(134.93, 33.98, "外の海", 1, { fs: 44 });
+      if (k < 1) imPop("理由は、<span style='color:" + IM_Q + "'>満ち潮の通り道</span>", W / 2, 205, 100, (t - 0.4) / 0.35);
+      else { const two = u > 0.62; imPop(two ? "② 海峡を抜けて<span style='color:" + IM_OK + "'>西へ</span>" : "① まず<span style='color:" + IM_OK + "'>東へ</span>", W / 2, 205, 104, two ? (u - 0.62) / 0.03 : (t - k1) / 0.35); if (u > 0.93) imPop("だから西は、満潮が遅れる", W / 2, 320, 56, (u - 0.93) / 0.03, { bg: SD_CHIP }); }
+      sdNote("模式図。鳴門海峡を通る流れは省略。海岸線：Natural Earth");
+      return;
+    }
+    const tt = t - k2, q = sdSec(T, SD_HI, -4.4 * t, -1);
+    sdSecCam(tt, 6 * ease(tt / 12));
+    imTop(0.55); imFlash(1 - tt / 0.3);
+    const xE = P ? 13 : 25, xW = P ? -13 : -25, big = (n, h, c) => `<span style="font-size:.72em">${n}</span><br>満潮 <span style="color:${c};font-size:1.25em">${h}</span>`;
+    sdTag(SDp(xE, q.hE, 7), big("東・神戸", "8:38", "#ffd166"), fadeIn(tt, 1.2, 0.35), { dy: P ? -150 : -125, fs: 52 });
+    sdTag(SDp(xW, q.hE, 7), big("西・淡路島の西岸", "13:21", SD_BLUE), fadeIn(tt, 4.2, 0.35), { dy: P ? -150 : -125, fs: 52 });
+    if (k < 3) { imPop("満潮が<span style='color:" + IM_Q + "'>5時間近く</span>ちがう", W / 2, 205, 100, (tt - 7.2) / 0.35); if (tt < 7.2) imPop("同じ日の満潮", W / 2, 205, 80, (tt - 0.3) / 0.3); }
+    else { const t3 = t - k3; imPop("西は、まだ<span style='color:" + SD_BLUE + "'>満ちている途中</span>", W / 2, 205, 92, t3 / 0.35, { al: 1 - fadeIn(t3, 3.6, 0.2) }); imPop("低いほうへ、<span style='color:" + IM_OK + "'>走り続ける</span>", W / 2, 205, 104, (t3 - 3.8) / 0.35); }
+    sdArrow(SDp(0, -6.5, 7), -1, k >= 3 ? fadeIn(t, k3 + 2.5, 0.4) * (0.75 + 0.25 * Math.sin(T * 4)) : 0, 560);
+    sdTag(SDp(0, -15.6, 7), "明石海峡", 0.95, { fs: 38, bg: "#ffd166", col: "#10345a" });
+    sdNote("模式図（段差は大げさ）。時刻は1月9日の予測。神戸と江井の満潮の差は2026〜27年の中央値で約4.3時間（気象庁の潮位表から計算）");
+  },
+  // 時計を進める：平らになって止まる → 逆へ
+  sd_clock(t, d, s, k) {
+    const T = t + 70, P = PORTRAIT, k1 = s._k1 ?? 5, k2 = s._k2 ?? 14, tS = k1 + 3.4;
+    // 時刻：0.6秒から進み、tS で 11:30、少し止めて、k2 から 13:44 へ
+    const hOf = (x) => (x < tS ? lerp(SD_HI, SD_T0, ease((x - 0.8) / (tS - 0.8))) : lerp(SD_T0, SD_LO, ease((x - k2 + 0.6) / 3.4)));
+    let adv = 0; const N = 60; for (let i = 0; i < N; i++) adv += sdCur(hOf((t * (i + 0.5)) / N)) * 4.4 * (t / N);
+    const h = hOf(t), c = sdCur(h), q = sdSec(T, h, adv, c);
+    sdSecCam(0, 6);
+    imTop(0.55);
+    const xE = P ? 13 : 25, xW = P ? -13 : -25, st = clamp01(1 - Math.abs(c) / 0.12);
+    sdTag(SDp(xE, q.hE, 7), t < k2 - 0.6 ? "東 ▼ 下がる" : "東・神戸 干潮へ", 1, { dy: -75, col: "#ffd166" }); sdTag(SDp(xW, q.hW, 7), "西 ▲ 上がる", 1, { dy: -75, col: SD_BLUE });
+    sdArrow(SDp(0, -6.5, 7), c < 0 ? -1 : 1, clamp01((Math.abs(c) - 0.1) / 0.25), 200 + 380 * Math.abs(c), c < 0 ? "#7fe9ff" : "#ffb45e");
+    sdClock(h, W / 2, P ? 360 : 330, P ? 80 : 78, 1, { about: t > 0.8, sub: st > 0.5 ? "流れが止まる" : c < 0 ? "西へ流れる" : "東へ流れる", col: st > 0.5 ? "#7dffb0" : c < 0 ? SD_BLUE : "#ffcf9a" });
+    if (k < 1) imPop("時計を<span style='color:" + IM_Q + "'>進める</span>", W / 2, P ? 180 : 170, 84, (t - 0.4) / 0.3);
+    else if (k < 2) { const b = (t - tS + 0.2) / 0.35; if (b <= 0) imPop("高さの差が、小さくなる", W / 2, 170, 76, (t - k1) / 0.3); else { imPop("これが<span style='color:" + IM_OK + "'>転流</span><span style='font-size:.45em'>（てんりゅう）</span>", W / 2, 165, 116, b); sdTag(SDp(0, -6.5, 7), "向きが変わる時刻", clamp01(b - 1) * st, { fs: 56 }); } }
+    else imPop("今度は、<span style='color:#ffb45e'>東向き</span>へ", W / 2, 170, 96, (t - k2) / 0.35);
+    sdTag(SDp(0, -15.6, 7), "明石海峡", 0.95, { fs: 38, bg: "#ffd166", col: "#10345a" });
+    sdNote("模式図（段差は大げさ）。時刻は「満潮の約3時間後」という目安から。日によって変わる");
+  },
+  // 海の中：速い時はジグが流される → 転流のころはまっすぐ沈む → ヒット
+  sd_jig(t, d, s, k) {
+    sdBuild();
+    const T = t + 90, P = PORTRAIT, k1 = s._k1 ?? 9, k2 = s._k2 ?? (k1 + 5), vis = 7, tH = Math.max(k1 + 4.6, d - (s.hitTail ?? 6.4));
+    if (t >= tH) { // ヒット
+      const th = t - tH, sl = th < 1.2 ? th * 0.45 : 0.54 + (th - 1.2), TT = T + sl;
+      uwBase(16, { camY: 1.4 }); imReset();
+      const pj = V(0.3 + 0.05 * Math.sin(sl * 1.9), 1.5 + 0.08 * Math.sin(sl * 2.3) + 0.1 * ease(th / 4), -0.1), j = ftJigBlade, v2 = 1.7;
+      j.visible = true; j.position.copy(DPp(pj.x, pj.y, pj.z)); j.rotation.set(0, 0, Math.PI - 1.0 + 0.05 * Math.sin(sl * 5)); j.scale.setScalar(v2 * FT_JIG_U); j.userData.blade.rotation.y = TT * 20;
+      const f = fkGet("buri", 1190, 82), ang = Math.PI - 0.5 + 0.14 * Math.sin(sl * 5.2), tip = rlHit(j, 1, f, ang, TT, { freq: 3.4, amp: 0.13, seed: 3, roll: 0.2 });
+      if (f) { if (f.mesh.mouth) f.mesh.mouth(0.75); dpShadowOn(f.object); window.__hitGap = fkMouthAt(f, { k: j.userData.hitK }).distanceTo(tip); }
+      dpShadowOn(j);
+      const eye = pj.clone().add(V(Math.cos(j.rotation.z), Math.sin(j.rotation.z), 0).multiplyScalar(0.03 * v2)); dpLineSet(eye, eye.clone().add(V(-2.2, 9, 0)), 0.0016);
+      sdBuris(TT, -1, 4, { x: 0.6, y: 1.9, z: -3 });
+      const R = lerp(0.75, 1.5, ease(th / 3.2)), az = -0.3 + 0.55 * ease(th / 6);
+      look(tip.clone().add(V(Math.sin(az) * R, 0.1, Math.cos(az) * R)), tip.clone().add(V(P ? 0.12 : 0.24 * ease(th / 3), -0.04, 0)), 40, 0.03);
+      dpEnd(tip.clone(), 8);
+      const p = project(tip); let gg = ""; for (let i = 0; i < 18; i++) { const age = (sl * 0.9 + i * 0.17) % 1.6, rr = rng((40 + i) * 2654435761); rr(); const r0 = rr(); gg += `<circle cx="${p.x + (r0 - 0.5) * 170 + 22 * Math.sin(age * 6 + i)}" cy="${p.y - 20 - age * 330}" r="${5 + r0 * 13}" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.75)" stroke-width="2.5" opacity="${clamp01(1.6 - age) * clamp01(4 - th * 0.8)}"/>`; } lines += gg;
+      imTop(0.55); imFlash(1 - th / 0.25);
+      if (!s.clean) { imPop("<span style='color:" + IM_OK + "'>転流の前後</span>がねらい目", W / 2, 205, 100, (th - 0.3) / 0.35); imPop("流れの激しい釣り場では、と言われる", W / 2, 322, 48, (th - 1.2) / 0.3, { bg: SD_CHIP }); }
+      sdNote("ジグは大きめに表示。魚の動きはイメージ");
+      return;
+    }
+    const slack = t >= k1, tt = slack ? t - k1 : t;
+    uwBase(18, { camY: 2.2 }); imReset();
+    if (!slack) {
+      const lp = Math.max(4.6, k1 / Math.max(1, Math.round(k1 / 6))), u = t % lp, fx = lerp(2.4, -2.1, 1 - Math.exp(-u / 2.6)), fy = 1.75 + 1.9 * Math.exp(-u / 1.5), eye = sdJig(V(fx, fy, 0), 0.45 + 0.12 * Math.sin(T * 7), T, vis);
+      const pts = []; for (let i = 0; i <= 14; i++) { const q = i / 14; pts.push(V(eye.x + 6.8 * Math.pow(q, 0.8) , eye.y + 5.2 * q * q + 0.5 * q, eye.z)); } sdLine(pts, 0.008);
+      sdBuris(T, 1, 5, { x: 0.4, y: 1.35, z: -1.3, freq: 3.2 });
+      look(DPp(0.2, 1.9, P ? 5.6 : 4.7), DPp(0, 1.95, 0), 48, 0.05); dpEnd(DPp(fx, fy, 0), 4);
+      sdStreak(-1050 * t, 1, 260);
+      imTop(0.6); imBub(t, 0.75, 54, 45);
+      imPop("流れが<span style='color:" + IM_Q + "'>速い</span>とき", W / 2, 195, 92, (t - 0.3) / 0.3);
+      imPop("横へ流され、底に届きにくい", W / 2, 312, 54, (t - (s._k0 ?? 0.6) - 3.4) / 0.3, { bg: SD_CHIP });
+    } else {
+      const y0 = 3.6, land = 2.6, bot = dpH(0, 0) + 0.16; let y = lerp(y0, bot, clamp01(tt / land)); if (tt > land + 0.4) { const v = tt - land - 0.4; y = bot + 0.55 * v * 0.62 + 0.16 * Math.abs(Math.sin(v * 3.3)); }
+      const eye = sdJig(V(0.05 * Math.sin(T), y, 0), Math.PI / 2 + 0.16 * Math.sin(T * (tt < land ? 5 : 3)) + (tt < land ? 0 : 0.2), T, vis);
+      sdLine([eye, eye.clone().add(V(0.12, 3, 0)), eye.clone().add(V(0.3, 7, 0))], 0.008);
+      if (tt > land) { dpPuff.visible = true; dpPuffU.o.value.set(0, dpH(0, 0) + 0.02, 0); dpPuffU.u.value = tt - land; }
+      sdBuris(T, -1, 5, { x: lerp(3.2, 0.4, ease(tt / 4)), y: 1.7, z: lerp(-1.8, -0.9, ease(tt / 5)), freq: 1.5 });
+      look(DPp(0.2, 1.7, P ? 5.6 : lerp(4.7, 4, ease(tt / 4))), DPp(0, lerp(1.95, 1.6, ease(tt / 4)), 0), 48, 0.05); dpEnd(DPp(0, y, 0), 4);
+      sdStreak(-1050 * k1 - 60 * tt, 0.5, 40);
+      imTop(0.6); imFlash((1 - tt / 0.3) * 0.8);
+      imPop("<span style='color:" + IM_OK + "'>転流</span>のころ", W / 2, 195, 100, (tt - 0.1) / 0.3);
+      imPop("まっすぐ、沈めやすい", W / 2, 312, 54, (tt - 1.2) / 0.3, { bg: SD_CHIP });
+    }
+    sdNote("ジグの動きと流れはイメージ。ジグは大きく表示");
+  },
+  // どこで見る：4つの行
+  sd_check(t, d, s, k) {
+    const T = t + 120, P = PORTRAIT, k1 = s._k1 ?? 5;
+    sdSea(T, { bridge: true, rough: 0.55, foam: 0.6, adv: -2.6 * T }); look(SDp(-3 + 0.15 * t, 3.6, 12), SDp(P ? 0 : -6, P ? -4 : 3.2, -40), 48); sdSeaEnd();
+    imFlash(1 - t / 0.3); imTop(0.55);
+    const rows = [["いまの流れの向き", "西へ", 0.4], ["流れの速さ", "例 4.0ノット", 1.6], ["次に止まる時刻", "例 11:30", 3.0], ["次にいちばん速い時刻", "例 14:40", 5.0]], up = 40 * (1 - ease((t - 0.2) / 0.6));
+    html += `<div style="position:absolute;${P ? "left:190px;top:640px;width:700px" : `right:150px;top:${200 + up}px;width:690px`};background:#0c1b2b;border:12px solid #dfe6ec;border-radius:56px;padding:34px 30px 38px;box-shadow:0 24px 60px rgba(0,0,0,.5);opacity:${ease(t / 0.4)}">
+      <div style="color:#9fdcff;font-size:36px;font-weight:900;text-align:center;margin-bottom:18px">明石海峡の潮の流れ（画面の例）</div>
+      ${rows.map(([n, v, dt], i) => { const a = k >= 1 ? fadeIn(t, k1 + dt, 0.3) : 0, hi = i === 2; return `<div style="display:flex;justify-content:space-between;align-items:center;background:${hi && a > 0.5 ? IM_OK : "#fff"};color:${hi && a > 0.5 ? "#fff" : "#10345a"};border-radius:18px;padding:16px 22px;margin-top:14px;font-weight:900;opacity:${0.25 + 0.75 * a};transform:scale(${hi ? 1 + 0.03 * a : 1})"><span style="font-size:36px">${n}</span><span style="font-size:42px;opacity:${a}">${v}</span></div>`; }).join("")}</div>`;
+    const x = P ? W / 2 : 560;
+    if (k < 1) { imPop("転流の時刻は、", x, P ? 230 : 400, 74, (t - 0.3) / 0.3, { py: P }); imPop("<span style='color:" + IM_OK + "'>海上保安庁</span>のサイト", x, P ? 340 : 520, 92, (t - 1.2) / 0.35, { py: P }); }
+    else { imPop("海峡の近くへ行く日は", x, P ? 230 : 400, 66, (t - k1 - (s.short ? 0 : 7)) / 0.3, { py: P }); imPop("満潮より、<span style='color:" + IM_OK + "'>転流</span>", x, P ? 340 : 520, 108, (t - k1 - (s.short ? 1.2 : 8.4)) / 0.35, { py: P }); }
+    imPop("検索「大阪湾海上交通センター 潮流」", x, P ? 520 : 690, P ? 44 : 42, (t - 2.4) / 0.3, { bg: SD_CHIP, py: P });
+    sdNote("画面と数字は例。じっさいの時刻は、行く日に海上保安庁の情報で確かめる");
+  },
+  // いつもの堤防：満潮の時刻に泡を見る
+  sd_home(t, d, s, k) {
+    const T = t + 150, P = PORTRAIT, k1 = s._k1 ?? 7, mv = k1 + 3.6, flow = Math.max(0, t - mv), adv = -(1.7 * (flow - 1.0 * (1 - Math.exp(-flow / 1.0)))) + 0.2 * Math.sin(T * 0.2), sp = ease(flow / 1.4);
+    sdSea(T, { quay: true, rough: 0.12 * sp, foam: 0.12 * sp, bub: 230, adv });
+    look(path(SDp(-5.5, 5.2, 6), SDp(-4.6, 4.3, 3.5), ease(t / d)), SDp(P ? 2.0 : 0.6, P ? 1.2 : 2.3, -8), 48); sdSeaEnd();
+    imFlash(1 - t / 0.3); imTop(0.6);
+    if (k < 1) { imPop("いつもの堤防では", W / 2, 195, 76, (t - 0.3) / 0.3); imPop("満潮の時刻に、<span style='color:" + IM_Q + "'>泡を見る</span>", W / 2, 310, 104, (t - (s._k0 ?? 0.6) - 3.2) / 0.35); }
+    else if (t < mv) { imPop("<span style='color:" + IM_OK + "'>止まっている</span>", W / 2, 200, 104, (t - k1) / 0.35); imPop("潮見表に近い釣り場", W / 2, 320, 54, (t - k1 - 0.9) / 0.3, { bg: SD_CHIP }); }
+    else { imPop("<span style='color:" + IM_Q + "'>流れている</span>", W / 2, 200, 104, (t - mv) / 0.35); imPop("時刻が、ずれているのかも", W / 2, 320, 54, (t - mv - 1.0) / 0.3, { bg: SD_CHIP }); }
+    sdTag(SDp(-1, 0, -5), "風の弱い日に、何度か見くらべる", fadeIn(t, mv + 3, 0.4), { fs: 42, dy: P ? 420 : 330 });
+    sdNote("海面の動きはイメージ。ライフジャケットを着て、柵の内側・安全な場所から");
+  },
+  // まとめ
+  sd_sum(t, d, s, k) {
+    const T = t + 180, P = PORTRAIT, k1 = s._k1 ?? 5;
+    sdSea(T, { bridge: true, rough: 0.8, foam: 0.85, adv: -4 * T }); look(SDp(4 - 0.25 * t, 4.4, 12), SDp(-2, 3.6, -40), 48); sdSeaEnd();
+    imFlash(1 - t / 0.3);
+    const row = (a, b, c) => `<div style="display:flex;align-items:center;gap:26px;margin-top:16px"><b style="font-size:${P ? 58 : 72}px;color:${c};min-width:${P ? 300 : 350}px">${a}</b><span style="font-size:${P ? 58 : 72}px;font-weight:900">＝ ${b}</span></div>`;
+    html += `<div style="position:absolute;${P ? "left:60px;right:60px;top:560px" : "left:410px;top:250px;width:1100px;box-sizing:border-box"};background:rgba(8,28,52,.88);border-radius:30px;padding:32px 54px 40px;color:#fff;opacity:${fadeIn(t, 0, 0.2)}">${row("満潮", "水の高さ", "#ffd166")}${row("潮止まり", "水の動き", "#7dffb0")}</div>`;
+    imPop("満潮でも<span style='color:" + IM_Q + "'>流れていた場所</span>、ありますか？", W / 2, P ? 1030 : 660, P ? 50 : 58, (t - k1) / 0.3, { bg: SD_CHIP, py: P });
+    imPop("このあと ▶ 潮が満ちると、堤防の下で何が？", P ? W / 2 : 1330, P ? 1180 : 905, P ? 42 : 46, (t - 0.6) / 0.3, { bg: "#1f9d57", py: P });
+    sdNote("海の絵はイメージ");
+  },
+  // 終了画面：cg-michihiki（潮が満ちる・引くと、堤防の下で何が起きる？）
+  sd_next(t, d, s, k) {
+    SHOTS.mh_in(Math.min(14, 2 + t), 16, {}, 0); html = ""; lines = "";
+    mhCam(-4 + 0.3 * t, -2.5, 30 - 0.4 * t, t);
+    imBub(t, 0.75, 54, 49);
+    const b = ease((t - 0.2) / 0.6);
+    html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,${0.3 * b})"></div><div style="position:absolute;left:1010px;top:300px;width:820px;height:461px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div><div style="position:absolute;left:1034px;top:683px;background:#06182b;color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">潮が満ちると、堤防の下で何が？</div>`;
+    imPop("潮が満ちる時、", 500, 420, 78, (t - 0.4) / 0.3, { bg: SD_CHIP }); imPop("魚は<span style='color:" + IM_Q + "'>足元</span>へ？", 500, 545, 92, (t - 1.2) / 0.35, { bg: SD_CHIP }); imPop("この動画で ▶", 500, 690, 60, (t - 2.6) / 0.3, { col: "#ffe7a8" });
+  },
+  // サムネ。s.v：1 激流の中のブリ／2 数字／3 断面
+  sd_thumb(t, d, s) {
+    const v = s.v ?? 1, T = 12.4, txt = (x, y, sz, c, h, ex = "") => { html += `<div style="position:absolute;left:${x}px;top:${y}px;font-size:${sz}px;line-height:1.08;color:${c};font-weight:900;white-space:nowrap;text-shadow:0 10px 30px rgba(0,0,0,.85),0 0 6px #000,0 0 6px #000;${ex}">${h}</div>`; }, red = "background:#e03131;padding:6px 34px;border-radius:18px;text-shadow:none";
+    if (v === 1) {
+      sdBuild(); uwBase(5, { camY: 2, surfY: 4.2 }); imReset();
+      const f = fkGet("buri", 1190, 85); if (f) { fkPlace(f, DPp(0.32, 2.35, 0), Math.PI + 0.42, 0.12, T, { freq: 3, amp: 0.13, seed: 2 }); if (f.mesh.mouth) f.mesh.mouth(0.35); dpShadowOn(f.object); }
+      sdBuris(T, -1, 5, { x: 1.4, y: 2.5, z: -1.6 });
+      look(DPp(-0.25, 2.28, 1.02), DPp(0.0, 2.38, 0), 44, 0.03); uwSurf(T, 0.4); dpEnd(DPp(0.1, 2.35, 0.1), 4);
+      sdStreak(-900, 1.3, 420);
+      html += `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(2,14,28,.75),rgba(2,14,28,0) 45%)"></div>`;
+      txt(60, 60, 92, "#fff", "満潮なのに", red); txt(60, 700, 300, "#ffd23f", "なぜ走る？");
+    } else if (v === 2) {
+      sdSea(T, { bridge: true, rough: 1.25, foam: 1.15, adv: -60 }); look(SDp(4, 2.7, 10), SDp(-2, 5.2, -40), 50); sdSeaEnd();
+      html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,.72),rgba(2,14,28,.25) 70%,rgba(2,14,28,0))"></div>`;
+      txt(60, 70, 88, "#fff", "満潮 8:38", red); txt(60, 290, 170, "#fff", "止まるのは約"); txt(60, 500, 380, "#ffd23f", "3時間後");
+    } else {
+      const q = sdSec(T, SD_HI, -20, -1); look(SDp(5, 9, 46), SDp(0, -1.5, 0), 44);
+      sdArrow(SDp(0, -7, 7), -1, 1, 900);
+      txt(110, 380, 130, SD_BLUE, "西 13:21"); txt(1290, 250, 130, "#ffd23f", "東 8:38"); txt(60, 50, 150, "#fff", "満潮が<span style='color:#ffd23f'>約5時間</span>ずれる");
+      txt(700, 890, 90, "#fff", "同じ日の海", red);
+    }
+  },
+});
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
