@@ -81,7 +81,7 @@ CHORDS = [("A2", "E3", "A3", "C4", "E4"), ("F2", "C3", "F3", "A3", "C4"), ("C3",
 
 def music(total, moods):
     """moods：[(開始秒, 終了秒, "calm"|"tense"|"none")]。やわらかい和音（4秒ごと）＋ tense のときだけ細かい刻み"""
-    n = int(total * SR); t = np.arange(n) / SR
+    n = round(total * SR); t = np.arange(n) / SR  # int だと丸めで1サンプル短くなり、声と長さが合わず止まることがある（2026-12-24）
     bar = 4.0
     pad = np.zeros(n, dtype=np.float32); arp = np.zeros(n, dtype=np.float32)
     nb = int(total / bar) + 1
