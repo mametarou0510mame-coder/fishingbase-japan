@@ -109,6 +109,7 @@ def cover(im,z=1.,cx=.5,cy=.5):
     if z<=1.001: return im
     h,w=im.shape[:2]; cw,ch=int(w/z),int(h/z); x=int((w-cw)*cx); y=int((h-ch)*cy); return cv2.resize(im[y:y+ch,x:x+cw],(w,h),interpolation=cv2.INTER_CUBIC)
 THUMB=None
+def poff(seg,j): o=seg.get("off",0); return o[j] if isinstance(o,list) else o
 def scene_frame(i,t):
     """場面 i の、場面の中の時刻 t の絵"""
     global THUMB
@@ -125,7 +126,7 @@ def scene_frame(i,t):
     elif k=="split":
         N=len(seg["clips"]); fr=np.zeros((H,W,3),np.uint8); w=W//N; on=[]
         for j,n in enumerate(seg["clips"]):
-            ct=seg.get("off",0)+u*seg.get("speed",1.); ct=min(clips.CLIPS[n]["sec"]-1/FPS,ct); f=fr_at(n,ct); fr[:,j*w:j*w+min(w,f.shape[1])]=f[:,:w]
+            ct=poff(seg,j)+u*seg.get("speed",1.); ct=max(0,min(clips.CLIPS[n]["sec"]-1/FPS,ct)); f=fr_at(n,ct); fr[:,j*w:j*w+min(w,f.shape[1])]=f[:,:w]
             if seg.get("rod",True): rods.append((n,ct,j*w+px(28),H-px(28)-px(250*.72),.72))
         fr=grade(fr,S["start"]+t,clips.CLIPS[seg["clips"][0]]["env"])
         for j in range(1,N): fr[:,j*w-px(3):j*w+px(3)]=(235,245,250)
@@ -148,13 +149,13 @@ def scene_frame(i,t):
     for n,ct,x,y,s in rods: im,col=rod(n,ct,s); paste(fr,im,x,y); bc=col
     if k=="split" and seg.get("frame"):
         for j,n in enumerate(seg["clips"]):
-            ct=min(clips.CLIPS[n]["sec"]-1/FPS,seg.get("off",0)+u*seg.get("speed",1.)); col=OR if state(n,ct)[2]>.5 else BL; cv2.rectangle(fr,(j*w+px(8),px(8)),((j+1)*w-px(8),H-px(8)),col,px(10))
+            ct=max(0,min(clips.CLIPS[n]["sec"]-1/FPS,poff(seg,j)+u*seg.get("speed",1.))); col=OR if state(n,ct)[2]>.5 else BL; cv2.rectangle(fr,(j*w+px(8),px(8)),((j+1)*w-px(8),H-px(8)),col,px(10))
     for q in e.get("text",[]):
         a,b,s=q[:3]; o=dict(q[3]) if len(q)>3 else {}; a,b=[v if not isinstance(v,str) else cue(S,v) for v in(a,b)]
         if a<=t<b:
-            im=text(s,o.get("size",84),o.get("col","w"),o.get("st",10)); z=pop(t-a) if o.get("pop",1) else 1; al=min(1,(b-t)/.12); cx,cy=o.get("x",.5)*W,o.get("y",.885)*H; paste(fr,im,cx-im.shape[1]*z/2,cy-im.shape[0]*z/2,al,z)
-    if e.get("note"): im=text(e["note"],30,"w",4); paste(fr,im,W-px(30)-im.shape[1],H-px(14)-im.shape[0],.92)
-    if e.get("chap") and t<3.2: im=text(e["chap"],58,"w",8); paste(fr,im,px(40)-px(300)*max(0,1-t/.25)**2,px(24),min(1,(3.2-t)/.2))
+            im=text(s,o.get("size",84),o.get("col","w"),o.get("st",10)); z=pop(t-a) if o.get("pop",1) else 1; al=min(1,(b-t)/.12); lim=(W-px(420)-px(24) if k=="full" and rods else W-px(60)); z*=min(1,lim/im.shape[1]); cx,cy=o.get("x",.605 if k=="full" and rods else .5)*W,o.get("y",.885)*H; paste(fr,im,cx-im.shape[1]*z/2,cy-im.shape[0]*z/2,al,z)
+    if e.get("note") and t>=e.get("noteat",0): im=text(e["note"],30,"w",4); paste(fr,im,W-px(30)-im.shape[1],H-px(14)-im.shape[0],.92)
+    if e.get("chap") and t<3.2: im=text(e["chap"],80,"w",10); paste(fr,im,px(40)-px(300)*max(0,1-t/.25)**2,px(24),min(1,(3.2-t)/.2))
     return fr
 def cue(S,s):
     """"1+0.5" ＝ 2行目の頭＋0.5秒、"1e" ＝ 2行目の終わり、"1%.4" ＝ 2行目の4割の所、"end" """

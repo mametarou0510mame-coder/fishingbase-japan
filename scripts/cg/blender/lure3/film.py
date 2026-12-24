@@ -81,6 +81,7 @@ def free(t):
         return Matrix.Translation((x,0,y))@R@Matrix.Rotation(roll,4,"X")
     if SHOT in("minnow","tight"):
         ph=2*math.pi*s/.105; am=min(1,sp/.6); roll=am*math.radians(17)*C.get('wob',1)*math.sin(ph)-max(-1.15,min(1.15,.16*w*1.0+1.1*vn/.35*min(1,abs(vn)/.1)))*(1 if SHOT=="minnow" else .5)
+        for tj,k_ in C.get('flash',[]): d_=t-tj; roll+=math.radians(78)*k_*math.exp(-(d_/.13)**2)      # しゃくった直後の横倒し
         yaw=a+am*math.radians(6.5)*C.get('wob',1)*math.sin(ph)
         k=1-min(1,sp/.35); zz=STOPV*float(np.interp(t,T,ZS)); return Matrix.Translation((x,y,zz))@Matrix.Rotation(yaw,4,"Z")@Matrix.Rotation(math.radians(7)*(1-k)-math.radians(C.get('nose',0))*k,4,"Y")@Matrix.Rotation(math.pi/2,4,"X")@Matrix.Rotation(roll,4,"X")
     # ダイビングペンシル：鉛直面の計算＋左右のS字（水平面の計算で出た周期：進む道のり約1.9mで1往復・±25度）
@@ -154,7 +155,7 @@ for q_,c in((.44,(.002,.03,.06)),(.62,(.010,.13,.21)),(.88,(.06,.40,.62))): x=e.
 l.new(r.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=1.15
 # ---- 太陽：ゆらぐ網目の光（水面のコースティクスの代わり）
 bpy.ops.object.light_add(type="SUN",rotation=(math.radians(22),math.radians(-18),0)); sun=bpy.context.object; sun.data.energy=9; sun.data.angle=.02
-bpy.ops.object.light_add(type="AREA",location=(1,-2.5,.8),rotation=(math.radians(70),0,0)); fl=bpy.context.object; fl.data.energy=13*C.get('key',1); fl.data.size=1.5; fl.data.color=(.80,.95,1)   # カメラのななめ上から当てる光（毎コマ、カメラについて動く）
+bpy.ops.object.light_add(type="AREA",location=(1,-2.5,.8),rotation=(math.radians(70),0,0)); fl=bpy.context.object; FE=13*C.get('key',1); fl.data.energy=FE; fl.data.size=1.5; fl.data.color=(.80,.95,1)   # カメラのななめ上から当てる光（毎コマ、カメラについて動く）
 def gobo(nt,n,l):
     for x in list(n): n.remove(x)
     out=n.new("ShaderNodeOutputMaterial"); tc=n.new("ShaderNodeTexCoord"); m=n.new("ShaderNodeMapping"); m.name="V"; l.new(tc.outputs["Object"],m.inputs[0])
@@ -255,7 +256,7 @@ def smooth(t,c,w=.5):
 def camera(t,f):
     u=f/(C["sec"]*FPS); p,e,lens=C["cam"](clips.X(t=t,f=f,u=u,s=lambda c,w=.4:smooth(t,c,w),lure=pose(t).to_translation(),lat=getattr(free,"lat",lambda t:0.),mouth=(fishM(t)[0]@Vector((FI.sn*FI.scale*.55,0,0)) if FI else None),V=Vector,tb=(t-TB if HIT else 0)))
     cd.lens=lens*C.get("zoom",1)
-    rt=(p-e).cross(Vector((0,0,1))).normalized(); fl.location=e+Vector((0,0,.55))-rt*.7-(p-e).normalized()*.3; fl.rotation_mode='QUATERNION'; fl.rotation_quaternion=(p-fl.location).to_track_quat('-Z','Y'); cam.location=e; cam.rotation_mode="QUATERNION"; cam.rotation_quaternion=(p-e).to_track_quat("-Z","Y"); cd.dof.focus_distance=(root.matrix_world.translation-e).length if False else (p-e).length; cd.dof.aperture_fstop=C.get('fstop',14)
+    rt=(p-e).cross(Vector((0,0,1))).normalized(); fl.data.energy=FE*(1+2.2*sum(math.exp(-((t-tj-.02)/.05)**2) for tj,_ in C.get('flash',[]))); fl.location=e+Vector((0,0,.55))-rt*.7-(p-e).normalized()*.3; fl.rotation_mode='QUATERNION'; fl.rotation_quaternion=(p-fl.location).to_track_quat('-Z','Y'); cam.location=e; cam.rotation_mode="QUATERNION"; cam.rotation_quaternion=(p-e).to_track_quat("-Z","Y"); cd.dof.focus_distance=(root.matrix_world.translation-e).length if False else (p-e).length; cd.dof.aperture_fstop=C.get('fstop',14)
 def setall(t,f):
     M=pose(t); root.location=M.to_translation(); root.rotation_quaternion=M.to_quaternion()
     for i,(e,tl) in enumerate(swing):   # 針は水の抵抗で遅れてゆれる
@@ -271,7 +272,7 @@ for f in range(F0,min(F1,NF)+1,STEP):
         setall(max(0,TM(f-1+df)),f-1+df)
         for ob in[root,cam,fl]+[e for e,_ in swing]:
             ob.keyframe_insert("location",frame=f+df); ob.keyframe_insert("rotation_quaternion" if ob.rotation_mode=="QUATERNION" else "rotation_euler",frame=f+df)
-        cd.keyframe_insert("lens",frame=f+df)
+        cd.keyframe_insert("lens",frame=f+df); fl.data.keyframe_insert("energy",frame=f+df)
     setall(t,f-1); sc.frame_set(f); line(t,pose(t))
     te=(f-1)/FPS*.45+7   # 海（波・光・海藻）の時刻は、動きの時刻とは別に進める
     z=wave(X.ravel(),Y.ravel(),t if SHOT=="pencil" else te); co=np.stack([X.ravel(),Y.ravel(),z],-1); sm.vertices.foreach_set("co",co.ravel()); sm.update(); gm.node_tree.nodes["V"].inputs[1].default_value=(te*.12,te*.05,te*.45); smat.node_tree.nodes["W"].inputs["W"].default_value=te*.6
