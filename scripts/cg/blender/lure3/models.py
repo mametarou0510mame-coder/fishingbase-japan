@@ -155,8 +155,8 @@ def build(k, wrap=lambda m: m):
         x, y, _ = P(143, 250); u = .5-x/L; t, b = g(u); q = (y-(t+b)/2)/((t-b)/2); er = .0027
         for sd in (1, -1):
             z = face(sd, u, q); dx = (face(sd, u-.03, q)-face(sd, u+.03, q))/(.06*L); dy = (face(sd, u, q+.12)-face(sd, u, q-.12))/(.24*(t-b)/2)
-            nv = Vector((-dx*sd, -dy*sd, 1.)).normalized()*sd; nv.x *= .35
-            e = bpy.data.objects.new("eye", None); sc.collection.objects.link(e); e.location = Vector((x, y, z))-nv*er*.02; e.rotation_mode = "QUATERNION"; e.rotation_quaternion = nv.to_track_quat("Z", "Y"); parts.append(e)
+            nv = Vector((-dx*sd, -dy*sd, 1.)).normalized()*sd; nv.x *= .2; nv.y *= .3
+            e = bpy.data.objects.new("eye", None); sc.collection.objects.link(e); e.location = Vector((x, y, z))-nv*er*(-.10); e.rotation_mode = "QUATERNION"; e.rotation_quaternion = nv.to_track_quat("Z", "Y"); parts.append(e)
             for r_, zz, mm, sq in ((1.12, 0, rim, .30), (.97, .055, iris, .34), (.58, .30, pup, .24)):
                 bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=r_*er); o = bpy.context.object; o.scale = (1, 1, sq); o.location = (0, 0, zz*er); bpy.ops.object.shade_smooth(); o.data.materials.append(mm); o.parent = e
         t, b = g(0.); ex, ey = L/2+.0040+.0030, (t+b)/2; so = loop("solid", (ex+.0020, ey, 0), .0029, .00080, steel, "xz"); parts.append(so)
