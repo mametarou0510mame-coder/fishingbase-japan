@@ -110,6 +110,7 @@ def swim(t):
     if not FI: return
     s=t-TB; M,sh=fishM(t); mo=float(np.interp(s,[-.26,-.07,.012,.07,.34,.6],[0,1,1,.20,.16,HIT.get("open",.16)]))
     sp=sfi(s,SPD); FI.pose(M,sfi(s,PH),min(1.,.30+.28*sp),float(np.clip(-sfi(s,TB_)*1.0-sh*1.2,-1.1,1.1)),mo,.26*float(np.interp(s,[-.15,.0,.12,.5],[0,.6,1,.1])),.35+.6*float(np.interp(s,[-.3,0,.4],[0,1,.3])),.6+.4*(s>-.2))
+def mouthM(t): return fishM(t)[0]@Matrix.Translation(Vector((FI.sn-.012*FI.len,float(FI.d["ms"][1])*.5,0))*FI.scale)
 def heldM(t):
     """口にかかったあとの、ルアーの位置（魚の口を基準）"""
     M,_=fishM(t); s=t-TB; tip=Vector((FI.sn-.012*FI.len,float(FI.d["ms"][1])*.5,0))*FI.scale
@@ -126,12 +127,15 @@ def line(t,M):
     e=M@EYE; slack=max(0.,-at(t,8)-.02) if not(HIT and t>TB+.05) and t>C.get('taut',-1) else 0.; 
     tip={"jig":Vector((0,0,5.5)),"minnow":Vector((at(t,1)+4,0,.9)),"tight":Vector((at(t,1)+4,0,.9)),"pencil":Vector((at(t,1)+5,0,C.get("tip",.45)))}[SHOT]
     if HIT and t>TB: tip=tip.lerp(e+Vector(HIT["pull"])*4,min(1,(t-TB)/.25))
+    e0=e
+    if HIT and t>TB and HIT.get('via'): e=e.lerp(mouthM(t)@Vector(HIT['via']),min(1,(t-TB)/.06))      # 糸は、口の前から出る
     ln=(tip-e).length; dr=(tip-e)/ln; a1=dr.cross(Vector((0,1,0))).normalized(); a2=dr.cross(a1); k=min(1,max(0,slack)/.10); A=.030*math.sqrt(k); hd=(M.to_quaternion()@Vector((1,0,0)))
     for i in range(140):
         u=(i/139)**2.6; d=u*ln; en=(1-math.exp(-d/.05))*math.exp(-d/.75); b=4*u*(1-u)
         q=e+dr*d+a1*(A*en*math.sin(2*math.pi*d/.27+.9*t)*1.1+.30*math.sqrt(k)*b*math.sin(5*u))+a2*(A*en*math.sin(2*math.pi*d/.36+1.3-.7*t)+.30*math.sqrt(k)*b*math.sin(7*u+1))
         if k>0: q+=(hd-dr)*(.030*k*d/.03*math.exp(-d/.03))      # ゆるむと、糸は頭の向きへ出てから曲がる
         if SHOT=="pencil" and slack>.03 and i>2: q.z=.012-.02*math.log1p(math.exp(min(30,(.012-q.z)/.02)))   # 水面にそって、なめらかに
+        if e0 is not e and i<12: q=e0.lerp(e,i/12)
         sp_.points[i].co=(*q,1)
 # ---- 水面（下から見上げる）・空
 def surf(nt,n,l):
