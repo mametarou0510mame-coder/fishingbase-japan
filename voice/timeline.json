@@ -1,0 +1,360 @@
+{
+ "slug": "cg-lure3",
+ "title": "ルアーはアクションで食わせる！ジグ・ミノー・ダイペンの水中の動きを3Dで解説",
+ "sub": "",
+ "no": null,
+ "tag": null,
+ "voice": "VOICEVOX:青山龍星",
+ "scenes": [
+  {
+   "type": "hook",
+   "nocap": true,
+   "nodim": true,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "巻き。しゃくり。フォール。ストップ。ダイブ。",
+     "wav": "build/video/cg-lure3/line-01.wav",
+     "dur": 4.384
+    },
+    {
+     "text": "魚は、どこでも食う。ルアーは、アクションで食わせる。",
+     "wav": "build/video/cg-lure3/line-02.wav",
+     "dur": 3.808
+    },
+    {
+     "text": "では、しゃくりを止めて1秒後。水中のルアーは、どうなる？",
+     "wav": "build/video/cg-lure3/line-03.wav",
+     "dur": 4.469333333333333
+    },
+    {
+     "text": "同じ1回で、ジグは上へ。ミノーは横へ。ダイビングペンシルは、下へ。",
+     "wav": "build/video/cg-lure3/line-04.wav",
+     "dur": 6.368
+    },
+    {
+     "text": "手元の操作と、水中の動き。これがつながると、食わせる瞬間を、自分で作れます。",
+     "wav": "build/video/cg-lure3/line-05.wav",
+     "dur": 6.496
+    }
+   ]
+  },
+  {
+   "type": "j_pitch",
+   "nocap": true,
+   "nodim": true,
+   "chapter": "ジグ：ワンピッチジャークと速巻き、フォール",
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "まず、ジグ。1回しゃくって、リールを1回転。ワンピッチジャークです。",
+     "wav": "build/video/cg-lure3/line-06.wav",
+     "dur": 5.973333333333334
+    },
+    {
+     "text": "跳ねて、横を向く。その繰り返しで、上がってきます。",
+     "wav": "build/video/cg-lure3/line-07.wav",
+     "dur": 4.384
+    }
+   ]
+  },
+  {
+   "type": "j_fast",
+   "nocap": true,
+   "nodim": true,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "速巻きは、糸が張ったまま。横を向かずに、頭から一直線です。",
+     "wav": "build/video/cg-lure3/line-08.wav",
+     "dur": 5.1306666666666665
+    }
+   ]
+  },
+  {
+   "type": "j_side",
+   "nocap": true,
+   "nodim": true,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "そして、しゃくりを止める。糸がゆるんで、横を向く。ここから、フォールです。",
+     "wav": "build/video/cg-lure3/line-09.wav",
+     "dur": 5.8773333333333335
+    }
+   ]
+  },
+  {
+   "type": "j_fall",
+   "nocap": true,
+   "nodim": true,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "糸を出すフリーフォールは、水平のまま、ひらひら。",
+     "wav": "build/video/cg-lure3/line-10.wav",
+     "dur": 3.552
+    },
+    {
+     "text": "岸から投げて、糸を張るテンションフォール。糸は、斜め。頭を上げて、手前へ寄りながら沈みます。",
+     "wav": "build/video/cg-lure3/line-11.wav",
+     "dur": 7.36
+    },
+    {
+     "text": "ジグによっては、落ち方がここまで変わります。",
+     "wav": "build/video/cg-lure3/line-12.wav",
+     "dur": 3.018666666666667
+    }
+   ]
+  },
+  {
+   "type": "j_hit",
+   "nocap": true,
+   "nodim": true,
+   "min": 7.5,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "フォールで、食った。",
+     "wav": "build/video/cg-lure3/line-13.wav",
+     "dur": 1.5893333333333333
+    }
+   ]
+  },
+  {
+   "type": "m_swim",
+   "nocap": true,
+   "nodim": true,
+   "chapter": "ミノー：ただ巻きとジャーク",
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "次は、ミノー。まずは、ただ巻き。体を傾けながら、首を振って泳ぎます。",
+     "wav": "build/video/cg-lure3/line-14.wav",
+     "dur": 6.410666666666667
+    }
+   ]
+  },
+  {
+   "type": "m_lip",
+   "nocap": true,
+   "nodim": true,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "この泳ぎのもとが、口先の板、リップです。",
+     "wav": "build/video/cg-lure3/line-15.wav",
+     "dur": 3.2853333333333334
+    }
+   ]
+  },
+  {
+   "type": "m_chi",
+   "nocap": true,
+   "nodim": true,
+   "min": 8.6,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "ルアーによっては、ただ巻きでも、不規則に、ふらつきます。",
+     "wav": "build/video/cg-lure3/line-16.wav",
+     "dur": 4.192
+    },
+    {
+     "text": "この、泳ぎが崩れた瞬間に、食うことも多い。",
+     "wav": "build/video/cg-lure3/line-17.wav",
+     "dur": 3.509333333333333
+    }
+   ]
+  },
+  {
+   "type": "m_q",
+   "nocap": true,
+   "nodim": true,
+   "tail": 1.4,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "では、ジャーク。しゃくると？",
+     "wav": "build/video/cg-lure3/line-18.wav",
+     "dur": 2.464
+    }
+   ]
+  },
+  {
+   "type": "m_dart",
+   "nocap": true,
+   "nodim": true,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "右へ。左へ。横に倒れて、ギラッと光る。弱った小魚の光です。",
+     "wav": "build/video/cg-lure3/line-19.wav",
+     "dur": 6.24
+    }
+   ]
+  },
+  {
+   "type": "m_stop",
+   "nocap": true,
+   "nodim": true,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "止めると、浮くタイプは、ゆっくり浮く。沈むタイプは、沈む。止まるタイプは、その場で止まる。",
+     "wav": "build/video/cg-lure3/line-20.wav",
+     "dur": 7.168
+    }
+   ]
+  },
+  {
+   "type": "m_hit",
+   "nocap": true,
+   "nodim": true,
+   "min": 7.5,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "ストップで、食った。",
+     "wav": "build/video/cg-lure3/line-21.wav",
+     "dur": 1.696
+    }
+   ]
+  },
+  {
+   "type": "p_skid",
+   "nocap": true,
+   "nodim": true,
+   "chapter": "ダイビングペンシル：滑る理由は、糸の張り",
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "3本目は、ダイビングペンシル。",
+     "wav": "build/video/cg-lure3/line-22.wav",
+     "dur": 2.3573333333333335
+    },
+    {
+     "text": "引いたら、水面を滑って飛び出した。ありませんか？",
+     "wav": "build/video/cg-lure3/line-23.wav",
+     "dur": 3.84
+    }
+   ]
+  },
+  {
+   "type": "p_dive",
+   "nocap": true,
+   "nodim": true,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "本当は、水面に立って浮きます。",
+     "wav": "build/video/cg-lure3/line-24.wav",
+     "dur": 2.506666666666667
+    },
+    {
+     "text": "ゆっくり大きく引くと、頭から潜る。体を左右に振って、S字に泳ぎます。",
+     "wav": "build/video/cg-lure3/line-25.wav",
+     "dur": 5.941333333333334
+    }
+   ]
+  },
+  {
+   "type": "p_bub",
+   "nocap": true,
+   "nodim": true,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "この泡が、小魚の群れに見えるんです。",
+     "wav": "build/video/cg-lure3/line-26.wav",
+     "dur": 2.6666666666666665
+    },
+    {
+     "text": "引くのをやめると、浮き上がって、また立つ。",
+     "wav": "build/video/cg-lure3/line-27.wav",
+     "dur": 3.0933333333333333
+    }
+   ]
+  },
+  {
+   "type": "p_why",
+   "nocap": true,
+   "nodim": true,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "さっき滑った理由は、糸です。張ったままだと、体が寝る。寝たまま引くから、滑る。",
+     "wav": "build/video/cg-lure3/line-28.wav",
+     "dur": 6.794666666666667
+    },
+    {
+     "text": "糸をゆるめて、立ってから引く。これで、潜ります。",
+     "wav": "build/video/cg-lure3/line-29.wav",
+     "dur": 4.074666666666666
+    }
+   ]
+  },
+  {
+   "type": "p_hit",
+   "nocap": true,
+   "nodim": true,
+   "min": 11,
+   "mood": "tense",
+   "lines": [
+    {
+     "text": "止める長さは、基本1秒。追ってくるだけなら、3秒。",
+     "wav": "build/video/cg-lure3/line-30.wav",
+     "dur": 4.362666666666667
+    },
+    {
+     "text": "浮き上がったところに、ヒラマサ。",
+     "wav": "build/video/cg-lure3/line-31.wav",
+     "dur": 2.0906666666666665
+    }
+   ]
+  },
+  {
+   "type": "recap",
+   "nocap": true,
+   "nodim": true,
+   "chapter": "まとめ：アクションで食わせる",
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "今日のまとめ。ルアーは、アクションで食わせる。",
+     "wav": "build/video/cg-lure3/line-32.wav",
+     "dur": 3.029333333333333
+    },
+    {
+     "text": "ジグは、跳ねて、横を向く。ミノーは、横へ飛んで、止まる。ダイペンは、潜って、浮き上がる。",
+     "wav": "build/video/cg-lure3/line-33.wav",
+     "dur": 8.266666666666667
+    },
+    {
+     "text": "その動きを作るのは、手元の、糸の張りとゆるみ。",
+     "wav": "build/video/cg-lure3/line-34.wav",
+     "dur": 3.5733333333333333
+    },
+    {
+     "text": "次の1投は、水中の姿を思い浮かべて、食わせる瞬間を、自分で作る。",
+     "wav": "build/video/cg-lure3/line-35.wav",
+     "dur": 5.8133333333333335
+    }
+   ]
+  },
+  {
+   "type": "next",
+   "nocap": true,
+   "nodim": true,
+   "min": 9,
+   "mood": "calm",
+   "lines": [
+    {
+     "text": "では、その糸は、魚に見えているのか。答えは、こちらで。",
+     "wav": "build/video/cg-lure3/line-36.wav",
+     "dur": 4.8533333333333335
+    }
+   ]
+  }
+ ]
+}
