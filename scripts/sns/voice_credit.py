@@ -12,7 +12,8 @@ def credit(slug=None):
         except Exception:
             _L = set()
     # 2026-12-05 カワドキ（cg-kawa-*）は台本の voice_credit（冥鳴ひまり・玄野武宏）を使う
-    if slug and slug.startswith(("cg-kawa-", "short-cg-kawa-")):
+    # 2026-12-25 カワドキ以外も、台本に voice_credit があればそれを使う（青山龍星の回が 四国めたん になっていた）
+    if slug:
         for d in ("cg", "long"):
             f = os.path.join(os.path.dirname(__file__), "..", "..", "content", d, f"{slug.removeprefix('short-')}.json")
             if os.path.exists(f):
