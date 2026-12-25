@@ -136,7 +136,7 @@ def scene_frame(i,t):
         n=seg["clip"]; ct=seg.get("off",0)+u*seg.get("speed",1.); L=clips.CLIPS[n]["sec"]-1/FPS; ct=max(0,min(L,ct)); fr=fr_at(n,ct); z=1+seg.get("zoom",0.)*min(1,u/max(.1,seg.get("zt",3.))); hit=clips.CLIPS[n].get("hit")
         if seg.get("shake") is not None and 0<=t-seg["shake"]<.6: a_=(t-seg["shake"]); z*=1.03+.15*math.exp(-a_*6); jx=math.exp(-a_*6)*.45; seg=dict(seg,cx=.5+jx*math.sin(a_*71),cy=.5+jx*math.cos(a_*53)); 
         fr=grade(cover(fr,z,seg.get("cx",.5),seg.get("cy",.5)),S["start"]+t,clips.CLIPS[n]["env"])
-        if seg.get("rod",True): rs=seg.get('rs',1.); rods=[(n,ct,px(48) if rs==1 else px(70),H-px(48)-px(250) if rs==1 else px(150),rs)]
+        if seg.get("rod",True): rs=seg.get('rs',1.); rods=[(n,ct,px(48) if rs==1 else px(70),H-px(48)-px(250) if rs==1 else px(172),rs)]
         for g0,gx,gy,gs in seg.get('glint',[]):
             if abs(t-g0)<.30: glint(fr,gx,gy,gs*(1-abs(t-g0)/.30)**1.5)
         if seg.get("rew"):   # 巻き戻し
