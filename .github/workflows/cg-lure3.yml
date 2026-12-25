@@ -1,0 +1,78 @@
+name: CG lure3 clips
+# ルアーの水中の動き（cg-lure3）の本編カットの書き出し。ブランチ cg-lure3 に push すると動く。投稿はしない。
+# render-list.txt の "K=.35"（大きさの倍率）・"S=6"（サンプル数）の行があれば下書き（cg-lure3-draft ブランチ）。
+# "FROM=実行の番号" の行があれば、書き出しはせず、その実行の絵をつなぐだけ。
+# 書くカットは scripts/cg/blender/lure3/render-list.txt（1行に1つ。all で全部）。
+# できたカット（mp4）は cg-lure3-clips ブランチに置く（書かなかったカットは前のまま残る）。
+on:
+  push:
+    branches: [cg-lure3]
+    paths: ["scripts/cg/blender/lure3/render-list.txt"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: "${{ steps.p.outputs.m }}", k: "${{ steps.p.outputs.k }}", s: "${{ steps.p.outputs.s }}", br: "${{ steps.p.outputs.br }}", from: "${{ steps.p.outputs.from }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts/cg/blender/lure3 }
+      - id: p
+        run: |
+          cd scripts/cg/blender/lure3 && python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json, clips
+          w = [l.strip() for l in open("render-list.txt") if l.strip() and l[0] != "#"]; o = dict(x.split("=") for x in w if "=" in x); K = o.get("K", "1")
+          m = []
+          for k, c in clips.CLIPS.items():
+              if "all" not in w and k not in w: continue
+              n = round(c["sec"]*24); st = {1920: 46, 960: 92, 640: 130}[c["res"][0]]
+              st = -(-n//max(1, round(n/st)))
+              if K != "1": st = max(st, 130)
+              m += [dict(clip=k, a=a, b=min(n, a+st-1)) for a in range(1, n+1, st)]
+          print("m="+json.dumps(m)); print("from="+o.get("FROM", "")); print("k="+K); print("s="+o.get("S", "24")); print("br="+("cg-lure3-clips" if K == "1" else "cg-lure3-draft"))
+          P
+  render:
+    needs: plan
+    if: needs.plan.outputs.from == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 14   # ほかの自動投稿の順番をふさがないように
+      matrix: { include: "${{ fromJson(needs.plan.outputs.m) }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/cg/blender
+            scripts/cg/vendor/fishkit/fish
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: |
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1 > /dev/null
+          pip install --quiet bpy==5.1.2 numpy
+      - run: |
+          cd scripts/cg/blender/lure3 && python3 acts.py
+          O=$GITHUB_WORKSPACE/out/${{ matrix.clip }}
+          K=${{ needs.plan.outputs.k }} REPO=$GITHUB_WORKSPACE python3 film.py ${{ matrix.clip }} ${{ matrix.a }} ${{ matrix.b }} $O ${{ needs.plan.outputs.s }} | grep -E "^F |frames|Error"
+          test "$(ls $O | wc -l)" = "$(( ${{ matrix.b }} - ${{ matrix.a }} + 1 ))"
+      - uses: actions/upload-artifact@v4
+        with: { name: "f-${{ matrix.clip }}-${{ matrix.a }}", path: out/, retention-days: 5 }
+  join:
+    needs: [plan, render]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: README.md, fetch-depth: 1 }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "f-*", path: out, merge-multiple: true, github-token: "${{ github.token }}", run-id: "${{ needs.plan.outputs.from || github.run_id }}" }
+      - run: |
+          sudo apt-get update -qq || true; sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir clips
+          if git fetch -q --depth 1 origin ${{ needs.plan.outputs.br }}; then git archive FETCH_HEAD clips | tar x || true; fi
+          for s in $(ls out); do echo $s $(ls out/$s | wc -l); ffmpeg -loglevel error -y -framerate 24 -pattern_type glob -i "out/$s/*.jpg" -c:v libx264 -crf 13 -preset slow -vf 'scale=trunc(iw/2)*2:trunc(ih/2)*2' -pix_fmt yuv420p clips/$s.mp4; done
+          git config user.name github-actions; git config user.email github-actions@github.com
+          git checkout -q --orphan c; git rm -rfq --cached .; git add --sparse -f clips; git commit -qm "cg-lure3 clips ${{ github.run_id }}"; git push -f origin c:${{ needs.plan.outputs.br }}

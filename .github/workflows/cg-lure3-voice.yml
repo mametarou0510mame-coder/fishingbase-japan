@@ -1,0 +1,31 @@
+name: CG lure3 voice
+# cg-lure3 の声だけを作る（投稿はしない）。できた wav・時刻・読みは cg-lure3-voice ブランチに置く。
+on:
+  push:
+    branches: [cg-lure3]
+    paths: ["content/cg/cg-lure3.json", ".github/workflows/cg-lure3-voice.yml"]
+permissions:
+  contents: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    services:
+      voicevox:
+        image: voicevox/voicevox_engine:cpu-latest
+        ports: ["50021:50021"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:50021/version >/dev/null && break; sleep 5; done
+          python scripts/video/narrate.py content/cg/cg-lure3.json
+          python3 - <<'P'
+          import json, urllib.parse, urllib.request, sys
+          sys.path.insert(0, "scripts/video"); import narrate
+          for s in json.load(open("content/cg/cg-lure3.json"))["video"]["scenes"]:
+              for l in s["lines"]:
+                  t = narrate.reading(l) if hasattr(narrate, "reading") else l
+                  q = json.load(urllib.request.urlopen(urllib.request.Request(narrate.ENGINE + "/audio_query?speaker=13&text=" + urllib.parse.quote(t), method="POST")))
+                  print(q["kana"], "|", l, file=open("build/video/cg-lure3/yomi.txt", "a"))
+          P
+          mkdir /tmp/o; cp build/video/cg-lure3/* /tmp/o/; git checkout -q --orphan cg-lure3-voice; git rm -rfq --cached .; cp -r /tmp/o voice; git config user.name github-actions; git config user.email github-actions@github.com
+          git add -f voice; git commit -qm "cg-lure3 voice ${{ github.run_id }}"; git push -f origin cg-lure3-voice

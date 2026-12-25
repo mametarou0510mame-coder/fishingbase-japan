@@ -1,0 +1,69 @@
+name: SNS video post
+
+# 釣り方ガイドの動画を Instagram（リール）と YouTube（ショート）に手動で投稿する（定期投稿は sns-reels.yml）。
+# 投稿文は実行結果の「Summary」で確認できる。
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "投稿するガイドの slug（空なら次の未投稿）"
+        required: false
+        default: ""
+      platforms:
+        description: "instagram youtube（空白区切り）"
+        required: true
+        default: "instagram youtube"
+      count:
+        description: "続けて投稿する本数（2本目以降は約2分おき）"
+        required: false
+        default: "1"
+      publish:
+        description: "true で投稿する（false は下書きだけ）"
+        required: true
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ig-post # Instagram に投稿する workflow は全部この group（同時に2つ投稿しない。2026-12-11）
+  cancel-in-progress: false
+
+env:
+  GITHUB_TOKEN: ${{ github.token }} # 投稿の関所（scripts/sns/dedupe.py）が「投稿中・済み」の記録を main に書く
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python scripts/sns/video_post.py --scheduled --publish
+          else
+            ARGS="--platforms '${{ github.event.inputs.platforms }}' --count ${{ github.event.inputs.count || 1 }}"
+            [ -n "${{ github.event.inputs.slug }}" ] && ARGS="$ARGS --slug ${{ github.event.inputs.slug }}"
+            [ "${{ github.event.inputs.publish }}" = "true" ] && ARGS="$ARGS --publish"
+            eval python scripts/sns/video_post.py $ARGS
+          fi
+      - name: Save posting record
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/sns/video-posts.json 2>/dev/null || true
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "SNS動画の投稿記録を更新"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            sleep 10
+          done
+          exit 1

@@ -1,0 +1,569 @@
+{
+ "amino-asamogawa-ko": {
+  "lat": 35.6854,
+  "lon": 135.016,
+  "address": "京都府京丹後市網野町浅茂川",
+  "matched": "京都府京丹後市網野町浅茂川",
+  "rough": false
+ },
+ "taiza-ko": {
+  "lat": 35.729,
+  "lon": 135.094,
+  "address": "京都府京丹後市丹後町間人",
+  "matched": "京都府京丹後市丹後町間人",
+  "rough": false
+ },
+ "minamiawaji-megafloat": {
+  "lat": 34.2271,
+  "lon": 134.7037,
+  "address": "兵庫県南あわじ市阿万吹上町1432番地2",
+  "matched": "兵庫県南あわじ市阿万吹上町１４３２番地",
+  "rough": false
+ },
+ "azur-maiko-shinsui-gogan": {
+  "lat": 34.6272,
+  "lon": 135.0455,
+  "address": "兵庫県神戸市垂水区海岸通（アジュール舞子）",
+  "matched": "兵庫県神戸市垂水区海岸通",
+  "rough": false
+ },
+ "kobe-airport-shinsui-gogan": {
+  "lat": 34.6377,
+  "lon": 135.2248,
+  "address": "兵庫県神戸市中央区神戸空港（神戸空港島 西緑地）",
+  "matched": "兵庫県神戸市中央区神戸空港",
+  "rough": false
+ },
+ "minami-ashiyahama-minami-gogan": {
+  "lat": 34.716,
+  "lon": 135.3,
+  "address": "兵庫県芦屋市（南芦屋浜の南護岸。南緑地東駐車場から入場）",
+  "matched": "兵庫県芦屋市",
+  "rough": true,
+  "manual": true
+ },
+ "amagasaki-uotsuri-koen": {
+  "lat": 34.6826,
+  "lon": 135.3715,
+  "address": "兵庫県尼崎市平左衛門町66",
+  "matched": "兵庫県尼崎市平左衛門町６６番地",
+  "rough": false
+ },
+ "hiraiso-umizuri-koen": {
+  "lat": 34.6283,
+  "lon": 135.0665,
+  "address": "兵庫県神戸市垂水区平磯1丁目1番66号",
+  "matched": "兵庫県神戸市垂水区平磯一丁目１番",
+  "rough": false
+ },
+ "marina-city-tsuri-koen": {
+  "lat": 34.1653,
+  "lon": 135.1871,
+  "address": "和歌山県和歌山市毛見（和歌山マリーナシティ内）",
+  "matched": "和歌山県和歌山市毛見",
+  "rough": false
+ },
+ "suma-umizuri-koen": {
+  "lat": 34.6375,
+  "lon": 135.1012,
+  "address": "兵庫県神戸市須磨区一ノ谷町5丁目地先",
+  "matched": "兵庫県神戸市須磨区一ノ谷町五丁目",
+  "rough": false
+ },
+ "maizuru-shinkai-koen": {
+  "lat": 35.5141,
+  "lon": 135.3442,
+  "address": "京都府舞鶴市字千歳897-1",
+  "matched": "京都府舞鶴市千歳８９７番地",
+  "rough": false
+ },
+ "sakai-umizuri-terrace": {
+  "lat": 34.6007,
+  "lon": 135.429,
+  "address": "大阪府堺市堺区匠町6番1（海とのふれあい広場内）",
+  "matched": "大阪府堺市堺区匠町６番地",
+  "rough": false
+ },
+ "totto-park-kojima": {
+  "lat": 34.3131,
+  "lon": 135.1004,
+  "address": "大阪府泉南郡岬町多奈川小島455-1",
+  "matched": "大阪府岬町多奈川小島４５５番地",
+  "rough": false
+ },
+ "nanko-uotsuri-en": {
+  "lat": 34.6146,
+  "lon": 135.4034,
+  "address": "大阪府大阪市住之江区南港南6-9-3",
+  "matched": "大阪府大阪市住之江区南港南六丁目９番３号",
+  "rough": false
+ },
+ "naruohama-umizuri-hiroba": {
+  "lat": 34.6996,
+  "lon": 135.3636,
+  "address": "兵庫県西宮市鳴尾浜（鳴尾浜臨海公園 南地区内）",
+  "matched": "兵庫県西宮市鳴尾浜",
+  "rough": false
+ },
+ "mukogawa-ichimonji": {
+  "lat": 34.68,
+  "lon": 135.375,
+  "address": "武庫川河口の沖（武庫川渡船で渡ります）",
+  "matched": "鳥取県江府町武庫",
+  "rough": true,
+  "manual": true
+ },
+ "kishiwada-ichimonji": {
+  "lat": 34.465,
+  "lon": 135.35,
+  "address": "岸和田市沖（岸和田渡船で渡ります。乗り場：大阪府泉北郡忠岡町新浜1丁目8-11）",
+  "matched": "大阪府岸和田市",
+  "rough": true,
+  "manual": true
+ },
+ "kaizuka-jinkoto": {
+  "lat": 34.448,
+  "lon": 135.335,
+  "address": "大阪府貝塚市（二色の浜公園の対岸の人工島）",
+  "matched": "大阪府貝塚市",
+  "rough": true,
+  "manual": true
+ },
+ "yumemai-ohashi-shita": {
+  "lat": 34.66,
+  "lon": 135.405,
+  "address": "大阪府大阪市此花区（舞洲側の夢舞大橋のたもと）",
+  "matched": "大阪府大阪市此花区",
+  "rough": true,
+  "manual": true
+ },
+ "maishima-seaside-promenade": {
+  "lat": 34.665,
+  "lon": 135.392,
+  "address": "大阪府大阪市此花区（舞洲緑地内）",
+  "matched": "大阪府大阪市此花区",
+  "rough": true,
+  "manual": true
+ },
+ "shiomi-futo": {
+  "lat": 34.508,
+  "lon": 135.393,
+  "address": "大阪府泉大津市（汐見埠頭）",
+  "matched": "大阪府泉大津市",
+  "rough": true,
+  "manual": true
+ },
+ "tadaoka-suigintou": {
+  "lat": 34.498,
+  "lon": 135.3825,
+  "address": "大阪府泉北郡忠岡町新浜（大津川河口の波止の先端）",
+  "matched": "大阪府忠岡町新浜",
+  "rough": false
+ },
+ "yura-umizuri-koen": {
+  "lat": 33.9598,
+  "lon": 135.0841,
+  "address": "和歌山県日高郡由良町神谷465-1",
+  "matched": "和歌山県由良町神谷",
+  "rough": false
+ },
+ "sennan-fishing-park-sazan": {
+  "lat": 34.3782,
+  "lon": 135.256,
+  "address": "大阪府泉南市りんくう南浜2-202（樽井漁港内）",
+  "matched": "大阪府泉南市りんくう南浜２番地",
+  "rough": false
+ },
+ "kaijo-tsuribori-opa": {
+  "lat": 34.3162,
+  "lon": 135.1237,
+  "address": "大阪府泉南郡岬町多奈川谷川3821",
+  "matched": "大阪府岬町多奈川谷川",
+  "rough": false
+ },
+ "shimotsu-pialand": {
+  "lat": 34.1377,
+  "lon": 135.151,
+  "address": "和歌山県海南市下津町丸田1204-20",
+  "matched": "和歌山県海南市下津町丸田１２０４番地",
+  "rough": false
+ },
+ "okura-kaigan-higashi": {
+  "lat": 34.6434,
+  "lon": 135.0144,
+  "address": "兵庫県明石市大蔵海岸通1丁目140付近",
+  "matched": "兵庫県明石市大蔵海岸通一丁目１４０番地",
+  "rough": false
+ },
+ "nakasaki-veranda-gogan": {
+  "lat": 34.6432,
+  "lon": 134.9987,
+  "address": "兵庫県明石市中崎1丁目（明石市役所の南側）",
+  "matched": "兵庫県明石市中崎一丁目",
+  "rough": false
+ },
+ "yumeshima-hato-yazawa": {
+  "lat": 34.643,
+  "lon": 135.395,
+  "address": "渡船乗り場：大阪市港区八幡屋1丁目（ヤザワ渡船）",
+  "matched": "静岡県静岡市葵区渡",
+  "rough": true,
+  "manual": true
+ },
+ "wakayama-hokko-umizuri-koen": {
+  "lat": 34.2369,
+  "lon": 135.1501,
+  "address": "和歌山県和歌山市湊1850番地",
+  "matched": "和歌山県和歌山市湊１８５０番地",
+  "rough": false
+ },
+ "rokko-marine-park-umigo": {
+  "lat": 34.6812,
+  "lon": 135.2685,
+  "address": "兵庫県神戸市東灘区向洋町中9丁目（マリンパーク内）",
+  "matched": "兵庫県神戸市東灘区向洋町中九丁目",
+  "rough": false
+ },
+ "awaji-janohire-fishing-park": {
+  "lat": 34.2381,
+  "lon": 134.7133,
+  "address": "兵庫県南あわじ市阿万塩屋町2660",
+  "matched": "兵庫県南あわじ市阿万塩屋町２６６０番地",
+  "rough": false
+ },
+ "saikazaki-seapark": {
+  "lat": 34.1887,
+  "lon": 135.145,
+  "address": "和歌山県和歌山市田野101-3",
+  "matched": "和歌山県和歌山市田野１０１番地",
+  "rough": false
+ },
+ "shirahama-katata-ikada": {
+  "lat": 33.68,
+  "lon": 135.375,
+  "address": "和歌山県西牟婁郡白浜町堅田の沖（筏）",
+  "matched": "和歌山県西牟婁郡白浜町堅田",
+  "rough": true,
+  "manual": true
+ },
+ "shirahama-katata-tsuribori": {
+  "lat": 33.6767,
+  "lon": 135.3822,
+  "address": "和歌山県西牟婁郡白浜町堅田藤島2217-2",
+  "matched": "和歌山県白浜町堅田",
+  "rough": false
+ },
+ "tsuribori-kishu": {
+  "lat": 33.9986,
+  "lon": 135.1499,
+  "address": "和歌山県有田郡広川町唐尾1147-5",
+  "matched": "和歌山県広川町唐尾",
+  "rough": false
+ },
+ "kada-ohato": {
+  "lat": 34.2745,
+  "lon": 135.068,
+  "address": "和歌山県和歌山市加太",
+  "matched": "和歌山県和歌山市加太",
+  "rough": true,
+  "manual": true
+ },
+ "tomogashima": {
+  "lat": 34.281,
+  "lon": 135.005,
+  "address": "和歌山県和歌山市加太（友ヶ島）",
+  "matched": "和歌山県和歌山市加太",
+  "rough": true,
+  "manual": true
+ },
+ "takasago-kaihin-koen": {
+  "lat": 34.74,
+  "lon": 134.8066,
+  "address": "兵庫県高砂市高砂町向島町",
+  "matched": "兵庫県高砂市高砂町向島町",
+  "rough": false
+ },
+ "yamatogawa-kita-bohatei": {
+  "lat": 34.6005,
+  "lon": 135.4255,
+  "manual": true,
+  "rough": true
+ },
+ "cosmo-square-kaihin-ryokuchi": {
+  "lat": 34.6398,
+  "lon": 135.4188,
+  "address": "大阪府大阪市住之江区南港北1丁目",
+  "matched": "大阪府大阪市住之江区南港北一丁目",
+  "rough": false
+ },
+ "katsuura-watarinoshima": {
+  "lat": 33.6256,
+  "lon": 135.9515,
+  "address": "和歌山県東牟婁郡那智勝浦町勝浦",
+  "matched": "和歌山県那智勝浦町勝浦",
+  "rough": false
+ },
+ "kaijo-tsuribori-tajiri": {
+  "lat": 34.3999,
+  "lon": 135.2892,
+  "address": "大阪府泉南郡田尻町りんくうポート北",
+  "matched": "大阪府田尻町りんくうポート北",
+  "rough": false
+ },
+ "kaijo-tsuribori-misaki": {
+  "lat": 34.3225,
+  "lon": 135.1479,
+  "address": "大阪府泉南郡岬町深日2917",
+  "matched": "大阪府岬町深日２９１７番地",
+  "rough": false
+ },
+ "honmoku-umizuri-shisetsu": {
+  "lat": 35.4355,
+  "lon": 139.6727,
+  "address": "神奈川県横浜市中区本牧ふ頭",
+  "matched": "神奈川県横浜市中区本牧ふ頭",
+  "rough": false
+ },
+ "daikoku-umizuri-shisetsu": {
+  "lat": 35.46,
+  "lon": 139.6805,
+  "address": "神奈川県横浜市鶴見区大黒ふ頭",
+  "matched": "神奈川県横浜市鶴見区大黒ふ頭",
+  "rough": false
+ },
+ "isogo-umizuri-shisetsu": {
+  "lat": 35.4046,
+  "lon": 139.6335,
+  "address": "神奈川県横浜市磯子区新磯子町",
+  "matched": "神奈川県横浜市磯子区新磯子町",
+  "rough": false
+ },
+ "wakasu-kaihin-koen-umizuri": {
+  "lat": 35.6268,
+  "lon": 139.8287,
+  "address": "東京都江東区若洲",
+  "matched": "東京都江東区若洲",
+  "rough": false
+ },
+ "ichihara-umizuri-koen": {
+  "lat": 35.5421,
+  "lon": 140.0608,
+  "address": "千葉県市原市五井南海岸1-12",
+  "matched": "千葉県市原市五井南海岸１番地",
+  "rough": false
+ },
+ "shimizuko-umizuri-koen": {
+  "lat": 35.0513,
+  "lon": 138.5079,
+  "address": "静岡県静岡市清水区興津清見寺町",
+  "matched": "静岡県静岡市清水区興津清見寺町",
+  "rough": false
+ },
+ "fishing-park-hikari": {
+  "lat": 33.9278,
+  "lon": 131.9646,
+  "address": "山口県光市室積6丁目17-1",
+  "matched": "山口県光市室積六丁目１７番１号",
+  "rough": false
+ },
+ "wakita-umizuri-sanbashi": {
+  "lat": 33.9277,
+  "lon": 130.7194,
+  "address": "福岡県北九州市若松区大字安屋地先",
+  "matched": "福岡県北九州市若松区安屋",
+  "rough": false
+ },
+ "kamoike-umizuri-koen": {
+  "lat": 31.5569,
+  "lon": 130.5622,
+  "address": "鹿児島県鹿児島市与次郎2丁目9-12",
+  "matched": "鹿児島県鹿児島市与次郎二丁目９番１２号",
+  "rough": false
+ },
+ "sakurajima-umizuri-koen": {
+  "lat": 31.5841,
+  "lon": 130.5953,
+  "address": "鹿児島県鹿児島市桜島横山町1722-3",
+  "matched": "鹿児島県鹿児島市桜島横山町",
+  "rough": false
+ },
+ "tomakomai-ippon-bohatei": {
+  "lat": 42.59,
+  "lon": 141.83,
+  "address": "北海道苫小牧市字弁天（苫小牧港東港区の防波堤）",
+  "matched": "北海道苫小牧市",
+  "rough": true,
+  "manual": true
+ },
+ "yokosuka-umibe-tsuri-koen": {
+  "lat": 35.2665,
+  "lon": 139.6906,
+  "address": "神奈川県横須賀市平成町3-1",
+  "matched": "神奈川県横須賀市平成町三丁目１番",
+  "rough": false
+ },
+ "higashi-ogishima-nishi-koen": {
+  "lat": 35.4879,
+  "lon": 139.7481,
+  "address": "神奈川県川崎市川崎区東扇島94-1",
+  "matched": "神奈川県川崎市川崎区東扇島９４番地",
+  "rough": false
+ },
+ "kashimako-uotsurien": {
+  "lat": 35.9462,
+  "lon": 140.6901,
+  "address": "茨城県鹿嶋市新浜11",
+  "matched": "茨城県鹿嶋市新浜",
+  "rough": false
+ },
+ "asamushi-umizuri-koen": {
+  "lat": 40.8925,
+  "lon": 140.8751,
+  "address": "青森県青森市浅虫",
+  "matched": "青森県青森市浅虫",
+  "rough": false
+ },
+ "hekinan-tsuri-hiroba": {
+  "lat": 34.8505,
+  "lon": 136.9657,
+  "address": "愛知県碧南市港南町",
+  "matched": "愛知県碧南市港南町",
+  "rough": false
+ },
+ "shinchi-umitsuri-koen": {
+  "lat": 37.8545,
+  "lon": 140.9333,
+  "address": "福島県相馬郡新地町今泉",
+  "matched": "福島県新地町今泉",
+  "rough": false
+ },
+ "kannon-higashi-bohatei": {
+  "lat": 34.3661,
+  "lon": 132.4162,
+  "address": "広島県広島市西区観音新町四丁目",
+  "matched": "広島県広島市西区観音新町四丁目",
+  "rough": false
+ },
+ "takashima-tobishima-isotsuri-koen": {
+  "lat": 32.6579,
+  "lon": 129.7529,
+  "address": "長崎県長崎市高島町1726",
+  "matched": "長崎県長崎市高島町",
+  "rough": false
+ },
+ "ganryujima": {
+  "lat": 33.9553,
+  "lon": 130.9297,
+  "manual": true,
+  "rough": true
+ },
+ "aokata-ko-tsuri": {
+  "lat": 32.9823,
+  "lon": 129.0548,
+  "manual": true,
+  "rough": false
+ },
+ "niigata-higashiko-dai2-higashi-bohatei": {
+  "lat": 38.0005,
+  "lon": 139.2395,
+  "manual": true,
+  "rough": true
+ },
+ "tateyama-yuhi-sanbashi": {
+  "lat": 34.9905,
+  "lon": 139.8435,
+  "manual": true,
+  "rough": true
+ },
+ "niigata-nishikaigan-tottei": {
+  "lat": 37.9249,
+  "lon": 139.0503,
+  "address": "新潟県新潟市中央区西海岸",
+  "matched": "新潟県新潟市中央区西厩島町",
+  "rough": false
+ },
+ "onahama-2go-futo": {
+  "lat": 36.945,
+  "lon": 140.8873,
+  "address": "福島県いわき市小名浜",
+  "matched": "福島県いわき市小名浜",
+  "rough": false
+ },
+ "iwaki-sun-marina-tsuri-sanbashi": {
+  "lat": 36.9454,
+  "lon": 140.9021,
+  "address": "福島県いわき市小名浜字辰巳町",
+  "matched": "福島県いわき市小名浜辰巳町",
+  "rough": false
+ },
+ "atami-umizuri-shisetsu": {
+  "lat": 35.0898,
+  "lon": 139.0794,
+  "address": "静岡県熱海市和田浜南町",
+  "matched": "静岡県熱海市和田浜南町",
+  "rough": false
+ },
+ "sendaiko-umi-no-hiroba": {
+  "lat": 38.2714,
+  "lon": 140.9974,
+  "address": "宮城県仙台市宮城野区港2丁目5",
+  "matched": "宮城県仙台市宮城野区港二丁目５番",
+  "rough": false
+ },
+ "akaguri-umitsuri-koen": {
+  "lat": 35.5273,
+  "lon": 135.6338,
+  "address": "福井県大飯郡おおい町大島21-110",
+  "matched": "福井県おおい町大島",
+  "rough": false
+ },
+ "tsuruga-nako-ikada": {
+  "lat": 35.6714,
+  "lon": 136.029,
+  "address": "福井県敦賀市名子37号19-1",
+  "matched": "福井県敦賀市名子",
+  "rough": false
+ },
+ "toba-fishing-park-triton": {
+  "lat": 34.3913,
+  "lon": 136.8802,
+  "address": "三重県鳥羽市千賀町183",
+  "matched": "三重県鳥羽市千賀町",
+  "rough": false
+ },
+ "kashikojima-kaiyuen": {
+  "lat": 34.3104,
+  "lon": 136.8282,
+  "address": "三重県志摩市阿児町神明682-16",
+  "matched": "三重県志摩市阿児町神明６８２番地",
+  "rough": false
+ },
+ "matsunase-fishing-park": {
+  "lat": 34.598,
+  "lon": 136.5845,
+  "address": "三重県松阪市松名瀬町1423",
+  "matched": "三重県松阪市松名瀬町",
+  "rough": false
+ },
+ "tsuri-koen-sasukeya": {
+  "lat": 34.3176,
+  "lon": 136.6377,
+  "address": "三重県度会郡南伊勢町迫間浦",
+  "matched": "三重県南伊勢町迫間浦",
+  "rough": false
+ },
+ "nishiki-fishing-park": {
+  "lat": 34.2368,
+  "lon": 136.3954,
+  "address": "三重県度会郡大紀町錦",
+  "matched": "三重県大紀町錦",
+  "rough": false
+ },
+ "tsuribori-shotokumaru": {
+  "lat": 34.1977,
+  "lon": 136.3613,
+  "address": "三重県北牟婁郡紀北町東長島3043-27",
+  "matched": "三重県紀北町東長島３０４３番地",
+  "rough": false
+ }
+}
