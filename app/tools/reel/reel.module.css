@@ -4,16 +4,10 @@
 .form h3 { margin: 0 0 6px; }
 .form p { margin: 6px 0 0; }
 
-.pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.pick + .pick, .pick + .row { margin-top: 8px; }
-.pick button { font: inherit; font-size: 0.92rem; min-height: 44px; min-width: 48px; padding: 4px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
-.pick button[aria-pressed="true"] { background: var(--sea); border-color: var(--sea); color: var(--bg); font-weight: 700; }
-.pick button:focus-visible, .num input:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.form [role="group"] + [role="group"], .form [role="group"] + .row { margin-top: 8px; }
 
 .row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .own { display: grid; grid-template-columns: 5em auto auto 1fr; gap: 8px; align-items: center; margin-top: 8px; }
-.num { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.num input { font: inherit; width: 4.6em; height: 44px; padding: 0 8px; text-align: right; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
 
 /* 答えは画面の下にとどまり、選ぶたびに数字が変わるのが見える */
 .result { position: sticky; bottom: calc(8px + var(--tabbar-h, 0px)); display: grid; grid-template-columns: 76px 1fr; gap: 4px 14px; align-items: center; padding: 10px 14px; border: 1.5px solid var(--sea); border-radius: 14px; background: var(--card); box-shadow: 0 4px 18px rgba(0, 20, 40, 0.16); }
@@ -26,7 +20,7 @@
 .warn { color: var(--float); }
 .turns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 0.92rem; }
 .per { color: var(--muted); }
-.per input { width: 3.6em; height: 36px; }
+.per label input { width: 3.6em; height: 36px; }
 .note { margin: 0; }
 
 .spool { width: 100%; display: block; }
