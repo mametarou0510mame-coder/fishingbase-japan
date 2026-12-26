@@ -5,7 +5,7 @@
 // 泳ぎ：尾を振る動き（ヨー）と体の傾き（ロール）の運動方程式を時間で解く。
 //   リップが「揺れを育てる力」、体が「揺れを抑える力」を出し、つり合った所で振れ幅が決まる。
 //
-// 【推定】と書いた係数は実測値ではない。CAL は市販ミノーの公表レンジの範囲に入るよう合わせた値。
+// 揺れの係数は、112mm のミノーを使った回流水槽の実験（数理解析研究所講究録 1900 巻 105-109、1940 巻 90-94）の図に合わせた。
 import { bodyProps, type Minnow } from "./shape.ts";
 
 export type Env = {
@@ -25,10 +25,13 @@ export type Env = {
 
 export const CAL = {
   lip: 0.85, // リップの力の倍率【推定】
-  gallop: 4.5, // リップが揺れを育てる強さ【推定】
+  gallop: 9, // リップが揺れを育てる強さ（回流水槽に合わせた）
   damp: 0.4, // 体が揺れを抑える強さ【推定】
-  limit: 0.24, // リップの力が頭打ちになる横の速さ（引く速さとの比）【推定】
-  roll: 0.9, // 尾の振りが体を傾ける強さ【推定】
+  limit: 0.55, // リップの力が頭打ちになる横の速さ（引く速さとの比。同上）
+  stiff: 3, // 流れが揺れを引きもどす強さの倍率（回流水槽の往復数に合わせた）
+  still: 1, // 重心の低さが揺れを引きもどす強さ（同上）
+  body: 0.5, // 体の抵抗係数（回流水槽の抗力に合わせた）
+  roll: 1.25, // 尾の振りが体を傾ける強さ（同上）
 };
 
 const RHO = 1025, NU = 1.1e-6, G = 9.81, RHO_A = 1.2;
@@ -41,7 +44,8 @@ export const leaderDia = (go: number) => (0.165 * Math.sqrt(go)) / 1000;
 const plateCn = (a: number) => { const s = Math.sin(Math.max(0, a)); return s / (0.55 + 0.305 * s); };
 
 /** 速さ V で引いたときの姿勢と力（前＝進む向き） */
-export function trim(m: Minnow, V: number) {
+export function trim(m: Minnow, V: number, bare = false) {
+  const hooks = bare ? 0 : 0.00012 * (m.L / 120) ** 2;
   const b = bodyProps(m), L = m.L / 1000, H = m.H / 1000, B = m.B / 1000, W = (m.mass / 1000) * G;
   const S = ((m.lipL * m.lipW) / 1e6) * 0.88, vlip = S * 0.0014;
   const buoy = RHO * (b.vol + vlip) * G, q = 0.5 * RHO * V * V, front = (Math.PI / 4) * H * B;
@@ -53,7 +57,7 @@ export function trim(m: Minnow, V: number) {
     const a = A + p, N = q * S * plateCn(a) * CAL.lip;
     const lD = N * Math.sin(a), lL = N * Math.cos(a);
     const nb = q * (0.7 * (Math.PI / 2) * H * H * Math.sin(p) * Math.cos(p) + 1.1 * B * L * 0.8 * Math.sin(p) * Math.abs(Math.sin(p)));
-    const D = lD + q * front * 0.3 + q * 0.00012 * (L / 0.12) ** 2 + nb * Math.sin(p); // 体＋フックの抵抗【推定】
+    const D = lD + q * front * CAL.body + q * hooks + nb * Math.sin(p); // 体＋フックの抵抗【推定】
     const Dn = lL + nb * Math.cos(p);
     const c = Math.cos(p), s = Math.sin(p);
     const R = (x: number, z: number) => [x * c + z * s, -x * s + z * c]; // 前傾の分だけ回す
@@ -129,13 +133,14 @@ export function swimmer(m: Minnow, V: number) {
   const I = M * spread + Mlat * (spread + (0.5 * L - xg) ** 2 * 0.5);
   const xl = xg + (Math.cos(A) * m.lipL) / 2000, zl = 0.25 * H + (Math.sin(A) * m.lipL) / 2000, xt = 0.92 * L - xg;
   const lift = 0.7 * RHO * (Math.PI / 4) * H * H;
-  // ヨー：糸の張り＋尾の向き直し − 細長い体が横を向こうとする力
-  const k = Math.max(0.15 * T * xg, T * xg + lift * V * V * xt - 0.2 * Mlat * V * V);
-  const a = A + f.pitch, grow = 0.5 * RHO * V * f.lipS * CAL.gallop * (0.35 + 0.65 * Math.sin(a)) * xl * xl;
-  const c1 = lift * V * xt * xt * CAL.damp, c2 = 0.5 * RHO * 1.2 * H * (xg ** 4 + (L - xg) ** 4) / 4 * 0.6;
   // ロール：重心の低さが起こす力、体とリップの板が抑える力
   const Ir = (M * (H * H + B * B)) / 16 + 0.12 * RHO * Math.PI * (H / 2) ** 4 * L + RHO * (Math.PI / 8) * (m.lipW / 1000) ** 2 * (m.lipL / 1000) * zl * zl;
   const kr = M * G * (m.low / 1000), cr = 0.5 * RHO * V * (f.lipS * 1.3 * zl * zl + (f.side * H * H) / 14) + 2 * 0.12 * Math.sqrt(kr * Ir);
+  // ヨー：糸の張り＋尾の向き直し − 細長い体が横を向こうとする力
+  const k0 = Math.max(0.15 * T * xg, T * xg + lift * V * V * xt - 0.2 * Mlat * V * V);
+  const k = CAL.stiff * k0 + CAL.still * I * (kr / Ir);
+  const a = A + f.pitch, grow = 0.5 * RHO * V * f.lipS * CAL.gallop * (0.35 + 0.65 * Math.sin(a)) * xl * xl;
+  const c1 = lift * V * xt * xt * CAL.damp, c2 = 0.5 * RHO * 1.2 * H * (xg ** 4 + (L - xg) ** 4) / 4 * 0.6;
   const drive = 0.5 * RHO * V * V * f.lipS * plateCn(a) * zl * 1.6 * CAL.roll;
   const cq = 0.5 * RHO * 1.2 * (f.lipS * zl ** 3 * 2 + f.side * H ** 3 * 0.06);
   const st = { yaw: 0.05, roll: 0, r: 0, p: 0 };
@@ -165,7 +170,7 @@ export type Swim = { hz: number; yaw: number; roll: number; pitch: number; ratio
 export function swim(m: Minnow, V: number): Swim {
   const s = swimmer(m, V);
   if (V < 0.05) return { hz: 0, yaw: 0, roll: 0, pitch: (s.pitch * 180) / Math.PI, ratio: 1, tumble: false };
-  for (let i = 0; i < 6000; i++) s.step(0.001);
+  for (let i = 0; i < 3000; i++) s.step(0.001);
   let up = 0, first = 0, last = 0, y = 0, r = 0, prev = s.st.yaw;
   for (let i = 1; i <= 4000; i++) {
     s.step(0.001); const v = s.st.yaw;

@@ -50,4 +50,11 @@ const go = (mm: number) => (mm / 0.171) ** 2, base: Partial<Env> = { speed: 1.2,
 for (const [name, cast, mm, pub] of [["40フィート", 12.2, 0.33, -25], ["100フィート", 30.5, 0.33, 15], ["8lb", 21.3, 0.25, 20], ["20lb", 21.3, 0.405, -10]] as const) console.log(` ${name}: 計算 ${((max(deep, { ...base, cast, pe: go(mm) }) / B - 1) * 100).toFixed(0)}% / 実測 ${pub}%`);
 console.log(` 巻く速さ 0.8→1.8m/s: 計算 ${((max(deep, { ...base, cast: 21.3, pe: go(0.33), speed: 1.8 }) / max(deep, { ...base, cast: 21.3, pe: go(0.33), speed: 0.8 }) - 1) * 100).toFixed(0)}% / 実測 差なし`);
 console.log(` 引き回し 91m・約0.24mm・1.3m/s、130mm F: 計算 ${steadyDepth({ ...std, L: 130, H: 18, B: 15 }, { ...ENV0, speed: 1.3, leaderLen: 0, pe: go(0.24) }, 91).toFixed(1)}m / 資料 3.0〜3.7m`);
+// 回流水槽（112mm ミノー、講究録1900 図5・7・8・9）。流速とリップ長 17.5mm は図8・9 の値から逆算、体の太さと重さはこちらの仮定
+console.log("\n回流水槽の実験との見くらべ（往復/秒）");
+const tank: Minnow = { L: 112, H: 18, B: 14, mass: 16, cg: 45, low: 2.5, lipL: 17.5, lipW: 12, lipA: 50 };
+for (const [v, f, note] of [[0.32, 3.9, ""], [0.48, 3.85, ""], [0.64, 4.2, ""], [0.8, 5.1, ""], [0.955, 5.7, "振り±10〜17度・傾き±10〜26度"], [1.11, 6.1, "振り±15〜22度"]] as const) {
+  const s = swim(tank, v); console.log(` ${v}m/s: 計算 ${s.hz.toFixed(1)} / 実測 ${f}  （計算の振り±${s.yaw.toFixed(0)}度・傾き±${s.roll.toFixed(0)}度 ${note && "/ 実測 " + note}）`);
+  ok(" 往復の差が15%以内", Math.abs(s.hz / f - 1) < 0.15);
+}
 process.exit(bad ? 1 : 0);

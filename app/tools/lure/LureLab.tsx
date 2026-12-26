@@ -16,7 +16,7 @@ const span = (a: number, b: number) => (b < 0.1 ? "水面のすぐ下" : a < 0.0
 function swimName(r: Result) {
   if (!r.swim.hz) return "ほぼ揺れない";
   if (r.swim.tumble) return "横倒しになって回る";
-  return r.swim.ratio > 1.6 ? "ローリング寄り" : r.swim.ratio < 0.85 ? "ウォブリング寄り" : "ウォブンロール";
+  return r.swim.ratio > 1.3 ? "ローリング寄り" : r.swim.ratio < 0.6 ? "ウォブリング寄り" : "ウォブンロール";
 }
 const driftText = (d: number) => (Math.abs(d) < 0.03 ? "ほぼその場に止まる" : `1秒に約${Math.round(Math.abs(d) * 100)}cm${d > 0 ? "浮く" : "沈む"}`);
 
@@ -199,7 +199,8 @@ export default function LureLab() {
       <details className={css.note}>
         <summary>どこまでが計算で、どこが推定か</summary>
         <p><b>計算で出しているもの：</b>体積と浮力（形から）、重さとのつり合い、糸が水と風から受ける力、糸の形とルアーの深さ。</p>
-        <p><b>推定の係数を使っているもの：</b>リップが水から受ける力の強さ、体とフックの抵抗、尾の振りと傾きの大きさ、1秒あたりの往復の数。実物のルアーで測った値ではありません。</p>
+        <p><b>実験に合わせたもの：</b>1秒あたりの往復の数、尾の振りと傾き。112mm のミノー1つを使った<a href="https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1900-14.pdf">回流水槽の実験</a>の図に合わせました。形が大きくちがうミノーでは推定になります。</p>
+        <p><b>推定の係数を使っているもの：</b>リップが水から受ける力の強さ、フックの抵抗、図の±25%の帯。実物のルアーで測った値ではありません。</p>
         <p><b>入っていないもの：</b>波、竿のしなり、トゥイッチなどの竿の操作、深さで変わる潮、早巻きで泳ぎが破綻する限界。横向きの潮は、ルアーに当たる水の速さとしてだけ計算しています。</p>
       </details>
     </article>
