@@ -24,14 +24,20 @@ export type Env = {
 };
 
 export const CAL = {
-  lip: 0.85, // リップの力の倍率【推定】
-  gallop: 9, // リップが揺れを育てる強さ（回流水槽に合わせた）
-  damp: 0.4, // 体が揺れを抑える強さ【推定】
-  limit: 0.55, // リップの力が頭打ちになる横の速さ（引く速さとの比。同上）
-  stiff: 3, // 流れが揺れを引きもどす強さの倍率（回流水槽の往復数に合わせた）
-  still: 1, // 重心の低さが揺れを引きもどす強さ（同上）
+  // 深さ：市販ミノーの公表レンジと泳ぐ角度に合わせた
+  lip: 0.95, // リップの力の倍率
+  steep: 0.8, // 立ったリップほど下へ引く力が減る分
+  lift: 0.35, // 頭下がりの体が受ける下向きの力
   body: 0.5, // 体の抵抗係数（回流水槽の抗力に合わせた）
-  roll: 1.25, // 尾の振りが体を傾ける強さ（同上）
+  hook: 0.00018, // フックの抵抗（面積×係数、120mm・2本のとき）【推定】
+  // 揺れ：回流水槽の往復数・振れ幅と、水中映像での2つのミノーの往復数の比に合わせた
+  stiff: 0.5, // 糸の張りと体の流れが揺れを引きもどす強さ
+  lipK: 6, // リップの板が揺れを引きもどす強さ
+  still: 1, // 重心の低さが揺れを引きもどす強さ
+  gallop: 7.5, // リップが揺れを育てる強さ
+  damp: 0.4, // 体が揺れを抑える強さ
+  limit: 0.5, // リップの力が頭打ちになる横の速さ（引く速さとの比）
+  roll: 1.6, // 尾の振りが体を傾ける強さ
 };
 
 const RHO = 1025, NU = 1.1e-6, G = 9.81, RHO_A = 1.2;
@@ -45,7 +51,7 @@ const plateCn = (a: number) => { const s = Math.sin(Math.max(0, a)); return s / 
 
 /** 速さ V で引いたときの姿勢と力（前＝進む向き） */
 export function trim(m: Minnow, V: number, bare = false) {
-  const hooks = bare ? 0 : 0.00012 * (m.L / 120) ** 2;
+  const hooks = bare ? 0 : CAL.hook * (m.L / 120) ** 2;
   const b = bodyProps(m), L = m.L / 1000, H = m.H / 1000, B = m.B / 1000, W = (m.mass / 1000) * G;
   const S = ((m.lipL * m.lipW) / 1e6) * 0.88, vlip = S * 0.0014;
   const buoy = RHO * (b.vol + vlip) * G, q = 0.5 * RHO * V * V, front = (Math.PI / 4) * H * B;
@@ -55,8 +61,8 @@ export function trim(m: Minnow, V: number, bare = false) {
   const xg = -(m.cg / 100) * L, xb = -b.cb, xn = -0.5 * L, zg = -0.08 * H - m.low / 1000, zb = -0.08 * H;
   const solve = (p: number) => { // p = 前傾（rad）
     const a = A + p, N = q * S * plateCn(a) * CAL.lip;
-    const lD = N * Math.sin(a), lL = N * Math.cos(a);
-    const nb = q * (0.7 * (Math.PI / 2) * H * H * Math.sin(p) * Math.cos(p) + 1.1 * B * L * 0.8 * Math.sin(p) * Math.abs(Math.sin(p)));
+    const lD = N * Math.sin(a), lL = N * Math.cos(a) * (1 - CAL.steep * Math.sin(a) ** 2);
+    const nb = q * (CAL.lift * (Math.PI / 2) * H * H * Math.sin(p) * Math.cos(p) + 1.1 * B * L * 0.8 * Math.sin(p) * Math.abs(Math.sin(p)));
     const D = lD + q * front * CAL.body + q * hooks + nb * Math.sin(p); // 体＋フックの抵抗【推定】
     const Dn = lL + nb * Math.cos(p);
     const c = Math.cos(p), s = Math.sin(p);
@@ -138,7 +144,7 @@ export function swimmer(m: Minnow, V: number) {
   const kr = M * G * (m.low / 1000), cr = 0.5 * RHO * V * (f.lipS * 1.3 * zl * zl + (f.side * H * H) / 14) + 2 * 0.12 * Math.sqrt(kr * Ir);
   // ヨー：糸の張り＋尾の向き直し − 細長い体が横を向こうとする力
   const k0 = Math.max(0.15 * T * xg, T * xg + lift * V * V * xt - 0.2 * Mlat * V * V);
-  const k = CAL.stiff * k0 + CAL.still * I * (kr / Ir);
+  const k = CAL.stiff * k0 + CAL.still * I * (kr / Ir) + CAL.lipK * 0.5 * RHO * V * V * f.lipS * xl;
   const a = A + f.pitch, grow = 0.5 * RHO * V * f.lipS * CAL.gallop * (0.35 + 0.65 * Math.sin(a)) * xl * xl;
   const c1 = lift * V * xt * xt * CAL.damp, c2 = 0.5 * RHO * 1.2 * H * (xg ** 4 + (L - xg) ** 4) / 4 * 0.6;
   const drive = 0.5 * RHO * V * V * f.lipS * plateCn(a) * zl * 1.6 * CAL.roll;
@@ -181,10 +187,12 @@ export function swim(m: Minnow, V: number): Swim {
   return { hz: live && up > 1 ? (up - 1) / ((last - first) / 1000) : 0, yaw: live ? y * deg : 0, roll: live ? Math.min(180, r * deg) : 0, pitch: s.pitch * deg, ratio: r / Math.max(1e-6, y), tumble: live && r * deg > 90 };
 }
 
-/** 糸をゆるめて止めたときの上下の速さ m/s（浮くが +） */
+/** 糸をゆるめて止めたときの上下の速さ m/s（浮くが +）。重心と浮心のずれで体が傾く分も入れる */
 export function drift(m: Minnow) {
-  const f = trim(m, 0.05), area = (m.L * m.B * 0.8) / 1e6;
-  return Math.sign(f.net) * Math.sqrt((2 * Math.abs(f.net)) / (RHO * 1.1 * area));
+  const f = trim(m, 0.05), b = bodyProps(m), L = m.L / 1000;
+  const tilt = Math.atan2(Math.abs(b.cb - (m.cg / 100) * L), m.low / 1000), c = Math.cos(tilt), s = Math.sin(tilt);
+  const cda = 1.1 * L * (m.B / 1000) * 0.8 * c ** 3 + 0.4 * (Math.PI / 4) * (m.H * m.B * 1e-6) * s ** 3 + CAL.hook;
+  return Math.sign(f.net) * Math.sqrt((2 * Math.abs(f.net)) / (RHO * cda));
 }
 
 export type Result = { track: TrackPt[]; max: number; lo: number; hi: number; swim: Swim; drift: number; V: number; tension: number; bottom: boolean };
@@ -197,8 +205,8 @@ export function simulate(m: Minnow, e: Env): Result {
 }
 
 export const PRESETS: { id: string; name: string; note: string; m: Minnow }[] = [
-  { id: "std", name: "標準", note: "125mm", m: { L: 125, H: 17, B: 13.5, mass: 15, cg: 45, low: 2.5, lipL: 11, lipW: 13, lipA: 50 } },
-  { id: "shallow", name: "シャロー", note: "120mm", m: { L: 120, H: 17, B: 14, mass: 15, cg: 47, low: 2.5, lipL: 8, lipW: 12, lipA: 72 } },
+  { id: "std", name: "標準", note: "125mm", m: { L: 125, H: 17, B: 13.5, mass: 14.5, cg: 42, low: 2.5, lipL: 11, lipW: 13, lipA: 50 } },
+  { id: "shallow", name: "シャロー", note: "120mm", m: { L: 120, H: 17, B: 14, mass: 15, cg: 43, low: 2.5, lipL: 9, lipW: 12, lipA: 64 } },
   { id: "deep", name: "ディープ", note: "110mm", m: { L: 110, H: 20, B: 16, mass: 22.5, cg: 42, low: 3, lipL: 25, lipW: 18, lipA: 22 } },
   { id: "small", name: "小型", note: "73mm", m: { L: 73, H: 14.5, B: 11.5, mass: 9.3, cg: 44, low: 2, lipL: 10, lipW: 10, lipA: 45 } },
 ];

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { Barlow_Condensed } from "next/font/google";
 import LureLab from "./LureLab";
+
+// 数字用の細長い書体
+const num = Barlow_Condensed({ weight: ["500", "600"], subsets: ["latin"], display: "swap", variable: "--font-num" });
 
 export const metadata: Metadata = {
   title: "ルアーの泳ぎシミュレーター",
@@ -9,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function LurePage() {
-  return <LureLab />;
+  return <div className={`wide ${num.variable}`}><LureLab /></div>;
 }

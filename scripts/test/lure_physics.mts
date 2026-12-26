@@ -57,4 +57,15 @@ for (const [v, f, note] of [[0.32, 3.9, ""], [0.48, 3.85, ""], [0.64, 4.2, ""], 
   const s = swim(tank, v); console.log(` ${v}m/s: 計算 ${s.hz.toFixed(1)} / 実測 ${f}  （計算の振り±${s.yaw.toFixed(0)}度・傾き±${s.roll.toFixed(0)}度 ${note && "/ 実測 " + note}）`);
   ok(" 往復の差が15%以内", Math.abs(s.hz / f - 1) < 0.15);
 }
+// 実売品。全長・重さ・深さ・角度・沈む速さは各社の公表値。体高とリップの寸法は写真から読んだおよその値、体幅は浮き沈みに合わせた仮定
+console.log("\n実売ミノーとの見くらべ（45m 投げ・0.8m/s・PE1号）");
+const real: [string, Minnow, string][] = [
+  ["シマノ 129F", { L: 129, H: 18.5, B: 17, mass: 22, cg: 41, low: 2.5, lipL: 12, lipW: 15, lipA: 48 }, "レンジ0.5〜0.8m・角度12度"],
+  ["シマノ 129S", { L: 129, H: 18.5, B: 17, mass: 24, cg: 41, low: 2.5, lipL: 12, lipW: 15, lipA: 48 }, "角度10度・沈む速さ35cm/秒"],
+  ["シマノ 120F", { L: 120, H: 18, B: 15.5, mass: 19, cg: 41, low: 2.5, lipL: 13, lipW: 14, lipA: 45 }, "0.3〜1.0m・角度15度"],
+  ["DUO 125F", { L: 125, H: 17, B: 13.5, mass: 14.5, cg: 42, low: 2.5, lipL: 11, lipW: 13, lipA: 50 }, "レンジ0.5〜0.8m"],
+  ["ダイワ 125S-DR", { L: 125, H: 19.5, B: 16.2, mass: 26.3, cg: 42, low: 2.5, lipL: 27, lipW: 17, lipA: 16 }, "最大2mオーバー"],
+];
+for (const [n, m, pub] of real) { const r = simulate(m, ENV0); console.log(` ${n}: 最大 ${r.max.toFixed(2)}m・角度 ${r.swim.pitch.toFixed(0)}度・止めると ${(r.drift * 100).toFixed(0)}cm/秒・${r.swim.hz.toFixed(1)}往復 / 公表 ${pub}`); }
+console.log(` 往復の比（125S-DR ÷ 129S、同じ速さ）: 計算 ${(swim(real[4][1], 0.65).hz / swim(real[1][1], 0.65).hz).toFixed(2)} / 水中映像 1.16（5.1 ÷ 4.4）`);
 process.exit(bad ? 1 : 0);
