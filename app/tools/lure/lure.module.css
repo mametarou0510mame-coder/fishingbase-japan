@@ -1,0 +1,61 @@
+.lab { display: grid; gap: 14px 28px; grid-template-columns: minmax(0, 1fr); --deep: #0f3f61; }
+.lab > * { min-width: 0; }
+.head h1 { margin: 0 0 4px; }
+.head p { margin: 0; color: var(--muted); }
+.stage { position: sticky; top: 0; z-index: 5; margin: 0 -16px; background: var(--bg); }
+.view { position: relative; height: clamp(200px, 34vh, 300px); background: var(--deep); overflow: hidden; }
+.view canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+.big { position: absolute; left: 16px; top: 10px; margin: 0; color: #fff; line-height: 1.2; pointer-events: none; text-shadow: 0 1px 6px #06283f; }
+.big span { display: block; font-size: 0.85rem; }
+.big strong { font-size: clamp(1.5rem, 6vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.slow { position: absolute; right: 12px; bottom: 10px; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #ffffff80; background: #0a2c4acc; color: #fff; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.no3d { position: absolute; inset: auto 16px 60px; color: #fff; margin: 0; }
+
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin: 0; }
+.facts dt { font-size: 0.85rem; color: var(--muted); }
+.facts dd { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+.facts dt + dd { font-size: 1.08rem; font-weight: 700; color: var(--ink); }
+.side { width: 100%; display: block; margin-top: 10px; }
+.side text { fill: var(--muted); font-size: 12px; }
+.water { fill: var(--sea-2); opacity: 0.1; }
+.grid { stroke: var(--line); }
+.surface { stroke: var(--sea-2); stroke-width: 2; }
+.floor { fill: var(--glow); opacity: 0.45; }
+.band { fill: var(--sea-2); opacity: 0.2; }
+.path { fill: none; stroke: var(--sea-2); stroke-width: 3; stroke-linejoin: round; }
+.keep { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 5; }
+.dot { fill: var(--float); stroke: var(--bg); stroke-width: 2; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+.acts button, .more, .pick button, .tabs button, .presets button { font: inherit; font-size: 0.9rem; min-height: 44px; cursor: pointer; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.presets button { padding: 6px 4px; line-height: 1.35; }
+.presets b, .presets span { display: block; }
+.presets span { font-size: 0.75rem; color: var(--muted); }
+.presets button[aria-pressed="true"] { border: 2px solid var(--sea-2); padding: 5px 3px; }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 14px 0 6px; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; background: none; border-radius: 0; border-bottom: 3px solid transparent; padding: 6px 2px; color: var(--muted); }
+.tabs button[aria-pressed="true"] { border-color: var(--float); color: var(--ink); font-weight: 700; }
+.slider { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 8px 0 2px; }
+.slider output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; width: 100%; height: 36px; margin: 0; accent-color: var(--sea-2); touch-action: pan-y; }
+.ends { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); line-height: 1.2; }
+.pick { padding: 10px 0; }
+.pick > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pick button { flex: 1 1 0; white-space: nowrap; }
+.pick button[aria-pressed="true"] { background: var(--sea); color: var(--bg); border-color: var(--sea); }
+.more { width: 100%; margin-top: 10px; }
+.note { border-top: 1px solid var(--line); padding-top: 8px; }
+.note summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.note p { margin: 0 0 8px; font-size: 0.92rem; max-width: 46em; }
+.lab button:focus-visible, .lab input:focus-visible, .lab summary:focus-visible { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+@media (min-width: 900px) {
+  .lab { grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto 1fr auto; }
+  .head, .note { grid-column: 1 / -1; }
+  .stage { position: static; margin: 0; grid-column: 1; }
+  .view { height: 360px; border-radius: 10px; }
+  .out { grid-column: 1; }
+  .ctl { grid-column: 2; grid-row: 2 / 4; }
+  .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
