@@ -3,6 +3,7 @@
 // 下巻き量の計算：リール → 巻きたい糸 → 下巻きの糸 の3つを選ぶと、その場で答えが変わる
 import { useState } from "react";
 import { MAKERS, calcBacking, handleTurns, roundM, type Capacity, type LineKind } from "@/lib/reelCalc";
+import { Num, Pick, num } from "../_parts/Controls";
 import s from "./reel.module.css";
 
 const KIND: Record<LineKind, string> = { pe: "PE", nylon: "ナイロン", fluoro: "フロロ" };
@@ -14,32 +15,6 @@ const MAIN_GO: Record<LineKind, number[]> = {
 const BACK_GO: Record<"pe" | "nylon", number[]> = { nylon: [1, 1.5, 2, 3, 4, 5], pe: [0.6, 0.8, 1, 1.5, 2, 3] };
 const LENGTHS = [100, 150, 200, 300];
 const DEFAULT_GO: Record<LineKind, number> = { pe: 1, nylon: 3, fluoro: 3 };
-
-const num = (v: string) => {
-  const n = Number(v.normalize("NFKC"));
-  return Number.isFinite(n) ? n : 0;
-};
-
-function Pick<T extends string | number>({ label, options, value, onPick, show }: { label: string; options: T[]; value: T | null; onPick: (v: T) => void; show?: (v: T) => string }) {
-  return (
-    <div className={s.pick} role="group" aria-label={label}>
-      {options.map((o) => (
-        <button key={o} type="button" aria-pressed={o === value} onClick={() => onPick(o)}>
-          {show ? show(o) : o}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Num({ label, unit, value, onChange }: { label: string; unit: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className={s.num}>
-      <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
-      {unit}
-    </label>
-  );
-}
 
 /** スプールの断面。糸のかさ（面積）の割合を、巻いた厚みにして見せる */
 function Spool({ ratio, over }: { ratio: number; over: boolean }) {

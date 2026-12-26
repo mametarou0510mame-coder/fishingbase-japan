@@ -1,0 +1,6 @@
+.pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick button { font: inherit; font-size: 0.92rem; min-height: 44px; min-width: 48px; padding: 4px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.pick button[aria-pressed="true"] { background: var(--sea); border-color: var(--sea); color: var(--bg); font-weight: 700; }
+.pick button:focus-visible, .num input:focus-visible { outline: 2px solid var(--glow); outline-offset: 2px; }
+.num { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.num input { font: inherit; width: 4.6em; height: 44px; padding: 0 8px; text-align: right; border: 1.5px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
