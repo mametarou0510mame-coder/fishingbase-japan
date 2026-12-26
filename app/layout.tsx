@@ -3,6 +3,7 @@ import Link from "next/link";
 import SocialFollow from "@/app/components/SocialFollow";
 import { Dela_Gothic_One } from "next/font/google";
 import Logo from "@/app/components/Logo";
+import SiteNav from "@/app/components/SiteNav";
 import PwaRegister from "@/app/components/PwaRegister";
 import { SITE } from "@/lib/site";
 import "./globals.css";
@@ -52,19 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/" className="logo" aria-label={`${SITE.name} トップへ`}>
               <Logo />
             </Link>
-            <nav aria-label="メイン">
-              <Link href="/kansai/area/">エリア</Link>
-              <Link href="/kansai/">釣り場</Link>
-              <Link href="/shio/">潮・海況</Link>
-              <Link href="/tide/">タイド</Link>
-              <Link href="/species/">魚種</Link>
-              <Link href="/kansai/month/">月別</Link>
-              <Link href="/guide/">釣り方</Link>
-              <Link href="/column/">コラム</Link>
-              <Link href="/gear/">道具</Link>
-              <Link href="/gear/sale/">セール</Link>
-              <Link href="/gyotaku/">魚拓・釣果</Link>
-            </nav>
+            <SiteNav />
           </div>
           <svg className="header-wave" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 0 H1200 V8 C1100 20 1000 20 900 10 S700 0 600 10 S400 22 300 12 S100 2 0 12 Z" />

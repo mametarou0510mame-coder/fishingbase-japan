@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { readFavorites } from "@/app/components/FavoriteButton";
+import { readFavorites } from "@/lib/favorites";
 
 export type ListDay = { date: string; score: number | null; tone: string; mark: string; safety: 0 | 1 | 2; tideName: string; weather: string | null; swh: number | null; wind: number | null };
 export type ListSpot = { slug: string; name: string; type: string; days: ListDay[] };

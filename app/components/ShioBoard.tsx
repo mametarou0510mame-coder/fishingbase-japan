@@ -40,7 +40,7 @@ const hm = (h: number) => {
   const t = Math.round(h * 60);
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 };
-const toneColor = (tone: DayResult["grade"]["tone"]) =>
+export const toneColor = (tone: DayResult["grade"]["tone"]) =>
   tone === "best" ? "var(--glow)" : tone === "good" ? "var(--tide)" : tone === "fair" ? "var(--sea-2)" : tone === "stop" ? "var(--float)" : "var(--muted)";
 const safeColor = (lv: number) => (lv === 2 ? "var(--float)" : lv === 1 ? "var(--glow)" : "var(--tide)");
 const safeWord = (lv: number) => (lv === 2 ? "見合わせ推奨" : lv === 1 ? "注意して" : "おおむね安全");
@@ -49,7 +49,7 @@ const waveColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 1.5 ?
 // 指数を5段階の濃さに
 const idxOpacity = (v: number) => (v >= 60 ? 0.95 : v >= 45 ? 0.7 : v >= 30 ? 0.48 : v >= 15 ? 0.28 : 0.12);
 
-function WeatherIcon({ w, x, y, s = 18 }: { w: string | null; x: number; y: number; s?: number }) {
+export function WeatherIcon({ w, x, y, s = 18 }: { w: string | null; x: number; y: number; s?: number }) {
   const k = s / 18;
   const cloud = (
     <path d="M4 13.5a3.5 3.5 0 0 1 .9-6.9 4.6 4.6 0 0 1 8.7 1.3 2.8 2.8 0 0 1-.3 5.6Z" fill="var(--card)" stroke="var(--muted)" strokeWidth={1.4} />
@@ -100,7 +100,7 @@ function Icon({ w, size = 20 }: { w: string | null; size?: number }) {
 }
 
 // 向きの矢印（deg は「吹いてくる・来る」向き。矢印は進む向きに描く）
-function Arrow({ deg, x, y, color, s = 1 }: { deg: number; x: number; y: number; color: string; s?: number }) {
+export function Arrow({ deg, x, y, color, s = 1 }: { deg: number; x: number; y: number; color: string; s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${deg + 180}) scale(${s})`}>
       <path d="M0 -7 L4.5 3 L0 0.8 L-4.5 3 Z" fill={color} />

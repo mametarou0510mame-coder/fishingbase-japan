@@ -1,38 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Star from "@/app/components/Star";
+import { useFavorites } from "@/app/components/useFavorites";
+import { toggleFavorite } from "@/lib/favorites";
 
-const KEY = "tsuredoki:favorites";
-
-// お気に入りはこの端末のブラウザだけに保存する（サーバーには送らない）
-export function readFavorites(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeFavorites(list: string[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* 保存できない環境では何もしない */
-  }
-}
-
-export default function FavoriteButton({ slug }: { slug: string }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => setOn(readFavorites().includes(slug)), [slug]);
-  const toggle = () => {
-    const list = readFavorites().filter((s) => s !== slug);
-    if (!on) list.push(slug);
-    writeFavorites(list);
-    setOn(!on);
-  };
+// slug は釣り場の slug、または潮位地点の "tide:<地点記号>"。name を渡すと★だけの小さいボタンになる
+export default function FavoriteButton({ slug, name }: { slug: string; name?: string }) {
+  const on = (useFavorites() ?? []).includes(slug);
+  if (name)
+    return (
+      <button type="button" className={on ? "star on" : "star"} aria-pressed={on} aria-label={`${name}をお気に入りに登録`} onClick={() => toggleFavorite(slug)}>
+        <Star on={on} />
+      </button>
+    );
   return (
-    <button type="button" className={on ? "fav on" : "fav"} aria-pressed={on} onClick={toggle}>
+    <button type="button" className={on ? "fav on" : "fav"} aria-pressed={on} onClick={() => toggleFavorite(slug)}>
       {on ? "★ お気に入り登録済み" : "☆ お気に入りに追加"}
     </button>
   );

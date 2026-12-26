@@ -107,6 +107,15 @@ const near = (mid: number, t: number) => {
   return d <= 1.5 ? 1 : d <= 2.5 ? 0.5 : 0;
 };
 
+// 釣りどき指数 → 印
+export function gradeOfScore(score: number | null): DayResult["grade"] {
+  if (score === null) return { mark: "－", label: "営業時間外", tone: "poor" };
+  if (score >= 70) return { mark: "◎", label: "釣りどき", tone: "best" };
+  if (score >= 52) return { mark: "○", label: "まずまず", tone: "good" };
+  if (score >= 35) return { mark: "△", label: "いまひとつ", tone: "fair" };
+  return { mark: "▽", label: "きびしい", tone: "poor" };
+}
+
 export function evaluateDay(d: DayInput, type: SpotType): DayResult {
   const rates = Array.from({ length: 24 }, (_, h) => {
     const a = d.tide[h];
@@ -163,11 +172,7 @@ export function evaluateDay(d: DayInput, type: SpotType): DayResult {
   let grade: DayResult["grade"];
   const stopHours = relevant.filter((s) => s.level === 2).length;
   if (relevant.length && stopHours / relevant.length >= 0.5) grade = { mark: "×", label: "見合わせ推奨", tone: "stop" };
-  else if (score === null) grade = { mark: "－", label: "営業時間外", tone: "poor" };
-  else if (score >= 70) grade = { mark: "◎", label: "釣りどき", tone: "best" };
-  else if (score >= 52) grade = { mark: "○", label: "まずまず", tone: "good" };
-  else if (score >= 35) grade = { mark: "△", label: "いまひとつ", tone: "fair" };
-  else grade = { mark: "▽", label: "きびしい", tone: "poor" };
+  else grade = gradeOfScore(score);
 
   return {
     ...d,

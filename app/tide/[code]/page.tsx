@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import FavoriteButton from "@/app/components/FavoriteButton";
 import TideViewer from "@/app/components/TideViewer";
+import { tideFavId } from "@/lib/favorites";
 import { publishedSpots, spotHref } from "@/lib/spots";
 import { TIDE_STATIONS, codeFromSlug, nearestStation, obsOffset, stationByCode, stationSlug } from "@/lib/tideStations";
 import { spotLatLon } from "@/lib/shioData";
@@ -49,6 +51,7 @@ export default async function TideStationPage({ params }: { params: Promise<Para
         <Link href="/tide/">タイドグラフ</Link> ＞ {s.pref} ＞ {s.name}
       </p>
       <h1>{s.name}の潮</h1>
+      <FavoriteButton slug={tideFavId(s.code)} />
       <TideViewer st={{ code: s.code, name: s.name, lat: s.lat!, lon: s.lon!, obsOffset: obsOffset(s) }} />
       {(spots.length > 0 || nearSpots.length > 0) && (
         <>
