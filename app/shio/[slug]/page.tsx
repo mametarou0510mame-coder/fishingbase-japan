@@ -26,8 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const spot = find((await params).slug);
   if (!spot) return {};
   const path = `/shio/${spot.slug}/`;
-  const title = `${spot.name}の潮見表・風・波・釣りどき指数`;
-  const desc = `${spot.name}（${spot.area}）のタイドグラフ（潮汐）、3時間ごとの天気・風・波の予報、釣りどき指数と安全の目安を、7日先まで一枚で見られます。`;
+  const title = `${spot.name}の潮見表・風・波・釣りやすさの目安`;
+  const desc = `${spot.name}（${spot.area}）のタイドグラフ（潮汐）、3時間ごとの天気・風・波の予報、釣りやすさの目安と安全の目安を、7日先まで一枚で見られます。`;
   return { title, description: desc, alternates: { canonical: path }, openGraph: { title, description: desc, url: path } };
 }
 
@@ -69,7 +69,7 @@ export default async function ShioSpotPage({ params }: { params: Promise<Params>
       </p>
       <h1>{spot.name}の潮・海況</h1>
       <p className="lead">
-        {spot.area}・{spot.type}。潮位・天気・風・波と、当サイト独自の「釣りどき指数」「安全の目安」を一枚にまとめています。
+        {spot.area}・{spot.type}。潮位・天気・風・波と、当サイト独自の「釣りやすさの目安」「安全の目安」を一枚にまとめています。
       </p>
       <p>
         <FavoriteButton slug={spot.slug} />{" "}
@@ -115,7 +115,7 @@ export default async function ShioSpotPage({ params }: { params: Promise<Params>
           )}
         </li>
         <li>
-          釣りどき指数：潮の動き・まずめ・この釣り場の過去の釣果（季節）・天気から当サイトが計算した目安（0〜100）で、釣果を保証するものではありません。
+          釣りやすさの目安：潮の動き・まずめ・天気・風・波・営業時間から、決まったルールで当サイトが計算した点数（0〜100）です。過去の釣果は使っていません。過去の実績：公開された釣果を、時期・潮の大きさ・直近14日の傾向で集計した数字（0〜100）です。天気は使っていません。どちらも釣果を保証するものではありません。
         </li>
         <li>
           安全の目安：風速・波の高さ・雨・雷から、釣り場の種類ごとの基準で出しています。注意報・警報や現地の状況、施設や渡船店の判断を必ず優先してください。

@@ -78,6 +78,33 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
       </p>
       {day.safety.level > 0 && <p className="pp-warn">⚠ {day.safety.reasons.slice(0, 2).join("、")}</p>}
 
+      <div className="pp-two">
+        <section>
+          <h3>この日の釣りやすさ</h3>
+          <p className="pp-num">
+            {day.score ?? "－"}
+            {day.score != null && <small>/100</small>}
+          </p>
+          <p className="sub">潮・まずめ・天気・風・波から</p>
+        </section>
+        <section>
+          <h3>過去の実績</h3>
+          {day.past.length ? (
+            <ul>
+              {day.past.map((x) => (
+                <li key={x.name}>
+                  {x.name}
+                  <b>{x.index}</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="pp-none">記録はありません</p>
+          )}
+          <p className="sub">同じ時期・潮の大きさの釣果から</p>
+        </section>
+      </div>
+
       <dl className="pp-stats">
         <div>
           <dt>{isToday ? "いまの潮" : "潮"}</dt>
@@ -85,9 +112,9 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
           <dd className="sub">{stage ? (stage.label.includes("潮止まり") ? `潮止まり・${day.tideName}` : `${day.tideName}${rate != null ? `・${Math.abs(Math.round(rate))}cm/時` : ""}`) : `満潮 ${day.high.map((e) => e.time).join("・") || "なし"}`}</dd>
         </div>
         <div>
-          <dt>{stage ? `次の${stage.next.kind === "high" ? "満潮" : "干潮"}` : "釣りやすさ"}</dt>
-          <dd>{stage ? stage.next.time : day.score ?? "－"}</dd>
-          <dd className="sub">{stage ? `あと${fmtDur(stage.next.at - nowH)}` : day.grade.label}</dd>
+          <dt>{stage ? `次の${stage.next.kind === "high" ? "満潮" : "干潮"}` : "干潮"}</dt>
+          <dd>{stage ? stage.next.time : day.low[0]?.time ?? "－"}</dd>
+          <dd className="sub">{stage ? `あと${fmtDur(stage.next.at - nowH)}` : day.low.length > 1 ? `と ${day.low[1].time}` : "この日の1回"}</dd>
         </div>
         <div>
           <dt>{isToday ? "いまの風（予報）" : "風（最大）"}</dt>

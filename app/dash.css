@@ -45,6 +45,17 @@
 .pp-days small { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
 .pp-days .sun { color: var(--float); }
 .pp-days .sat { color: var(--sea-2); }
+/* 釣りやすさと過去の実績。別の数字として並べる */
+.pp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.pp-two section { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.pp-two h3 { margin: 0; font-size: 0.8rem; font-weight: 600; line-height: 1.4; color: var(--muted); }
+.pp-two p { margin: 0; }
+.pp-two .sub { font-size: 0.74rem; line-height: 1.4; color: var(--muted); }
+.pp-num { font-size: 1.9rem; font-weight: 800; line-height: 1.5; }
+.pp-num small { font-size: 0.8rem; font-weight: 600; margin-left: 2px; color: var(--muted); }
+.pp-two ul { list-style: none; margin: 4px 0; padding: 0; font-size: 0.86rem; line-height: 1.5; }
+.pp-two li { display: flex; justify-content: space-between; gap: 6px; }
+.pp-two .pp-none { font-size: 0.86rem; margin: 4px 0; }
 .pp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; margin: 0 0 12px; }
 .pp-stats > div { min-width: 0; }
 .pp-stats dt { font-size: 0.76rem; line-height: 1.4; color: var(--muted); }

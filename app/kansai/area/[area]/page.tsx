@@ -56,7 +56,7 @@ export default async function AreaPage({ params }: { params: Promise<Params> }) 
 
       {indexed.length > 0 && (
         <>
-          <h2>今日の釣れ指数</h2>
+          <h2>過去の実績（この時期・この潮）</h2>
           <ul>
             {indexed.map(({ spot, data }) => (
               <li key={spot.slug}>
@@ -69,7 +69,7 @@ export default async function AreaPage({ params }: { params: Promise<Params> }) 
               </li>
             ))}
           </ul>
-          <p className="small">釣れ指数は過去の公開釣果から計算した目安です（詳しくは各釣り場のページ）。</p>
+          <p className="small">数字（0〜100）は、公開された過去の釣果から、同じ時期・潮の大きさでどれくらい報告があったかを表します。天気は使っていません（詳しくは各釣り場のページ）。</p>
         </>
       )}
 

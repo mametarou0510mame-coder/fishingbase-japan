@@ -6,7 +6,9 @@ import { sunTimes } from "@/lib/sun";
 import { addDays, jstToday, type TideDay } from "@/lib/tideCalc";
 import { loadPrediction } from "@/lib/tideObs";
 
-export type PointDay = Pick<DayResult, "date" | "tide" | "high" | "low" | "sun" | "tideName" | "slots" | "score" | "grade" | "windows" | "safety">;
+export type PointDay = Pick<DayResult, "date" | "tide" | "high" | "low" | "sun" | "tideName" | "slots" | "score" | "grade" | "windows" | "safety"> & {
+  past: { name: string; index: number }[]; // 過去の実績（その時期・潮の大きさ）。釣りやすさの点数とは混ぜない
+};
 export type Point = {
   id: string;
   kind: "spot" | "tide";
@@ -97,7 +99,7 @@ async function loadTidePoint(id: string, code: string): Promise<Point> {
       slots: tideSlots(date, marine),
       waveFar: false,
     };
-    return [evaluateDay(input, "一般の釣り場")];
+    return [{ ...evaluateDay(input, "一般の釣り場"), past: [] }];
   });
   if (!days.length) throw new Error(`潮位表を読めません: ${code}`);
   return { id, kind: "tide", name: pt.name, sub: `${pt.pref}・潮位地点`, station: pt.name, days, recent: [], href: `/tide/${code.toLowerCase()}/`, spotHref: null };

@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { dirDeg, dirName, type DayResult, type Slot } from "@/lib/shio";
+import { dirDeg, dirName, SCORE, type DayResult, type Slot } from "@/lib/shio";
 import { stageAt, type TideDay } from "@/lib/tideCalc";
 import { useTodayObs, type TodayObs } from "@/app/components/useTodayObs";
 
 export type SpeciesTip = {
-  species: string; // 指数の魚種名（例「アジ・サバ・イワシ」）
+  species: string; // 過去の実績の魚種名（例「アジ・サバ・イワシ」）
   methods: { name: string; count: number }[]; // 最近の釣果の釣り方
   guide: { slug: string; name: string; method: string } | null; // 魚種ページの定番の釣り方
 };
@@ -46,8 +46,8 @@ const safeColor = (lv: number) => (lv === 2 ? "var(--float)" : lv === 1 ? "var(-
 const safeWord = (lv: number) => (lv === 2 ? "見合わせ推奨" : lv === 1 ? "注意して" : "おおむね安全");
 const windColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 10 ? "var(--float)" : v >= 7 ? "var(--glow)" : "var(--sea-2)");
 const waveColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 1.5 ? "var(--float)" : v >= 1.0 ? "var(--glow)" : "var(--tide)");
-// 指数を5段階の濃さに
-const idxOpacity = (v: number) => (v >= 60 ? 0.95 : v >= 45 ? 0.7 : v >= 30 ? 0.48 : v >= 15 ? 0.28 : 0.12);
+// 釣りやすさを5段階の濃さに
+const idxOpacity = (v: number) => (v >= 71 ? 0.95 : v >= 53 ? 0.7 : v >= 35 ? 0.48 : v >= 18 ? 0.28 : 0.12);
 
 export function WeatherIcon({ w, x, y, s = 18 }: { w: string | null; x: number; y: number; s?: number }) {
   const k = s / 18;
@@ -129,7 +129,7 @@ function ScoreRing({ score, color, size = 76, label }: { score: number | null; c
   const len = 2 * Math.PI * r;
   const v = score ?? 0;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`釣りどき指数 ${score ?? "なし"}`}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`釣りやすさの目安 ${score ?? "なし"}`}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={7} />
       <circle
         cx={size / 2}
@@ -190,7 +190,7 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
   const labels: [string, number, number][] = [
     ["潮位", top, ROWS.tide],
     ["時刻", yAxis, ROWS.axis],
-    ["指数", yIdx, ROWS.index],
+    ["釣り", yIdx, ROWS.index],
     ["天気", yW, ROWS.weather],
     ["気温", yT, ROWS.temp],
     ["降水", yP, ROWS.pop],
@@ -267,7 +267,7 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
                     {h}
                   </text>
                 ))}
-                {/* 指数リボン */}
+                {/* 釣りやすさの帯 */}
                 {d.hours.map((h) => (
                   <rect
                     key={h.h}
@@ -276,13 +276,13 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
                     width={PX - 1}
                     height={ROWS.index - 6}
                     rx={2.5}
-                    fill={h.open ? (h.index >= 70 ? "var(--glow)" : "var(--tide)") : "url(#shio-hatch)"}
-                    opacity={h.open ? (h.index >= 70 ? 1 : idxOpacity(h.index)) : 1}
+                    fill={h.open ? (h.index >= SCORE.best ? "var(--glow)" : "var(--tide)") : "url(#shio-hatch)"}
+                    opacity={h.open ? (h.index >= SCORE.best ? 1 : idxOpacity(h.index)) : 1}
                   >
-                    <title>{`${p.m}/${p.d} ${h.h}時 釣りどき指数 ${h.open ? h.index : "営業時間外"}`}</title>
+                    <title>{`${p.m}/${p.d} ${h.h}時 釣りやすさの目安 ${h.open ? h.index : "営業時間外"}`}</title>
                   </rect>
                 ))}
-                {best.h >= 0 && best.index >= 45 && (
+                {best.h >= 0 && best.index >= 53 && (
                   <g transform={`translate(${x0 + best.h * PX + PX / 2} ${yIdx + 2})`}>
                     <path d="M-4 -6 L4 -6 L0 -1 Z" fill="var(--ink)" />
                   </g>
@@ -417,7 +417,7 @@ function NowPanel({ t0, t1, nowH, all, tideCode }: { t0: DayResult; t1: DayResul
             </a>
           )}
         </div>
-        <ScoreRing score={cur?.open ? cur.index : null} color={cur && cur.index >= 70 ? "var(--glow)" : "var(--tide)"} size={64} label="いまの指数" />
+        <ScoreRing score={cur?.open ? cur.index : null} color={cur && cur.index >= SCORE.best ? "var(--glow)" : "var(--tide)"} size={64} label="釣りやすさ" />
       </div>
       {next && (
         <div className="shio-next">
@@ -547,7 +547,7 @@ export default function ShioBoard({ spotName, spotType, days: allDays, tips, rec
         </li>
         <li>
           <i style={{ background: "var(--tide)" }} />
-          指数（濃いほど高い・▼は一番の時間）
+          釣りやすさ（濃いほど高い・▼は一番の時間）
         </li>
         <li>
           <i className="hatch" />
@@ -572,7 +572,7 @@ export default function ShioBoard({ spotName, spotType, days: allDays, tips, rec
 
       <section className="shio-day" aria-label={`${m}月${dd}日の詳しい情報`}>
         <header style={{ borderLeftColor: toneColor(d.grade.tone) }}>
-          <ScoreRing score={d.score} color={toneColor(d.grade.tone)} label="釣りどき" />
+          <ScoreRing score={d.score} color={toneColor(d.grade.tone)} label="釣りやすさ" />
           <div>
             <p className="shio-k">
               <span style={{ color: weekendColor(md(d.date).wd) }}>
@@ -704,7 +704,9 @@ export default function ShioBoard({ spotName, spotType, days: allDays, tips, rec
           )}
         </div>
 
-        <h4 className="shio-h4">この日に狙える魚とおすすめの釣り方</h4>
+        <h4 className="shio-h4">
+          過去の実績<small className="shio-k">（同じ時期・潮の大きさでの報告の多さ、0〜100。天気は使っていません）</small>
+        </h4>
         {d.species?.length ? (
           <ul className="shio-fish">
             {d.species.slice(0, 4).map((s) => {
@@ -751,7 +753,7 @@ export default function ShioBoard({ spotName, spotType, days: allDays, tips, rec
             })}
           </ul>
         ) : (
-          <p className="small">この釣り場は釣果データが少ないため、魚ごとの指数はまだ出せません。</p>
+          <p className="small">この釣り場は釣果の記録が少ないため、数字はまだ出せません。</p>
         )}
 
         {recent.length > 0 && (

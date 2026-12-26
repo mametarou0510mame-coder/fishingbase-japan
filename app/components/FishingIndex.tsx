@@ -9,7 +9,7 @@ function dayLabel(date: string) {
 
 const TIDE_LABEL = { 大: "潮大きい", 中: "潮ふつう", 小: "潮小さい" } as const;
 
-// 釣れ指数（今後7日）と、魚種ごとの例年の最盛期
+// 過去の実績（今後7日の時期・潮の大きさ）と、魚種ごとの例年の最盛期
 export default function FishingIndex({ data }: { data: SpotIndex }) {
   const first = data.days[0];
   const fromYear = data.coverage.from.slice(0, 4);
@@ -21,7 +21,7 @@ export default function FishingIndex({ data }: { data: SpotIndex }) {
           <tr>
             <th>日付</th>
             <th>潮</th>
-            <th>釣れ指数の高い魚</th>
+            <th>過去の実績が多い魚</th>
           </tr>
         </thead>
         <tbody>
@@ -64,8 +64,8 @@ export default function FishingIndex({ data }: { data: SpotIndex }) {
       )}
 
       <p className="small">
-        釣れ指数は、{fromYear}〜{toYear}年に公開された釣果（活動日{data.coverage.activeDays}日分）から、
-        「釣果が出た日に、その魚が報告される見込み」を季節・潮の大きさ・直近14日の傾向で計算した目安（0〜100）です。
+        数字は、{fromYear}〜{toYear}年に公開された釣果（活動日{data.coverage.activeDays}日分）から、
+        「釣果が出た日に、その魚が報告される見込み」を季節・潮の大きさ・直近14日の傾向で集計したもの（0〜100）です。天気・風・波は使っていません。
         釣れることを保証するものではありません。時間帯は上のタイドグラフの「潮がよく動く時間」も参考にしてください。
       </p>
     </div>

@@ -1,12 +1,12 @@
 // 潮・海況ボード（/shio/）の計算。サーバーでもブラウザでも使えるよう、ファイル読み込みはしない。
 //
-// 釣りどき指数（0〜100、1時間ごと）は当サイト独自の目安で、釣果を保証するものではない。
+// 釣りやすさの目安（0〜100、1時間ごと）は当サイト独自の決まったルールの点数で、釣果を保証するものではない。
 //   基本点 = 20 + 80 ×（0.6 × 潮の動き + 0.4 × まずめ）
 //     潮の動き = 0.5 ×（その日の最大を1とした潮位変化の速さ）+ 0.5 ×（毎時12cm以上の変化を1とした速さ）
 //     まずめ   = 日の出・日の入の前後1時間半を1、2時間半までを0.5
-//   × 季節（その釣り場の過去の釣果から求めた「その日に狙える魚」の指数。0.7〜1.0）
 //   × 天気（風・波・雨・雷で下げる）
 //   営業時間外は0。
+//   過去の釣果は使わない。過去の実績（lib/fishingIndex.ts の釣れ指数）は別の数字として横に並べ、足したり掛けたりしない（2026-12-26 オーナー決定）。
 // 安全判定は風速（気象庁）・波の高さ（ECMWF 波浪モデル）・降水確率・雷から、釣り場の種類ごとの基準で出す。
 
 export type TideEvent = { time: string; cm: number };
@@ -55,7 +55,7 @@ export type DayResult = DayInput & {
   windows: { from: number; to: number; score: number; reasons: string[] }[];
   safety: Safety;
   slotSafety: Safety[];
-  partial: boolean; // 風・波の予報がまだない日（潮と時間帯だけの指数）
+  partial: boolean; // 風・波の予報がまだない日（潮と時間帯だけの点数）
 };
 
 const SHELTERED: SpotType[] = ["海釣り施設", "公園の釣り場", "海上釣り堀"];
@@ -107,12 +107,15 @@ const near = (mid: number, t: number) => {
   return d <= 1.5 ? 1 : d <= 2.5 ? 0.5 : 0;
 };
 
-// 釣りどき指数 → 印
+// 釣りやすさの区切り（◎・○・△）
+export const SCORE = { best: 82, good: 61, fair: 41 } as const;
+
+// 釣りやすさ → 印
 export function gradeOfScore(score: number | null): DayResult["grade"] {
   if (score === null) return { mark: "－", label: "営業時間外", tone: "poor" };
-  if (score >= 70) return { mark: "◎", label: "釣りどき", tone: "best" };
-  if (score >= 52) return { mark: "○", label: "まずまず", tone: "good" };
-  if (score >= 35) return { mark: "△", label: "いまひとつ", tone: "fair" };
+  if (score >= SCORE.best) return { mark: "◎", label: "釣りどき", tone: "best" };
+  if (score >= SCORE.good) return { mark: "○", label: "まずまず", tone: "good" };
+  if (score >= SCORE.fair) return { mark: "△", label: "いまひとつ", tone: "fair" };
   return { mark: "▽", label: "きびしい", tone: "poor" };
 }
 
@@ -123,15 +126,13 @@ export function evaluateDay(d: DayInput, type: SpotType): DayResult {
     return a == null || b == null ? 0 : Math.abs(b - a);
   });
   const maxRate = Math.max(...rates, 0.0001);
-  const top = d.species?.[0]?.index ?? null;
-  const season = top === null ? 0.85 : 0.7 + 0.3 * Math.min(1, top / 100);
   const hours = rates.map((r, h) => {
     const open = (d.open == null || h >= d.open) && (d.close == null || h + 1 <= d.close);
     const moving = 0.5 * (r / maxRate) + 0.5 * Math.min(1, r / 12);
     const mazume = d.sun ? Math.max(near(h + 0.5, d.sun.rise), near(h + 0.5, d.sun.set)) : 0;
     const base = 20 + 80 * (0.6 * moving + 0.4 * mazume);
     const slot = d.slots[Math.floor(h / 3)];
-    const index = open ? Math.round(base * season * weatherMult(slot, d.waveFar ? "海釣り施設" : type)) : 0;
+    const index = open ? Math.round(base * weatherMult(slot, d.waveFar ? "海釣り施設" : type)) : 0;
     return { h, index, open, moving, mazume };
   });
 
@@ -146,8 +147,8 @@ export function evaluateDay(d: DayInput, type: SpotType): DayResult {
   const reasons = [...new Set((relevant.length ? relevant : slotSafety).flatMap((s) => s.reasons))];
   const safety: Safety = { level: lv, reasons };
 
-  // ねらい目：指数が高い時間のまとまり（上位2つ）
-  const th = score === null ? 999 : Math.max(45, score * 0.8);
+  // ねらい目：釣りやすさが高い時間のまとまり（上位2つ）
+  const th = score === null ? 999 : Math.max(53, score * 0.8);
   const raw: { from: number; to: number; items: typeof hours }[] = [];
   for (const h of hours) {
     if (!h.open || h.index < th) continue;

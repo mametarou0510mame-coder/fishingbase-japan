@@ -61,7 +61,7 @@ export default async function TideStationPage({ params }: { params: Promise<Para
               <li key={p.slug}>
                 <Link href={spotHref(p)}>{p.name}</Link> <span className="small">{p.area}{km != null ? `（約${Math.round(km)}km）` : ""}</span>
                 <Link href={`/shio/${p.slug}/`} className="small">
-                  風・波・釣りどき →
+                  風・波・釣りやすさ →
                 </Link>
               </li>
             ))}

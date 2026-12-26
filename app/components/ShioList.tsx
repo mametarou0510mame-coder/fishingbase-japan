@@ -29,7 +29,7 @@ function Row({ s, from, n }: { s: ListSpot; from: string; n: number }) {
         <span className="shio-k">{s.type}</span>
       </th>
       {days.map((d, k) => (
-        <td key={d.date} className={k === 0 ? "today" : undefined} title={`${d.tideName}・釣りどき指数${d.score ?? "－"}${d.swh != null ? `・波${d.swh.toFixed(1)}m` : ""}${d.wind != null ? `・風${d.wind}m/s` : ""}`}>
+        <td key={d.date} className={k === 0 ? "today" : undefined} title={`${d.tideName}・釣りやすさの目安${d.score ?? "－"}${d.swh != null ? `・波${d.swh.toFixed(1)}m` : ""}${d.wind != null ? `・風${d.wind}m/s` : ""}`}>
           <span className="shio-cell" style={{ color: tone(d.tone), borderColor: tone(d.tone) }}>
             {d.score ?? "－"}
           </span>
@@ -90,17 +90,17 @@ export default function ShioList({ areas }: { areas: ListArea[] }) {
       <section className="shio-mine">
         <h2>マイポイントの週間くらべ</h2>
         {mine.length ? (
-          <Table spots={mine} from={today} n={7} caption="お気に入りの釣り場を7日分くらべる（数字は釣りどき指数）" />
+          <Table spots={mine} from={today} n={7} caption="お気に入りの釣り場を7日分くらべる（数字は釣りやすさの目安）" />
         ) : (
           <p className="small">
-            釣り場のページで「☆ お気に入りに追加」を押すと、ここに並んで7日分の釣りどき指数と安全の目安をくらべられます（この端末のブラウザだけに保存されます）。
+            釣り場のページで「☆ お気に入りに追加」を押すと、ここに並んで7日分の釣りやすさの目安と安全の目安をくらべられます（この端末のブラウザだけに保存されます）。
           </p>
         )}
       </section>
       {areas.map((a) => (
         <section key={a.name}>
           <h2>{a.name}</h2>
-          <Table spots={a.spots} from={today} n={7} caption={`${a.name}の釣り場（数字は釣りどき指数、下の線は安全の目安）`} />
+          <Table spots={a.spots} from={today} n={7} caption={`${a.name}の釣り場（数字は釣りやすさの目安、下の線は安全の目安）`} />
         </section>
       ))}
     </div>

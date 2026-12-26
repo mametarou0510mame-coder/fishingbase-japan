@@ -22,7 +22,7 @@ export function buildRecommend(): { dates: string[]; spots: RecSpot[] } {
     // 釣り堀は潮で選ぶ場所ではなく、一般の釣り場はおすすめとして名前を挙げない（今までのランキングと同じ）
     .filter((s) => s.type !== "一般の釣り場" && s.type !== "海上釣り堀")
     .map((s): RecSpot => {
-      const board = buildBoard(s, { useCatches: false });
+      const board = buildBoard(s);
       const next = board.days.filter((d) => d.date >= board.today);
       if (next.length > dates.length) dates = next.map((d) => d.date);
       const summary = summarize([s.slug]).list;

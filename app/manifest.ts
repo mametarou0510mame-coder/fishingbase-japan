@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE.name,
     short_name: "ツレドキ",
-    description: "関西の釣り場ごとの潮・風・波・釣りどき指数と釣果",
+    description: "関西の釣り場ごとの潮・風・波・釣りやすさの目安と釣果",
     lang: "ja",
     start_url: "/app/?from=homescreen",
     scope: "/",

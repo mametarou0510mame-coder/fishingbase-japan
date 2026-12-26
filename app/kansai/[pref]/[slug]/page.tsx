@@ -108,7 +108,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
 
       <h2>タイドグラフ・天気・風・波</h2>
       <p className="small">
-        <Link href={`/shio/${spot.slug}/`}>7日先までの潮・風・波と「釣りどき指数」「安全の目安」を見る →</Link>
+        <Link href={`/shio/${spot.slug}/`}>7日先までの潮・風・波と「釣りやすさの目安」「安全の目安」を見る →</Link>
       </p>
       {(() => {
         const c = spotLatLon(spot);
@@ -138,7 +138,7 @@ export default async function SpotPage({ params }: { params: Promise<Params> }) 
 
       {fishIndex.data && (
         <>
-          <h2>釣れ指数（今後7日）</h2>
+          <h2>過去の実績（この時期・この潮）</h2>
           <FishingIndex data={fishIndex.data} />
         </>
       )}

@@ -35,6 +35,7 @@ with sync_playwright() as p:
         box = pg.locator(".pc svg").bounding_box()
         ok(box["y"] + 150 < h - (58 if mobile else 0), f"{name} 最初の画面にタイドグラフが入る（y={box['y']:.0f}）")
         # 日付を変える・グラフをなぞる
+        ok(pg.locator(".pp-two h3").all_inner_texts() == ["この日の釣りやすさ", "過去の実績"], f"{name} 釣りやすさと過去の実績が並ぶ")
         pg.locator(".pp-days button").nth(2).click()
         ok(pg.locator(".pp-days button").nth(2).get_attribute("aria-pressed") == "true", f"{name} 日付を変えられる")
         pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + 80)
@@ -58,6 +59,8 @@ with sync_playwright() as p:
         ok(len(favs) == 2 and favs[1].startswith("tide:"), f"{name} 潮位地点を追加できる（{favs}）")
         ok(pg.locator(".pp h2").inner_text() in pg.locator(".mp-card.on").inner_text(), f"{name} 追加した地点が開く（{pg.locator('.pp h2').inner_text()}）")
         ok(pg.locator(".pc svg").count() == 1, f"{name} 潮位地点のグラフが出る")
+        # 釣りやすさと過去の実績は、どの地点でも同じ2つの枠で並ぶ
+        ok(pg.locator(".pp-two h3").all_inner_texts() == ["この日の釣りやすさ", "過去の実績"] and "記録はありません" in pg.locator(".pp-two").inner_text(), f"{name} 潮位地点でも2つの枠が並ぶ")
         pg.screenshot(path=f"shots/home-{name}-tide.png")
         pg.click(".mp-card.add")
         pg.click(".ap-find button")

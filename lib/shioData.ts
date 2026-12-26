@@ -136,9 +136,8 @@ export type Board = {
 };
 
 // 前日から7日先まで（9日分）。ブラウザ側で「今日」に合わせて表示を始める
-// useCatches: false にすると、過去の釣果から出した季節の係数を使わず、潮・まずめ・天気・風・波の公開データだけで点数を出す。
-// トップ（おすすめ釣り場・地点のカード）は false（2026-12-26 特許の確認を受けて。釣果データを使う釣果予測とは分ける）
-export function buildBoard(spot: Spot, { useCatches = true }: { useCatches?: boolean } = {}): Board {
+// species（過去の実績）は見せるためだけに持たせる。釣りやすさの点数には使わない
+export function buildBoard(spot: Spot): Board {
   const today = jstNow().toISOString().slice(0, 10);
   const tides = tideDays(spot.tideStation.code);
   const { lat, lon } = spotLatLon(spot);
@@ -165,13 +164,13 @@ export function buildBoard(spot: Spot, { useCatches = true }: { useCatches?: boo
       tideName: moon.tideName,
       open: spot.openHourByMonth?.[month] ?? null,
       close: spot.closeHourByMonth?.[month] ?? null,
-      species: useCatches ? idx.data?.days.find((d) => d.date === date)?.top ?? null : null,
+      species: idx.data?.days.find((d) => d.date === date)?.top ?? null,
       jma: weather?.days.find((d) => d.date === date) ?? null,
       slots: buildSlots(date, weather, mp, m?.run ?? null),
       waveFar: (mp?.distKm ?? 0) > 5,
     };
     const ev = evaluateDay(input, spot.type as SpotType);
-    // 季節営業の施設は、営業期間外の日を「営業期間外」にする（釣りどき指数・ねらい目を出さない）
+    // 季節営業の施設は、営業期間外の日を「営業期間外」にする（釣りやすさ・ねらい目を出さない）
     days.push(inSeason(spot.season, date) ? ev : { ...ev, score: null, windows: [], grade: { mark: "休", label: "営業期間外", tone: "stop" } });
   }
   return {

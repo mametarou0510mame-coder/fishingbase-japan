@@ -15,9 +15,10 @@ export function generateStaticParams() {
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const slug = (await params).slug.replace(/\.json$/, "");
   const spot = publishedSpots().find((s) => s.slug === slug)!;
-  const board = buildBoard(spot, { useCatches: false });
-  const days: PointDay[] = board.days.map(({ date, tide, high, low, sun, tideName, slots, score, grade, windows, safety }) => ({
+  const board = buildBoard(spot);
+  const days: PointDay[] = board.days.map(({ date, tide, high, low, sun, tideName, slots, score, grade, windows, safety, species }) => ({
     date, tide, high, low, sun, tideName, slots, score, grade, windows, safety,
+    past: (species ?? []).filter((x) => x.index >= 5).slice(0, 3).map((x) => ({ name: x.species.replace(/（.*?）/g, ""), index: x.index })),
   }));
   const point: Point = {
     id: spot.slug,
