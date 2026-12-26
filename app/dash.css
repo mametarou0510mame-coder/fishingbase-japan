@@ -136,4 +136,5 @@
   .panel { padding: 12px 14px 14px; }
   .pp-head h2 { font-size: 1.1rem; }
   .pp-days { margin: 6px 0; }
+  .pc-read { gap: 0 9px; font-size: 0.8rem; }
 }

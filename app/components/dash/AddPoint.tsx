@@ -46,7 +46,9 @@ export default function AddPoint({ open, favs, onClose, onAdd }: { open: boolean
   const km = (i: Item) => (me ? Math.hypot((i.lat - me.lat) * 111, (i.lon - me.lon) * 111 * Math.cos((me.lat * Math.PI) / 180)) : 0);
   const words = q.trim().split(/\s+/).filter(Boolean);
   const hits = (items ?? []).filter((i) => words.every((w) => i.name.includes(w) || i.sub.includes(w)));
-  const shown = (me ? [...hits].sort((a, b) => km(a) - km(b)) : hits).slice(0, 40);
+  // 現在地があれば近い順。なければ、名前に当たったものを府県・エリアだけに当たったものより先に
+  const byName = (i: Item) => (words.length && words.every((w) => i.name.includes(w)) ? 0 : 1);
+  const shown = [...hits].sort((a, b) => (me ? km(a) - km(b) : byName(a) - byName(b))).slice(0, 40);
 
   return (
     <dialog ref={ref} className="sheet" aria-label="地点を追加" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>

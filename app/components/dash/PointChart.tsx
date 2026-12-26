@@ -80,7 +80,7 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
           <>
             <b>{hover == null ? `いま ${fmtHm(at)}` : fmtHm(at)}</b>
             <span>潮位 {Math.round(cm)}cm</span>
-            {slot?.windMax != null && <span>{slot.windDir}の風 {slot.windMax}m</span>}
+            {slot?.windMax != null && <span>{slot.windDir ?? "風"} {slot.windMax}m</span>}
             {slot?.swh != null && <span>波 {slot.swh.toFixed(1)}m</span>}
           </>
         ) : (

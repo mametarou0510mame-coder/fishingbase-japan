@@ -29,6 +29,7 @@ jobs:
           python -m playwright install --with-deps chromium > /dev/null
           (cd out && python3 -m http.server 3000 > /dev/null 2>&1 &)
           sleep 2
+          BASE=http://localhost:3000 python3 scripts/test/check_home.py
           BASE=http://localhost:3000 python3 scripts/test/check_tide.py
           BASE=http://localhost:3000 python3 scripts/test/check_app.py
           BASE=http://localhost:3000 python3 scripts/test/check_gyotaku.py || echo "::warning::魚拓の確認が失敗"
