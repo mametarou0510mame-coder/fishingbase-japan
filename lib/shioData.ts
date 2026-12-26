@@ -136,7 +136,9 @@ export type Board = {
 };
 
 // 前日から7日先まで（9日分）。ブラウザ側で「今日」に合わせて表示を始める
-export function buildBoard(spot: Spot): Board {
+// useCatches: false にすると、過去の釣果から出した季節の係数を使わず、潮・まずめ・天気・風・波の公開データだけで点数を出す。
+// トップ（おすすめ釣り場・地点のカード）は false（2026-12-26 特許の確認を受けて。釣果データを使う釣果予測とは分ける）
+export function buildBoard(spot: Spot, { useCatches = true }: { useCatches?: boolean } = {}): Board {
   const today = jstNow().toISOString().slice(0, 10);
   const tides = tideDays(spot.tideStation.code);
   const { lat, lon } = spotLatLon(spot);
@@ -163,7 +165,7 @@ export function buildBoard(spot: Spot): Board {
       tideName: moon.tideName,
       open: spot.openHourByMonth?.[month] ?? null,
       close: spot.closeHourByMonth?.[month] ?? null,
-      species: idx.data?.days.find((d) => d.date === date)?.top ?? null,
+      species: useCatches ? idx.data?.days.find((d) => d.date === date)?.top ?? null : null,
       jma: weather?.days.find((d) => d.date === date) ?? null,
       slots: buildSlots(date, weather, mp, m?.run ?? null),
       waveFar: (mp?.distKm ?? 0) > 5,

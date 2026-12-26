@@ -53,7 +53,7 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
             <button key={d.date} type="button" aria-pressed={d === day} className={d === day ? "on" : ""} onClick={() => setPicked(d.date)}>
               <b className={n.wd === 0 ? "sun" : n.wd === 6 ? "sat" : ""}>{n.label}</b>
               <small>{n.md}</small>
-              <span className={`tone ${d.grade.tone}`} title={`${d.grade.label}・釣りどき指数 ${d.score ?? "なし"}`}>
+              <span className={`tone ${d.grade.tone}`} title={`${d.grade.label}・釣りやすさ ${d.score ?? "なし"}`}>
                 {d.grade.mark}
               </span>
             </button>
@@ -85,7 +85,7 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
           <dd className="sub">{stage ? (stage.label.includes("潮止まり") ? `潮止まり・${day.tideName}` : `${day.tideName}${rate != null ? `・${Math.abs(Math.round(rate))}cm/時` : ""}`) : `満潮 ${day.high.map((e) => e.time).join("・") || "なし"}`}</dd>
         </div>
         <div>
-          <dt>{stage ? `次の${stage.next.kind === "high" ? "満潮" : "干潮"}` : "釣りどき指数"}</dt>
+          <dt>{stage ? `次の${stage.next.kind === "high" ? "満潮" : "干潮"}` : "釣りやすさ"}</dt>
           <dd>{stage ? stage.next.time : day.score ?? "－"}</dd>
           <dd className="sub">{stage ? `あと${fmtDur(stage.next.at - nowH)}` : day.grade.label}</dd>
         </div>
@@ -102,7 +102,7 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
       </dl>
 
       {point.recent.length > 0 && <p className="pp-recent">最近の釣果：{point.recent.join("、")}</p>}
-      {point.kind === "tide" && <p className="pp-recent">港の潮と、潮・まずめ・風・波だけで出した目安です。釣りができる場所かどうかは、現地の表示で確かめてください。</p>}
+      {point.kind === "tide" && <p className="pp-recent">港の潮で出した目安です。釣りができる場所かどうかは、現地の表示で確かめてください。</p>}
       <p className="pp-links">
         <Link href={point.href}>{point.kind === "spot" ? "潮・風・波をくわしく" : "実測潮位・過去の潮"}</Link>
         {point.spotHref && <Link href={point.spotHref}>釣果・料金・ルール</Link>}

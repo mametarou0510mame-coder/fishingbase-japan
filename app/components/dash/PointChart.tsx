@@ -40,13 +40,11 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
     return out;
   }, [map, day]);
 
-  const hasWx = day.slots.some((s) => s.weather);
-  const hasWind = day.slots.some((s) => s.windMax != null);
-  const hasWave = day.slots.some((s) => s.swh != null);
+  // 段の並びは、どの地点・どの日でも同じにする（予報がないところは「－」）
   const yWx = TOP + PLOT + AXIS;
-  const yWind = yWx + (hasWx ? ROW.wx : 0);
-  const yWave = yWind + (hasWind ? ROW.wind : 0);
-  const H = yWave + (hasWave ? ROW.wave : 0) + 4;
+  const yWind = yWx + ROW.wx;
+  const yWave = yWind + ROW.wind;
+  const H = yWave + ROW.wave + 4;
   if (pts.length < 10) return <p className="small">この日の潮位表はまだありません。</p>;
 
   const lo = Math.min(...pts.map((p) => p.cm));
@@ -139,40 +137,32 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
               </text>
             </g>
           ))}
-          {hasWx && (
-            <text x={0} y={yWx + 19} className="pc-row">
+          <text x={0} y={yWx + 19} className="pc-row">
               天気
             </text>
-          )}
-          {hasWind && (
-            <text x={0} y={yWind + 21} className="pc-row">
+          <text x={0} y={yWind + 21} className="pc-row">
               風m/s
             </text>
-          )}
-          {hasWave && (
-            <text x={0} y={yWave + 15} className="pc-row">
+          <text x={0} y={yWave + 15} className="pc-row">
               波m
             </text>
-          )}
           {day.slots.map((s) => {
             const cx = x(s.hour + 1.5);
             const deg = dirDeg(s.windDir);
             return (
               <g key={s.hour}>
-                {hasWx && <WeatherIcon w={s.weather} x={cx - 10} y={yWx + 4} s={20} />}
-                {s.windMax != null && (
-                  <>
-                    {deg != null && <Arrow deg={deg} x={cx} y={yWind + 9} color={s.windMax >= 10 ? "var(--float)" : "var(--sea-2)"} s={0.95} />}
-                    <text x={cx} y={yWind + 30} textAnchor="middle" className={s.windMax >= 10 ? "pc-val warn" : "pc-val"}>
-                      {s.windMax}
-                    </text>
-                  </>
+                {s.weather ? (
+                  <WeatherIcon w={s.weather} x={cx - 10} y={yWx + 4} s={20} />
+                ) : (
+                  <text x={cx} y={yWx + 19} textAnchor="middle" className="pc-axis">－</text>
                 )}
-                {s.swh != null && (
-                  <text x={cx} y={yWave + 15} textAnchor="middle" className={s.swh >= 1.5 ? "pc-val warn" : "pc-val"}>
-                    {s.swh.toFixed(1)}
-                  </text>
-                )}
+                {s.windMax != null && deg != null && <Arrow deg={deg} x={cx} y={yWind + 9} color={s.windMax >= 10 ? "var(--float)" : "var(--sea-2)"} s={0.95} />}
+                <text x={cx} y={yWind + 30} textAnchor="middle" className={(s.windMax ?? 0) >= 10 ? "pc-val warn" : "pc-val"}>
+                  {s.windMax ?? "－"}
+                </text>
+                <text x={cx} y={yWave + 15} textAnchor="middle" className={(s.swh ?? 0) >= 1.5 ? "pc-val warn" : "pc-val"}>
+                  {s.swh?.toFixed(1) ?? "－"}
+                </text>
               </g>
             );
           })}

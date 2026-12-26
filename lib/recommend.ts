@@ -1,5 +1,5 @@
 // ビルド時に、トップの「今日のおすすめ釣り場」の元データを作る。
-// 点数と安全の目安は、地点のカードや /shio/ と同じ「釣りどき指数」（lib/shio.ts）を使い、画面の中で食い違わないようにする。
+// 点数は、地点のカードと同じ計算（lib/shio.ts。潮・まずめ・天気・風・波だけで、過去の釣果は使わない）にそろえる。
 // 自動投稿が読む /sns/today.json は今までどおり lib/jiaiBuild.ts で作る（ここは関係しない）。
 import { areaOfSpot } from "@/lib/areas";
 import { summarize } from "@/lib/catches";
@@ -8,7 +8,7 @@ import { isKansai, publishedSpots, spotHref } from "@/lib/spots";
 import type { DayResult } from "@/lib/shio";
 
 export type RecDay = { tone: DayResult["grade"]["tone"]; caution: string | null; windows: DayResult["windows"]; wind: number | null; wave: number | null };
-export type RecSpot = { slug: string; name: string; href: string; area: string; kansai: boolean; recent: string[]; reports: number; days: Record<string, RecDay> };
+export type RecSpot = { slug: string; name: string; href: string; area: string; kansai: boolean; recent: string[]; days: Record<string, RecDay> };
 
 const max = (a: (number | null)[]) => {
   const v = a.filter((x): x is number => x != null);
@@ -22,7 +22,7 @@ export function buildRecommend(): { dates: string[]; spots: RecSpot[] } {
     // 釣り堀は潮で選ぶ場所ではなく、一般の釣り場はおすすめとして名前を挙げない（今までのランキングと同じ）
     .filter((s) => s.type !== "一般の釣り場" && s.type !== "海上釣り堀")
     .map((s): RecSpot => {
-      const board = buildBoard(s);
+      const board = buildBoard(s, { useCatches: false });
       const next = board.days.filter((d) => d.date >= board.today);
       if (next.length > dates.length) dates = next.map((d) => d.date);
       const summary = summarize([s.slug]).list;
@@ -33,7 +33,6 @@ export function buildRecommend(): { dates: string[]; spots: RecSpot[] } {
         area: areaOfSpot(s.slug)?.name ?? "",
         kansai: isKansai(s.pref),
         recent: summary.slice(0, 3).map((x) => x.species.replace(/（.*?）/g, "")),
-        reports: summary.reduce((a, b) => a + b.reports, 0),
         days: Object.fromEntries(
           next.map((d) => {
             // 風と波は、ねらい目の時間帯の値を見せる

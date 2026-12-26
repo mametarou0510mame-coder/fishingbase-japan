@@ -21,7 +21,7 @@ function rank(spots: RecSpot[], date: string, fromH: number) {
       const best = Math.max(...windows.map((w) => w.score));
       return [{ s, d, windows, best, grade: gradeOfScore(best) }]; // 印は、これから入れる時間帯の点数で付ける
     })
-    .sort((a, b) => b.best - a.best || b.s.reports - a.s.reports);
+    .sort((a, b) => b.best - a.best || (a.d.wind ?? 99) - (b.d.wind ?? 99));
 }
 
 export default function Recommend({ dates, spots }: { dates: string[]; spots: RecSpot[] }) {
@@ -94,7 +94,7 @@ export default function Recommend({ dates, spots }: { dates: string[]; spots: Re
           {more ? "閉じる" : "もっと見る"}
         </button>
       )}
-      <p className="rc-note">潮の動き・まずめ・過去の釣果・風・波から出した当サイト独自の目安です。釣果や安全を保証するものではありません。</p>
+      <p className="rc-note">潮の動き・まずめ・天気・風・波から出した「釣りやすさの目安」です。釣果や安全を保証するものではありません。</p>
     </section>
   );
 }
