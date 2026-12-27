@@ -9052,6 +9052,18 @@
    "run": "52089229255",
    "id": "18120739295576980",
    "done_at": "2026-12-27T18:39+09:00"
+  },
+  {
+   "platform": "instagram",
+   "keys": [
+    "trivia-wakasagi-tamago",
+    "slot-night-2026-12-27"
+   ],
+   "state": "posting",
+   "at": "2026-12-27T23:00+09:00",
+   "kind": "carousel",
+   "line": "【釣りの豆知識】ワカサギは卵をいくつ産む？",
+   "run": "52116783743"
   }
  ]
 }
