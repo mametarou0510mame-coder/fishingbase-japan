@@ -35472,7 +35472,7 @@ function syBuild() {
         float ry = smoothstep(0.62, 0.9, sdn(vec2(atan(d.x, -d.z)*9.0 + time*0.05, 3.0)))*smoothstep(-0.25, 0.75, up)*0.10; col += vec3(0.5,0.75,0.75)*ry*clamp(tr*3.0, 0.15, 1.0);
         gl_FragColor = vec4(col, 1.0); }` }));
   g.vm.renderOrder = -10; g.vm.frustumCulled = false; g.vol.add(g.vm);
-  { const n = 420, a = new Float32Array(n * 3), r = rng(8123); for (let i = 0; i < n; i++) { a[i * 3] = r() * 16 - 8; a[i * 3 + 1] = -7 + 6.6 * r(); a[i * 3 + 2] = r() * 16 - 8; } const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(a, 3)); g.sn = new THREE.Points(q, new THREE.PointsMaterial({ color: 0xdff6ff, size: 0.028, transparent: true, opacity: 0.5, fog: false })); g.sn.frustumCulled = false; g.vol.add(g.sn); }
+  { const n = 420, a = new Float32Array(n * 3), r = rng(8123); for (let i = 0; i < n; i++) { a[i * 3] = r() * 16 - 8; a[i * 3 + 1] = -7 + 6.6 * r(); a[i * 3 + 2] = r() * 16 - 8; } const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(a, 3)); g.sn = new THREE.Points(q, new THREE.PointsMaterial({ color: 0xdff6ff, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.45, fog: false })); g.sn.frustumCulled = false; g.vol.add(g.sn); }
   // ---- 断面（x：岸 -34 〜 沖 34、奥行き z：-8 〜 8） ----
   g.sec = grp();
   { const L = 34, bed = (x) => SY_BOT + 0.9 * Math.sin(x * 0.16 + 0.8) + 0.3 * Math.sin(x * 0.61) + 2.6 * (1 / (1 + Math.exp((x + 25) * 0.6))); g.bed = bed;
@@ -35568,13 +35568,26 @@ function syUpDown(A, B, k = 0.45, bar = 8) {
 }
 const SY_MUD = "#e6e27a";
 // ルアーの通り道（断面）。1：線で回収、2：屋根の下を足元まで、3：もう一段下
-const syWay = (id) => { const o = [], N = 60; for (let i = 0; i <= N; i++) { const u = i / N, x = lerp(9, id === 1 ? 0.3 : -22.4, u); let y; if (id === 1) y = -1.5 * Math.sin(Math.PI * Math.min(1, u * 1.02)) - 0.05; else { const dp = id === 2 ? sySecTh(x) + 1.15 : sySecTh(x) + 3.9; y = -Math.min(dp, 14 * u * (id === 2 ? 1 : 1.6)); if (x < -20.5) y = lerp(y, -0.2, ease((-20.5 - x) / 1.9)); } o.push(SYp(x, y, 8.2)); } return o; };
+const syWay = (id) => { const o = [], N = 60; for (let i = 0; i <= N; i++) { const u = i / N, x = lerp(9, -22.4, u); let y; if (id === 1) y = x > 0.3 ? -1.5 * Math.sin((Math.PI * (9 - x)) / 8.7) - 0.05 : -0.06; else { const dp = id === 2 ? sySecTh(x) + 1.15 : sySecTh(x) + 3.9; y = -Math.min(dp, 14 * u * (id === 2 ? 1 : 1.6)); if (x < -20.5) y = lerp(y, -0.2, ease((-20.5 - x) / 1.9)); } o.push(SYp(x, y, 8.2)); } return o; };
 const syAt = (P, u) => { const f = clamp01(u) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); return [P[i].clone().lerp(P[i + 1], f - i), Math.atan2(P[i + 1].y - P[i].y, P[i + 1].x - P[i].x)]; };
+// 屋根の下で食う（寄り）。th：食ってからの秒
+function syHit(T, th, s) {
+  const P = PORTRAIT, sl = th < 1.8 ? th * 0.4 : 0.72 + (th - 1.8), TT = T + sl; syVol(TT, { th: 1.0, fx: 3.5, fog: 0.05 });
+      const run = ease((th - 1.4) / 2.2), pj = SYp(-0.3 + 0.05 * Math.sin(sl * 1.9) + 0.35 * run, -1.75 + 0.05 * Math.sin(sl * 2.3) - 0.35 * run, 0), la = Math.PI - 0.12 + 0.05 * Math.sin(sl * 5); syLure(pj, la, 0.24, TT);
+      const f = fkGet("seabass", 1350, 80), ang = Math.PI - 0.62 + 0.5 * run + (0.12 + 0.08 * run) * Math.sin(sl * 5.4), tip = rlHit(nbMinnowM, s.tip ?? 6, f, ang, TT, { freq: 3.4, amp: 0.13, seed: 3, roll: 0.18, k: s.hk ?? 1 });
+      if (f) { if (f.mesh.mouth) f.mesh.mouth(lerp(0.6, 0.22, ease((th - 0.6) / 0.6))); window.__hitGap = fkMouthAt(f, { k: nbMinnowM.userData.hitK }).distanceTo(tip); }
+      const nose = pj.clone().add(V(Math.cos(la), Math.sin(la), 0).multiplyScalar(0.12)); syLine([nose, nose.clone().add(V(-9, 2.2, 0.6))], 0.0022);
+      sySardine(TT, V(-1.6, -2.0, -3.4), { n: 14, R: 1.2, cm: 14, h: 0.7 });
+      const R = lerp(0.85, 1.75, ease(th / 3.2)), az = -0.28 + 0.5 * ease(th / 6), ct = tip.clone().add(V(0.2 * ease(th / 2.5), 0.06, 0)); look(ct.clone().add(V(Math.sin(az) * R, -0.12, Math.cos(az) * R)), ct.clone().add(V(0, 0.06, 0)), 46, 0.03); syEnd();
+      const p = project(tip); let gg = ""; for (let i = 0; i < 18; i++) { const age = (sl * 0.9 + i * 0.17) % 1.6, rr = rng((40 + i) * 2654435761); rr(); const r0 = rr(); gg += `<circle cx="${p.x + (r0 - 0.5) * 170 + 22 * Math.sin(age * 6 + i)}" cy="${p.y - 20 - age * 300}" r="${5 + r0 * 12}" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.75)" stroke-width="2.5" opacity="${clamp01(1.6 - age) * clamp01(4 - th * 0.8)}"/>`; } lines += gg;
+}
 Object.assign(SHOTS, {
   // 冒頭：堤防の先から見た海面。泡の筋。ルアーが筋へ飛ぶ
   sy_hook(t, d, s, k) {
-    const T = t + 10, P = PORTRAIT, k1 = s._k1 ?? 4, k2 = s._k2 ?? 8, g = sySurf(T, { spread: 4 });
-    const e = ease(t / d), cam = path(SYp(-15.2, 4.6, 5.6), SYp(-13.4, 4.0, 4.4), e); look(cam, path(SYp(2, -0.6, -4.5), SYp(1, -0.4, -4), e), 50); g.man.visible = true; syEnd();
+    const T = t + 10, P = PORTRAIT, k1 = s._k1 ?? 4, k2 = s._k2 ?? 8, co = s.clean ? 0 : 1.05;
+    if (t < co) { syHit(T + 60, 0.35 + t * 1.3, s); imTop(0.5); imPop("潮目の、<span style='color:" + IM_Q + "'>どこで食う？</span>", W / 2, 200, 124, 0.6 + t / 0.3); sdNote("ルアーは大きめに表示。魚の動きはイメージ"); return; }
+    const g = sySurf(T, { spread: 4 });
+    const e = ease(t / k2), z = ease((t - k2 - 0.2) / (d - k2 - 0.2)); look(path(path(SYp(-15.2, 4.6, 5.6), SYp(-14, 4.1, 4.6), e), SYp(-3.2, 3.6, 6.4), z), path(path(SYp(2, -0.6, -4.5), SYp(1.4, -0.5, -4.2), e), SYp(1, -0.4, -4), z), 50 + 2 * z); imFlash((1 - (t - co) / 0.25) * 0.6); g.man.visible = true; syEnd();
     // 竿と糸、飛ぶルアー
     const tip = SYp(-10.9, 4.2, 0.4), fl = clamp01((t - k1 - 0.4) / 1.5), land = SYp(syFr(-3.5) + 0.2, 0, -3.5);
     if (t > k1 - 0.6) { const p = fl > 0 ? tip.clone().lerp(land, fl).add(V(0, 2.6 * 4 * fl * (1 - fl) * 0.28, 0)) : tip; const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(tip.clone().lerp(p, u).add(V(0, (fl < 1 ? 0.5 : -0.5) * 4 * u * (1 - u) * fl, 0))); } if (fl > 0.02) syLine(pts, 0.012); if (fl < 1) syLure(p, 0.3 - 0.9 * fl, 0.7, T); }
@@ -35582,7 +35595,7 @@ Object.assign(SHOTS, {
     imTop(0.3);
     if (fl >= 1) { const q = project(land), u = t - k1 - 1.9; if (u < 1.3) { let w = ""; for (let i = 0; i < 16; i++) { const r = rng((60 + i) * 2654435761); r(); const a = r() * 6.28, v = 40 + 90 * r(); w += `<circle cx="${q.x + Math.cos(a) * v * u * 1.4}" cy="${q.y - 150 * u * r() * 2 + 240 * u * u}" r="${3 + 5 * r()}" fill="#fff" opacity="${clamp01(1.2 - u)}"/>`; } lines += w + `<ellipse cx="${q.x}" cy="${q.y}" rx="${90 * u}" ry="${22 * u}" fill="none" stroke="#fff" stroke-width="5" opacity="${clamp01(1 - u)}"/>`; } }
     if (s.clean) return;
-    if (k < 1) imPop("沖に、<span style='color:" + IM_Q + "'>泡の筋</span>。潮目です", W / 2, 200, 104, (t - 0.15) / 0.3);
+    if (k < 1) imPop("沖に、<span style='color:" + IM_Q + "'>泡の筋</span>。潮目です", W / 2, 200, 104, (t - co) / 0.3);
     else if (k < 2) imPop("この線を、めがけて投げる", W / 2, 200, 96, (t - k1) / 0.35);
     else { imPop("海の中では、<span style='color:" + IM_Q + "'>線ではない</span>", W / 2, 200, 116, (t - k2 - 2.4) / 0.35); if (t < k2 + 2.4) imPop("川の濁りがつくる潮目なら", W / 2, 200, 84, (t - k2 - 0.2) / 0.3); }
     sdNote("海面の色と泡は、見やすくしたイメージ");
@@ -35611,6 +35624,11 @@ Object.assign(SHOTS, {
     const T = t + 40, P = PORTRAIT, k1 = s._k1 ?? 5, k2 = s._k2 ?? 12, k3 = s._k3 ?? 19, grow = 1 - ease((t - 0.5) / 3.6), fx = -17 * grow;
     const z = ease((t - k1) / 2) * (1 - ease((t - k3 + 0.4) / 1.8)), v = ease((t - k3 + 0.4) / 1.8);
     const dl = s.fast ? 1.6 : 3; // 「厚さ」の数字を出すまでの秒（ショートは早い）
+    if (k >= 3) { // 海面：両側から泡と葉が寄る
+      const u = t - k3; sySurf(T + 2.5 * u, { noQuay: true, spread: 7, sz: 1.25, z0: -14, zl: 20 }); look(path(SYp(-1.5, 9.5, 5.5), SYp(-0.5, 7.2, 3.4), ease(u / 5)), SYp(0.3, 0, -2.6), 50); syEnd(); imTop(0.5); imFlash((1 - u / 0.3) * 0.5);
+      const a = fadeIn(u, 0.7, 0.4) * (0.8 + 0.2 * Math.sin(T * 4)); syArrow(SYp(P ? -2.6 : -5, 0.1, -1.2), 0, a, 250, SY_MUD); syArrow(SYp(P ? 2.9 : 5.4, 0.1, -1.2), Math.PI, a, 250, SD_BLUE);
+      imPop("両側から、<span style='color:" + IM_Q + "'>流れが集まる</span>", W / 2, 195, 100, u / 0.35); sdTag(SYp(syFr(-0.6), 0.1, -0.6), "泡や葉っぱの筋", fadeIn(u, 3.0, 0.35), { fs: 46, dy: 60 }); sdNote("動きは早回しのイメージ"); return;
+    }
     sySec(T, { fx, adv: 1.6 * T, dots: 0.35 + 0.65 * v });
     const A = [SYp(-2 + 0.2 * t, 8, P ? 56 : 52), SYp(-2, -2.6, 0)], B = [SYp(-10, 2.6, 25), SYp(-9.4, -2.0, 6)], C = [SYp(1.5, 5.6, 27), SYp(0, -1.6, 6)];
     const p = path(path(A[0], B[0], z), C[0], v), q = path(path(A[1], B[1], z), C[1], v); look(p, q, 44);
@@ -35633,45 +35651,48 @@ Object.assign(SHOTS, {
   // 屋根のはしの下：小魚と、下から見上げる魚
   sy_fish(t, d, s, k) {
     const T = t + 70, P = PORTRAIT, k0 = s._k0 ?? 0.6; syVol(T, { th: 1.1, fog: 0.05 }); syFloat(T, { spread: 2.5, sz: 0.5 });
-    const chase = ease((t - k0 - 3.6) / 2.6), bx = 0.4;
+    const chase = ease((t - k0 - 1.0) / 3.0), bx = 0.4;
     sySardine(T, V(bx - 0.5 * chase, -1.75 + 0.25 * chase, -1.6), { n: 40, R: 1.35 - 0.35 * chase, cm: 27, h: 1.0 });
-    [[2.6, -4.3, -0.4, 72, 0], [3.7, -4.9, -2.4, 66, 3], [1.4, -5.2, -3.6, 60, 5]].forEach(([x, y, z, cm, sd], i) => { const f = fkGet("seabass", 1340 + i, cm * 1.25); if (!f) return; const c = clamp01(chase * (i ? 0.75 : 1)); fkPlace(f, SYp(lerp(x, bx + 0.75 + i * 0.7, c), lerp(y, -2.35 - i * 0.55, c) + 0.05 * Math.sin(T + sd), z), Math.PI + 0.12 * Math.sin(T * 0.5 + sd), 0.05 + 0.45 * c * (1 - c) * 4 * 0.6 + 0.16 * c, T, { freq: 1.4 + 1.3 * c, amp: 0.09, seed: sd }); if (f.mesh.mouth && !i) f.mesh.mouth(0.35 * clamp01(chase * 3 - 2)); });
-    const e = ease(t / d); look(path(SYp(1.5, -2.5, 3.3), SYp(1.2, -2.25, 2.0), e), path(SYp(0.2, -1.9, -1.6), SYp(0.5, -1.85, -1.2), e), 50, 0.05); syEnd();
+    [[2.6, -4.3, -0.4, 72, 0], [3.7, -4.9, -2.4, 66, 3], [1.4, -5.2, -3.6, 60, 5]].forEach(([x, y, z, cm, sd], i) => { const f = fkGet("seabass", 1340 + i, cm * 1.25); if (!f) return; const c = clamp01(chase * (i ? 0.75 : 1)); fkPlace(f, SYp(lerp(x, bx - 0.1 + i * 0.8, c), lerp(y, -2.35 - i * 0.55, c) + 0.05 * Math.sin(T + sd), z), Math.PI + 0.12 * Math.sin(T * 0.5 + sd), 0.05 + 0.45 * c * (1 - c) * 4 * 0.6 + 0.16 * c, T, { freq: 1.4 + 1.3 * c, amp: 0.09, seed: sd }); if (f.mesh.mouth && !i) f.mesh.mouth(0.35 * clamp01(chase * 3 - 2)); });
+    const e = ease(t / d); look(path(SYp(1.4, -2.7, 2.7), SYp(1.1, -2.2, 1.5), e), path(SYp(0.5, -2.1, -1.6), SYp(0.7, -1.95, -1.2), e), 50, 0.05); syEnd();
     imTop(0.5); imFlash((1 - t / 0.3) * 0.5);
-    if (t < k0 + 4) imPop("エサになる生き物も、<span style='color:" + IM_Q + "'>集まりやすい</span>", W / 2, 195, 88, (t - k0 - 0.6) / 0.35);
-    else imPop("小魚を、<span style='color:" + IM_OK + "'>大きな魚が追う</span>", W / 2, 195, 100, (t - k0 - 4.2) / 0.35);
-    imPop("と言われます", W / 2, 305, 46, (t - k0 - 5.2) / 0.3, { bg: SD_CHIP });
+    if (t < k0 + 3.3) imPop("エサになる生き物も、<span style='color:" + IM_Q + "'>集まりやすい</span>", W / 2, 195, 88, (t - k0 - 0.6) / 0.35);
+    else imPop("小魚を、<span style='color:" + IM_OK + "'>大きな魚が追う</span>", W / 2, 195, 100, (t - k0 - 3.4) / 0.35);
+    imPop("と言われます", W / 2, 305, 46, (t - k0 - 4.6) / 0.3, { bg: SD_CHIP });
     sdNote("魚は大きめに表示。動きはイメージ。必ず集まるとは限りません");
   },
   // 通し方：断面でルアーの道 → ヒット
   sy_cast(t, d, s, k) {
-    const T = t + 90, P = PORTRAIT, k1 = s._k1 ?? 7, k2 = s._k2 ?? 12, k3 = s._k3 ?? 21, tH = k2 + (s.hitAt ?? 4.6), tE = k3 - 0.1;
+    const T = t + 90, P = PORTRAIT, k1 = s._k1 ?? 7, k2 = s._k2 ?? 12, k3 = s._k3 ?? 21, tH = k2 + (s.hitAt ?? 2.5), tE = k3 - 0.1;
     if (t >= tH && t < tE) { // 屋根の下で食う（寄り）
-      const th = t - tH, sl = th < 1.2 ? th * 0.45 : 0.54 + (th - 1.2), TT = T + sl; syVol(TT, { th: 1.0, fx: 3.5, fog: 0.05 });
-      const run = ease((th - 1.4) / 2.2), pj = SYp(-0.3 + 0.05 * Math.sin(sl * 1.9) + 0.35 * run, -1.75 + 0.05 * Math.sin(sl * 2.3) - 0.35 * run, 0), la = Math.PI - 0.12 + 0.05 * Math.sin(sl * 5); syLure(pj, la, 0.24, TT);
-      const f = fkGet("seabass", 1350, 80), ang = Math.PI - 0.62 + 0.5 * run + (0.12 + 0.08 * run) * Math.sin(sl * 5.4), tip = rlHit(nbMinnowM, s.tip ?? 6, f, ang, TT, { freq: 3.4, amp: 0.13, seed: 3, roll: 0.18 });
-      if (f) { if (f.mesh.mouth) f.mesh.mouth(lerp(0.8, 0.18, ease((th - 0.5) / 0.45))); window.__hitGap = fkMouthAt(f, { k: nbMinnowM.userData.hitK }).distanceTo(tip); }
-      const nose = pj.clone().add(V(Math.cos(la), Math.sin(la), 0).multiplyScalar(0.12)); syLine([nose, nose.clone().add(V(-9, 2.2, 0.6))], 0.0022);
-      sySardine(TT, V(-1.6, -2.0, -3.4), { n: 14, R: 1.2, cm: 14, h: 0.7 });
-      const R = lerp(0.85, 1.75, ease(th / 3.2)), az = -0.28 + 0.5 * ease(th / 6), ct = tip.clone().add(V(0.2 * ease(th / 2.5), 0.06, 0)); look(ct.clone().add(V(Math.sin(az) * R, -0.12, Math.cos(az) * R)), ct.clone().add(V(0, 0.06, 0)), 46, 0.03); syEnd();
-      const p = project(tip); let gg = ""; for (let i = 0; i < 18; i++) { const age = (sl * 0.9 + i * 0.17) % 1.6, rr = rng((40 + i) * 2654435761); rr(); const r0 = rr(); gg += `<circle cx="${p.x + (r0 - 0.5) * 170 + 22 * Math.sin(age * 6 + i)}" cy="${p.y - 20 - age * 300}" r="${5 + r0 * 12}" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.75)" stroke-width="2.5" opacity="${clamp01(1.6 - age) * clamp01(4 - th * 0.8)}"/>`; } lines += gg;
-      imTop(0.55); imFlash(1 - th / 0.25);
-      if (!s.clean) imPop("<span style='color:" + IM_OK + "'>屋根の下</span>を、足元まで", W / 2, 200, 108, (th - 0.4) / 0.35);
+      const th = t - tH; syHit(T, th, s); imTop(0.55); imFlash(1 - th / 0.25);
+      if (!s.clean) { if (th < 1.5) imPop("さかい目は、手前へ<span style='color:" + IM_OK + "'>ななめに続くことも</span>", W / 2, 200, 84, 1); else imPop("<span style='color:" + IM_OK + "'>屋根の下</span>を、足元まで", W / 2, 200, 108, (th - 1.5) / 0.35); }
       sdNote("ルアーは大きめに表示。魚の動きはイメージ。必ず釣れるわけではありません");
       return;
     }
+    if (t >= tE) { // もう一段下：水中でルアーを追う
+      const tt = t - tE, TT = T + 30; syVol(TT, { th: 0.9, fx: 4.5 - 0.4 * tt, fog: 0.05 }); const y = lerp(-1.75, -3.1, ease(tt / 1.3)), lp = SYp(0.35 + 0.08 * Math.sin(TT * 1.1), y + 0.04 * Math.sin(TT * 2.3), 0), n = syLure(lp, Math.PI + 0.07 * Math.sin(TT * 11) - 0.25 * (1 - ease(tt / 1.4)), 0.42, TT);
+      syLine([n, n.clone().add(V(-9, 3.4, 0.4))], 0.0035); sySardine(TT, V(-2.2, -2.1, -3), { n: 22, R: 1.2, cm: 22, h: 0.7 });
+      const c = ease((tt - 0.5) / 3), f = fkGet("seabass", 1350, 85); if (f) { fkPlace(f, SYp(lerp(3.4, 1.35, c), lerp(-4.6, -3.45, c), -0.35), Math.PI, 0.22 * (1 - c) + 0.08, TT, { freq: 2.2, amp: 0.1, seed: 3 }); if (f.mesh.mouth) f.mesh.mouth(0.12); }
+      look(SYp(0.2, -2.9 + 0.25 * (1 - ease(tt / 1.5)), P ? 3.3 : lerp(3.0, 2.3, ease(tt / 4))), SYp(0.45, -2.62, 0), 50, 0.05); syEnd(); imTop(0.5); imFlash((1 - tt / 0.3) * 0.4);
+      const q = project(lp); sdStreak(900 * tt, 0.5, 120);
+      imPop("反応がなければ、<span style='color:" + SD_BLUE + "'>もう一段下</span>", W / 2, 195, 100, (tt - 0.15) / 0.35); imPop("角度も変えてみる", W / 2, 312, 50, (tt - 2.3) / 0.3, { bg: SD_CHIP });
+      sdNote("ルアーは大きめに表示。魚の動きはイメージ"); return;
+    }
     sySec(T, { adv: 1.6 * T, dots: 0.2 }); imTop(0.4); imBub(t, 0.75, 54, 45);
     const z2 = ease((t - k3) / 1.2);
-    look(P ? SYp(-8.5, 7, 66) : SYp(-5 + 0.05 * t, 5.6, 45), P ? SYp(-8.5, 1.5, 0) : SYp(-6, -0.9, 0), 44);
+    look(P ? SYp(-8.5, 7, 66) : SYp(-5 + 0.05 * t, 5.6, 45), P ? SYp(-8.5, 1.5, 0) : SYp(-6, -0.9, 0), P ? 44 : lerp(44, 38, ease((t - k1) / 1.2)));
     const rt = SYp(-20.6, 9.2, 6), way1 = syWay(1), way2 = syWay(2), way3 = syWay(3), size = P ? 2.6 : 2.4; syLineRod(SYp(-24.8, 6.0, 6), rt, 0.09);
     const fly = (u) => rt.clone().lerp(way1[0], u).add(V(0, 7 * 4 * u * (1 - u) * 0.42, 0)); let p, a = Math.PI;
     if (k < 1) { const u = clamp01((t - 3.4) / 1.6); p = u < 1 ? fly(u) : way1[0]; a = u < 1 ? 0.9 - 1.8 * u : -0.2; if (u <= 0) p = rt.clone().add(V(0.4, -1.2, 0)); imPop(s.q ? "こえたら、<span style='color:" + IM_Q + "'>どこまで引く？</span>" : "岸側が<span style='color:" + SY_MUD + "'>濁っている</span>なら", W / 2, 195, 88, (t - 0.8) / 0.3, { al: t < 3.6 ? 1 : 0 }); imPop("線の、<span style='color:" + IM_OK + "'>少し沖へ</span>落とす", W / 2, 195, 104, (t - 3.6) / 0.35); }
-    else if (k < 2) { const u = clamp01((t - k1) / 2.6), up = clamp01((t - k1 - 2.6) / 0.9); syPath(way1, u, IM_Q, 10); [p, a] = syAt(way1, u); if (up > 0) { p = way1[60].clone().lerp(rt.clone().add(V(0.4, -1.2, 0)), up).add(V(0, 2 * up * (1 - up), 0)); a = 2.4; } if (up > 0) { const q = project(way1[60]); imPop("✕", q.x, q.y - (P ? 60 : 70), P ? 110 : 130, (t - k1 - 2.6) / 0.25, { col: "#ff6b57", py: P }); } imPop("ここで巻き上げたら、<span style='color:" + IM_Q + "'>もったいない</span>", W / 2, 195, 92, (t - k1 - 2.4) / 0.35); if (t < k1 + 2.4) imPop("線をこえて…", W / 2, 195, 84, (t - k1) / 0.3); }
-    else if (t < tH) { const u = clamp01((t - k2 - 0.2) / (tH - k2 + 1.2)); syPath(way1, 1, IM_Q, 7, 0.35, "4 20"); syPath(way2, u, IM_OK, 12); [p, a] = syAt(way2, u); imPop("さかい目は、手前へ<span style='color:" + IM_OK + "'>ななめに続く</span>", W / 2, 195, 88, (t - k2 - 0.6) / 0.35); }
-    else { const tt = t - k3, u = clamp01((tt - 0.2) / 3.4); syPath(way2, 1, IM_OK, 9, 0.6); syPath(way3, u, SD_BLUE, 12); [p, a] = syAt(way3, u); imFlash((1 - (t - tE) / 0.3) * 0.5); imPop("反応がなければ、<span style='color:" + SD_BLUE + "'>もう一段下</span>", W / 2, 195, 100, (tt - 0.1) / 0.35); imPop("角度も変えてみる", W / 2, 312, 50, (tt - 2.6) / 0.3, { bg: SD_CHIP }); }
+    else if (k < 2) { // 線をこえたら、水面を早巻きして終える
+      const u = 0.278 * clamp01((t - k1) / 1.7) + 0.722 * ease((t - k1 - 1.9) / 1.7); syPath(way1.slice(0, 18), clamp01(u / 0.278), IM_Q, 10); syPath(way1.slice(17), clamp01((u - 0.278) / 0.722), "#ff6b57", 7, 0.8, "4 20"); [p, a] = syAt(way1, u);
+      if (t > k1 + 1.8) { const q = project(way1[17]); imPop("✕", q.x, q.y - (P ? 60 : 70), P ? 110 : 130, (t - k1 - 1.8) / 0.25, { col: "#ff6b57", py: P }); }
+      imPop("ここで終えたら、<span style='color:" + IM_Q + "'>もったいない</span>", W / 2, 195, 100, (t - k1 - 2.0) / 0.35); if (t < k1 + 2.0) imPop("線をこえて…", W / 2, 195, 84, (t - k1) / 0.3); }
+    else if (t < tH) { const u = clamp01((t - k2 - 0.1) / (tH - k2 + 0.9)); syPath(way2, u, IM_OK, 12); [p, a] = syAt(way2, u); imPop("さかい目は、手前へ<span style='color:" + IM_OK + "'>ななめに続くことも</span>", W / 2, 195, 84, (t - k2 - 0.5) / 0.35); }
     syLure(p, a, size, T); { const n = p.clone().add(V(Math.cos(a), Math.sin(a), 0).multiplyScalar(size * 0.5)), pts = []; for (let i = 0; i <= 10; i++) pts.push(rt.clone().lerp(n, i / 10).add(V(0, -0.5 * 4 * (i / 10) * (1 - i / 10), 0))); syLine(pts, 0.035); }
     { const f = fkGet("seabass", 1351, 330); if (f && k >= 1) { const w = Math.sin(T * 0.4); fkPlace(f, SYp(-7 + 0.7 * w, -8.7 + 0.15 * Math.sin(T), 8.6), Math.PI, 0.05, T, { freq: 1.2, amp: 0.07 }); } }
-    sdTag(SYp(0, 0, 8), "海面の線", (k < 1 ? fadeIn(t, 1.2, 0.3) : 1) * (k === 1 && t > k1 + 2.5 ? 0 : 1), { fs: 40, dy: P ? -90 : -74 });
+    sdTag(SYp(0, 0, 8), "海面の線", (k < 1 ? fadeIn(t, 1.2, 0.3) : 1) * (k === 1 && t > k1 + 1.7 ? 0 : 1), { fs: 40, dy: P ? -90 : -74 });
     sdTag(SYp(-15, -1.2, 8), "屋根", k < 1 ? fadeIn(t, 1.2, 0.3) : 1, { fs: 38, col: SY_MUD });
     sdNote("模式図（高さを大きくのばして表示）。「沖へ落とし、いろいろな角度で引く」はメーカーの解説、「こえたあとも引く」は海の中の形から考えた通し方");
   },
@@ -35688,11 +35709,11 @@ Object.assign(SHOTS, {
     } else {
       const u = t - k1; sySec(T, { mode: 1, fx: -4, adv: 1.8 * T }).sq.visible = true; syG.sq.visible = false;
       look(SYp(1 + 0.25 * u, 6.5, P ? 46 : 42), SYp(0, -3, 0), 44); imTop(0.55); imFlash((1 - u / 0.3) * 0.5);
-      if (u < 4.6) imPop("流れと流れの潮目は、<span style='color:" + IM_Q + "'>こうとは限らない</span>", W / 2, 195, 84, (u - 0.4) / 0.35); else imPop("でも、<span style='color:" + IM_OK + "'>ななめ</span>や<span style='color:" + IM_OK + "'>うねり</span>はある", W / 2, 195, 96, (u - 4.8) / 0.35);
+      imPop("流れどうしの潮目は、<span style='color:" + IM_Q + "'>こうとは限らない</span>", W / 2, 195, 84, (u - 0.4) / 0.35); imPop("さかい目は、ななめだったり、うねっていたり", W / 2, 312, 48, (u - 1.8) / 0.3, { bg: SD_CHIP });
       const a = 0.85 * fadeIn(u, 0.6, 0.4); syArrow(SYp(P ? -9 : -15, -3, 8), 0, a, 260, "#a8fff0"); syArrow(SYp(P ? 11 : 15, -3, 8), Math.PI, a, 260, "#b9d8ff");
-      sdTag(SYp(P ? -9 : -15, -5.2, 8), "流れ A", fadeIn(u, 0.6, 0.3), { fs: 42 }); sdTag(SYp(P ? 11 : 15, -5.2, 8), "流れ B", fadeIn(u, 0.6, 0.3), { fs: 42 }); sdTag(SYp(2.6, -7.6, 8), "海の中のさかい目", fadeIn(u, 4.8, 0.3), { fs: 42, dx: P ? 0 : 60 });
+      sdTag(SYp(P ? -9 : -15, -5.2, 8), "流れ A", fadeIn(u, 0.6, 0.3), { fs: 42 }); sdTag(SYp(P ? 11 : 15, -5.2, 8), "流れ B", fadeIn(u, 0.6, 0.3), { fs: 42 }); sdTag(SYp(2.6, -7.6, 8), "海の中のさかい目", fadeIn(u, 1.8, 0.3), { fs: 42, dx: P ? 0 : 60 });
     }
-    imPop("⚠ 増水した川・河口には近づかない", P ? W / 2 : 1440, P ? 1420 : 925, P ? 54 : 42, (t - 0.1) / 0.25, { bg: "#e03131", py: P });
+    if (k < 1) imPop("⚠ 増水した川・河口には近づかない", P ? W / 2 : 1440, P ? 1420 : 925, P ? 54 : 42, (t - 0.1) / 0.25, { bg: "#e03131", py: P });
     sdNote("模式図");
   },
   // 大雨のあとの港：底のほうも
@@ -35711,7 +35732,7 @@ Object.assign(SHOTS, {
     if (k < 1) sySplit(T, t, lerp(0.42, 0.4, ease(t / 5)), (t - k0) / Math.max(3, k1 - k0));
     else { sySurf(T, { spread: 4 }); const u = t - k1; look(SYp(-14.2 + 0.1 * u, 4.4, 5), SYp(1, -0.5, -4.5), 50); syEnd(); imFlash((1 - u / 0.3) * 0.4); }
     imTop(0.5);
-    if (k < 1) { imPop("こえてからも、<span style='color:" + IM_OK + "'>屋根の下</span>を引く", W / 2, P ? 330 : 190, P ? 96 : 112, (t - k0 - 2.6) / 0.35, { py: P }); imPop("川の濁りがつくる潮目なら", W / 2, P ? 420 : 310, 46, (t - k0) / 0.3, { bg: SD_CHIP, py: P }); }
+    if (k < 1) { imPop("こえてからも、<span style='color:" + IM_OK + "'>屋根の下</span>を引く", W / 2, P ? 330 : 190, P ? 96 : 112, (t - k0 - 1.2) / 0.35, { py: P }); imPop("川の濁りがつくる潮目なら", W / 2, P ? 420 : 310, 46, (t - k0) / 0.3, { bg: SD_CHIP, py: P }); }
     else { imPop("濁っていたのは、<span style='color:" + SY_MUD + "'>岸側</span>？ <span style='color:" + SD_BLUE + "'>沖側</span>？", W / 2, 190, 100, (t - k1 - 0.4) / 0.35); imPop("コメントで教えてください", W / 2, 305, 46, (t - k1 - 2) / 0.3, { bg: SD_CHIP }); }
     imPop("このあと ▶ 潮目のほかに、もう2つ", P ? W / 2 : 1440, P ? 1200 : 920, P ? 50 : 46, (t - 0.8) / 0.3, { bg: "#1f9d57", py: P });
     sdNote("海の絵はイメージ");
@@ -35720,6 +35741,7 @@ Object.assign(SHOTS, {
   sy_next(t, d, s, k) {
     const T = t + 215; syVol(T, { th: 1.0, fx: 1.5 }); syFloat(T, { spread: 2.5, sz: 0.5, fx: 1.5 }); sySardine(T, V(1.7, -2.1, 0.6), { n: 34, R: 0.95, cm: 26, h: 1.0 });
     look(SYp(0.7 - 0.03 * t, -2.2, 4.2), SYp(0.6, -1.7, -1), 50, 0.05); syEnd();
+    if (!PORTRAIT) window.__inset = () => { const h = html, l = lines, sf = [surface.visible, sky.visible]; window.__dpOff(); SHOTS[s.nx ?? "nf_eddy"](t + 4, 12, { clean: true }, 1); html = h; lines = l; surface.visible = !hideSurface; hideSurface = false; renderer.setScissorTest(true); renderer.setViewport(1014, H - 757, 812, 453); renderer.setScissor(1014, H - 757, 812, 453); renderer.render(scene, camera); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); };
     const b = ease((t - 0.2) / 0.6);
     html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,${0.6 * b}),rgba(2,14,28,0) 55%)"></div><div style="position:absolute;left:1010px;top:300px;width:820px;height:461px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div><div style="position:absolute;left:1034px;top:683px;background:#06182b;color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">魚がつきやすい3つの流れ</div>`;
     imPop("潮目のほかに、", 500, 420, 78, (t - 0.4) / 0.3, { bg: SD_CHIP }); imPop("あと<span style='color:" + IM_Q + "'>2つ</span>", 500, 550, 120, (t - 1.2) / 0.35, { bg: SD_CHIP }); imPop("見つけ方は、この動画で ▶", 500, 700, 50, (t - 2.6) / 0.3, { col: "#ffe7a8" });
@@ -35728,9 +35750,9 @@ Object.assign(SHOTS, {
   sy_thumb(t, d, s) {
     const v = s.v ?? 1, T = 12.4, txt = (x, y, sz, c, h, ex = "") => { html += `<div style="position:absolute;left:${x}px;top:${y}px;font-size:${sz}px;line-height:1.08;color:${c};font-weight:900;white-space:nowrap;text-shadow:0 10px 30px rgba(0,0,0,.85),0 0 6px #000,0 0 6px #000;${ex}">${h}</div>`; }, red = "background:#e03131;padding:6px 34px;border-radius:18px;text-shadow:none";
     if (v === 1) {
-      sySplit(T, 0, 0.3, 0, { thumb: 1 });
+      sySplit(T, 0, 0.36, 0, { thumb: 1 });
       html += `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(2,14,28,.6),rgba(2,14,28,0) 40%)"></div>`;
-      txt(60, 40, 92, "#fff", "川の濁りと潮目", red); txt(60, 800, 235, "#ffd23f", "濁りの下は？");
+      txt(60, 40, 92, "#fff", "潮目をこえた先", red); txt(60, 800, 235, "#ffd23f", "濁りの下は？");
     } else if (v === 2) {
       sySec(T, { adv: 20, dots: 0 }); look(SYp(-8, 2.2, 24), SYp(-6.5, -2.6, 6), 46);
       { const f = fkGet("seabass", 1354, 780); if (f) { fkPlace(f, SYp(-13.4, -5.4, 9.6), Math.PI, 0.12, T, { freq: 2, amp: 0.1 }); if (f.mesh.mouth) f.mesh.mouth(0.4); } }
@@ -35757,7 +35779,8 @@ function sySplit(T, t, k, u, o = {}) {
   syUpDown((asp) => { sySurf(T, { noQuay: true, spread: 3 }); sdLook(SYp(x, 1.5, 7), SYp(-0.6, 0.1, -4), 46, asp); },
     (asp) => { syVol(T, { th: 1.0, fog: 0.045 }); const th = o.thumb;
       if (!th) sySardine(T, V(1.9, -2.1, -2.2), { n: 22, R: 1.1, cm: 24, h: 0.7 });
-      const f = fkGet("seabass", 1353, th ? 95 : 85); if (f) { fkPlace(f, th ? SYp(-0.33, -1.63, 5.1) : SYp(0.5 - 0.12 * t, -2.45 + 0.04 * Math.sin(T), 3.9), Math.PI - (th ? 0.35 : 0), th ? 0.16 : 0.1, T, { freq: 1.8, amp: 0.1 }); if (f.mesh.mouth) f.mesh.mouth(th ? 0.55 : 0.2); }
+      const f = fkGet("seabass", 1353, th ? 95 : 85); if (f) { fkPlace(f, th ? SYp(0.02, -1.6, 5.1) : SYp(0.5 - 0.12 * t, -2.45 + 0.04 * Math.sin(T), 3.9), Math.PI - (th ? 0.35 : 0), th ? 0.16 : 0.1, T, { freq: 1.8, amp: 0.1 }); if (f.mesh.mouth) f.mesh.mouth(th ? 0.55 : 0.2); }
+      if (th) { const n = syLure(SYp(-0.68, -1.43, 5.12), Math.PI - 0.16, 0.26, T); syLine([n, n.clone().add(V(-4, 1.1, 0))], 0.003); }
       if (!th) { const lx = lerp(1.9, -1.2, clamp01(u)), p = SYp(lx, -1.62 - 0.2 * clamp01((1.2 - lx) / 2), 4.0), n = syLure(p, Math.PI + 0.05 * Math.sin(T * 9), 0.3, T); syLine([n, n.clone().add(V(-9, 1.4, 0))], 0.005); }
       sdLook(th ? SYp(0.15, -1.75, 6.05) : SYp(x, -1.75, 7), th ? SYp(-0.1, -1.55, 3) : SYp(-0.6, -1.55, -2), 46, asp); }, k, o.thumb ? 14 : 8);
 }
