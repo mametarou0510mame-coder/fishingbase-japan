@@ -196,3 +196,4 @@
 
 - 12/27 定期タスク（追記）：cg-shiome-yane はレビュー（静止画・2人とも条件付き）の指摘を直して第3版（b040768f）。書き出し中：cg-video run 52032845892、cg-short run 52032848194（publish=false）。**次：long-media から取り出して全場面を確かめ、オーナーに最終チェックを頼む。go まで weekly-slots に入れない。** 終了後 12/28 は cg-kawa-bachi の3D（kb_*。main.js の KDL に kb_ を入れたのでロゴ・帯はカワドキになる。水の色は場面の中で決める）。
 - 12/27：Instagram の3Dリール 1/6（水）に short-cg-kawa-wakasagi-b（月の目盛りを1月に）。**1/12（火）・1/13（水）の切り抜きは空**。豆知識 No.64〜66 を足した（在庫：豆知識5・コラム17）。
+- 12/27 11時：cg-shiome-yane の書き出し成功（本編 116秒・ショート 34秒と30秒、-24〜-25 LUFS、黒画面・静止・長い無音なし、静止画で全場面を確認）。project-files claude/cg-shiome-yane/ に置き、オーナーに最終チェックを依頼。**go 待ち。go が出たら weekly-slots 2027-01-02 → cg-compress(run_id 52032845892) → long-upload → yt-thumb。**
