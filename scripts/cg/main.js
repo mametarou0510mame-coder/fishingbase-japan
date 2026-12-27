@@ -35398,6 +35398,369 @@ Object.assign(SHOTS, {
     }
   },
 });
+// =====================================================================
+// 【見える化】潮目の「線」だけ狙うのはもったいない？（cg-shiome-yane、sy_*）2026-12-27。型は「ひとつづきのカメラ」（海面の筋 → もぐる → 断面 → ルアーと戻る）。
+// 台本 docs/strategy/scripts/cg-shiome-yane.md（第2版）。事実は docs/research/fish-knowledge.md「潮目の海の中」。
+// 部品：sySurf（2色の海面と泡の筋・堤防の先）・syVol（海の中。にごった水の層が頭の上にかぶさる。レイマーチで描く）・sySec（岸〜沖の断面）・syTop（上から見た河口）。
+// 画面の決まり：岸・川＝x がマイナス、沖＝プラス。潮目の線は x = fx + syFr(z)。にごりの層は x が線より小さい側の、水面のすぐ下だけ。
+// =====================================================================
+const SY = V(9000, 0, 9000), SYp = (x, y, z = 0) => V(SY.x + x, SY.y + y, SY.z + z);
+const syFr = (z) => 1.1 * Math.sin(z * 0.21 + 0.4) + 0.5 * Math.sin(z * 0.57 + 1.9) + 0.15 * Math.sin(z * 1.7);
+const SY_FR = `float syFr(float z){ return 1.1*sin(z*0.21 + 0.4) + 0.5*sin(z*0.57 + 1.9) + 0.15*sin(z*1.7); }`;
+const SY_BOT = -11, sySecTh = (x, fx = 0) => (x >= fx ? 0 : 2.7 * (1 - Math.exp(-(fx - x) / 7))); // 断面の屋根の厚さ（高さを大きくのばした模式図）
+let syG = null;
+function syBuild() {
+  if (syG) return syG;
+  const g = {}, grp = () => { const q = new THREE.Group(); q.position.copy(SY); q.visible = false; world.add(q); extras.push(q); return q; };
+  const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
+  g.u = { time: U.time, camP: { value: V(0, 0, 0) }, sun: { value: V(0.45, 0.4, -0.8).normalize() }, fx: { value: 0 }, th: { value: 1 }, foam: { value: 1 }, mur: { value: new THREE.Color(0.36, 0.41, 0.17) } };
+  // ---- 海面（2色）と空 ----
+  g.surf = grp();
+  const SKY = `vec3 sySky(vec3 d){ float h = max(d.y, 0.0); vec3 c = mix(vec3(0.82,0.90,0.95), vec3(0.22,0.50,0.80), pow(h, 0.5)); float cl = smoothstep(0.50, 0.76, sdf(d.xz/(d.y + 0.16)*1.2 + 4.0)); return mix(c, vec3(0.98), cl*0.8*smoothstep(0.02, 0.2, h)); }`;
+  g.sky = new THREE.Mesh(new THREE.SphereGeometry(450, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: g.u,
+    vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec3 vD; ${SD_N} ${SKY} void main(){ gl_FragColor = vec4(sySky(normalize(vD)), 1.0); }` }));
+  g.sky.renderOrder = -10; g.surf.add(g.sky);
+  const WAVE = `float syW(vec2 p){ return 0.10*sin(p.x*0.7 + 1.1*sin(p.y*0.3) - time*1.2)*sin(p.y*0.45 + time*0.5) + 0.20*(sdf(p*0.55 + vec2(-time*0.22, time*0.1)) - 0.5) + 0.05*(sdf(p*1.9 + time*0.3) - 0.5); }`;
+  g.sm = new THREE.ShaderMaterial({ fog: false, uniforms: g.u,
+    vertexShader: `varying vec3 vP; uniform float time; ${SD_N} ${WAVE} void main(){ vec3 p = position; if (p.y > -0.1) { float e = smoothstep(45.0, 34.0, abs(p.x))*smoothstep(45.0, 34.0, abs(p.z + 10.0)); p.y += syW(p.xz)*e; } vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader: `varying vec3 vP; uniform float time; uniform float fx; uniform float foam; uniform vec3 sun; uniform vec3 camP; uniform vec3 mur; ${SD_N} ${SY_FR} ${SKY} ${WAVE}
+      void main(){ vec2 p = vP.xz; vec3 E = camP - vP; float d = length(E); E /= d; float e = 0.06 + d*0.004, h0 = syW(p), sm = 1.0/(1.0 + d*0.02);
+        float s = p.x - fx - syFr(p.y) + (sdf(p*0.9 + 5.0) - 0.5)*0.9; // マイナス＝にごった側
+        float mk = 1.0 - smoothstep(-0.7, 0.5, s);
+        vec3 n = normalize(vec3(-(syW(p + vec2(e,0)) - h0)/e*sm*1.6, 1.0, -(syW(p + vec2(0,e)) - h0)/e*sm*1.6));
+        vec2 rp = p*3.0 + time*0.35; n = normalize(n + vec3(sdn(rp) - 0.5, 0.0, sdn(rp + 17.0) - 0.5)*mix(0.17, 0.09, mk)*sm);
+        float fr = 0.03 + 0.97*pow(1.0 - max(dot(n, E), 0.0), 5.0); vec3 R = reflect(-E, n); R.y = abs(R.y);
+        vec3 sea = vec3(0.01,0.19,0.36) + vec3(0.0,0.12,0.14)*max(h0, 0.0)*4.0, mud = mur*0.95 + vec3(0.07,0.07,0.03)*(sdf(p*0.35 + 9.0) - 0.4)*2.0;
+        vec3 c = mix(mix(sea, mud, mk), sySky(R)*0.92, clamp(fr*0.72, 0.0, 0.62));
+        c += vec3(1.0,0.95,0.82)*pow(max(dot(R, sun), 0.0), 240.0)*1.0;
+        float w = 0.42 + d*0.006, ln = exp(-pow((s - 0.1)/w, 2.0))*smoothstep(0.30, 0.55, sdf(p*vec2(2.2, 0.9) + 3.0) + 0.12) + 0.35*exp(-pow((s + 1.5)/0.35, 2.0))*smoothstep(0.5, 0.64, sdf(p*vec2(1.6, 0.6)));
+        c = mix(c, vec3(0.95,0.96,0.92), clamp(ln*foam, 0.0, 0.92));
+        c = mix(c, vec3(0.76,0.87,0.93), 1.0 - exp(-max(d - 30.0, 0.0)*0.0045));
+        gl_FragColor = vec4(c, 1.0); }` });
+  { const s1 = new THREE.Mesh(new THREE.PlaneGeometry(90, 90, 200, 200).rotateX(-Math.PI / 2).translate(0, 0, -10), g.sm), s2 = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2).translate(0, -0.25, -10), g.sm); s1.frustumCulled = s2.frustumCulled = false; g.surf.add(s1, s2); }
+  // 堤防の先と釣り人（岸側）
+  g.quay = new THREE.Group(); g.surf.add(g.quay);
+  { const con = std(0xb0b2ad), b = new THREE.Mesh(new THREE.BoxGeometry(60, 5, 7), con); b.position.set(-42, -0.9, 0); const wet = new THREE.Mesh(new THREE.BoxGeometry(60.06, 0.8, 7.06), std(0x4c5a4e)); wet.position.set(-42, 0.1, 0); const ed = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.28, 7), std(0xc8cac4)); ed.position.set(-12.3, 1.7, 0); g.quay.add(b, wet, ed);
+    for (let i = 0; i < 6; i++) { const j = new THREE.Mesh(new THREE.BoxGeometry(0.06, 5.02, 7.02), std(0x757a76)); j.position.set(-18 - i * 8, -0.9, 0); g.quay.add(j); }
+    const m = mannequin(0x7d8a96, true); m.children.forEach((ch) => (ch.material = ch === m.userData.vest ? std(0xff7a1a) : std(0x4d5c6b))); m.position.set(-13.2, 1.6, 0.6); m.rotation.y = Math.PI / 2; g.quay.add(m); g.man = m; }
+  // ---- 泡・木の葉（潮目に両側から集まる） ----
+  g.flo = grp();
+  g.bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6).scale(1, 0.35, 1), std(0xffffff, { roughness: 0.35, emissive: 0x9fb8c4, emissiveIntensity: 0.4 }), 300);
+  g.leaf = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2).scale(1, 1, 0.42), std(0x9a5f26, { side: THREE.DoubleSide, emissive: 0x4a2a10, emissiveIntensity: 0.4 }), 46);
+  g.bub.frustumCulled = g.leaf.frustumCulled = false; g.flo.add(g.bub, g.leaf);
+  // ---- 海の中：にごりの屋根 ----
+  g.vol = grp();
+  g.vm = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: g.u,
+    vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec3 vD; uniform float time; uniform float fx; uniform float th; uniform float foam; uniform vec3 camP; uniform vec3 mur; ${SD_N} ${SY_FR}
+      float syT(vec2 p){ float d = fx + syFr(p.y) - p.x; if (d <= 0.0) return 0.0; return th*(1.0 - exp(-d/2.6))*(1.0 + 0.16*sin(p.x*0.8 + time*0.35 + 1.3*sin(p.y*0.4))*sin(p.y*0.7 - time*0.2)) + 0.12*(sdn(p*1.6 + time*0.1) - 0.5)*min(d, 1.0); }
+      void main(){ vec3 d = normalize(vD); float up = d.y;
+        float tm = 46.0, hs = 0.0, hb = 0.0; if (up > 0.004) { float q = -camP.y/up; if (q < tm) { tm = q; hs = 1.0; } } else if (up < -0.004) { float q = (-9.0 - camP.y)/up; if (q < tm) { tm = q; hb = 1.0; } }
+        vec3 wc = mix(vec3(0.02,0.16,0.31), vec3(0.10,0.52,0.70), smoothstep(-0.55, 0.62, up)); // すんだ水の色
+        vec3 col = vec3(0.0); float tr = 1.0, t0 = 0.0, jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898,78.233)))*43758.5453);
+        for (int i = 0; i < 30; i++) { float a = (float(i) + 1.0)/30.0, t1 = tm*a*a, dt = t1 - t0; vec3 p = camP + d*(t0 + dt*jit); t0 = t1;
+          float T = syT(p.xz), m = smoothstep(-0.10, 0.10, p.y + T)*step(0.001, T);
+          float k = mix(0.055, 1.5, m), al = 1.0 - exp(-k*dt); float tex = m > 0.01 ? 0.72 + 0.56*sdn(p.xz*0.9 + vec2(time*0.12, p.y*2.0)) : 1.0;
+          vec3 ic = mix(wc, mur*tex*(1.25 + 0.55*clamp(p.y/max(T, 0.1) + 1.0, 0.0, 1.0)), m);
+          col += tr*al*ic; tr *= 1.0 - al; if (tr < 0.01) break; }
+        vec3 e = wc;
+        if (hs > 0.5) { vec2 q = (camP + d*tm).xz; float w = sdn(q*1.1 + time*0.35) + sdn(q*1.7 - time*0.3 + 9.0), ca = pow(max(0.0, 1.0 - abs(w - 1.0)*2.2), 3.0); e = vec3(0.30,0.74,0.86) + vec3(0.55,0.42,0.32)*ca;
+          float s = q.x - fx - syFr(q.y), ln = exp(-pow(s/0.5, 2.0))*smoothstep(0.42, 0.6, sdf(q*vec2(2.4, 1.0) + 3.0)); e = mix(e, vec3(0.95,0.99,0.98), ln*foam); }
+        else if (hb > 0.5) { vec2 q = (camP + d*tm).xz; e = vec3(0.55,0.60,0.50)*(0.62 + 0.5*sdf(q*0.8)) ; }
+        col += tr*e;
+        float ry = smoothstep(0.62, 0.9, sdn(vec2(atan(d.x, -d.z)*9.0 + time*0.05, 3.0)))*smoothstep(-0.25, 0.75, up)*0.10; col += vec3(0.5,0.75,0.75)*ry*clamp(tr*3.0, 0.15, 1.0);
+        gl_FragColor = vec4(col, 1.0); }` }));
+  g.vm.renderOrder = -10; g.vm.frustumCulled = false; g.vol.add(g.vm);
+  { const n = 420, a = new Float32Array(n * 3), r = rng(8123); for (let i = 0; i < n; i++) { a[i * 3] = r() * 16 - 8; a[i * 3 + 1] = -7 + 6.6 * r(); a[i * 3 + 2] = r() * 16 - 8; } const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(a, 3)); g.sn = new THREE.Points(q, new THREE.PointsMaterial({ color: 0xdff6ff, size: 0.028, transparent: true, opacity: 0.5, fog: false })); g.sn.frustumCulled = false; g.vol.add(g.sn); }
+  // ---- 断面（x：岸 -34 〜 沖 34、奥行き z：-8 〜 8） ----
+  g.sec = grp();
+  { const L = 34, bed = (x) => SY_BOT + 0.9 * Math.sin(x * 0.16 + 0.8) + 0.3 * Math.sin(x * 0.61) + 2.6 * (1 / (1 + Math.exp((x + 25) * 0.6))); g.bed = bed;
+    g.su = { time: U.time, fx: g.u.fx, adv: { value: 0 }, mode: { value: 0 }, mur: g.u.mur, foam: { value: 1 }, wob: { value: 1 } };
+    const add = (geo, m) => { const k = new THREE.Mesh(geo, m); g.sec.add(k); return k; };
+    const back = add(new THREE.SphereGeometry(300, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader: `varying vec3 vD; void main(){ float h = normalize(vD).y; gl_FragColor = vec4(mix(vec3(0.10,0.25,0.38), vec3(0.62,0.82,0.92), smoothstep(-0.30, 0.16, h)), 1.0); }` })); back.renderOrder = -10;
+    const bs = new THREE.Shape([new THREE.Vector2(-L, -48)]); for (let x = -L; x <= L; x += 0.5) bs.lineTo(x, bed(x)); bs.lineTo(L, -48);
+    add(new THREE.ExtrudeGeometry(bs, { depth: 16, bevelEnabled: false }).translate(0, 0, -8), [std(0x8a6a48), std(0xcdb98a)]);
+    // 海底の石
+    { const r = rng(4417); for (let i = 0; i < 26; i++) { const x = -22 + 54 * r(), z = -6 + 12.5 * r(), q = 0.3 + 0.9 * r() * r(), m = add(new THREE.DodecahedronGeometry(q, 1), std([0x6d7470, 0x7f7a6c, 0x5b665f][i % 3])); m.position.set(x, bed(x) + q * 0.2, z); m.scale.set(1.3, 0.7, 1); m.rotation.y = r() * 6; } }
+    // 岸壁と釣り人
+    g.sq = new THREE.Group(); g.sec.add(g.sq); { const b = new THREE.Mesh(new THREE.BoxGeometry(10, 16, 16.8), std(0xaeb1ac)); b.position.set(-L + 5, -5, 0); const c = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.5, 17), std(0xcfd2cc)); c.position.set(-L + 5, 3, 0); const w = new THREE.Mesh(new THREE.BoxGeometry(10.08, 1.2, 16.9), std(0x55634f)); w.position.set(-L + 5, -0.4, 0); g.sq.add(b, c, w);
+      const m = mannequin(0x7d8a96, true); m.children.forEach((ch) => (ch.material = ch === m.userData.vest ? std(0xff7a1a) : std(0x4d5c6b))); m.scale.setScalar(2.3); m.position.set(-25.6, 3.25, 5); m.rotation.y = Math.PI / 2; g.sq.add(m); }
+    // 水：手前の面（にごりの屋根と、すんだ水）と上の面
+    const ROOF = `uniform float fx; uniform float mode; uniform float time; uniform float wob; float sr(float x){ return x >= fx ? 0.0 : 2.7*(1.0 - exp(-(fx - x)/7.0)); }`;
+    const ff = add(new THREE.PlaneGeometry(2 * L, 1, 200, 40).translate(0, 0, 8), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: g.su,
+      vertexShader: `varying vec3 vP; float bd(float x){ return ${SY_BOT.toFixed(1)} + 0.9*sin(x*0.16+0.8) + 0.3*sin(x*0.61) + 2.6/(1.0 + exp((x + 25.0)*0.6)); } void main(){ vec3 p = position; p.y = mix(bd(p.x), 0.0, p.y + 0.5); vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+      fragmentShader: `varying vec3 vP; uniform float adv; uniform vec3 mur; ${SD_N} ${ROOF} void main(){ float x = vP.x, y = vP.y; if (mode < 0.5 && x < -23.95) discard; vec3 sea = mix(vec3(0.11,0.58,0.76), vec3(0.02,0.18,0.37), clamp(-y/12.0, 0.0, 1.0)); vec3 c = sea; float al = 0.66;
+        if (mode < 0.5) { float th = sr(x); th += wob*min(th, 1.0)*(0.24*sin(x*0.9 - time*0.8) + 0.4*(sdf(vec2(x*0.8 - adv*0.4, time*0.15)) - 0.5)); float m = (1.0 - smoothstep(-0.10, 0.12, -y - th))*step(0.02, th); float st = sdf(vec2(x*0.35 - adv*0.35, y*1.8)); vec3 mc = mur*(1.05 + 0.75*st); c = mix(sea, mc, m); al = mix(al, 0.90, m); float ed = exp(-pow((-y - th)/0.10, 2.0))*step(0.02, th); c = mix(c, vec3(0.90,0.93,0.62), ed*0.65); }
+        else { float xb = fx + 0.95*(-y) + wob*(1.1*sin(y*0.75 + time*0.5) + 1.2*(sdf(vec2(y*0.6, time*0.12)) - 0.5)); float m = 1.0 - smoothstep(-0.25, 0.25, x - xb); vec3 a = mix(vec3(0.16,0.70,0.66), vec3(0.03,0.30,0.38), clamp(-y/12.0, 0.0, 1.0)), b = mix(vec3(0.10,0.42,0.82), vec3(0.02,0.12,0.36), clamp(-y/12.0, 0.0, 1.0)); float st = sdf(vec2((x + (m > 0.5 ? -adv : adv))*0.3, y*1.6)); c = mix(b, a, m)*(0.85 + 0.4*st); al = 0.84; float ed = exp(-pow((x - xb)/0.16, 2.0)); c = mix(c, vec3(0.92,0.98,1.0), ed*0.75); }
+        float e = smoothstep(0.30, 0.08, -y); c = mix(c, vec3(0.88,0.97,1.0), e*0.85); gl_FragColor = vec4(c, mix(al, 1.0, e)); }` }));
+    ff.renderOrder = 4; ff.frustumCulled = false; g.ff = ff;
+    const tf = add(new THREE.PlaneGeometry(2 * L, 16, 160, 30).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: g.su,
+      vertexShader: `varying vec3 vP; uniform float time; void main(){ vec3 p = position; p.y += 0.07*sin(p.x*1.1 + time)*sin(p.z*1.4 + time*0.7); vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+      fragmentShader: `varying vec3 vP; uniform float adv; uniform vec3 mur; uniform float foam; ${SD_N} ${ROOF} void main(){ vec2 p = vP.xz; float s = p.x - fx - 0.5*sin(p.y*0.5 + 0.6) + 0.5*sin(4.6) + (sdf(p*0.8) - 0.5)*0.7, m = 1.0 - smoothstep(-0.4, 0.4, s); vec3 a = mode < 0.5 ? mur*1.25 : vec3(0.17,0.66,0.66), b = mode < 0.5 ? vec3(0.12,0.50,0.70) : vec3(0.10,0.42,0.80); float n = sdf(vec2((p.x - adv*(m > 0.5 ? 1.0 : -0.6))*0.35, p.y*0.9)); vec3 c = mix(b, a, m)*(0.82 + 0.45*n); float ln = exp(-pow(s/0.55, 2.0))*smoothstep(0.32, 0.55, sdf(p*vec2(1.6, 0.8) + 2.0) + 0.1); c = mix(c, vec3(0.96,0.97,0.93), ln*0.92*foam); gl_FragColor = vec4(c, 0.93); }` })); tf.renderOrder = 2; tf.frustumCulled = false;
+    g.dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 8, 6).scale(1, 0.11, 0.11), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false }), 220); g.dots.frustumCulled = false; g.dots.renderOrder = 5; g.sec.add(g.dots); }
+  // ---- 上から見た河口 ----
+  g.top = grp();
+  { g.tu = { time: U.time, mode: { value: 0 }, mur: g.u.mur, k: { value: 1 } };
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(240, 160).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: g.tu, vertexShader: `varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec2 vQ; uniform float time; uniform float mode; uniform float k; uniform vec3 mur; ${SD_N} void main(){ vec2 p = vQ; float n = sdf(p*0.12 + 3.0), f = sdf(p*1.3 + vec2(time*0.3, -time*0.2)); vec3 sea = mix(vec3(0.02,0.20,0.40), vec3(0.03,0.36,0.52), smoothstep(0.3, 0.7, n)) + vec3(0.08,0.13,0.14)*smoothstep(0.55, 0.8, f);
+        float s, m2; vec3 c;
+        vec2 q = p - vec2(-22.0, 0.0); float R = (30.0*k)*(1.0 - 0.22*pow(abs(atan(q.y, q.x)), 1.6)); s = length(q) - R + 3.0*(sdf(p*0.16 + vec2(0.0, time*0.02)) - 0.5)*2.0; if (p.x < -20.0) s = -9.0; m2 = 1.0 - smoothstep(-0.8, 0.8, s); vec3 mc = mur*(0.85 + 0.8*sdf(vec2(p.x*0.16 - time*0.22, p.y*0.42) + 1.5*sdf(p*0.12)));
+        c = mix(sea, mc, m2); float ln = exp(-pow(s/0.55, 2.0))*smoothstep(0.30, 0.52, sdf(p*1.5 + 2.0) + 0.1); c = mix(c, vec3(0.96,0.97,0.94), ln*0.95); gl_FragColor = vec4(c, 1.0); }` })); g.top.add(m);
+    const gr = std(0x5c8a4c), sd = std(0xd7c79a), land = (pts) => { const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))); const a = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.1, bevelEnabled: true, bevelSize: 1.0, bevelThickness: 0.6, bevelSegments: 2 }).rotateX(-Math.PI / 2), sd), b = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 2.0, bevelEnabled: false }).rotateX(-Math.PI / 2), gr); g.top.add(a, b); };
+    const jag = (z0, z1, x, sg) => { const o = []; for (let i = 0; i <= 26; i++) { const z = lerp(z0, z1, i / 26); o.push([x + 1.3 * Math.sin(z * 0.42 + sg) + 0.7 * Math.sin(z * 1.1 + sg * 2), z]); } return o; };
+    land([[-110, 5], ...[-90, -70, -50, -35].map((x) => [x, 5 + 0.8 * Math.sin(x * 0.3)]), [-25, 5.4], ...jag(7, 75, -21, 1), [-110, 75]]); land([[-110, -75], ...jag(-75, -7, -21, 4), [-25, -5.4], ...[-35, -50, -70, -90].map((x) => [x, -5 + 0.8 * Math.sin(x * 0.3 + 1)]), [-110, -5]]);
+    const r = rng(6120), tr = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), std(0x3c6b3a), 260), M = new THREE.Matrix4(), Q = new THREE.Quaternion(); for (let i = 0; i < 260; i++) { const z = (r() < 0.5 ? -1 : 1) * (11 + 40 * r()), x = -27 - 60 * r(), s = 0.7 + 1.1 * r(); M.compose(V(x, 2.3, z), Q, V(s, s * 0.8, s)); tr.setMatrixAt(i, M); } g.top.add(tr);
+    // 橋・建物（形は単純に）
+    { const b = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 14), std(0xd8dbd8)); b.position.set(-38, 3.2, 0); g.top.add(b); for (let i = 0; i < 26; i++) { const h = 1.4 + 2.4 * r(), m3 = new THREE.Mesh(new THREE.BoxGeometry(1.5 + r(), h, 1.5 + r()), std([0xe6e1d6, 0xc9d2d8, 0xd9c5b2][i % 3])); m3.position.set(-30 - 30 * r(), 2 + h / 2, (i % 2 ? 1 : -1) * (9 + 14 * r())); g.top.add(m3); } } }
+  // 糸（短い棒をつなぐ）
+  g.line = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshBasicMaterial({ color: 0xfff2c8, fog: false })); m.visible = false; world.add(m); extras.push(m); return m; });
+  return (syG = g);
+}
+function syOn(...what) {
+  const g = syBuild();
+  base(0); U.under.value = 0; hideSurface = true;
+  wall.visible = top.visible = false; if (WALL_BAR) WALL_BAR.visible = false;
+  dpHemi.visible = dpSun.visible = true; dpHemi.intensity = 1.5; dpSun.intensity = 2.4;
+  const c = SYp(0, 0, 0); dpSun.target.position.copy(c); dpSun.position.copy(c).add(V(-14, 40, 24)); dpSun.target.updateMatrixWorld(true);
+  g.u.fx.value = 0; g.u.th.value = 1; g.u.foam.value = 1; g.u.mur.value.setRGB(0.36, 0.41, 0.17); g.su.mode.value = 0; g.su.foam.value = 1; g.su.wob.value = 1; g.sq.visible = true; g.quay.visible = true;
+  what.forEach((w) => (g[w].visible = true));
+  return g;
+}
+const SY_FOG = new THREE.FogExp2(0x1a6f92, 0.075);
+const syEnd = () => { const g = syG, p = camera.position.clone().sub(SY); g.u.camP.value.copy(p); g.sky.position.copy(p); g.vm.position.copy(p); g.sn.position.set(p.x, 0, p.z); };
+// 泡と木の葉：両側から線へ寄ってきて、筋にそってゆっくり流れる。under：下から見る時は暗い点
+function syFloat(T, o = {}) {
+  const g = syG, r = rng(3391), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), put = (mesh, n, sz, i0) => { for (let i = 0; i < mesh.count; i++) { const a = r(), b = r(), c = r(), e = r(), per = 9 + 7 * a, u = ((T / per + b) % 1 + 1) % 1, off = (e < 0.5 ? -1 : 1) * (0.1 + (o.spread ?? 5) * (0.4 + c) * Math.pow(1 - u, 1.7)), z = (o.z0 ?? -24) + (((c * 977) % 1) * (o.zl ?? 34) + T * 0.12) % (o.zl ?? 34); M.compose(V((o.fx ?? 0) + syFr(z) * (o.fr ?? 1) + off, 0.06 + 0.03 * Math.sin(T * 1.3 + i), z), Q.setFromAxisAngle(V(0, 1, 0), i * 1.7 + T * 0.1), V(1, 1, 1).multiplyScalar(i < n ? sz * (0.5 + c) * clamp01(u * 8) * clamp01((1 - u) * 10) : 0.0001)); mesh.setMatrixAt(i, M); } mesh.instanceMatrix.needsUpdate = true; };
+  g.flo.visible = true; put(g.bub, o.n ?? 260, (o.sz ?? 1) * 0.11); put(g.leaf, o.leaf ?? 34, (o.sz ?? 1) * 0.16);
+}
+// 海面の絵（カメラは呼ぶ側で決めてから syEnd）
+function sySurf(T, o = {}) { const g = syOn("surf"); syFloat(T, o); g.quay.visible = !o.noQuay; return g; }
+// 海の中。屋根つき
+function syVol(T, o = {}) { const g = syOn("vol"); g.u.fx.value = o.fx ?? 0; g.u.th.value = o.th ?? 1.1; dpHemi.intensity = o.hemi ?? 1.9; dpSun.intensity = o.sun ?? 2.0; scene.fog = SY_FOG; SY_FOG.density = o.fog ?? 0.06; return g; }
+function syLine(pts, r = 0.02) { const g = syG; pts.slice(0, -1).forEach((a, i) => { const m = g.line[i], b = pts[i + 1]; if (!m) return; const dv = b.clone().sub(a); m.visible = true; m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(r, dv.length() * 1.02, r); m.quaternion.setFromUnitVectors(V(0, 1, 0), dv.normalize()); }); }
+// ミノー。size：長さ [m]、ang：頭の向き（0＝沖、π＝岸）
+function syLure(p, ang, size, T) { const m = nbMinnowM; m.visible = true; m.position.copy(p); m.rotation.set(0, 0, ang); m.scale.setScalar(size); nbMinnowUp({ th: ang }); return p.clone().add(V(Math.cos(ang), Math.sin(ang), 0).multiplyScalar(size * 0.5)); }
+// カタクチイワシの群れ（線の真下を行き来する）
+function sySardine(T, c, o = {}) { const r = rng(2207), n = o.n ?? 30; for (let i = 0; i < n; i++) { const f = fkGet("katakuchi", 1300 + i, (o.cm ?? 20) * (0.85 + 0.3 * r())); if (!f) return; const a = r() * 6.28, b = r(), h = r(), w = 0.22 + 0.1 * r(), th = a + T * w, R = (o.R ?? 1.5) * (0.45 + 0.6 * b); fkPlace(f, SYp(c.x + R * Math.cos(th) * 1.3, c.y + (h - 0.5) * (o.h ?? 0.8), c.z + R * Math.sin(th) * 0.8), -th - Math.PI / 2, 0.05 * Math.sin(T + i), T, { freq: 3, amp: 0.1, seed: i }); } }
+// 断面。o.adv：流れの進み、o.dots：粒の濃さ（0〜1）
+function sySec(T, o = {}) {
+  const g = syOn("sec"); g.su.adv.value = o.adv ?? T; g.su.mode.value = o.mode ?? 0; g.u.fx.value = o.fx ?? 0;
+  const r = rng(7741), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), fx = o.fx ?? 0, n = Math.round(220 * (o.dots ?? 0));
+  for (let i = 0; i < 220; i++) { // 流れ：にごった水は沖へ、下の海の水は岸のほうから線の下へもぐる。水面の海の水は岸へ寄って線でもぐる
+    const a = r(), b = r(), c = r(), side = i % 2, ph = ((a + T * (0.05 + 0.03 * b)) % 1 + 1) % 1; let x, y, rz = 0;
+    if (side === 0) { x = lerp(-23, fx - 0.4, ph); y = -0.15 - (0.15 + 0.7 * b) * sySecTh(x, fx); }
+    else { const L = 17, u = ph; x = u < 0.72 ? lerp(fx + L, fx + 0.6, u / 0.72) : fx + 0.6 - 3.4 * ((u - 0.72) / 0.28); y = u < 0.72 ? -0.4 - 1.5 * b : -0.4 - 1.5 * b - 4.2 * ease((u - 0.72) / 0.28); rz = u < 0.72 ? 0 : 0.9; }
+    M.compose(V(x, y, 8.05), Q.setFromAxisAngle(V(0, 0, 1), rz), V(1, 1, 1).multiplyScalar(i < n ? (0.55 + 0.35 * c) * clamp01(ph * 9) * clamp01((1 - ph) * 7) : 0.0001)); g.dots.setMatrixAt(i, M);
+  }
+  g.dots.instanceMatrix.needsUpdate = true;
+  return g;
+}
+// 画面の太い線（ルアーの通り道）
+function syPath(P3, prog, col, w = 9, a = 1, dash = "") { if (a <= 0.01 || prog <= 0) return; const q = P3.map((p) => project(p)), n = Math.max(1, Math.floor(prog * (q.length - 1))); let s = `M${q[0].x} ${q[0].y}`; for (let i = 1; i <= n; i++) s += ` L${q[i].x} ${q[i].y}`; const at = `fill="none" stroke-linecap="round" stroke-linejoin="round" ${dash ? `stroke-dasharray="${dash}"` : ""}`; lines += `<path d="${s}" ${at} stroke="#02101c" stroke-width="${w * 1.8}" opacity="${0.45 * a}"/><path d="${s}" ${at} stroke="${col}" stroke-width="${w}" opacity="${a}"/>`; }
+const syArrow = (p3, ang, a, L = 200, col = "#fff") => { if (a <= 0.01) return; const p = project(p3), k = PORTRAIT ? 0.6 : 1, c = Math.cos(ang), s = Math.sin(ang), l = L * k, h = 40 * k, ex = p.x + c * l / 2, ey = p.y + s * l / 2, d = `M${p.x - c * l / 2} ${p.y - s * l / 2} L${ex} ${ey} M${ex - c * h - s * h * 0.75} ${ey - s * h + c * h * 0.75} L${ex} ${ey} L${ex - c * h + s * h * 0.75} ${ey - s * h - c * h * 0.75}`; lines += `<path d="${d}" fill="none" stroke="#02101c" stroke-width="${26 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${0.5 * a}"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${15 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`; };
+// 上下の2分割（上＝海面、下＝海の中）。k：上の割合
+function syUpDown(A, B, k = 0.45, bar = 8) {
+  const h = Math.round(H * k), asp = W / h, aspB = W / (H - h);
+  A(asp); syEnd(); renderer.setScissorTest(true); renderer.setViewport(0, H - h, W, h); renderer.setScissor(0, H - h, W, h);
+  window.__inset = () => { renderer.setViewport(0, 0, W, H - h); renderer.setScissor(0, 0, W, H - h); B(aspB); syEnd(); renderer.render(scene, camera); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); camera.aspect = W / H; camera.updateProjectionMatrix(); };
+  html += `<div style="position:absolute;left:0;right:0;top:${h - bar / 2}px;height:${bar}px;background:#fff"></div>`;
+}
+const SY_MUD = "#e6e27a";
+// ルアーの通り道（断面）。1：線で回収、2：屋根の下を足元まで、3：もう一段下
+const syWay = (id) => { const o = [], N = 60; for (let i = 0; i <= N; i++) { const u = i / N, x = lerp(9, id === 1 ? 0.3 : -22.4, u); let y; if (id === 1) y = -1.5 * Math.sin(Math.PI * Math.min(1, u * 1.02)) - 0.05; else { const dp = id === 2 ? sySecTh(x) + 1.15 : sySecTh(x) + 3.9; y = -Math.min(dp, 14 * u * (id === 2 ? 1 : 1.6)); if (x < -20.5) y = lerp(y, -0.2, ease((-20.5 - x) / 1.9)); } o.push(SYp(x, y, 8.2)); } return o; };
+const syAt = (P, u) => { const f = clamp01(u) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); return [P[i].clone().lerp(P[i + 1], f - i), Math.atan2(P[i + 1].y - P[i].y, P[i + 1].x - P[i].x)]; };
+Object.assign(SHOTS, {
+  // 冒頭：堤防の先から見た海面。泡の筋。ルアーが筋へ飛ぶ
+  sy_hook(t, d, s, k) {
+    const T = t + 10, P = PORTRAIT, k1 = s._k1 ?? 4, k2 = s._k2 ?? 8, g = sySurf(T, { spread: 4 });
+    const e = ease(t / d), cam = path(SYp(-15.2, 4.6, 5.6), SYp(-13.4, 4.0, 4.4), e); look(cam, path(SYp(2, -0.6, -4.5), SYp(1, -0.4, -4), e), 50); g.man.visible = true; syEnd();
+    // 竿と糸、飛ぶルアー
+    const tip = SYp(-10.9, 4.2, 0.4), fl = clamp01((t - k1 - 0.4) / 1.5), land = SYp(syFr(-3.5) + 0.2, 0, -3.5);
+    if (t > k1 - 0.6) { const p = fl > 0 ? tip.clone().lerp(land, fl).add(V(0, 2.6 * 4 * fl * (1 - fl) * 0.28, 0)) : tip; const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(tip.clone().lerp(p, u).add(V(0, (fl < 1 ? 0.5 : -0.5) * 4 * u * (1 - u) * fl, 0))); } if (fl > 0.02) syLine(pts, 0.012); if (fl < 1) syLure(p, 0.3 - 0.9 * fl, 0.7, T); }
+    syLineRod(SYp(-12.8, 3.0, 0.5), tip);
+    imTop(0.3);
+    if (fl >= 1) { const q = project(land), u = t - k1 - 1.9; if (u < 1.3) { let w = ""; for (let i = 0; i < 16; i++) { const r = rng((60 + i) * 2654435761); r(); const a = r() * 6.28, v = 40 + 90 * r(); w += `<circle cx="${q.x + Math.cos(a) * v * u * 1.4}" cy="${q.y - 150 * u * r() * 2 + 240 * u * u}" r="${3 + 5 * r()}" fill="#fff" opacity="${clamp01(1.2 - u)}"/>`; } lines += w + `<ellipse cx="${q.x}" cy="${q.y}" rx="${90 * u}" ry="${22 * u}" fill="none" stroke="#fff" stroke-width="5" opacity="${clamp01(1 - u)}"/>`; } }
+    if (s.clean) return;
+    if (k < 1) imPop("沖に、<span style='color:" + IM_Q + "'>泡の筋</span>。潮目です", W / 2, 200, 104, (t - 0.15) / 0.3);
+    else if (k < 2) imPop("この線を、めがけて投げる", W / 2, 200, 96, (t - k1) / 0.35);
+    else { imPop("海の中では、<span style='color:" + IM_Q + "'>線ではない</span>", W / 2, 200, 116, (t - k2 - 2.4) / 0.35); if (t < k2 + 2.4) imPop("川の濁りがつくる潮目なら", W / 2, 200, 84, (t - k2 - 0.2) / 0.3); }
+    sdNote("海面の色と泡は、見やすくしたイメージ");
+  },
+  // もぐる：線の真下へ。見上げると、にごった水の屋根
+  sy_dive(t, d, s, k) {
+    const T = t + 22, P = PORTRAIT, k1 = s._k1 ?? 2.4, k2 = s._k2 ?? 6.5, tw = 1.25;
+    if (t < tw) { sySurf(T, { noQuay: true, spread: 3, sz: 0.55 }); const e = ease(t / tw); look(path(SYp(-3.2, 3.6, 6.4), SYp(1.4, 0.35, 5), e), path(SYp(1, -0.4, -4), SYp(0.2, -1.2, -2), e), 52); syEnd(); imFlash((t - tw + 0.12) / 0.12 * 0.4); }
+    else {
+      const u = t - tw, e = ease(u / 3.2), f = ease((t - k2) / 2.4); syVol(T, { th: 1.0 }); syFloat(T, { spread: 2.5, sz: 0.5 });
+      const c0 = path(SYp(3.4, -0.7, 5), SYp(3.2, -2.5, 4.2), e), q0 = path(SYp(0, -2.2, -3), SYp(-3, -0.75, -2.8), ease(u / 3));
+      look(path(c0, SYp(2.6, -1.9, 2.4), f), path(q0, SYp(-0.6, -0.55, -3.2), f), 58, 0.05); syEnd();
+      sySardine(T, V(0.4, -2.0, -3.2), { n: 24, R: 1.3, cm: 26, h: 0.7 });
+      imBub(u, 0.85, 60, 71);
+    }
+    imTop(0.3);
+    if (k < 1) imPop(s.q ? "下まで、<span style='color:" + IM_Q + "'>濁っている？</span>" : "もぐってみます", W / 2, 200, 92, (t - 0.4) / 0.3);
+    else if (k < 2) { imPop("にごった水が、<span style='color:" + SY_MUD + "'>屋根</span>のように", W / 2, 200, 104, (t - k1 - 1.0) / 0.35); }
+    else imPop("海面の線は、<span style='color:" + IM_OK + "'>屋根のはし</span>", W / 2, 200, 112, (t - k2 - 1.4) / 0.35);
+    if (t > k1) { sdTag(SYp(-3.4, -0.62, -3.4), "にごった水", fadeIn(t, k1 + 1.6, 0.4) * (1 - fadeIn(t, k2, 0.3)), { fs: 46, col: SY_MUD }); sdTag(SYp(0.3, -3.4, -4), "すんだ水", fadeIn(t, k1 + 2.2, 0.4) * (1 - fadeIn(t, k2, 0.3)), { fs: 46, col: SD_BLUE, dx: P ? 0 : 200 }); }
+    if (k >= 2) sdTag(SYp(0.1, -0.02, -2.4), "海面に見えていた線", fadeIn(t, k2 + 0.4, 0.3), { fs: 44, dy: P ? 120 : 110, dx: P ? 0 : 120 });
+    sdNote("にごりの層はイメージ。下の水が、いつもすんでいるとは限りません");
+  },
+  // 断面：なぜ屋根になる・薄さ・泡が集まるわけ
+  sy_why(t, d, s, k) {
+    const T = t + 40, P = PORTRAIT, k1 = s._k1 ?? 5, k2 = s._k2 ?? 12, k3 = s._k3 ?? 19, grow = 1 - ease((t - 0.5) / 3.6), fx = -17 * grow;
+    const z = ease((t - k1) / 2) * (1 - ease((t - k3 + 0.4) / 1.8)), v = ease((t - k3 + 0.4) / 1.8);
+    const dl = s.fast ? 1.6 : 3; // 「厚さ」の数字を出すまでの秒（ショートは早い）
+    sySec(T, { fx, adv: 1.6 * T, dots: 0.35 + 0.65 * v });
+    const A = [SYp(-2 + 0.2 * t, 8, P ? 56 : 52), SYp(-2, -2.6, 0)], B = [SYp(-10, 2.6, 25), SYp(-9.4, -2.0, 6)], C = [SYp(1.5, 5.6, 27), SYp(0, -1.6, 6)];
+    const p = path(path(A[0], B[0], z), C[0], v), q = path(path(A[1], B[1], z), C[1], v); look(p, q, 44);
+    imTop(0.5); imFlash((1 - t / 0.3) * 0.5);
+    const w = 1 - Math.max(z, v);
+    sdTag(SYp(-15, 1.4, 8), "川の水　<span style='color:" + SY_MUD + "'>軽い</span>", fadeIn(t, 0.8, 0.4) * w, { fs: 50, dy: -46 }); sdTag(SYp(P ? 4 : 10, -6.4, 8), "海の水　<span style='color:" + SD_BLUE + "'>重い</span>", fadeIn(t, 1.4, 0.4) * w, { fs: 50 });
+    sdTag(SYp(P ? -13 : -21, -9.6, 8), "◀ 岸・川", w, { fs: 38 }); sdTag(SYp(P ? 13 : 24, -9.6, 8), "沖 ▶", w, { fs: 38 });
+    if (k < 1) imPop("軽い川の水が、<span style='color:" + SY_MUD + "'>上に広がる</span>", W / 2, 195, 100, (t - 2.6) / 0.35);
+    else if (k < 2) {
+      imPop("厚さ <span style='color:" + IM_OK + "'>0.5〜1m</span>", W / 2, 195, 124, (t - k1 - dl) / 0.35); if (t < k1 + dl) imPop("どのくらい薄い？", W / 2, 195, 92, (t - k1) / 0.3);
+      imPop("伊勢湾の奥の例", W / 2, 318, 46, (t - k1 - dl + 0.8) / 0.3, { bg: SD_CHIP });
+      const a = fadeIn(t, k1 + dl, 0.4), x0 = -9, p0 = project(SYp(x0, 0, 8)), p1 = project(SYp(x0, -sySecTh(x0), 8)); if (a > 0) lines += `<path d="M${p0.x} ${p0.y} V${p1.y} M${p0.x - 34} ${p0.y} h68 M${p1.x - 34} ${p1.y} h68" stroke="#02101c" stroke-width="20" opacity="${0.5 * a}"/><path d="M${p0.x} ${p0.y} V${p1.y} M${p0.x - 34} ${p0.y} h68 M${p1.x - 34} ${p1.y} h68" stroke="#fff" stroke-width="10" opacity="${a}"/>`;
+    } else if (k < 3) { imPop("すぐ下は、もう<span style='color:" + SD_BLUE + "'>別の水</span>かも", W / 2, 195, 104, (t - k2 - 2.0) / 0.35); if (t < k2 + 2.0) imPop("濁って見える海でも", W / 2, 195, 84, (t - k2) / 0.3); }
+    else {
+      const a = fadeIn(t, k3 + 0.8, 0.4) * (0.8 + 0.2 * Math.sin(T * 4)); syArrow(SYp(-4.6, -0.75, 8), 0, a, 230, SY_MUD); syArrow(SYp(4.4, -0.95, 8), Math.PI, a, 230, SD_BLUE);
+      imPop("両側から、<span style='color:" + IM_Q + "'>流れが集まる</span>", W / 2, 195, 100, (t - k3) / 0.35); sdTag(SYp(0, 0.2, 4), "泡・葉っぱの筋", fadeIn(t, k3 + 3.4, 0.35), { fs: 46, dy: P ? -80 : -74 });
+    }
+    sdNote("模式図（高さを大きくのばして表示）。じっさいは波や潮で混ざり、きれいには分かれない");
+  },
+  // 屋根のはしの下：小魚と、下から見上げる魚
+  sy_fish(t, d, s, k) {
+    const T = t + 70, P = PORTRAIT, k0 = s._k0 ?? 0.6; syVol(T, { th: 1.1, fog: 0.05 }); syFloat(T, { spread: 2.5, sz: 0.5 });
+    const chase = ease((t - k0 - 3.6) / 2.6), bx = 0.4;
+    sySardine(T, V(bx - 0.5 * chase, -1.75 + 0.25 * chase, -1.6), { n: 40, R: 1.35 - 0.35 * chase, cm: 27, h: 1.0 });
+    [[2.6, -4.3, -0.4, 72, 0], [3.7, -4.9, -2.4, 66, 3], [1.4, -5.2, -3.6, 60, 5]].forEach(([x, y, z, cm, sd], i) => { const f = fkGet("seabass", 1340 + i, cm * 1.25); if (!f) return; const c = clamp01(chase * (i ? 0.75 : 1)); fkPlace(f, SYp(lerp(x, bx + 0.75 + i * 0.7, c), lerp(y, -2.35 - i * 0.55, c) + 0.05 * Math.sin(T + sd), z), Math.PI + 0.12 * Math.sin(T * 0.5 + sd), 0.05 + 0.45 * c * (1 - c) * 4 * 0.6 + 0.16 * c, T, { freq: 1.4 + 1.3 * c, amp: 0.09, seed: sd }); if (f.mesh.mouth && !i) f.mesh.mouth(0.35 * clamp01(chase * 3 - 2)); });
+    const e = ease(t / d); look(path(SYp(1.5, -2.5, 3.3), SYp(1.2, -2.25, 2.0), e), path(SYp(0.2, -1.9, -1.6), SYp(0.5, -1.85, -1.2), e), 50, 0.05); syEnd();
+    imTop(0.5); imFlash((1 - t / 0.3) * 0.5);
+    if (t < k0 + 4) imPop("エサになる生き物も、<span style='color:" + IM_Q + "'>集まりやすい</span>", W / 2, 195, 88, (t - k0 - 0.6) / 0.35);
+    else imPop("小魚を、<span style='color:" + IM_OK + "'>大きな魚が追う</span>", W / 2, 195, 100, (t - k0 - 4.2) / 0.35);
+    imPop("と言われます", W / 2, 305, 46, (t - k0 - 5.2) / 0.3, { bg: SD_CHIP });
+    sdNote("魚は大きめに表示。動きはイメージ。必ず集まるとは限りません");
+  },
+  // 通し方：断面でルアーの道 → ヒット
+  sy_cast(t, d, s, k) {
+    const T = t + 90, P = PORTRAIT, k1 = s._k1 ?? 7, k2 = s._k2 ?? 12, k3 = s._k3 ?? 21, tH = k2 + (s.hitAt ?? 4.6), tE = k3 - 0.1;
+    if (t >= tH && t < tE) { // 屋根の下で食う（寄り）
+      const th = t - tH, sl = th < 1.2 ? th * 0.45 : 0.54 + (th - 1.2), TT = T + sl; syVol(TT, { th: 1.0, fx: 3.5, fog: 0.05 });
+      const run = ease((th - 1.4) / 2.2), pj = SYp(-0.3 + 0.05 * Math.sin(sl * 1.9) + 0.35 * run, -1.75 + 0.05 * Math.sin(sl * 2.3) - 0.35 * run, 0), la = Math.PI - 0.12 + 0.05 * Math.sin(sl * 5); syLure(pj, la, 0.24, TT);
+      const f = fkGet("seabass", 1350, 80), ang = Math.PI - 0.62 + 0.5 * run + (0.12 + 0.08 * run) * Math.sin(sl * 5.4), tip = rlHit(nbMinnowM, s.tip ?? 6, f, ang, TT, { freq: 3.4, amp: 0.13, seed: 3, roll: 0.18 });
+      if (f) { if (f.mesh.mouth) f.mesh.mouth(lerp(0.8, 0.18, ease((th - 0.5) / 0.45))); window.__hitGap = fkMouthAt(f, { k: nbMinnowM.userData.hitK }).distanceTo(tip); }
+      const nose = pj.clone().add(V(Math.cos(la), Math.sin(la), 0).multiplyScalar(0.12)); syLine([nose, nose.clone().add(V(-9, 2.2, 0.6))], 0.0022);
+      sySardine(TT, V(-1.6, -2.0, -3.4), { n: 14, R: 1.2, cm: 14, h: 0.7 });
+      const R = lerp(0.85, 1.75, ease(th / 3.2)), az = -0.28 + 0.5 * ease(th / 6), ct = tip.clone().add(V(0.2 * ease(th / 2.5), 0.06, 0)); look(ct.clone().add(V(Math.sin(az) * R, -0.12, Math.cos(az) * R)), ct.clone().add(V(0, 0.06, 0)), 46, 0.03); syEnd();
+      const p = project(tip); let gg = ""; for (let i = 0; i < 18; i++) { const age = (sl * 0.9 + i * 0.17) % 1.6, rr = rng((40 + i) * 2654435761); rr(); const r0 = rr(); gg += `<circle cx="${p.x + (r0 - 0.5) * 170 + 22 * Math.sin(age * 6 + i)}" cy="${p.y - 20 - age * 300}" r="${5 + r0 * 12}" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.75)" stroke-width="2.5" opacity="${clamp01(1.6 - age) * clamp01(4 - th * 0.8)}"/>`; } lines += gg;
+      imTop(0.55); imFlash(1 - th / 0.25);
+      if (!s.clean) imPop("<span style='color:" + IM_OK + "'>屋根の下</span>を、足元まで", W / 2, 200, 108, (th - 0.4) / 0.35);
+      sdNote("ルアーは大きめに表示。魚の動きはイメージ。必ず釣れるわけではありません");
+      return;
+    }
+    sySec(T, { adv: 1.6 * T, dots: 0.2 }); imTop(0.4); imBub(t, 0.75, 54, 45);
+    const z2 = ease((t - k3) / 1.2);
+    look(P ? SYp(-8.5, 7, 66) : SYp(-5 + 0.05 * t, 5.6, 45), P ? SYp(-8.5, 1.5, 0) : SYp(-6, -0.9, 0), 44);
+    const rt = SYp(-20.6, 9.2, 6), way1 = syWay(1), way2 = syWay(2), way3 = syWay(3), size = P ? 2.6 : 2.4; syLineRod(SYp(-24.8, 6.0, 6), rt, 0.09);
+    const fly = (u) => rt.clone().lerp(way1[0], u).add(V(0, 7 * 4 * u * (1 - u) * 0.42, 0)); let p, a = Math.PI;
+    if (k < 1) { const u = clamp01((t - 3.4) / 1.6); p = u < 1 ? fly(u) : way1[0]; a = u < 1 ? 0.9 - 1.8 * u : -0.2; if (u <= 0) p = rt.clone().add(V(0.4, -1.2, 0)); imPop(s.q ? "こえたら、<span style='color:" + IM_Q + "'>どこまで引く？</span>" : "岸側が<span style='color:" + SY_MUD + "'>濁っている</span>なら", W / 2, 195, 88, (t - 0.8) / 0.3, { al: t < 3.6 ? 1 : 0 }); imPop("線の、<span style='color:" + IM_OK + "'>少し沖へ</span>落とす", W / 2, 195, 104, (t - 3.6) / 0.35); }
+    else if (k < 2) { const u = clamp01((t - k1) / 2.6), up = clamp01((t - k1 - 2.6) / 0.9); syPath(way1, u, IM_Q, 10); [p, a] = syAt(way1, u); if (up > 0) { p = way1[60].clone().lerp(rt.clone().add(V(0.4, -1.2, 0)), up).add(V(0, 2 * up * (1 - up), 0)); a = 2.4; } if (up > 0) { const q = project(way1[60]); imPop("✕", q.x, q.y - (P ? 60 : 70), P ? 110 : 130, (t - k1 - 2.6) / 0.25, { col: "#ff6b57", py: P }); } imPop("ここで巻き上げたら、<span style='color:" + IM_Q + "'>もったいない</span>", W / 2, 195, 92, (t - k1 - 2.4) / 0.35); if (t < k1 + 2.4) imPop("線をこえて…", W / 2, 195, 84, (t - k1) / 0.3); }
+    else if (t < tH) { const u = clamp01((t - k2 - 0.2) / (tH - k2 + 1.2)); syPath(way1, 1, IM_Q, 7, 0.35, "4 20"); syPath(way2, u, IM_OK, 12); [p, a] = syAt(way2, u); imPop("さかい目は、手前へ<span style='color:" + IM_OK + "'>ななめに続く</span>", W / 2, 195, 88, (t - k2 - 0.6) / 0.35); }
+    else { const tt = t - k3, u = clamp01((tt - 0.2) / 3.4); syPath(way2, 1, IM_OK, 9, 0.6); syPath(way3, u, SD_BLUE, 12); [p, a] = syAt(way3, u); imFlash((1 - (t - tE) / 0.3) * 0.5); imPop("反応がなければ、<span style='color:" + SD_BLUE + "'>もう一段下</span>", W / 2, 195, 100, (tt - 0.1) / 0.35); imPop("角度も変えてみる", W / 2, 312, 50, (tt - 2.6) / 0.3, { bg: SD_CHIP }); }
+    syLure(p, a, size, T); { const n = p.clone().add(V(Math.cos(a), Math.sin(a), 0).multiplyScalar(size * 0.5)), pts = []; for (let i = 0; i <= 10; i++) pts.push(rt.clone().lerp(n, i / 10).add(V(0, -0.5 * 4 * (i / 10) * (1 - i / 10), 0))); syLine(pts, 0.035); }
+    { const f = fkGet("seabass", 1351, 330); if (f && k >= 1) { const w = Math.sin(T * 0.4); fkPlace(f, SYp(-7 + 0.7 * w, -8.7 + 0.15 * Math.sin(T), 8.6), Math.PI, 0.05, T, { freq: 1.2, amp: 0.07 }); } }
+    sdTag(SYp(0, 0, 8), "海面の線", (k < 1 ? fadeIn(t, 1.2, 0.3) : 1) * (k === 1 && t > k1 + 2.5 ? 0 : 1), { fs: 40, dy: P ? -90 : -74 });
+    sdTag(SYp(-15, -1.2, 8), "屋根", k < 1 ? fadeIn(t, 1.2, 0.3) : 1, { fs: 38, col: SY_MUD });
+    sdNote("模式図（高さを大きくのばして表示）。「沖へ落とし、いろいろな角度で引く」はメーカーの解説、「こえたあとも引く」は海の中の形から考えた通し方");
+  },
+  // 屋根はどっち側？ 上から見た河口 → 流れどうしの潮目
+  sy_side(t, d, s, k) {
+    const T = t + 130, P = PORTRAIT, k1 = s._k1 ?? 9;
+    if (k < 1) {
+      const g = syOn("top"); g.tu.k.value = 0.35 + 0.65 * ease(t / 4.5); const e = ease(t / k1);
+      look(path(SYp(-6, P ? 74 : 44, 34), SYp(-3, P ? 66 : 38, 27), e), SYp(P ? -8 : -5, 0, -1.5), 46);
+      imTop(0.55); imFlash((1 - t / 0.3) * 0.5);
+      const on = fadeIn(t, (s._k0 ?? 0.6) + 5.2, 0.4);
+      if (t < 5.6) imPop("屋根は、<span style='color:" + IM_Q + "'>どっち側</span>？ 目印は川", W / 2, 195, 96, (t - 0.4) / 0.35); else imPop("<span style='color:" + SY_MUD + "'>濁った側</span>が、屋根", W / 2, 195, 116, (t - 5.8) / 0.35);
+      sdTag(SYp(P ? -30 : -34, 3, 0), "川", 1, { fs: 48, bg: "#fff", col: "#10345a" }); sdTag(SYp(-8, 0.5, 1), "屋根", on, { fs: 64, col: SY_MUD }); sdTag(SYp(P ? 12 : 18, 0.5, P ? 16 : 6), "沖", 1, { fs: 44 }); sdTag(SYp(7.6, 0.5, P ? -12 : -11), "潮目の線", fadeIn(t, 2.4, 0.4), { fs: 40 });
+    } else {
+      const u = t - k1; sySec(T, { mode: 1, fx: -4, adv: 1.8 * T }).sq.visible = true; syG.sq.visible = false;
+      look(SYp(1 + 0.25 * u, 6.5, P ? 46 : 42), SYp(0, -3, 0), 44); imTop(0.55); imFlash((1 - u / 0.3) * 0.5);
+      if (u < 4.6) imPop("流れと流れの潮目は、<span style='color:" + IM_Q + "'>こうとは限らない</span>", W / 2, 195, 84, (u - 0.4) / 0.35); else imPop("でも、<span style='color:" + IM_OK + "'>ななめ</span>や<span style='color:" + IM_OK + "'>うねり</span>はある", W / 2, 195, 96, (u - 4.8) / 0.35);
+      const a = 0.85 * fadeIn(u, 0.6, 0.4); syArrow(SYp(P ? -9 : -15, -3, 8), 0, a, 260, "#a8fff0"); syArrow(SYp(P ? 11 : 15, -3, 8), Math.PI, a, 260, "#b9d8ff");
+      sdTag(SYp(P ? -9 : -15, -5.2, 8), "流れ A", fadeIn(u, 0.6, 0.3), { fs: 42 }); sdTag(SYp(P ? 11 : 15, -5.2, 8), "流れ B", fadeIn(u, 0.6, 0.3), { fs: 42 }); sdTag(SYp(2.6, -7.6, 8), "海の中のさかい目", fadeIn(u, 4.8, 0.3), { fs: 42, dx: P ? 0 : 60 });
+    }
+    imPop("⚠ 増水した川・河口には近づかない", P ? W / 2 : 1440, P ? 1420 : 925, P ? 54 : 42, (t - 0.1) / 0.25, { bg: "#e03131", py: P });
+    sdNote("模式図");
+  },
+  // 大雨のあとの港：底のほうも
+  sy_rain(t, d, s, k) {
+    const T = t + 160, P = PORTRAIT, k1 = s._k1 ?? 5; syBuild(); uwBase(6, { camY: 1.6, surfY: 4.6 }); imReset(); syRoof.visible = true; syRoofU.a.value = 1;
+    [[0.55, 0.62, 0.2, 44, 0], [1.75, 0.82, -1.0, 40, 2], [-0.9, 0.7, -1.4, 38, 4], [2.9, 0.7, -2.0, 40, 6]].forEach(([x, y, z, cm, sd], i) => { const f = fkGet("kurodai", 1360 + i, cm); if (!f) return; const px = x - 0.03 * t + 0.03 * Math.sin(T * 0.6 + sd); fkPlace(f, DPp(px, dpH(px, z) + y, z), Math.PI + 0.08 * Math.sin(T * 0.5 + sd), -0.12 * (i === 0 ? 1 : 0.3), T, { freq: 1.4, amp: 0.08, seed: sd }); dpShadowOn(f.object); });
+    const e = ease((t - k1 + 0.6) / 2.4); look(path(DPp(0.4, 1.35, 2.7), DPp(0.45, 0.85, 1.45), e), path(DPp(0.1, 1.45, -1), DPp(0.4, 0.75, 0), e), 54, 0.04); dpEnd(DPp(0.5, 0.7, 0.2), 4);
+    imTop(0.5); imFlash((1 - t / 0.3) * 0.5);
+    if (k < 1) { imPop("大雨のあとは、<span style='color:" + SY_MUD + "'>上のほうほど真水</span>", W / 2, 195, 92, (t - 1.2) / 0.35); imPop("増水がおさまった港で", W / 2, 312, 46, (t - 0.4) / 0.3, { bg: SD_CHIP }); }
+    else imPop("反応がなければ、<span style='color:" + IM_OK + "'>底の近く</span>も", W / 2, 195, 104, (t - k1 - 1.6) / 0.35);
+    sdNote("濁りの層と魚の動きはイメージ");
+  },
+  // まとめ：上は海面の筋、下は海の中の屋根
+  sy_sum(t, d, s, k) {
+    const T = t + 190, P = PORTRAIT, k0 = s._k0 ?? 0.6, k1 = s._k1 ?? 5;
+    if (k < 1) sySplit(T, t, lerp(0.42, 0.4, ease(t / 5)), (t - k0) / Math.max(3, k1 - k0));
+    else { sySurf(T, { spread: 4 }); const u = t - k1; look(SYp(-14.2 + 0.1 * u, 4.4, 5), SYp(1, -0.5, -4.5), 50); syEnd(); imFlash((1 - u / 0.3) * 0.4); }
+    imTop(0.5);
+    if (k < 1) { imPop("こえてからも、<span style='color:" + IM_OK + "'>屋根の下</span>を引く", W / 2, P ? 330 : 190, P ? 96 : 112, (t - k0 - 2.6) / 0.35, { py: P }); imPop("川の濁りがつくる潮目なら", W / 2, P ? 420 : 310, 46, (t - k0) / 0.3, { bg: SD_CHIP, py: P }); }
+    else { imPop("濁っていたのは、<span style='color:" + SY_MUD + "'>岸側</span>？ <span style='color:" + SD_BLUE + "'>沖側</span>？", W / 2, 190, 100, (t - k1 - 0.4) / 0.35); imPop("コメントで教えてください", W / 2, 305, 46, (t - k1 - 2) / 0.3, { bg: SD_CHIP }); }
+    imPop("このあと ▶ 潮目のほかに、もう2つ", P ? W / 2 : 1440, P ? 1200 : 920, P ? 50 : 46, (t - 0.8) / 0.3, { bg: "#1f9d57", py: P });
+    sdNote("海の絵はイメージ");
+  },
+  // 終了画面：cg-nagare（潮目・ヨレ・反転流）
+  sy_next(t, d, s, k) {
+    const T = t + 215; syVol(T, { th: 1.0, fx: 1.5 }); syFloat(T, { spread: 2.5, sz: 0.5, fx: 1.5 }); sySardine(T, V(1.7, -2.1, 0.6), { n: 34, R: 0.95, cm: 26, h: 1.0 });
+    look(SYp(0.7 - 0.03 * t, -2.2, 4.2), SYp(0.6, -1.7, -1), 50, 0.05); syEnd();
+    const b = ease((t - 0.2) / 0.6);
+    html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,${0.6 * b}),rgba(2,14,28,0) 55%)"></div><div style="position:absolute;left:1010px;top:300px;width:820px;height:461px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div><div style="position:absolute;left:1034px;top:683px;background:#06182b;color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">魚がつきやすい3つの流れ</div>`;
+    imPop("潮目のほかに、", 500, 420, 78, (t - 0.4) / 0.3, { bg: SD_CHIP }); imPop("あと<span style='color:" + IM_Q + "'>2つ</span>", 500, 550, 120, (t - 1.2) / 0.35, { bg: SD_CHIP }); imPop("見つけ方は、この動画で ▶", 500, 700, 50, (t - 2.6) / 0.3, { col: "#ffe7a8" });
+  },
+  // サムネ。s.v：1 上下2分割のスズキ／2 厚さ1m／3 魚の目線
+  sy_thumb(t, d, s) {
+    const v = s.v ?? 1, T = 12.4, txt = (x, y, sz, c, h, ex = "") => { html += `<div style="position:absolute;left:${x}px;top:${y}px;font-size:${sz}px;line-height:1.08;color:${c};font-weight:900;white-space:nowrap;text-shadow:0 10px 30px rgba(0,0,0,.85),0 0 6px #000,0 0 6px #000;${ex}">${h}</div>`; }, red = "background:#e03131;padding:6px 34px;border-radius:18px;text-shadow:none";
+    if (v === 1) {
+      sySplit(T, 0, 0.3, 0, { thumb: 1 });
+      html += `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(2,14,28,.6),rgba(2,14,28,0) 40%)"></div>`;
+      txt(60, 40, 92, "#fff", "川の濁りと潮目", red); txt(60, 800, 235, "#ffd23f", "濁りの下は？");
+    } else if (v === 2) {
+      sySec(T, { adv: 20, dots: 0 }); look(SYp(-8, 2.2, 24), SYp(-6.5, -2.6, 6), 46);
+      { const f = fkGet("seabass", 1354, 780); if (f) { fkPlace(f, SYp(-13.4, -5.4, 9.6), Math.PI, 0.12, T, { freq: 2, amp: 0.1 }); if (f.mesh.mouth) f.mesh.mouth(0.4); } }
+      txt(60, 40, 88, "#fff", "濁りの層の例", red); txt(620, 150, 170, "#fff", "厚さ、たった"); txt(1130, 560, 430, "#ffd23f", "1m");
+    } else {
+      syVol(T, { th: 1.0 }); syFloat(T, { spread: 2.5, sz: 0.5 }); const f = fkGet("seabass", 1352, 85); if (f) { fkPlace(f, SYp(1.38, -2.2, 1.95), Math.PI - 0.35, 0.3, T, { freq: 2, amp: 0.1 }); if (f.mesh.mouth) f.mesh.mouth(0.3); }
+      look(SYp(1.6, -2.55, 3.0), SYp(-0.3, -1.1, -2), 58, 0.03); syEnd();
+      txt(60, 60, 190, "#ffd23f", "この上、"); txt(60, 270, 190, "#fff", "川の水？"); txt(60, 900, 88, "#fff", "魚の目から見た潮目", red);
+    }
+  },
+});
+// 竿（岸の釣り人）
+const syRodM = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1, 1, 8), new THREE.MeshStandardMaterial({ color: 0x22272c, roughness: 0.5 })); syRodM.visible = false; world.add(syRodM); extras.push(syRodM);
+function syLineRod(a, b, r = 0.03) { const dv = b.clone().sub(a); syRodM.visible = true; syRodM.position.copy(a).add(b).multiplyScalar(0.5); syRodM.scale.set(r, dv.length(), r); syRodM.quaternion.setFromUnitVectors(V(0, 1, 0), dv.normalize()); }
+// 港の頭の上の、にごった水（dp の海用。下から見上げる板）
+const syRoofU = { time: U.time, a: { value: 1 }, fogc: { value: DP_FOGC } };
+const syRoof = new THREE.Mesh(new THREE.PlaneGeometry(120, 120, 1, 1).rotateX(Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: syRoofU,
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `varying vec3 vW; uniform float time; uniform float a; uniform vec3 fogc; ${SD_N} void main(){ vec2 p = vW.xz - vec2(${DP.x.toFixed(1)}, ${DP.z.toFixed(1)}); float d = distance(cameraPosition, vW), n = sdf(p*0.45 + vec2(time*0.05, 0.0)), n2 = sdf(p*1.4 - time*0.07); vec3 c = vec3(0.42,0.37,0.14)*(0.15 + 1.35*n + 0.55*n2); float f = 1.0 - exp(-d*0.05); gl_FragColor = vec4(mix(c, fogc*0.6 + vec3(0.07,0.06,0.0), f*0.6), a*smoothstep(26.0, 14.0, length(p))); }` }));
+syRoof.position.copy(DPp(0, 3.1, 0)); syRoof.renderOrder = 3; syRoof.visible = false; world.add(syRoof); extras.push(syRoof);
+// 上：海面の筋／下：海の中。スズキが屋根の下を行く
+function sySplit(T, t, k, u, o = {}) {
+  const P = PORTRAIT, x = P ? 0.6 : 1.2;
+  syUpDown((asp) => { sySurf(T, { noQuay: true, spread: 3 }); sdLook(SYp(x, 1.5, 7), SYp(-0.6, 0.1, -4), 46, asp); },
+    (asp) => { syVol(T, { th: 1.0, fog: 0.045 }); const th = o.thumb;
+      if (!th) sySardine(T, V(1.9, -2.1, -2.2), { n: 22, R: 1.1, cm: 24, h: 0.7 });
+      const f = fkGet("seabass", 1353, th ? 95 : 85); if (f) { fkPlace(f, th ? SYp(-0.33, -1.63, 5.1) : SYp(0.5 - 0.12 * t, -2.45 + 0.04 * Math.sin(T), 3.9), Math.PI - (th ? 0.35 : 0), th ? 0.16 : 0.1, T, { freq: 1.8, amp: 0.1 }); if (f.mesh.mouth) f.mesh.mouth(th ? 0.55 : 0.2); }
+      if (!th) { const lx = lerp(1.9, -1.2, clamp01(u)), p = SYp(lx, -1.62 - 0.2 * clamp01((1.2 - lx) / 2), 4.0), n = syLure(p, Math.PI + 0.05 * Math.sin(T * 9), 0.3, T); syLine([n, n.clone().add(V(-9, 1.4, 0))], 0.005); }
+      sdLook(th ? SYp(0.15, -1.75, 6.05) : SYp(x, -1.75, 7), th ? SYp(-0.1, -1.55, 3) : SYp(-0.6, -1.55, -2), 46, asp); }, k, o.thumb ? 14 : 8);
+}
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;

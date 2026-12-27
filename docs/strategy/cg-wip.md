@@ -10,7 +10,7 @@
 ## 作りかけ：cg-shiome-yane（**2027年1月2日（土）18:17 の枠**。「潮目の線だけ狙うのはもったいない？」。2026-12-26 開始）
 - 作り方は cg-kata.md の軽い版。型は「ひとつづきのカメラ」（海面の筋 → もぐる → 断面 → ルアーと戻る）。約2分20秒、広告の切れ目なし、声は青山龍星。
 - [x] テーマ選び・事実（fish-knowledge.md「潮目の海の中」）・台本 docs/strategy/scripts/cg-shiome-yane.md 第2版（レビュー係1回目の6点を書きかえ文どおり反映）
-- [ ] 12/27：content/cg/cg-shiome-yane.json・main.js の sy_*（全場面 nodim、PORTRAIT の分岐も）・ショート2本（1/3・1/4）・サムネ3案・固定コメント → 静止画で確認 → cg-video
+- [x] 12/27：content/cg/cg-shiome-yane.json（9場面・無音の見積もり 1:57）・main.js の sy_*（PORTRAIT の分岐も）・ショート2本（short-cg-shiome-yane／-b、1/3・1/4）・サムネ3案（thumb_shot v=1〜3）・固定コメント。静止画で横・縦とも確認ずみ
 - [ ] 動画レビュー2人（最大2巡）→ サムネ模擬パネル → **12/31 までにオーナーの最終チェック**（go まで weekly-slots に入れない）
 
 ## 作りかけ：cg-kawa-bachi（カワドキ #4。**2027年1月2日（土）12:17 のカワドキの枠**。「バチ抜け」。2026-12-26 開始）
