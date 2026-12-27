@@ -36,7 +36,8 @@
     "lines": [
      "さっきまで釣れていたワカサギが、急に止まった。なぜ？"
     ],
-    "nodim": true
+    "nodim": true,
+    "month": 1
    },
    {
     "type": "kw_school",
@@ -51,7 +52,8 @@
     "caps": [
      "[[日中は群れ]]・日が沈むと[[ばらばら]]（長野県）"
     ],
-    "nodim": true
+    "nodim": true,
+    "month": 1
    },
    {
     "type": "kw_school",
@@ -69,7 +71,8 @@
      "群れが来ている間は[[手早く]]",
      "止まったら[[1匹ずつ拾う]]（メーカーの解説）"
     ],
-    "nodim": true
+    "nodim": true,
+    "month": 1
    },
    {
     "type": "short_end",

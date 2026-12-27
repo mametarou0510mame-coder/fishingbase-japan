@@ -32501,7 +32501,7 @@ Object.assign(SHOTS, {
       wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.32 });
       kdcLook([0.1, 0.82, 1.3], [c[0] - 0.05, 0.82, 0.3], P ? 58 : 44);
       imLab(KDCp(c[0], c[1] + 0.16, 0.3), "多くが、この春生まれ", "1年目の魚", fadeIn(tk(0), 1.2), "gold ans", 0, -40);
-      wgMonth(12, 1);
+      wgMonth(s.month ?? 12, 1);
       kyTag(WG_TAG);
       return;
     }
@@ -32512,7 +32512,7 @@ Object.assign(SHOTS, {
       wgBig(P ? 1150 : 250, "日中は <span style='color:#7cf0a8'>群れ</span>", fadeIn(tk(1), 0.2) * (1 - nightK));
       wgBig(P ? 1150 : 250, "日が沈むと <span style='color:#ffd166'>ばらばら</span>", nightK);
       html += `<div style="position:absolute;${P ? "left:60px;top:1350px" : "left:90px;top:360px"};color:#fff;font-weight:900;font-size:28px;text-shadow:0 2px 8px #000;opacity:${fadeIn(tk(1), 0.6)}">長野県の調査（とされる）</div>`;
-      wgMonth(12, 1);
+      wgMonth(s.month ?? 12, 1);
       kyTag(WG_TAG);
       return;
     }
@@ -32522,7 +32522,7 @@ Object.assign(SHOTS, {
       wgSchool(800, 30, c, Math.PI, T, { cm: 10, spread: 0.3 });
       kdcLook([c[0] - 0.05, 0.8, 0.78], [c[0] - 0.15, 0.73, 0.3], P ? 58 : 46);   // 2026-12-21 レビュー：同じ横からのカットが続く → 群れのすぐ横へ
       wgBig(P ? 1100 : 250, "群れが来ている間は → <span style='color:#7cf0a8'>テンポよく</span>", fadeIn(tk(2), 0.2));
-      wgMonth(12, 1);
+      wgMonth(s.month ?? 12, 1);
       kyTag(WG_TAG);
       return;
     }
@@ -32538,7 +32538,7 @@ Object.assign(SHOTS, {
         wgBig(P ? 1100 : 250, "アタリが止まったら<br>→ <span style='color:#ffd166'>1匹ずつ拾う釣り方へ</span>", fadeIn(tt, 2.2));
         wgNote("釣具メーカーの解説：群れがいる時はミャク釣りでテンポよく、少ない時はフカセ釣り、の使い分けで釣果アップ", fadeIn(tt, 3));
       }
-      wgMonth(12, 1);
+      wgMonth(s.month ?? 12, 1);
       kyTag(WG_TAG);
       return;
     }
@@ -35808,6 +35808,7 @@ window.frame = function (o) {
   if (U.night.value < 0.3) plankton.material.uniforms.glow.value = 0;
   // 水中の色（夜は暗く）
   const KDM = /^k[dy]_/.test(o.shot); // カワドキ（川Ver.）：水の色・ロゴ・帯の色を変える
+  const KDL = KDM || /^k[wb]_/.test(o.shot); // ロゴ・帯だけカワドキにする（水の色は場面の中で決めている回）
   const fc = new THREE.Color(0x0d4a6e).lerp(new THREE.Color(0x020a16), U.night.value);
   scene.background = KDM ? new THREE.Color(kdFogHex) : U.under.value > 0.5 ? fc : null;
   if (!KDM) U.fogColor.value.copy(new THREE.Color(0x0d4a6e));
@@ -35817,11 +35818,11 @@ window.frame = function (o) {
   if (window.__inset) { const f = window.__inset; window.__inset = null; f(); } // 2026-12-03 小窓（khInset）
   drawBar(o.s);
   if (o.s && o.s.pr) prBadge();
-  if (o.chapter && !(PORTRAIT && o.s && o.s.bar)) html += `<div class="chapter"><b${KDM ? ` style="background:${KD_TEAL}"` : ""}>${o.chapterNo ?? ""}</b><span>${o.chapter}</span></div>`;
-  html += KDM ? `<div class="logo">カワドキ<i>ツレドキ 川Ver.</i></div>` : `<div class="logo">ツレドキ<i>関西</i></div>`;
-  if (o.cap) html += `<div class="cap"${KDM ? ` style="word-break:auto-phrase;text-wrap:balance"` : ""}>${o.cap.replace(/\[\[(.+?)\]\]/g, '<em>$1</em>')}</div>`;
+  if (o.chapter && !(PORTRAIT && o.s && o.s.bar)) html += `<div class="chapter"><b${KDL ? ` style="background:${KD_TEAL}"` : ""}>${o.chapterNo ?? ""}</b><span>${o.chapter}</span></div>`;
+  html += KDL ? `<div class="logo">カワドキ<i>ツレドキ 川Ver.</i></div>` : `<div class="logo">ツレドキ<i>関西</i></div>`;
+  if (o.cap) html += `<div class="cap"${KDL ? ` style="word-break:auto-phrase;text-wrap:balance"` : ""}>${o.cap.replace(/\[\[(.+?)\]\]/g, '<em>$1</em>')}</div>`;
   if (o.dim > 0) html += `<div style="position:absolute;inset:0;background:#000;opacity:${o.dim}"></div>`;
-  html += `<div style="position:absolute;left:0;bottom:0;height:8px;width:${(o.progress ?? 0) * 100}%;background:${KDM ? "#5fd3c6" : "#f2b630"}"></div>`;
+  html += `<div style="position:absolute;left:0;bottom:0;height:8px;width:${(o.progress ?? 0) * 100}%;background:${KDL ? "#5fd3c6" : "#f2b630"}"></div>`;
   layer.innerHTML = html;
   svg.innerHTML = lines;
   lastShot = o.shot;

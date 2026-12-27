@@ -193,3 +193,6 @@
 - 12/18 定期タスク：重複の見張り（sns-dup-check 12/17 11:59 JST）は 12/10 以前の既知の重複だけ（新しい重複なし）。12/18 21:17 のショート short-cg-fune-ito-b は YouTube _lUYgzX3Q7g で予約済み、12/19 の cg-haze（lMTwCE9oPdg）・cg-kawa-ayu（1u5dF61cSGg）も予約アップロード済み（posted.json）。Instagram の3Dリールの切り抜き short-cg-nagare-find（cg-nagare の「流れの見つけ方」、無音 29 秒）を作り、縦の静止画で確かめて ig-clips.json の 12/30（水）に入れた（縦の nf_find が空と水平線だけだったので、縦のときだけ潮目の見下ろしに直した）。**次：12/19 の実行から 12/26（土）の長尺とカワドキの制作**（12/26 にカワドキが入れば short-cg-jiseki-amadai は次の火・水へ）。 カルーセルの在庫が残り8件（コラム8件、豆知識・ガイド・機能紹介は0）で7日分を切っていたので、fish-knowledge.md で確かめ済みの事実から豆知識を4件足した（trivia.json No.39〜42：タチウオはメスのほうが大きくなる・イカの腕・タチウオの産卵の時期・アオリイカの獲物の大きさ。Instagram に出したリールと題材が重ならないもの）。
 
 - 12/19 定期タスク：重複の見張り（sns-dup-check 50417779741、12/19 9:24 JST）は 12/10 以前の既知の重複だけ（新しい重複なし）。12/18 の失敗2件（long-upload：long-media に cg-ito-mieru.jpg が無かった → 後で compress して解決済み／sns-reels：IG のエラー 2207076）は既知。**12/26（土）の長尺 cg-kanpa の台本を作り、台本レビュー係の承認を得た**（上の「作りかけ：cg-kanpa」）。
+
+- 12/27 定期タスク（追記）：cg-shiome-yane はレビュー（静止画・2人とも条件付き）の指摘を直して第3版（b040768f）。書き出し中：cg-video run 52032845892、cg-short run 52032848194（publish=false）。**次：long-media から取り出して全場面を確かめ、オーナーに最終チェックを頼む。go まで weekly-slots に入れない。** 終了後 12/28 は cg-kawa-bachi の3D（kb_*。main.js の KDL に kb_ を入れたのでロゴ・帯はカワドキになる。水の色は場面の中で決める）。
+- 12/27：Instagram の3Dリール 1/6（水）に short-cg-kawa-wakasagi-b（月の目盛りを1月に）。**1/12（火）・1/13（水）の切り抜きは空**。豆知識 No.64〜66 を足した（在庫：豆知識5・コラム17）。
