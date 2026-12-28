@@ -35784,6 +35784,366 @@ function sySplit(T, t, k, u, o = {}) {
       if (!th) { const lx = lerp(1.9, -1.2, clamp01(u)), p = SYp(lx, -1.62 - 0.2 * clamp01((1.2 - lx) / 2), 4.0), n = syLure(p, Math.PI + 0.05 * Math.sin(T * 9), 0.3, T); syLine([n, n.clone().add(V(-9, 1.4, 0))], 0.005); }
       sdLook(th ? SYp(0.15, -1.75, 6.05) : SYp(x, -1.75, 7), th ? SYp(-0.1, -1.55, 3) : SYp(-0.6, -1.55, -2), 46, asp); }, k, o.thumb ? 14 : 8);
 }
+// =====================================================================
+// カワドキ #4「バチ抜け」（cg-kawa-bachi、kb_*）2026-12-28。型は「一夜のリレー」（ゴカイ → 潮 → スズキ → 釣り人）。
+// 台本 docs/strategy/scripts/cg-kawa-bachi.md（第2版）。事実は docs/research/fish-knowledge.md「バチ抜け」だけ。
+// 部品：kbSurf（夜の河口の水面・街灯）・kbVol（夜の水の中。街灯の光が水面に見える）・kbSoko（泥の底の断面と巣穴）・kbSec（川〜海の断面と水位の棒）・
+//   kbSwarm（ゴカイの群れ。向きをばらばら⇔そろう で変えられる）・kbWorm（1匹を道にそって描く。目と足の大きさを変えられる）・kbCal（カレンダーの札）。
+// 画面の決まり：川上＝x がマイナス（左）、海＝プラス（右）。釣り人の岸は手前（z プラス）。ゴカイは細いリボンのように見せ、大きく写すのは1匹だけ。
+// =====================================================================
+const KB = V(10500, 0, 10500), KBp = (x, y, z = 0) => V(KB.x + x, KB.y + y, KB.z + z);
+const KB_W = "#ffc9a3", KB_FOGC = 0x07323f, KB_FOG = new THREE.FogExp2(KB_FOGC, 0.09), KB_D = 3.4; // KB_D：夜の水の中の深さ [m]
+const KB_LAMPS = [[-26, 5, -42], [-13, 6, -43], [1, 5, -42], [15, 6, -43], [29, 5, -42]]; // 向こう岸の灯り
+const kbBump = (x) => 0.05 * Math.sin(x * 2.1 + 0.4) + 0.03 * Math.sin(x * 5.3 + 1.7);
+const kbBed = (x) => -6.2 - 3.2 / (1 + Math.exp(-(x - 4) * 0.28)) + 0.25 * Math.sin(x * 0.5);
+let kbG = null;
+function kbBuild() {
+  if (kbG) return kbG;
+  const g = {}, grp = () => { const q = new THREE.Group(); q.position.copy(KB); q.visible = false; world.add(q); extras.push(q); return q; };
+  const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o });
+  const VD = `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+  g.u = { time: U.time, camP: { value: V(0, 0, 0) }, lamp: { value: V(1.2, 5.6, 0.6) }, lit: { value: 1 }, pr: { value: 26 } };
+  // ---- 水面から上（夜の河口） ----
+  g.surf = grp();
+  const SKY = `vec3 kbSky(vec3 d){ float h = max(d.y, 0.0); vec3 c = mix(vec3(0.16,0.20,0.30), vec3(0.025,0.045,0.11), pow(h, 0.45)); c += vec3(0.30,0.20,0.12)*exp(-h*16.0); vec2 q = d.xz/(d.y + 0.25)*26.0; float s = step(0.993, sdh(floor(q)))*smoothstep(0.45, 0.1, length(fract(q) - 0.5)); return c + vec3(0.8,0.85,1.0)*s*smoothstep(0.08, 0.3, h); }`;
+  g.sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: g.u, vertexShader: VD, fragmentShader: `varying vec3 vD; ${SD_N} ${SKY} void main(){ gl_FragColor = vec4(kbSky(normalize(vD)), 1.0); }` }));
+  g.sky.renderOrder = -10; g.surf.add(g.sky);
+  const WAVE = `float kbW(vec2 p){ return 0.035*sin(p.x*0.9 - time*0.9 + 1.2*sin(p.y*0.4)) + 0.05*(sdf(p*0.8 + vec2(-time*0.35, time*0.08)) - 0.5) + 0.018*(sdf(p*3.1 + time*0.4) - 0.5); }`;
+  g.water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ fog: false, uniforms: g.u, vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec3 vP; uniform float time; uniform vec3 camP; uniform vec3 lamp; uniform float lit; uniform float pr; ${SD_N} ${SKY} ${WAVE}
+      vec3 spot(vec3 R, vec3 P, vec3 L, vec3 col, float pw){ vec3 l = normalize(L - P); return col*pow(max(dot(R, l), 0.0), pw); }
+      void main(){ vec2 p = vP.xz; vec3 E = camP - vP; float d = length(E); E /= d; float e = 0.03 + d*0.004, h0 = kbW(p), sm = 1.0/(1.0 + d*0.03);
+        vec3 n = normalize(vec3(-(kbW(p + vec2(e,0)) - h0)/e*sm*1.5, 1.0, -(kbW(p + vec2(0,e)) - h0)/e*sm*1.5));
+        vec2 rp = p*5.0 + time*0.4; n = normalize(n + vec3(sdn(rp) - 0.5, 0.0, sdn(rp + 17.0) - 0.5)*0.07*sm);
+        float fr = 0.03 + 0.97*pow(1.0 - max(dot(n, E), 0.0), 5.0); vec3 R = reflect(-E, n); R.y = abs(R.y);
+        float dl = distance(p, lamp.xz), pool = lit*exp(-dl*dl/pr);
+        vec3 body = vec3(0.008,0.055,0.075) + vec3(0.05,0.34,0.30)*pool*(0.75 + 0.7*sdf(p*0.9 + vec2(-time*0.25, 0.0)));
+        vec3 c = mix(body, kbSky(R), clamp(fr, 0.0, 0.8)*0.8);
+        c += lit*spot(R, vP, lamp, vec3(1.0,0.82,0.52), 420.0)*0.9 + lit*spot(R, vP, lamp, vec3(1.0,0.75,0.42), 40.0)*0.07;
+        ${KB_LAMPS.map((l) => `c += spot(R, vP, vec3(${l.map((v) => v.toFixed(1)).join(",")}), vec3(1.0,0.72,0.38), 260.0)*0.8;`).join(" ")}
+        c = mix(c, vec3(0.13,0.15,0.21), 1.0 - exp(-max(d - 34.0, 0.0)*0.012));
+        gl_FragColor = vec4(c, 1.0); }` }));
+  g.water.frustumCulled = false; g.surf.add(g.water);
+  // 向こう岸：建物の影と窓、灯り
+  { const r = rng(5519), dk = new THREE.MeshBasicMaterial({ color: 0x0e1522, fog: false }), wn = new THREE.MeshBasicMaterial({ color: 0xffd793, fog: false }), lp = new THREE.MeshBasicMaterial({ color: 0xffe2ad, fog: false });
+    const b0 = new THREE.Mesh(new THREE.BoxGeometry(220, 2.2, 6), dk); b0.position.set(0, 0.9, -48); g.surf.add(b0);
+    for (let i = 0; i < 34; i++) { const w = 3 + 5 * r(), h = 3 + 9 * r() * r(), x = -80 + i * 4.8 + 2 * r(), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 4), dk); m.position.set(x, 2 + h / 2, -52); g.surf.add(m);
+      for (let j = 0; j < 5; j++) if (r() < 0.5) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), wn); q.position.set(x + (r() - 0.5) * w * 0.8, 2.6 + r() * (h - 1), -49.9); g.surf.add(q); } }
+    KB_LAMPS.forEach(([x, y, z]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), lp); m.position.set(x, y, z); g.surf.add(m); }); }
+  // こちらの岸（護岸）・街灯・釣り人
+  { const con = std(0x4e5254), q = new THREE.Group(); g.bank = q; g.surf.add(q);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(80, 4, 8), con); b.position.set(0, -0.5, 9.2); const wet = new THREE.Mesh(new THREE.BoxGeometry(80.1, 0.5, 8.06), std(0x3e4a40)); wet.position.set(0, 0.1, 9.2); const ed = new THREE.Mesh(new THREE.BoxGeometry(80, 0.22, 0.45), std(0x74776f)); ed.position.set(0, 1.6, 5.5); q.add(b, wet, ed);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.6, 10), std(0x5b636b, { metalness: 0.4 })); pole.position.set(2.4, 3.8, 6.2); const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.9, 8), pole.material); arm.position.set(1.8, 6.0, 5.5); arm.rotation.set(0.75, 0, 1.0); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.3), pole.material); hd.position.set(1.25, 6.35, 5.0); const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0cc, fog: false })); bulb.position.set(1.25, 6.24, 5.0); g.post = new THREE.Group(); g.post.add(pole, arm, hd, bulb); q.add(g.post);
+    const m = mannequin(0x7d8a96, true); m.children.forEach((ch) => (ch.material = ch === m.userData.vest ? std(0xff7a1a) : std(0x4d5c6b))); const hl = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })); hl.position.set(0, 1.86, 0.19); m.add(hl); g.man = m; q.add(m); }
+  // ---- 夜の水の中 ----
+  g.vol = grp();
+  g.vm = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: g.u, vertexShader: VD,
+    fragmentShader: `varying vec3 vD; uniform float time; uniform vec3 camP; uniform vec3 lamp; uniform float lit; ${SD_N}
+      void main(){ vec3 d = normalize(vD); float up = d.y, tm = 60.0, hs = 0.0, hb = 0.0; if (up > 0.003) { float q = -camP.y/up; if (q < tm) { tm = q; hs = 1.0; } } else if (up < -0.003) { float q = (-${KB_D.toFixed(1)} - camP.y)/up; if (q < tm) { tm = q; hb = 1.0; } }
+        vec3 wc = mix(vec3(0.012,0.085,0.12), vec3(0.03,0.27,0.31), smoothstep(-0.5, 0.6, up));
+        // 街灯の光の柱（目線と、たての線のいちばん近い所）
+        vec2 dl = lamp.xz - camP.xz; float a2 = max(dot(d.xz, d.xz), 1e-4), tt = clamp(dot(dl, d.xz)/a2, 0.0, tm); float cd = length(dl - d.xz*tt); float hy = clamp(1.0 + (camP.y + d.y*tt)/${KB_D.toFixed(1)}, 0.0, 1.0);
+        float an = atan(d.x, -d.z); wc += lit*vec3(0.16,0.42,0.34)*exp(-cd*cd/7.0)*hy*(0.55 + 0.6*sdn(vec2(an*9.0 + time*0.06, 2.0)))*0.55;
+        float tr = exp(-tm*0.11); vec3 e = wc;
+        if (hs > 0.5) { vec2 q = (camP + d*tm).xz; float w = sdn(q*1.3 + time*0.4) + sdn(q*2.0 - time*0.35 + 9.0), ca = pow(max(0.0, 1.0 - abs(w - 1.0)*2.0), 3.0); float g0 = lit*exp(-dot(q - lamp.xz, q - lamp.xz)/9.0); e = vec3(0.03,0.20,0.25) + vec3(0.10,0.22,0.20)*ca + (vec3(0.80,0.78,0.50) + vec3(0.6,0.5,0.3)*ca)*g0; }
+        else if (hb > 0.5) { vec2 q = (camP + d*tm).xz; float g0 = lit*exp(-dot(q - lamp.xz, q - lamp.xz)/14.0); float w = sdn(q*1.6 + time*0.3) + sdn(q*2.3 - time*0.3 + 9.0), ca = pow(max(0.0, 1.0 - abs(w - 1.0)*2.4), 3.0); e = vec3(0.20,0.19,0.14)*(0.55 + 0.75*sdf(q*1.3))*(0.45 + 1.5*g0 + 0.7*ca*g0); }
+        gl_FragColor = vec4(mix(wc, e, tr), 1.0); }` }));
+  g.vm.renderOrder = -10; g.vm.frustumCulled = false; g.vol.add(g.vm);
+  { const n = 380, a = new Float32Array(n * 3), r = rng(8123); for (let i = 0; i < n; i++) { a[i * 3] = r() * 10 - 5; a[i * 3 + 1] = -KB_D + KB_D * r(); a[i * 3 + 2] = r() * 10 - 5; } const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(a, 3)); g.sn = new THREE.Points(q, new THREE.PointsMaterial({ color: 0xcdf3ea, size: 2.6, sizeAttenuation: false, transparent: true, opacity: 0.4, fog: false })); g.sn.frustumCulled = false; g.vol.add(g.sn); }
+  // ---- 泥の底の断面（x：-7〜7、泥の面 y=0、切り口 z=0） ----
+  g.soko = grp();
+  { const L = 9, sh = new THREE.Shape([new THREE.Vector2(-L, -6)]); for (let x = -L; x <= L; x += 0.1) sh.lineTo(x, kbBump(x)); sh.lineTo(L, -6);
+    const face = new THREE.ShaderMaterial({ fog: false, uniforms: g.u, vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `varying vec3 vP; ${SD_N} void main(){ vec2 p = vP.xy; float n = sdf(p*vec2(1.3, 2.6)), n2 = sdf(p*vec2(5.0, 7.0) + 4.0); vec3 a = vec3(0.50,0.38,0.25), b = vec3(0.20,0.20,0.20); vec3 c = mix(a, b, smoothstep(0.15, 0.95, -p.y + 0.6*(n - 0.5)))*(0.72 + 0.5*n2); float st = step(0.968, sdh(floor(p*vec2(3.2, 4.4))))*smoothstep(0.42, 0.30, length((fract(p*vec2(3.2,4.4)) - 0.5)*vec2(1.0, 1.25))); c = mix(c, vec3(0.62,0.58,0.50)*(0.8 + 0.4*n2), st*0.8); c *= 1.0 - 0.45*smoothstep(1.0, 4.0, -p.y); gl_FragColor = vec4(c, 1.0); }` });
+    g.soko.add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 10, bevelEnabled: false }).translate(0, 0, -10), [face, std(0x6b5a42)]));
+    const bk = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: g.u, vertexShader: VD, fragmentShader: `varying vec3 vD; uniform float time; ${SD_N} void main(){ vec3 d = normalize(vD); vec3 c = mix(vec3(0.015,0.10,0.14), vec3(0.05,0.36,0.38), smoothstep(-0.15, 0.55, d.y)); float an = atan(d.x, -d.z); c += vec3(0.30,0.42,0.28)*exp(-pow((an - 0.12)/0.36, 2.0))*smoothstep(-0.1, 0.5, d.y)*(0.5 + 0.7*sdn(vec2(an*14.0 + time*0.08, 1.0))); gl_FragColor = vec4(c, 1.0); }` })); bk.renderOrder = -10; g.soko.add(bk);
+    const r = rng(6031), hm = new THREE.MeshBasicMaterial({ color: 0x15110d, fog: false }), rim = std(0x7d6748); // 巣穴
+    KB_HOLES.forEach((h, i) => { const pts = []; for (let k = 0; k <= 30; k++) { const p = kbHole(i, (k / 30) * h[2]); pts.push(V(p.x - KB.x, p.y - KB.y, 0.004)); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.095, 8).scale(1, 1, 0.12), hm); g.soko.add(m); const q = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.05, 8, 18).rotateX(Math.PI / 2), rim); q.position.set(h[0], kbBump(h[0]) + 0.01, -0.02); g.soko.add(q); });
+    for (let i = 0; i < 22; i++) { const s = 0.05 + 0.12 * r(), x = -7 + 14 * r(), m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 1), std([0x7a756a, 0x9a8f7c, 0x5f5f58][i % 3])); m.position.set(x, kbBump(x) + s * 0.2, -0.3 - 4 * r()); m.scale.set(1.3, 0.6, 1); g.soko.add(m); } }
+  // ---- 川〜海の断面（x：-30 川上 〜 30 海） ----
+  g.sec = grp();
+  { const L = 30, bs = new THREE.Shape([new THREE.Vector2(-L, -40)]); for (let x = -L; x <= L; x += 0.5) bs.lineTo(x, kbBed(x)); bs.lineTo(L, -40);
+    g.su = { time: U.time, lv: { value: 0 } };
+    g.sec.add(new THREE.Mesh(new THREE.ExtrudeGeometry(bs, { depth: 14, bevelEnabled: false }).translate(0, 0, -7), [std(0x5d4a35), std(0x8c7a5c)]));
+    const sk = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, vertexShader: VD, fragmentShader: `varying vec3 vD; void main(){ float h = normalize(vD).y; gl_FragColor = vec4(mix(vec3(0.05,0.09,0.16), vec3(0.13,0.18,0.30), smoothstep(-0.3, 0.05, h))*(1.0 - 0.5*smoothstep(0.05, 0.6, h)), 1.0); }` })); sk.renderOrder = -10; g.sec.add(sk);
+    const ff = new THREE.Mesh(new THREE.PlaneGeometry(2 * L, 1, 160, 20).translate(0, 0, 7), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: g.su,
+      vertexShader: `varying vec3 vP; varying float vY; uniform float lv; float bd(float x){ return -6.2 - 3.2/(1.0 + exp(-(x - 4.0)*0.28)) + 0.25*sin(x*0.5); } void main(){ vec3 p = position; vY = p.y + 0.5; p.y = mix(bd(p.x), lv, vY); vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+      fragmentShader: `varying vec3 vP; varying float vY; uniform float lv; void main(){ float q = lv - vP.y; vec3 c = mix(vec3(0.10,0.50,0.52), vec3(0.02,0.16,0.26), clamp(q/8.0, 0.0, 1.0)); float e = smoothstep(0.26, 0.06, q); c = mix(c, vec3(0.80,0.96,0.95), e*0.8); gl_FragColor = vec4(c, mix(0.62, 1.0, e)); }` })); ff.renderOrder = 4; ff.frustumCulled = false;
+    const tf = new THREE.Mesh(new THREE.PlaneGeometry(2 * L, 14).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: g.su, vertexShader: `varying vec3 vP; uniform float lv; void main(){ vec3 p = position; p.y = lv; vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`, fragmentShader: `varying vec3 vP; uniform float time; ${SD_N} void main(){ float n = sdf(vec2(vP.x*0.4 - time*0.3, vP.z*0.8)); gl_FragColor = vec4(vec3(0.05,0.30,0.36)*(0.7 + 0.9*n), 0.92); }` })); tf.renderOrder = 2; tf.frustumCulled = false; g.sec.add(tf, ff);
+    // 水位の棒（赤白）
+    for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 0.5), std(i % 2 ? 0xffffff : 0xe03131, { emissive: i % 2 ? 0x666666 : 0x5a1010 })); m.position.set(-15, 3.6 - i * 0.8, 7.5); m.renderOrder = 6; g.sec.add(m); } }
+  // ---- ゴカイの群れ（細いリボン。くねりは頂点シェーダ） ----
+  g.wu = { time: U.time, R: { value: 0.022 }, para: { value: 1 }, fogC: { value: new THREE.Color(KB_FOGC) }, fogD: { value: 0.1 }, br: { value: 1 }, freq: { value: 9 }, A: { value: 0.07 } };
+  const N = 150, wv = (fr) => `attribute float iPh; uniform float time; uniform float R; uniform float para; uniform float freq; uniform float A; varying float vS; varying float vL; varying vec3 vN; varying float vDi;
+    void main(){ float s = position.x + 0.5; vS = s; float prof = max(smoothstep(0.0, 0.32, s)*(1.0 - 0.45*smoothstep(0.93, 1.0, s)), 0.10); vec3 p = vec3(position.x*0.94, 0.0, 0.0), n = vec3(0.0, 1.0, 0.0);
+      ${fr ? "vL = position.z; p.z = position.z*R*(1.3 + 1.0*para)*prof;" : "vL = 0.0; p.y = position.y*R*0.8*prof; p.z = position.z*R*prof; n = vec3(0.0, position.y, position.z);"}
+      float am = A*(0.30 + 0.70*(1.0 - s)), ph = s*8.8 + time*freq + iPh; p.z += am*sin(ph);
+      vN = normalize(mat3(modelMatrix)*mat3(instanceMatrix)*n); vec4 mv = modelViewMatrix*instanceMatrix*vec4(p, 1.0); vDi = -mv.z; gl_Position = projectionMatrix*mv; }`;
+  const mkW = (fr) => new THREE.ShaderMaterial({ transparent: fr, side: THREE.DoubleSide, fog: false, uniforms: g.wu, vertexShader: wv(fr), fragmentShader: KB_WF(fr) });
+  const iph = new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: N }, (_, i) => ((i * 2.399) % 6.283))), 1), tb = new THREE.CylinderGeometry(1, 1, 1, 8, 44, false).rotateZ(-Math.PI / 2), pl = new THREE.PlaneGeometry(1, 2, 44, 2).rotateX(-Math.PI / 2); tb.setAttribute("iPh", iph); pl.setAttribute("iPh", iph);
+  g.wa = new THREE.InstancedMesh(tb, mkW(false), N); g.wb = new THREE.InstancedMesh(pl, mkW(true), N); [g.wa, g.wb].forEach((m) => { m.frustumCulled = false; m.position.copy(KB); m.visible = false; world.add(m); extras.push(m); });
+  // ---- 1匹ずつのゴカイ（道にそう。kbWorm） ----
+  g.hero = Array.from({ length: 9 }, () => { const n = 96, M = 10, q = new THREE.Group(); q.visible = false; world.add(q); extras.push(q);
+    const mk = (cols, fr) => { const ge = new THREE.BufferGeometry(), c = (n + 1) * cols; ["position", "normal"].forEach((k) => ge.setAttribute(k, new THREE.BufferAttribute(new Float32Array(c * 3), 3))); const a = new Float32Array(c * 2), ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j < cols; j++) { a[(i * cols + j) * 2] = i / n; a[(i * cols + j) * 2 + 1] = fr ? (j / (cols - 1)) * 2 - 1 : 0; if (i < n && j < cols - 1) { const u = i * cols + j; ix.push(u, u + cols, u + 1, u + 1, u + cols, u + cols + 1); } } ge.setAttribute("aS", new THREE.BufferAttribute(a, 2)); ge.setIndex(ix);
+      const m = new THREE.Mesh(ge, new THREE.ShaderMaterial({ transparent: fr, side: THREE.DoubleSide, fog: false, uniforms: { ...g.wu, br: { value: 1 }, para: { value: 0 } }, vertexShader: `attribute vec2 aS; varying float vS; varying float vL; varying vec3 vN; varying float vDi; void main(){ vS = aS.x; vL = aS.y; vN = normal; vec4 mv = modelViewMatrix*vec4(position,1.); vDi = -mv.z; gl_Position = projectionMatrix*mv; }`, fragmentShader: KB_WF(fr) })); m.frustumCulled = false; q.add(m); return m; };
+    q.userData = { n, M, body: mk(M + 1, false), fin: mk(5, true), eyes: Array.from({ length: 4 }, () => { const e = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshStandardMaterial({ color: 0x120a10, roughness: 0.15, fog: false })); q.add(e); return e; }), ant: Array.from({ length: 4 }, () => { const e = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0xf2b08c, roughness: 0.6, fog: false })); q.add(e); return e; }) }; return q; });
+  // 光る粒（卵と精子のイメージ）
+  { const n = 900, q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const cv = document.createElement("canvas"); cv.width = cv.height = 64; const c = cv.getContext("2d"), gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,240,210,.7)"); gr.addColorStop(1, "rgba(255,230,190,0)"); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); g.egg = new THREE.Points(q, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(cv), color: 0xffe6c0, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); g.egg.frustumCulled = false; g.egg.position.copy(KB); g.egg.visible = false; world.add(g.egg); extras.push(g.egg); }
+  g.line = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshBasicMaterial({ color: 0xfff2c8, fog: false })); m.visible = false; world.add(m); extras.push(m); return m; });
+  return (kbG = g);
+}
+// ゴカイの色（fr：足のひれの帯）
+const KB_WF = (fr) => `varying float vS; varying float vL; varying vec3 vN; varying float vDi; uniform vec3 fogC; uniform float fogD; uniform float br;
+  void main(){ float seg = 0.5 + 0.5*sin(vS*380.0); vec3 c = mix(vec3(0.98,0.62,0.46), vec3(0.86,0.36,0.30), smoothstep(0.35, 0.95, vS)); float al = 1.0;
+    ${fr ? "float l = abs(vL); if (l > 0.42 && seg < 0.30 + 0.35*(l - 0.42)) discard; c = mix(c, vec3(1.0,0.84,0.70), 0.65*smoothstep(0.2, 1.0, l)); al = 0.88;" : "c *= 0.84 + 0.22*seg;"}
+    float dif = 0.62 + 0.5*max(${fr ? "abs(normalize(vN).y)" : "normalize(vN).y"}, 0.0); c *= dif*br; c = mix(c, fogC, 1.0 - exp(-vDi*fogD)); gl_FragColor = vec4(c, al); }`;
+// 巣穴 [口の x, まがり, 深さ]。kbHole(i, a)：口から a だけ進んだ所（a<0 は水の中。出たあとの泳ぐ道）
+const KB_HOLES = [[-4.6, 0.5, 2.3], [-2.7, -0.4, 2.6], [-0.6, 0.35, 2.4], [1.5, -0.5, 2.7], [3.3, 0.45, 2.2], [5.0, -0.3, 2.5]];
+function kbHole(i, a) {
+  const [x0, bd] = KB_HOLES[i], y0 = kbBump(x0);
+  if (a >= 0) return KBp(x0 + bd * Math.pow(a / 2.4, 2) + 0.05 * Math.sin(a * 5 + i), y0 - a * 0.93, 0.05);
+  const w = -a; return KBp(x0 + 0.62 * w * w / (w + 1.1), y0 + 1.55 * (1 - Math.exp(-w * 0.75)) + 0.10 * w, 0.05 + 0.05 * w);
+}
+// 1匹のゴカイ。fn(u)：u（頭からの長さ 0〜1）の位置。side：横の向き。o.R 太さ、o.para 足の幅 0〜1、o.eye 目の大きさ、o.wig くねり
+function kbWorm(i, fn, T, o = {}) {
+  const q = kbG.hero[i], { n, M, body, fin, eyes, ant } = q.userData, R = o.R ?? 0.06, P = [], up0 = o.up ?? V(0, 1, 0), para = o.para ?? 0; q.visible = true;
+  const S0 = o.side ?? V(0, 0, 1), A = o.wig ?? 0, sw = o.sw ?? (() => 1);
+  for (let k = 0; k <= n; k++) { const u = 1 - k / n, p = fn(u); P.push(p.add(S0.clone().multiplyScalar(A * (0.2 + 0.8 * u) * sw(u) * Math.sin(u * -8.8 + T * (o.freq ?? 7) + i * 1.7)))); }
+  const bp = body.geometry.attributes.position, bn = body.geometry.attributes.normal, fp = fin.geometry.attributes.position, fn2 = fin.geometry.attributes.normal; let hd;
+  for (let k = 0; k <= n; k++) {
+    const s = k / n, t = P[Math.min(n, k + 1)].clone().sub(P[Math.max(0, k - 1)]).normalize(), b = V(0, 0, 0).crossVectors(t, o.flat ?? up0); if (b.lengthSq() < 1e-6) b.copy(S0); b.normalize(); const nn = V(0, 0, 0).crossVectors(b, t).normalize();
+    const prof = Math.max(0.07, smooth01(s / 0.34) * (1 - 0.5 * smooth01((s - 0.955) / 0.045)));
+    for (let j = 0; j <= M; j++) { const a = (j / M) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), id = k * (M + 1) + j; bp.setXYZ(id, P[k].x + (b.x * c + nn.x * sn * 0.8) * R * prof, P[k].y + (b.y * c + nn.y * sn * 0.8) * R * prof, P[k].z + (b.z * c + nn.z * sn * 0.8) * R * prof); bn.setXYZ(id, b.x * c + nn.x * sn, b.y * c + nn.y * sn, b.z * c + nn.z * sn); }
+    for (let j = 0; j < 5; j++) { const v = (j / 4) * 2 - 1, w = R * prof * (1.25 + 1.0 * para) * (s > 0.955 ? Math.max(0.4, (1 - s) / 0.045) : 1), id = k * 5 + j; fp.setXYZ(id, P[k].x + b.x * v * w, P[k].y + b.y * v * w, P[k].z + b.z * v * w); fn2.setXYZ(id, nn.x, nn.y, nn.z); }
+    if (k === n - 1) hd = { p: P[k], t, b, nn, prof };
+  }
+  bp.needsUpdate = bn.needsUpdate = fp.needsUpdate = fn2.needsUpdate = true; body.material.uniforms.br.value = fin.material.uniforms.br.value = o.br ?? 1;
+  const ey = R * lerp(0.14, 0.36, o.eye ?? 0);
+  eyes.forEach((e, j) => { const sg = j % 2 ? 1 : -1, bk = j < 2 ? 0.4 : 1.15; e.visible = (o.eyes ?? 1) > 0; e.scale.setScalar(ey * (j < 2 ? 1 : 0.85)); e.position.copy(hd.p).add(hd.t.clone().multiplyScalar(-R * bk)).add(hd.b.clone().multiplyScalar(sg * R * 0.42)).add(hd.nn.clone().multiplyScalar(R * 0.42)); });
+  ant.forEach((e, j) => { const sg = j % 2 ? 1 : -1, l = j < 2 ? 0.9 : 1.5, dv = hd.t.clone().add(hd.b.clone().multiplyScalar(sg * (j < 2 ? 0.18 : 0.75))).normalize(); e.visible = (o.eyes ?? 1) > 0; e.scale.set(R * 0.10, R * l, R * 0.10); e.position.copy(hd.p).add(hd.t.clone().multiplyScalar(R * 0.1)).add(hd.b.clone().multiplyScalar(sg * R * 0.2)); e.quaternion.setFromUnitVectors(V(0, 1, 0), dv); });
+  return hd;
+}
+// 群れ。c：中心、b：広がり（半分）、len：長さ、al：向きのそろい（0 ばらばら〜1 海へ）、adv：海の方へ進んだ量、on：出ている割合
+function kbSwarm(T, o = {}) {
+  const g = kbG, n = Math.min(150, o.n ?? 80), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), r = rng((o.seed ?? 3) * 7919 + 11), c = o.c ?? [0, -0.4, 0], b = o.b ?? [3, 0.3, 2], al = o.al ?? 0, len = o.len ?? 0.3; r();
+  g.wa.visible = g.wb.visible = true; g.wu.R.value = o.R ?? 0.022; g.wu.A.value = o.A ?? 0.075; g.wu.freq.value = o.freq ?? 8; g.wu.fogD.value = o.fog ?? 0.1; g.wu.br.value = o.br ?? 1; g.wu.fogC.value.set(o.fogC ?? KB_FOGC);
+  for (let i = 0; i < 150; i++) {
+    const a = r(), e = r(), f = r(), h = r(), q = r(), w = r(), on = i < n ? clamp01(((o.on ?? 1) * n - i) * 0.8) : 0, S = 2 * b[0], ph = i * 1.9, rad = lerp(0.5, 0.05, al) * len * 1.6;
+    let x = c[0] - b[0] + ((((a * S + (o.adv ?? 0) * (0.75 + 0.5 * q)) % S) + S) % S); const ed = o.noEdge ? 1 : clamp01((x - c[0] + b[0]) / (0.12 * S)) * clamp01((c[0] + b[0] - x) / (0.12 * S));
+    const an = T * (0.5 + 0.4 * w) * (i % 2 ? 1 : -1) + ph, y = c[1] + (f - 0.5) * 2 * b[1] + 0.03 * Math.sin(T * 1.1 + ph), z = c[2] + (e - 0.5) * 2 * b[2] + rad * Math.sin(an); x += rad * Math.cos(an);
+    const own = an + (i % 2 ? Math.PI / 2 : -Math.PI / 2), wa = Math.atan2(Math.sin(own), Math.cos(own)), yaw = wa * (1 - al) + 0.22 * al * Math.sin(T * 0.8 + ph);
+    Q.setFromAxisAngle(V(0, 1, 0), -yaw); Q2.setFromAxisAngle(V(1, 0, 0), (o.roll ?? 0.5) * (h - 0.5) * 2); Q.multiply(Q2); M.compose(V(x, y, z), Q, V(1, 1, 1).multiplyScalar(Math.max(0.0001, len * (0.8 + 0.4 * h) * on * ed))); g.wa.setMatrixAt(i, M); g.wb.setMatrixAt(i, M);
+  }
+  g.wa.instanceMatrix.needsUpdate = g.wb.instanceMatrix.needsUpdate = true;
+}
+function kbOn(w) {
+  const g = kbBuild(); base(0); U.under.value = 0; hideSurface = true; wall.visible = top.visible = false; if (WALL_BAR) WALL_BAR.visible = false;
+  dpHemi.visible = dpSun.visible = true; dpHemi.intensity = 0.95; dpSun.intensity = 1.5; const c = KBp(0, 0, 0); dpSun.target.position.copy(c); dpSun.position.copy(c).add(V(6, 30, 12)); dpSun.target.updateMatrixWorld(true);
+  g.u.lamp.value.set(1.2, 5.6, 0.6); g.u.lit.value = 1; g[w].visible = true; g.wu.fogC.value.set(KB_FOGC); return g;
+}
+const kbEnd = () => { const g = kbG, p = camera.position.clone().sub(KB); g.u.camP.value.copy(p); g.sky.position.copy(p); g.vm.position.copy(p); g.sn.position.set(p.x, 0, p.z); };
+function kbSurf(o = {}) { const g = kbOn("surf"); g.bank.visible = !o.noBank; g.post.visible = !o.noPost; g.post.position.x = o.post ?? 0; g.u.lamp.value.x = 1.2 + (o.post ?? 0); g.u.pr.value = o.pr ?? 26; g.man.visible = !o.noMan; g.man.position.set(-0.4, 1.7, 6.6); g.man.rotation.y = Math.PI; dpHemi.intensity = 0.7; dpSun.intensity = 1.1; return g; }
+function kbVol(o = {}) { const g = kbOn("vol"); scene.fog = KB_FOG; KB_FOG.density = o.fog ?? 0.09; dpHemi.intensity = o.hemi ?? 1.5; dpSun.intensity = o.sun ?? 1.9; if (o.lamp) g.u.lamp.value.set(...o.lamp); return g; }
+function kbLine(pts, r = 0.01) { const g = kbG; pts.slice(0, -1).forEach((a, i) => { const m = g.line[i], b = pts[i + 1]; if (!m) return; const dv = b.clone().sub(a); m.visible = true; m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(r, dv.length() * 1.02, r); m.quaternion.setFromUnitVectors(V(0, 1, 0), dv.normalize()); }); }
+function kbBass(i, cm, x, y, z, yaw, pitch, T, o = {}) { const f = fkGet("seabass", 1500 + i, cm); if (!f) return null; fkPlace(f, KBp(x, y, z), yaw, pitch, T, { freq: o.freq ?? 1.4, amp: o.amp ?? 0.08, seed: i * 2.3, bend: o.bend }); if (f.mesh.mouth) f.mesh.mouth(o.mouth ?? 0.05); window.__ftClear = Math.min(window.__ftClear ?? 99, y + KB_D - 0.13 * cm / 100); window.__ftClearWho = "seabass"; return f; }
+// 「満潮から○分」の目盛り。30〜50分後に泳ぎ出し（橙）、そこから約2時間（緑）
+function kbMin(m, a, o = {}) {
+  if (a <= 0.01) return; const P = PORTRAIT, w = P ? 820 : 960, x0 = P ? 130 : W / 2 - 480, y = o.y ?? (P ? 1330 : 850), X = (v) => (v / 175) * w, bar = (l, r, c) => (r > l ? `<div style="position:absolute;left:${X(l)}px;top:26px;width:${X(r - l)}px;height:30px;border-radius:8px;background:${c}"></div>` : "");
+  const lab = (v, l, c = "#fff") => `<div style="position:absolute;left:${X(v)}px;top:62px;transform:translateX(-50%);font-size:${P ? 28 : 32}px;white-space:nowrap;color:${c}">${l}</div>`;
+  html += `<div style="position:absolute;left:${x0}px;top:${y}px;width:${w}px;height:120px;opacity:${a};color:#fff;font-weight:900"><div style="position:absolute;left:-50px;right:-50px;top:-14px;height:128px;background:${SD_CHIP};border-radius:22px"></div>
+    <div style="position:absolute;left:0;top:34px;width:${w}px;height:14px;border-radius:7px;background:#2b4a5c"></div>${bar(0, Math.min(m, 30), SD_BLUE)}${bar(30, 50, IM_Q)}${bar(50, m, IM_OK)}
+    ${lab(0, "満潮")}${lab(40, "30〜50分後", IM_Q)}${m > 90 ? `<div style="position:absolute;left:${X(105)}px;top:24px;transform:translateX(-50%);font-size:27px;color:#06281a;white-space:nowrap">泳ぐのは約2時間</div>` : ""}${m > 150 ? lab(160, "約2時間半後", IM_OK) : ""}
+    <div style="position:absolute;left:${X(m)}px;top:41px;width:36px;height:36px;border-radius:50%;background:#fff;border:6px solid ${SD_BLUE};box-sizing:border-box;transform:translate(-50%,-50%)"></div></div>`;
+}
+// 2027年2月のカレンダー（1日＝月曜。日曜はじまり）。大潮で、日没のあとに満潮が来る夜
+const KB_NIGHT = { 7: "19:14", 8: "19:50", 9: "20:28", 20: "18:18", 21: "19:03", 22: "19:47", 23: "20:30" };
+function kbCal(x, y, cw, ch, a, prog) {
+  if (a <= 0.01) return; let g = ""; ["日", "月", "火", "水", "木", "金", "土"].forEach((w, i) => { g += `<div style="position:absolute;left:${i * cw}px;top:0;width:${cw}px;text-align:center;font-size:${cw * 0.17}px;color:${i === 0 ? "#ff9d8a" : i === 6 ? "#8cc8ff" : "#cfe3ee"}">${w}</div>`; });
+  Object.keys(KB_NIGHT).length; for (let d = 1; d <= 28; d++) { const c = d % 7, r = Math.floor(d / 7), n = Object.keys(KB_NIGHT).map(Number).indexOf(d), on = n >= 0 ? clamp01((prog - n * 0.12) / 0.2) : 0; g += `<div style="position:absolute;left:${c * cw + 5}px;top:${cw * 0.27 + r * ch + 5}px;width:${cw - 10}px;height:${ch - 10}px;border-radius:14px;background:${on > 0 ? `rgba(255,169,77,${0.95 * on})` : "rgba(255,255,255,.09)"};transform:scale(${on > 0 && on < 1 ? 1 + 0.25 * (1 - on) : 1});color:${on > 0.5 ? "#1c1204" : "#dbeaf2"};text-align:center"><div style="font-size:${on > 0.5 ? cw * 0.27 : cw * 0.21}px;line-height:1.15;margin-top:${on > 0.5 ? 2 : ch * 0.2}px">${d}</div>${on > 0.5 ? `<div style="font-size:${cw * 0.2}px;line-height:1">${KB_NIGHT[d]}</div>` : ""}</div>`; }
+  html += `<div style="position:absolute;left:${x}px;top:${y}px;width:${7 * cw}px;height:${cw * 0.27 + 5 * ch}px;opacity:${a};font-weight:900"><div style="position:absolute;inset:-22px -26px -18px;background:rgba(3,18,32,.86);border-radius:26px;border:3px solid rgba(127,233,255,.35)"></div>${g}</div>`;
+}
+// 食いつき（寄り）。th：食ってからの秒
+function kbHit(T, th, s) {
+  const sl = th < 1.8 ? th * 0.4 : 0.72 + (th - 1.8), TT = T + sl; kbVol({ fog: 0.06, lamp: [1.6, 5.6, -3.2] });
+  const run = ease((th - 1.4) / 2.2), pj = KBp(-0.3 + 0.05 * Math.sin(sl * 1.9) + 0.35 * run, -0.75 + 0.04 * Math.sin(sl * 2.3) - 0.35 * run, 0), la = Math.PI - 0.12 + 0.05 * Math.sin(sl * 5); syLure(pj, la, 0.24, TT);
+  const f = fkGet("seabass", 1350, 80), ang = Math.PI - 0.62 + 0.5 * run + (0.12 + 0.08 * run) * Math.sin(sl * 5.4), tip = rlHit(nbMinnowM, s.tip ?? 6, f, ang, TT, { freq: 3.4, amp: 0.13, seed: 3, roll: 0.18, k: s.hk ?? 1 });
+  if (f) { if (f.mesh.mouth) f.mesh.mouth(lerp(0.6, 0.22, ease((th - 0.6) / 0.6))); window.__hitGap = fkMouthAt(f, { k: nbMinnowM.userData.hitK }).distanceTo(tip); }
+  const nose = pj.clone().add(V(Math.cos(la), Math.sin(la), 0).multiplyScalar(0.12)); kbLine(Array.from({ length: 13 }, (_, i) => { const q = i / 12; return nose.clone().add(V(-0.75 * q, 1.7 * q - 0.22 * Math.sin(Math.PI * q) * (1 - 0.7 * run), 0.9 * q)); }), 0.0022);
+  kbSwarm(TT, { n: 34, c: [-0.4, -0.55, -2.2], b: [2.6, 0.35, 1.0], len: 0.22, al: 1, adv: 1.1 * TT, fog: 0.16, seed: 5 }); sdStreak(420 * TT, 0.4, 120);
+  const R = lerp(0.85, 1.75, ease(th / 3.2)), az = -0.28 + 0.5 * ease(th / 6), ct = tip.clone().add(V(0.2 * ease(th / 2.5), 0.04, 0)); look(ct.clone().add(V(Math.sin(az) * R, -0.10, Math.cos(az) * R)), ct.clone().add(V(0, 0.04, 0)), 46, 0.03); kbEnd();
+  const p = project(tip); let gg = ""; for (let i = 0; i < 18; i++) { const age = (sl * 0.9 + i * 0.17) % 1.6, rr = rng((40 + i) * 2654435761); rr(); const r0 = rr(); gg += `<circle cx="${p.x + (r0 - 0.5) * 170 + 22 * Math.sin(age * 6 + i)}" cy="${p.y - 20 - age * 300}" r="${5 + r0 * 12}" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.75)" stroke-width="2.5" opacity="${clamp01(1.6 - age) * clamp01(4 - th * 0.8)}"/>`; } lines += gg;
+}
+// 上から見た河口：投げて流すルアーの位置。u：0＝流れの上手、1＝下流
+const kbArc = (u) => { const a = lerp(-1.02, 0.98, u), R = 12.5; return [Math.sin(a) * R - 0.4, 6 - Math.cos(a) * R]; };
+const kbBite = (u, bs, w = 0.9) => bs.reduce((a, b) => { const g = clamp01((u - b) / w); return Math.max(a, g > 0 && g < 1 ? Math.sin(Math.PI * g) : 0); }, 0);
+function kbSuck(f, u, bs, T, o = {}) { // f：スズキ。口の位置へ寄せる
+  if (!f) return; const mo = fkMouthAt(f), up = V(0, 0.66, 0.75).normalize(), side = V(0, 0.75, -0.66).normalize();
+  bs.forEach((b, i) => { const q0 = b - (o.lead ?? 1.3), sk = ease((u - b - 0.25) / 0.3); if (u < q0 || sk >= 1) return; const e = clamp01((u - q0) / (b + 0.25 - q0)), st = V(-1.15 * (1 - e) - 0.10 * (1 - sk), 0.10 * (1 - e) + 0.05 * (1 - sk), 0.10); const hd = mo.clone().add(st);
+    kbWorm(i, (q) => hd.clone().add(V(-q * 0.42 * (1 - 0.75 * sk), 0.02 * Math.sin(q * 4), 0)), T + i, { R: (o.R ?? 0.015) * (1 - 0.5 * sk), para: 1, eye: 0.8, wig: 0.04 * (1 - sk), side, up }); });
+}
+const KB_DANGER = (t0 = 0.1) => imPop("⚠ 夜の水辺：明るいうちに下見・ライト・ライフジャケット", PORTRAIT ? W / 2 : 1270, PORTRAIT ? 1430 : 965, PORTRAIT ? 34 : 34, t0 / 0.25, { bg: "#e03131", py: PORTRAIT });
+Object.assign(SHOTS, {
+  // 冒頭：街灯の下の水面に細い影 → 1匹に寄る → 下から大きな口
+  kb_hook(t, d, s, k) {
+    const T = t + 10, P = PORTRAIT, k1 = s._k1 ?? 5, k2 = s._k2 ?? 9.5;
+    if (k < 1) { // 水面を見おろす
+      kbSurf({ noMan: true }); kbSwarm(T, { n: 60, c: [0.6, 0.015, 0.4], b: [3.4, 0.004, 2.2], len: 0.52, R: 0.024, al: 0.25, roll: 0, fog: 0.02, br: 0.62, seed: 2 });
+      const e = ease(t / k1); look(path(KBp(-2.6, 2.3, 4.6), KBp(-0.9, 1.35, 3.0), e), path(KBp(0.6, 0, -1.2), KBp(0.5, 0, 0.3), e), 50); kbEnd(); imTop(0.55);
+      if (!s.clean) { imPop("この<span style='color:" + IM_Q + "'>細い影</span>、何？", W / 2, 195, 132, 0.4 + t / 0.3); imPop("冬の夜の河口", W / 2, 325, 50, (t - 0.5) / 0.3, { bg: SD_CHIP }); sdNote("ゴカイは見やすいように大きめに表示（イメージ）"); }
+    } else if (k < 2) { // 1匹
+      const u = t - k1; kbVol({ lamp: [1.4, 5.6, -2.6] }); kbSwarm(T, { n: 46, c: [0.3, -0.45, -2.6], b: [3.4, 0.35, 1.2], len: 0.34, al: 0.15, fog: 0.17, seed: 4 });
+      const hx = 0.62 + 0.10 * u; kbWorm(0, (q) => KBp(hx - q * 1.35, -0.72 + 0.05 * Math.sin(q * 3 + u), -0.1), T, { R: 0.034, para: 1, eye: 0.8, wig: 0.14, side: V(0, 0.75, -0.66).normalize(), up: V(0, 0.66, 0.75).normalize(), freq: 5 });
+      look(KBp(0.3 + 0.08 * u, -0.86, 1.75 - 0.10 * u), KBp(0.16 + 0.08 * u, -0.66, 0), 48, 0.03); kbEnd(); imTop(0.5); imFlash((1 - u / 0.3) * 0.4);
+      if (u < 1.0) imPop("ミミズ？", W / 2, 195, 110, u / 0.3); else imPop("川底にいた、<span style='color:" + IM_OK + "'>ゴカイのなかま</span>", W / 2, 195, 108, (u - 1.0) / 0.35); sdNote("3DCGのイメージ。種類によって形は少しちがう");
+    } else { // 下から大きな口
+      const u = t - k2, e = ease(u / 1.5), bs = [0.7, 3.2]; kbVol({ lamp: [0.8, 5.6, -1.6], fog: 0.07 });
+      kbSwarm(T, { n: 40, c: [0.1, -0.42, -1.2], b: [2.4, 0.22, 1.2], len: 0.30, al: 0.8, adv: 0.5 * T, fog: 0.13, seed: 6 });
+      const f = kbBass(0, 85, lerp(1.15, 0.62, e) - 0.03 * u, lerp(-1.75, -1.02, e) + 0.03 * Math.sin(T), 0.15, Math.PI - 0.32, lerp(0.8, 0.45, e), T, { mouth: 0.12 + 0.88 * kbBite(u, bs), freq: 2.0, amp: 0.1 }); kbSuck(f, u, bs, T);
+      const z = ease((u - 2.0) / 2.5); look(KBp(-0.35 + 0.06 * u, -1.12, 1.62 - 0.42 * z), KBp(0.26, -0.86, 0), 50, 0.03); kbEnd(); imTop(0.55); imFlash((1 - u / 0.25) * 0.4);
+      if (s.clean) return;
+      if (u < 2.4) imPop("シーバス釣りの人が待つ、<span style='color:" + IM_Q + "'>バチ抜け</span>", W / 2, 195, 92, (u - 0.3) / 0.35); else imPop("満潮で帰ると、<span style='color:" + IM_Q + "'>見逃すかも</span>", W / 2, 195, 112, (u - 2.4) / 0.35);
+      sdNote("魚とゴカイの動きはイメージ");
+    }
+  },
+  // 泥の中 → 目と足が変わる → 卵と精子を放つ
+  kb_soko(t, d, s, k) {
+    const T = t + 30, P = PORTRAIT, k1 = s._k1 ?? 6, k2 = s._k2 ?? 13, g = kbOn("soko"); g.wu.fogD.value = 0.015; dpHemi.intensity = 1.5; dpSun.intensity = 1.7;
+    imFlash((1 - t / 0.3) * 0.4);
+    if (k < 1) {
+      const go = (i) => ease((t - [3.6, 3.0, 2.3, 2.8, 3.9, 3.3][i]) / 3.4);
+      KB_HOLES.forEach((h, i) => { const e = go(i), a0 = lerp(0.42 + 0.08 * Math.sin(T * 0.8 + i * 2), -(2.5 + (i % 3) * 0.5) - 0.12 * Math.max(0, t - 6), e), L = 1.5; kbWorm(i, (u) => { const a = a0 + u * L; return kbHole(i, a); }, T, { R: 0.05, para: 0.35 + 0.65 * e, eye: 0.3 + 0.5 * e, wig: 0.13 * e, sw: (u) => clamp01(-(a0 + u * L) * 1.2), flat: V(0, 0, 1), side: V(-0.35, 0.93, 0), up: V(0, 0, 1) }); });
+      const z = ease(t / 6); look(path(KBp(-0.4, -0.7, P ? 7.4 : 4.6), KBp(0.8, 0.55, P ? 8.6 : 5.6), z), path(KBp(-0.4, -0.75, 0), KBp(0.6, 0.25, 0), z), 46); imTop(0.55);
+      imPop("ふだんは、<span style='color:" + KB_W + "'>泥の中</span>", W / 2, 195, 108, (t - 0.4) / 0.35, { al: t < 2.4 ? 1 : 0 }); imPop("<span style='color:" + IM_OK + "'>繁殖の夜</span>だけ、水の中へ", W / 2, 195, 108, (t - 2.4) / 0.35);
+      sdNote("泥の断面と巣穴は模式図。ゴカイは大きめに表示");
+    } else if (k < 2) {
+      const u = t - k1, e1 = ease((u - 2.0) / 0.9), e2 = ease((u - 3.9) / 1.0), hx = 1.1 + 0.03 * u;
+      kbWorm(0, (q) => KBp(hx - q * 3.1, 1.15 + 0.10 * Math.sin(q * 4.2 + u * 0.6), 0.6), T, { R: 0.098, para: e2, eye: e1, wig: lerp(0.10, 0.20, e2), side: V(0, 0.75, -0.66).normalize(), up: V(0, 0.66, 0.75).normalize(), freq: 4 });
+      const zc = ease((u - 0.8) / 1.5), zo = ease((u - 3.4) / 1.4); look(path(path(KBp(0.1, 1.1, 5.0), KBp(0.92, 1.42, 2.35), zc), KBp(P ? -0.35 : 0.2, 1.7, P ? 5.0 : 3.7), zo), path(path(KBp(-0.2, 0.95, 0.6), KBp(0.70, 1.02, 0.6), zc), KBp(-0.35, 1.0, 0.6), zo), 44, 0.03); imTop(0.55);
+      imPop("イトメという種類では…", W / 2, 195, 84, (u - 0.2) / 0.3, { al: u < 2.0 ? 1 : 0 }); imPop("目が、<span style='color:" + IM_Q + "'>大きく</span>なる", W / 2, 195, 116, (u - 2.0) / 0.35, { al: u < 3.9 ? 1 : 0 }); imPop("足は、<span style='color:" + IM_Q + "'>ひれのように</span>幅広く", W / 2, 195, 112, (u - 3.9) / 0.35); imPop("泳ぐための体", W / 2, 310, 50, (u - 5.6) / 0.3, { bg: SD_CHIP });
+      sdNote("変わるようすは模式図（じっさいは一瞬では変わらない）");
+    } else {
+      const u = t - k2, sink = ease((u - 3.6) / 4.2), UP = 2.6, cy = UP * (1 - sink), pos = [[-1.5, 1.7 + UP, 0.2], [0.2, 2.15 + UP, -0.6], [1.7, 1.55 + UP, 0.0], [-0.4, 1.15 + UP, 0.8]];
+      pos.forEach(([x, y, z], i) => { const sk = clamp01(sink * 1.15 - i * 0.05), yy = lerp(y, kbBump(x) + 0.06, sk); kbWorm(i, (q) => KBp(x + 0.6 + 0.10 * u * (1 - sk) - q * 1.4, yy + 0.07 * Math.sin(q * 5 + i) * (1 - sk) + (kbBump(x + 0.6 - q * 1.4) - kbBump(x)) * sk, z), T, { R: 0.048, para: 1, eye: 0.8, wig: 0.14 * (1 - sk), side: V(0, 0.8, -0.6), up: V(0, 0.6, 0.8), freq: lerp(6, 1.5, sk), br: lerp(1, 0.62, sk) }); });
+      { const p = kbG.egg.geometry.attributes.position, r = rng(4242), q0 = u - 0.7; kbG.egg.visible = q0 > 0; kbG.egg.material.opacity = 0.85 * clamp01(q0) * (1 - 0.55 * sink); for (let i = 0; i < 900; i++) { const w = pos[i % 4], a = r(), b = r() * 6.28, c = r() - 0.5, e = r(), born = e * 2.6, ag = Math.max(0, q0 - born), rr = 0.75 * (1 - Math.exp(-ag * 0.6)) * (0.3 + a); p.setXYZ(i, ag > 0 ? w[0] + 0.5 - 1.3 * r() + Math.cos(b) * rr : 0, ag > 0 ? w[1] + c * 1.5 * rr + 0.05 * Math.sin(T + i) + 0.06 * ag : -50, w[2] + Math.sin(b) * rr); } p.needsUpdate = true; }
+      look(KBp(0.3 - 0.05 * u, 1.7 - 0.5 * sink + cy, P ? 6.2 : 4.6), KBp(0.1, 1.35 - 0.75 * sink + 1.12 * cy, 0), 46); imTop(0.55);
+      if (u < 3.4) imPop("<span style='color:" + KB_W + "'>卵と精子</span>を、水の中へ放つ", W / 2, 195, 104, (u - 0.3) / 0.35); else if (u < 4.6) imPop("冬の河口のゴカイでは…", W / 2, 195, 84, (u - 3.4) / 0.3); else imPop("これが、<span style='color:" + IM_Q + "'>一生の終わり</span>", W / 2, 195, 116, (u - 4.6) / 0.35);
+      sdNote("光る粒は卵と精子のイメージ");
+    }
+  },
+  // 合図は潮：断面と「満潮から○分」→ いっせいに海へ → 2時間
+  kb_shio(t, d, s, k) {
+    const T = t + 60, P = PORTRAIT, k1 = s._k1 ?? 10, k2 = s._k2 ?? 17, q0 = s.q ? 0 : 1.6;
+    if (k < 1) {
+      const m = 46 * clamp01((t - 1.2) / 3.6) + 4 * clamp01((t - 4.8) / (k1 - 4.8)), g = kbOn("sec"), lv = -0.15 - 0.5 * Math.pow(clamp01((m - 32) / 18), 1.4); g.su.lv.value = lv; dpHemi.intensity = 1.5;
+      const on = clamp01((m - 24) / 20); [[-13.5, 0], [-9, 0.5], [-3.5, 0.25], [1.5, 0.7], [6, 0.1], [10.5, 0.45]].forEach(([x, dl], i) => { const up = ease((t - 2.2 - dl) / 2.6), y0 = kbBed(x), hy = lerp(y0 + 0.9 + 0.35 * Math.sin(T * 1.3 + i), lv - 1.2 - 0.25 * (i % 3), up); kbWorm(i, (q) => KBp(x + 0.8 * up + 0.35 * q * Math.sin(i), hy - q * 2.3, 7.25), T, { R: 0.13, para: 1, eye: 0.5, wig: lerp(0.12, 0.3, up), side: V(1, 0, 0), up: V(0, 0, 1), flat: V(0, 0, 1), br: 1.15 }); }); kbSwarm(T, { n: 46, c: [-2, lv - 1.5, 6.9], b: [17, 0.95, 0.3], len: 2.5, R: 0.034, al: 0, on: on * 0.8, fog: 0.001, freq: 6, roll: 1.4, seed: 8, br: 1.15 }); g.wa.renderOrder = g.wb.renderOrder = 6;
+      look(P ? KBp(0, 6, 62) : KBp(-1 + 0.12 * t, 4.4, lerp(36, 31, ease(t / k1))), P ? KBp(0, -2, 0) : KBp(-1, -3.2, 0), 46); kbEnd(); imTop(0.55); imFlash((1 - t / 0.3) * 0.4);
+      sdTag(KBp(P ? -12 : -22, P ? -4.2 : -7.6, 7), "◀ 川", 1, { fs: 44 }); sdTag(KBp(P ? 13 : 20, P ? -4.2 : -7.6, 7), "海 ▶", 1, { fs: 44 }); sdTag(KBp(-15, lv + 1.1, 7.5), "水位", fadeIn(t, 1.2), { fs: 36, dx: P ? 40 : 110, col: SD_BLUE });
+      if (t < 1.9) imPop("合図は、<span style='color:" + SD_BLUE + "'>潮？</span>", W / 2, 195, 124, (t - 0.3) / 0.35); else imPop("満潮の<span style='color:" + IM_Q + "'>30〜50分あと</span>に、泳ぎ出す", W / 2, 195, 100, (t - 1.9) / 0.35); imPop("広島の川・秋に群れる、別の種類の記録", W / 2, 312, 50, (t - 2.9) / 0.3, { bg: SD_CHIP });
+      kbMin(m, fadeIn(t, 0.6)); sdNote("模式図（水位の下がり方は大きく表示）。種類や場所で変わる");
+    } else if (k < 2) {
+      const u = t - k1 - (s.dl ?? 0), al = ease((u - 1.9) / 1.8), ad = 0.75 * Math.max(0, u - 2.4) * al, m = lerp(50, 80, ease((u - 1.2) / 3)); kbVol({ lamp: [0.2, 5.6, -2.4], fog: 0.06 });
+      kbSwarm(T, { n: 130, c: [0, -0.62, -1.4], b: [4.6, 0.42, 2.4], len: 0.40, R: 0.021, al, adv: ad, fog: 0.11, seed: 9, roll: 0.9 });
+      look(KBp(-0.3 + 0.10 * u, -1.35 + 0.15 * al, 3.0), KBp(0.1 + 0.10 * u, -0.72, -1), 54, 0.03); kbEnd(); imTop(0.5); imFlash((1 - (u + (s.dl ?? 0)) / 0.3) * 0.4); sdStreak(420 * ad, 0.55 * al, 130);
+      if (u < 0) imPop("広島の川・秋のゴカイの記録", W / 2, 195, 80, (u + (s.dl ?? 0)) / 0.3); else if (u < 1.9) imPop("はじめは、<span style='color:" + IM_Q + "'>ばらばら</span>", W / 2, 195, 108, (u - 0.2) / 0.35); else imPop("潮が引き始めると、<span style='color:" + IM_OK + "'>いっせいに海へ</span>", W / 2, 195, 104, (u - 2.0) / 0.35);
+      sdArrow(KBp(0.3 + 0.1 * u, -1.32, 0), 1, al, 420, SD_BLUE); sdTag(KBp(P ? 0.75 : 1.35 + 0.1 * u, P ? -1.48 : -1.32, 0), "海", al, { fs: 48, col: SD_BLUE }); kbMin(m, 1); sdNote("秋のイトメの記録をもとにしたイメージ");
+    } else {
+      const u = t - k2; kbSurf({ noMan: true }); kbSwarm(T, { n: 120, c: [0.4, 0.015, 0], b: [6.5, 0.004, 4], len: 0.55, R: 0.024, al: 1, adv: 0.9 * u, roll: 0, fog: 0.02, seed: 10 });
+      look(KBp(-1.4 + 0.12 * u, 4.6 - 0.12 * u, 5.0), KBp(0.4, 0, -0.6), 52); kbEnd(); imTop(0.5); imFlash((1 - u / 0.3) * 0.4);
+      imPop("泳ぎ出してから、<span style='color:" + IM_OK + "'>約2時間</span>", W / 2, 195, 116, (u - 0.2) / 0.35); kbMin(lerp(80, 160, ease(u / 2.0)), 1); sdNote("種類や場所、日によって変わる。毎回こうなるとは限らない");
+    }
+  },
+  // 下で待つスズキ
+  kb_suzuki(t, d, s, k) {
+    const T = t + 90, P = PORTRAIT, k1 = s._k1 ?? 5.5;
+    if (k < 1) {
+      kbVol({ lamp: [0.4, 5.6, -2.0], fog: 0.06 }); kbSwarm(T, { n: 70, c: [0, -0.55, -0.6], b: [3.6, 0.28, 1.4], len: 0.34, al: 1, adv: 0.7 * T, fog: 0.12, seed: 11 });
+      const by = -1.75 + 0.75 * ease((t - 2.4) / 1.2) * (1 - ease((t - 3.9) / 1.2)), sw = clamp01((t - 3.1) / 0.8); kbBass(0, 82, 0.45 + 0.04 * Math.sin(T), by, 0.1, Math.PI, 0.12 + 0.55 * ease((t - 2.3) / 0.8) * (1 - ease((t - 3.4) / 1.0)), T, { mouth: 0.08 + 0.9 * Math.sin(Math.PI * sw) });
+      kbBass(1, 70, 1.9, -2.45 + 0.05 * Math.sin(T * 0.8), -1.7, Math.PI, 0.06, T + 3); kbBass(2, 66, -1.5, -2.5, -2.6, Math.PI, 0.05, T + 5);
+      look(KBp(-0.35 + 0.05 * t, -1.6, 2.45 - 0.08 * t), KBp(0.22, -1.22, 0), 52, 0.03); kbEnd(); imTop(0.5); imFlash((1 - t / 0.3) * 0.4);
+      sdArrow(KBp(-0.1, -0.95, 0.2), 1, 0.9 * fadeIn(t, 0.6) * (1 - fadeIn(t, 3.0)), 380, SD_BLUE); if (t < 2.2) imPop("流されてくるゴカイを…", W / 2, 195, 88, (t - 0.3) / 0.3); else imPop("下からねらう、<span style='color:" + IM_OK + "'>スズキ</span>（シーバス）", W / 2, 195, 104, (t - 2.2) / 0.35); sdNote("魚とゴカイの動きはイメージ");
+    } else {
+      const u = t - k1; kbVol({ lamp: [-0.4, 5.6, -3.0], fog: 0.05 }); kbSwarm(T, { n: 60, c: [0, -0.45, -1.6], b: [3.6, 0.25, 1.2], len: 0.32, al: 1, adv: 0.6 * T, fog: 0.13, seed: 12 });
+      const bs = [1.4, 3.4, 5.1], bt = kbBite(u, bs), f = kbBass(0, 88, 0.34 - 0.04 * u - 0.10 * bt, -1.15 + 0.03 * Math.sin(T) + 0.10 * bt, 0.4, Math.PI + 0.28, 0.16 + 0.16 * bt, T, { mouth: 0.1 + 0.85 * bt, freq: 1.8, amp: 0.1 }); kbSuck(f, u, bs, T, { R: 0.016 }); kbBass(3, 74, 1.7 - 0.05 * u, -1.9, -1.3, Math.PI + 0.1, 0.1, T + 2);
+      look(KBp(-0.55 - 0.03 * u, -1.25, 2.25 - 0.13 * u), KBp(-0.02 - 0.03 * u, -1.05, 0), 46, 0.03); kbEnd(); imTop(0.55); imFlash((1 - u / 0.3) * 0.4);
+      if (u < 3.6) { imPop("東京湾の奥の調査　<span style='color:" + IM_Q + "'>4月・5月</span>", W / 2, 195, 88, (u - 0.3) / 0.35); imPop("冬より、少しあとの季節", W / 2, 305, 48, (u - 1.4) / 0.3, { bg: SD_CHIP }); } else imPop("胃の中は、ほとんど<span style='color:" + IM_OK + "'>ゴカイのなかま</span>", W / 2, 195, 100, (u - 3.6) / 0.35);
+      sdNote("ルアーで釣れたスズキの調査（2010年）。冬の河口の数字ではない");
+    }
+  },
+  // 投げて流す：上から見た河口 → ヒット → 下流で巻き上げる
+  kb_cast(t, d, s, k) {
+    const T = t + 120, P = PORTRAIT, k1 = s._k1 ?? 9, tH = d - (s.hit ?? 5.2);
+    if (k >= 1 && t >= tH) { const th = t - tH; kbHit(T, th, s); imTop(0.5); imFlash(1 - th / 0.25); if (!s.clean) { imPop("流れてくるゴカイと、<span style='color:" + IM_OK + "'>同じように</span>", W / 2, 195, 104, (th - 0.5) / 0.35); } sdNote("ルアーは大きめに表示。魚の動きはイメージ。必ず釣れるわけではありません"); return; }
+    kbSurf({ noPost: true, pr: 150 }); const g = kbG, u1 = t - k1, tip = KBp(-0.9, 4.0, 4.3); g.man.position.set(-0.4, 1.7, 6.6); g.man.rotation.y = Math.PI; g.u.lamp.value.set(0.4, 5.6, -1.5);
+    kbSwarm(T, { n: 90, c: [0, 0.015, -3.5], b: [11, 0.004, 4], len: 0.7, R: 0.026, al: 1, adv: 0.8 * T, roll: 0, fog: 0.012, seed: 13 }); syBuild(); syLineRod(KBp(-0.55, 2.9, 6.2), tip, 0.035);
+    look(P ? KBp(0, 21, 21) : KBp(0.4, 13.0, 12.6), P ? KBp(0, 0, -3.4) : KBp(0.1, 0, -2.6), P ? 52 : 50); kbEnd(); imTop(0.6);
+    const pa = (a, b, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const [x, z] = kbArc(lerp(a, b, i / n)); return KBp(x, 0.05, z); });
+    let u, ang = 0, size = 1.15, p, turn = 0; const fl = clamp01((t - 0.9) / 1.2);
+    if (k < 1) { u = clamp01((t - 2.5) / (k1 - 2.5)) * 0.9; if (fl < 1) { const [x, z] = kbArc(0); p = tip.clone().lerp(KBp(x, 0.05, z), fl).add(V(0, 9 * fl * (1 - fl), 0)); } }
+    else { u = lerp(0.9, 1, clamp01(u1 / 1.4)); turn = ease((u1 - 0.5) / 1.0); const rt = ease((u1 - 2.3) / 1.0), c2 = clamp01((u1 - 3.4) / 0.6); if (c2 > 0) { turn = 0; u = clamp01((u1 - 4.0) / 6); if (c2 < 1) { const [x, z] = kbArc(0); p = tip.clone().lerp(KBp(x, 0.05, z), c2).add(V(0, 9 * c2 * (1 - c2), 0)); } } else if (rt > 0) { const [x, z] = kbArc(1); p = KBp(x, 0.05, z).lerp(KBp(-0.7, 0.9, 4.4), rt); } }
+    if (!p) { const [x, z] = kbArc(u); p = KBp(x, 0.05, z); }
+    if (k >= 1 && u1 > 4 && u1 < 5) { const [x, z] = kbArc(0), q = project(KBp(x, 0, z)), v = u1 - 4; lines += `<ellipse cx="${q.x}" cy="${q.y}" rx="${70 * v}" ry="${30 * v}" fill="none" stroke="#fff" stroke-width="5" opacity="${1 - v}"/>`; }
+    const [ax, az] = kbArc(Math.min(1, u + 0.02)), [bx, bz] = kbArc(Math.max(0, u - 0.02)); const m = nbMinnowM; m.visible = true; m.position.copy(p).add(V(0, 0.08, 0)); m.scale.setScalar(size); m.rotation.set(0, lerp(-Math.atan2(az - bz, ax - bx), Math.PI * 0.86, turn), 0); nbMinnowUp({ th: 0 });
+    if (fl > 0.02) kbLine(Array.from({ length: 13 }, (_, i) => tip.clone().lerp(p, i / 12).add(V(0, -1.0 * (i / 12) * (1 - i / 12), 0))), 0.018);
+    if (k < 1) syPath(pa(0, 1), clamp01((t - 2.2) / 1.4), "#ffffff", 5, 0.55, "4 18"); if (u > 0.01) syPath(pa(0, u), 1, IM_OK, 11);
+    [[-7, -8.5], [1, -9.5], [8, -8.5]].forEach(([x, z]) => syArrow(KBp(x, 0, z), 0.02, 0.75 * fadeIn(t, 0.4), 200, SD_BLUE)); sdTag(KBp(P ? -6.5 : -13.5, 0, -6), "◀ 川上", fadeIn(t, 0.3), { fs: 42 }); sdTag(KBp(P ? 6.5 : 13.5, 0, -6), "海 ▶", fadeIn(t, 0.3), { fs: 42 });
+    if (k < 1) { const [x, z] = kbArc(0); if (fl >= 1) { const q = project(KBp(x, 0, z)), v = t - 2.1; if (v < 1) lines += `<ellipse cx="${q.x}" cy="${q.y}" rx="${70 * v}" ry="${30 * v}" fill="none" stroke="#fff" stroke-width="5" opacity="${clamp01(1 - v)}"/>`; }
+      imFlash((1 - t / 0.3) * 0.4); if (t < 3.0) imPop(s.q ? "ルアーは、<span style='color:" + IM_Q + "'>どっちへ流す？</span>" : "投げるのは、流れの<span style='color:" + IM_Q + "'>上手</span>", W / 2, 195, 108, (t - 0.4) / 0.35); else if (t < k1 - 1.7) imPop("流れに乗せて、<span style='color:" + IM_OK + "'>ごくゆっくり</span>", W / 2, 195, 108, (t - 3.0) / 0.35); else imPop("ゴカイと同じ、<span style='color:" + SD_BLUE + "'>海の方へ</span>", W / 2, 195, 108, (t - k1 + 1.7) / 0.3); }
+    else { if (u1 < 2.3) imPop("流れに<span style='color:" + IM_Q + "'>逆らって泳ぎ出したら</span>…", W / 2, 195, 96, (u1 - 0.3) / 0.35); else if (u1 < 3.5) imPop("巻き上げて…", W / 2, 195, 108, (u1 - 2.3) / 0.3); else imPop("もう一度、<span style='color:" + IM_OK + "'>上手から流す</span>", W / 2, 195, 108, (u1 - 3.5) / 0.3); }
+    KB_DANGER(t); sdNote("上から見た模式図。流し方は釣りの解説をもとにしたひとつの手");
+  },
+  // いつ行くか：2月のカレンダー
+  kb_itsu(t, d, s, k) {
+    const T = t + 150, P = PORTRAIT, k1 = s._k1 ?? 9, k2 = s._k2 ?? 14; 
+    if (k < 1) {
+      kbSurf({ noMan: true }); kbSwarm(T, { n: 90, c: [0.6, 0.015, -0.4], b: [6, 0.004, 3.4], len: 0.5, R: 0.023, al: 0.7, adv: 0.4 * t, roll: 0, fog: 0.02, seed: 14 }); look(KBp(-3.4 + 0.12 * t, 2.7, 5.0), KBp(0.8, 0, -2.0), 52); kbEnd(); imTop(0.6); imFlash((1 - t / 0.3) * 0.4);
+      if (t < 1.6) imPop("では、<span style='color:" + IM_Q + "'>いつ行く？</span>", W / 2, 195, 124, (t - 0.3) / 0.35); else imPop("神戸の運河の調査では", W / 2, 195, 84, (t - 1.6) / 0.3);
+      const a = fadeIn(t, 2.4, 0.3), w = P ? 74 : 112, x0 = W / 2 - 6 * w, y0 = P ? 1180 : 700; if (a > 0) { let h = ""; for (let m = 1; m <= 12; m++) { const on = m <= 4 ? clamp01((t - 2.9 - m * 0.18) / 0.3) : 0, pk = m === 2 ? ease((t - 6.0) / 0.5) : 0; h += `<div style="position:absolute;left:${(m - 1) * w + 5}px;top:${-70 * pk}px;width:${w - 10}px;height:${100 + 70 * pk}px;border-radius:16px;background:${on > 0 ? (pk > 0 ? IM_Q : `rgba(127,233,255,${0.9 * on})`) : "rgba(255,255,255,.14)"};color:${on > 0.5 ? "#0b1c28" : "#dbeaf2"};font-weight:900;font-size:${w * (pk > 0.5 ? 0.46 : 0.36)}px;display:flex;align-items:center;justify-content:center">${m}月</div>`; } html += `<div style="position:absolute;left:${x0 - 26}px;top:${y0 - 90}px;width:${12 * w + 52}px;height:220px;background:${SD_CHIP};border-radius:26px;opacity:${a}"></div><div style="position:absolute;left:${x0}px;top:${y0}px;opacity:${a}">${h}</div>`; imPop("いちばん多いのは、<span style='color:" + IM_Q + "'>2月</span>", W / 2, 330, 92, (t - 6.0) / 0.35); }
+      sdNote("1〜4月に群れる種類（ヒゲブトゴカイ）の調査。2021〜2024年"); return;
+    }
+    const u = t - k1; kbSurf({ noMan: true, noPost: true, pr: 60 }); look(KBp(1.0, 2.9, 5.4 - 0.1 * u), KBp(0.2, 0.2, -4), 54); kbSwarm(T, { n: 60, c: [0.6, 0.015, -1], b: [6, 0.004, 3], len: 0.6, al: 0.9, adv: 0.5 * t, roll: 0, fog: 0.02, seed: 14 }); kbEnd(); html += `<div style="position:absolute;inset:0;background:rgba(2,14,28,.38)"></div>`; imTop(0.5); imFlash((1 - u / 0.3) * 0.4);
+    const cw = P ? 128 : 172, ch = P ? 118 : 118; kbCal(P ? W / 2 - 3.5 * cw : 610, P ? 720 : 330, cw, ch, fadeIn(t, k1 + 0.9, 0.35), (t - k2 - 1.5) / 1.8);
+    if (k < 2) { if (!P) imPop("大潮＝新月と<br>満月のころ", 300, 560, 52, (u - 1.0) / 0.3, { bg: SD_CHIP }); imPop("ねらいは、<span style='color:" + SD_BLUE + "'>大潮</span>で", W / 2, 195, 104, (u - 0.3) / 0.35, { al: u < 1.8 ? 1 : 0 }); imPop("<span style='color:" + IM_Q + "'>日が沈んだあと</span>に、満潮が来る夜", W / 2, 195, 100, (u - 1.8) / 0.35); }
+    else { const v = t - k2; imPop("2027年<span style='color:" + IM_Q + "'>2月</span>の神戸なら", W / 2, 195, 96, v / 0.35); if (!P) { imPop("時刻は<br>満潮の予測", 300, 420, 52, (v - 2.4) / 0.3, { bg: SD_CHIP }); imPop("ほかの地域は<br>潮位表で", 300, 600, 52, (v - 4.0) / 0.3, { bg: SD_CHIP }); imPop("必ず出るとは<br>限りません", 300, 790, 56, (v - 5.6) / 0.3, { bg: "#e03131" }); } else { imPop("時刻は満潮の予測。必ず出るとは限りません", W / 2, 1500, 46, (v - 3.2) / 0.3, { bg: "#e03131", py: true }); } }
+    sdNote("満潮は気象庁の潮位表（神戸）の予測。河口の時刻は場所でずれる");
+  },
+  // まとめ：帰りかけて振り向く → 下見 → 問いかけ
+  kb_sum(t, d, s, k) {
+    const T = t + 190, P = PORTRAIT, k1 = s._k1 ?? 5, k2 = s._k2 ?? 10; kbSurf({ noPost: true, pr: 50 }); const g = kbG, u = k < 1 ? t : 9, wk = ease((t - 0.2) / 1.6), tn = ease((t - 2.3) / 0.9); g.man.position.set(lerp(-0.6, 0.9, wk), 1.7, 7.5); g.man.rotation.y = lerp(Math.PI / 2, Math.PI, tn);
+    kbSwarm(T, { n: 80, c: [0.8, 0.015, 0.2], b: [5, 0.004, 3.2], len: 0.6, R: 0.026, al: 1, adv: 0.6 * T, on: k < 1 ? clamp01((t - 1.5) / 2) : 1, roll: 0, fog: 0.02, seed: 15 });
+    if (k < 1) look(path(KBp(-2.6, 3.3, 11.4), KBp(-1.9, 3.6, 10.2), ease(t / 5)), path(KBp(1.0, 3.3, 4), KBp(1.3, 2.5, 1.6), ease((t - 1.6) / 2.4)), 52);
+    else if (k < 2) look(KBp(-2.4 + 0.1 * (t - k1), 3.3, 10.4), KBp(1.6, 3.4, 4.4), lerp(54, 44, ease((t - k1) / 5))); else look(KBp(-1.6 + 0.08 * (t - k2), 2.0, 3.9), KBp(0.8, 0, -1.6), 52); kbEnd(); if (k === 1) { dpHemi.intensity = 1.7; dpSun.intensity = 2.2; html += `<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(70,96,150,.62) 0%,rgba(255,160,92,.60) 46%,rgba(120,120,140,.34) 62%,rgba(70,90,110,.22) 100%);mix-blend-mode:screen"></div>`; } imTop(0.55); if (k >= 1) imFlash((1 - (t - (k < 2 ? k1 : k2)) / 0.3) * 0.4);
+    if (t > 2 && k !== 1) { [[1.6, -0.4, 0], [-0.4, 0.8, 0.9], [2.6, 1.0, 1.7]].forEach(([x, z, o]) => { const a = ((t + o) % 2.4) / 2.4, q = project(KBp(x, 0, z)); lines += `<ellipse cx="${q.x}" cy="${q.y}" rx="${130 * a}" ry="${36 * a}" fill="none" stroke="#e8fbff" stroke-width="4" opacity="${0.7 * (1 - a)}"/>`; }); }
+    if (k < 1) { imPop("満潮で、<span style='color:" + IM_Q + "'>すぐ帰らない</span>", W / 2, 195, 116, (t - 0.4) / 0.35, { al: t < 2.6 ? 1 : 0 }); imPop("<span style='color:" + IM_OK + "'>引き始めた水面</span>も見る", W / 2, 195, 116, (t - 2.6) / 0.35); }
+    else if (k < 2) { imPop("明るいうちに、<span style='color:" + IM_Q + "'>下見</span>", W / 2, 195, 108, (t - k1 - 0.3) / 0.35); imPop("入ってよい場所・足元・ライト・ライフジャケット", W / 2, 312, 50, (t - k1 - 1.6) / 0.3, { bg: "#e03131" }); }
+    else { imPop("バチ抜け、<span style='color:" + IM_Q + "'>見たことありますか？</span>", W / 2, 195, 100, (t - k2 - 0.2) / 0.35); imPop("何月だったか、コメントで", W / 2, 305, 48, (t - k2 - 1.8) / 0.3, { bg: SD_CHIP }); }
+    if (k < 1) KB_DANGER(t - 0.6); sdNote(k === 1 ? "イメージ" : "「引き始め」は秋の記録と釣りの解説から。冬の種類の時刻は別");
+  },
+  // 終了画面：cg-suzuki-kawa
+  kb_next(t, d, s, k) {
+    const T = t + 215; kbVol({ lamp: [1.8, 5.6, -2.0], fog: 0.07 }); kbSwarm(T, { n: 40, c: [0.4, -0.4, -1.6], b: [3.4, 0.25, 1.2], len: 0.3, al: 1, adv: 0.5 * T, fog: 0.14, seed: 16 }); kbBass(0, 85, -0.75 + 0.03 * t, -2.35, -0.1, 0.12, 0.05, T); look(KBp(-0.1, -1.5, 3.0 - 0.02 * t), KBp(0.1, -1.4, 0), 50, 0.03); kbEnd();
+    if (!PORTRAIT) window.__inset = () => { const h = html, l = lines; window.__dpOff(); scene.fog = null; SHOTS[s.nx ?? "skw_thumb"](t + 2, 12, { clean: true }, 0); camera.setViewOffset(W, H, W * 0.37, H * 0.13, W * 0.73, H * 0.73); html = h; lines = l; surface.visible = !hideSurface; hideSurface = false; renderer.setScissorTest(true); renderer.setViewport(1014, H - 757, 812, 453); renderer.setScissor(1014, H - 757, 812, 453); renderer.render(scene, camera); renderer.setScissorTest(false); camera.clearViewOffset(); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); };
+    const b = ease((t - 0.2) / 0.6);
+    html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,${0.6 * b}),rgba(2,14,28,0) 55%)"></div><div style="position:absolute;left:1010px;top:300px;width:820px;height:461px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div><div style="position:absolute;left:1034px;top:683px;background:#06182b;color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">川のスズキの研究</div>`;
+    imPop("川の大人のスズキ、調査では", 500, 400, 58, (t - 0.4) / 0.3, { bg: SD_CHIP }); imPop("<span style='color:" + IM_Q + "'>9割以上がメス</span>", 500, 535, 100, (t - 1.6) / 0.35, { bg: SD_CHIP }); imPop("わけは、この動画で ▶", 500, 690, 50, (t - 2.6) / 0.3, { col: "#ffe7a8" });
+    html += `<div style="position:absolute;left:70px;bottom:40px;color:#eaf6ff;font-size:24px;font-weight:800;text-shadow:0 2px 6px #000">VOICEVOX:青山龍星／魚の3Dモデル：Fish Kit（CC0）</div>`;
+  },
+  // サムネ。s.v：1 吸いこむスズキの大アップ／2 細長い影の群れ／3 カレンダー
+  kb_thumb(t, d, s) {
+    const v = s.v ?? 1, T = s.T ?? 12.4, txt = (x, y, sz, c, h, ex = "") => { html += `<div style="position:absolute;left:${x}px;top:${y}px;font-size:${sz}px;line-height:1.08;color:${c};font-weight:900;white-space:nowrap;text-shadow:0 10px 30px rgba(0,0,0,.85),0 0 6px #000,0 0 6px #000;${ex}">${h}</div>`; }, red = "background:#e03131;padding:6px 34px;border-radius:18px;text-shadow:none";
+    if (v === 1) {
+      kbVol({ lamp: [-0.5, 5.6, -1.6], fog: 0.04, hemi: 2.2, sun: 2.8 }); kbSwarm(T, { n: 60, c: [-0.2, -0.36, -0.9], b: [2.0, 0.2, 0.9], len: 0.34, R: 0.026, al: 0.7, fog: 0.09, seed: 17, br: 1.2 });
+      kbBass(0, 114, 0.56, -1.12, 0.60, Math.PI - 0.38, 0.36, T, { mouth: 1 }); [[-0.08, -0.945, 0.95, 0]].forEach(([x, y, z, a], i) => kbWorm(i, (q) => KBp(x + 0.10 - q * 0.30, y + 0.035 * Math.sin(q * 5 + a), z), T + a, { R: 0.0125, para: 1, eye: 0.9, wig: 0.035, side: V(0, 0.8, -0.6), up: V(0, 0.6, 0.8), br: 1.25 }));
+      look(KBp(-0.06, -1.06, 1.50), KBp(0.0, -0.98, 0), 48, 0.03); kbEnd(); if (s.clean) return; html += `<div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(2,14,28,.65),rgba(2,14,28,0) 42%)"></div>`;
+      txt(60, 40, 92, "#fff", "冬の夜の河口", red); txt(60, 640, 170, "#fff", "泥の底から"); txt(60, 820, 215, "#ffd23f", "出てきた");
+    } else if (v === 2) {
+      kbSurf({ noMan: true }); kbSwarm(T, { n: 90, c: [0.6, 0.015, 0], b: [4.4, 0.004, 3], len: 0.75, R: 0.03, al: 0.45, roll: 0, fog: 0.01, br: 1.25, seed: 2 }); look(KBp(-1.4, 1.9, 3.7), KBp(0.6, 0, -0.5), 52); kbEnd();
+      txt(60, 40, 88, "#fff", "冬の夜の河口", red); txt(60, 780, 250, "#ffd23f", "この影、何？");
+    } else {
+      kbVol({ lamp: [1.4, 5.6, -2.0], fog: 0.05, hemi: 2.0, sun: 2.4 }); kbSwarm(T, { n: 50, c: [0.6, -0.4, -1.0], b: [2.6, 0.22, 1.0], len: 0.34, al: 0.9, fog: 0.1, seed: 17 }); kbBass(0, 95, 0.86, -1.22, 0.5, Math.PI - 0.3, 0.24, T, { mouth: 0.8 }); look(KBp(0.25, -1.12, 1.75), KBp(0.28, -1.0, 0), 48, 0.03); kbEnd();
+      txt(60, 40, 88, "#fff", "バチ抜け・神戸", red); txt(60, 190, 330, "#fff", "2月"); txt(60, 560, 400, "#ffd23f", "7夜");
+    }
+  },
+});
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
