@@ -9132,6 +9132,18 @@
    "run": "52295473537",
    "id": "18004944162048397",
    "done_at": "2026-12-28T21:32+09:00"
+  },
+  {
+   "platform": "instagram",
+   "keys": [
+    "trivia-maaji-yoru-mure",
+    "slot-night-2026-12-28"
+   ],
+   "state": "posting",
+   "at": "2026-12-28T23:00+09:00",
+   "kind": "carousel",
+   "line": "【釣りの豆知識】マアジの群れは、夜どうなる？",
+   "run": "52306568640"
   }
  ]
 }
