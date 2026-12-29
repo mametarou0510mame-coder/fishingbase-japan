@@ -202,3 +202,4 @@
 - 12/27：Instagram の3Dリール 1/6（水）に short-cg-kawa-wakasagi-b（月の目盛りを1月に）。**1/12（火）・1/13（水）の切り抜きは空**。豆知識 No.64〜66 を足した（在庫：豆知識5・コラム17）。
 - 12/27 11時：cg-shiome-yane の書き出し成功（本編 116秒・ショート 34秒と30秒、-24〜-25 LUFS、黒画面・静止・長い無音なし、静止画で全場面を確認）。project-files claude/cg-shiome-yane/ に置き、オーナーに最終チェックを依頼。**go 待ち。go が出たら weekly-slots 2027-01-02 → cg-compress(run_id 52032845892) → long-upload → yt-thumb。**
 - 12/28 定期タスク：cg-kawa-bachi を書き出して最終チェックを依頼、go 待ち。豆知識 No.67〜73 を足した。次のテーマ選びは 12/30（1/6 水の枠）。
+- 12/29 10時：cg-shiome-yane **オーナー go**（「濁った側」を「濁っているほう」に直したら、予約・終了画面・収益化オンまで）。直した版（211577d1）を書き出し中：cg-video run 52421870605。**古い run 52032845892 の動画は使わない。** 成功したら cg-compress(52421870605) → weekly-slots 2027-01-02 → long-upload → yt-thumb → Studio（潮目のスレッドが担当）。
