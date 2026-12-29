@@ -204,4 +204,4 @@
 - 12/27 11時：cg-shiome-yane の書き出し成功（本編 116秒・ショート 34秒と30秒、-24〜-25 LUFS、黒画面・静止・長い無音なし、静止画で全場面を確認）。project-files claude/cg-shiome-yane/ に置き、オーナーに最終チェックを依頼。**go 待ち。go が出たら weekly-slots 2027-01-02 → cg-compress(run_id 52032845892) → long-upload → yt-thumb。**
 - 12/28 定期タスク：cg-kawa-bachi を書き出して最終チェックを依頼、go 待ち。豆知識 No.67〜73 を足した。次のテーマ選びは 12/30（1/6 水の枠）。
 - 12/29 10時：cg-shiome-yane **オーナー go**（「濁った側」を「濁っているほう」に直したら、予約・終了画面・収益化オンまで）。直した版（211577d1）を書き出し中：cg-video run 52421870605。**古い run 52032845892 の動画は使わない。** 成功したら cg-compress(52421870605) → weekly-slots 2027-01-02 → long-upload → yt-thumb → Studio（潮目のスレッドが担当）。
-- 12/29 11時：cg-shiome-yane を YouTube に予約（LVFtc7G1yY4、1/2 18:17 公開、サムネ t1）。終了画面＝cg-nagare（1:47〜最後）を設定ずみ。ショートは 1/3・1/4 の 21:17 に自動で予約される。**残り：収益化オン（自己申告の答えをオーナーにカードで確認中）、公開後の固定コメント（data/sns/yt-comments/cg-shiome-yane.txt）。**
+- 12/29 11時：cg-shiome-yane を YouTube に予約（LVFtc7G1yY4、1/2 18:17 公開、サムネ t1）。終了画面＝cg-nagare（1:47〜最後）を設定ずみ。ショートは 1/3・1/4 の 21:17 に自動で予約される。収益化もオンずみ（自己申告は「該当なし」、オーナーがカードで選択）。**残り：公開後の固定コメント（data/sns/yt-comments/cg-shiome-yane.txt。オーナーの了解待ち）。**
