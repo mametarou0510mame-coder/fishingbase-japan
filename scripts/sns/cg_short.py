@@ -41,19 +41,13 @@ def main():
     plats = sys.argv[sys.argv.index("--platforms") + 1].split(",") if "--platforms" in sys.argv else ["instagram", "youtube"]
     cap = caption(src)
     print(cap)
-    url = f"{SITE}/sns/{vid}.mp4"
-    cover = f"{SITE}/sns/{vid}.jpg"
-    if not reels.wait_url(url):
-        # サイトの更新（Cloudflare）が止まっているときのつなぎ（2026-11-29）：
-        # GitHub に置いた同じ動画を使う。YouTube は手元のファイルから出すので、サイトに関係なく出す
-        raw = "https://raw.githubusercontent.com/mametarou0510mame-coder/fishingbase-japan/main/public/sns"
-        print(f"::warning::動画がサイトに公開されていません。GitHub の URL で投稿します: {url}")
-        url, cover = f"{raw}/{vid}.mp4", f"{raw}/{vid}.jpg"
+    urls = reels.media_urls(vid) if "instagram" in plats else [("", "")]  # YouTube は手元のファイルから出す
+    url, cover = urls[0]
     log = reels.load_log()
     rec = {"slot": "cg-short", "key": slug, "id": vid, "at": reels.now().isoformat(timespec="minutes")}
     failed = False
     try:
-        ig = reels.ig_reel(url, cover, cap, trial=bool(src.get("trial")), feed=not yt_long.is_kawa(slug), key=slug) if "instagram" in plats else None
+        ig = reels.ig_reel(url, cover, cap, trial=bool(src.get("trial")), feed=not yt_long.is_kawa(slug), key=slug, spare=urls[-1]) if "instagram" in plats else None
         if ig:
             rec["instagram"] = ig
             print(f"::notice::instagram ok {ig}")

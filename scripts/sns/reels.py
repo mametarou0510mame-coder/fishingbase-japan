@@ -467,10 +467,46 @@ def wait_url(url, minutes=15):
     return False
 
 
-def ig_reel(video_url, cover_url, caption, trial=False, feed=True, key=None):
-    """key：内容キー（題材）。関所（dedupe.py）で同じ内容キー・同じ1行目の投稿があれば出さずに None"""
+RAW = "https://raw.githubusercontent.com/mametarou0510mame-coder/fishingbase-japan/main/public/sns"
+
+
+def media_urls(vid):
+    """Instagram に渡す (動画, 表紙) の URL を、使う順に返す。GitHub の raw が先、サイトが予備。
+    2026-12-29：サイトの URL を渡した回だけ「2207076（動画処理の失敗）」が出て（12/19・12/29）、raw の回は全部通っていたため"""
+    out = []
+    for _ in range(24):  # raw は push の直後に古い 404 を最長5分おぼえていることがある
+        try:
+            req = urllib.request.Request(f"{RAW}/{vid}.mp4", method="HEAD", headers={"User-Agent": "TsuredokiKansai-SNS/0.1"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                if r.status == 200:
+                    out.append((f"{RAW}/{vid}.mp4", f"{RAW}/{vid}.jpg"))
+                    break
+        except Exception:
+            pass
+        time.sleep(15)
+    site = (f"{SITE}/sns/{vid}.mp4", f"{SITE}/sns/{vid}.jpg")
+    if wait_url(site[0], minutes=1 if out else 15) or not out:
+        out.append(site)
+    return out
+
+
+class MediaError(RuntimeError):
+    """Instagram が動画を処理できなかった（投稿はされていない）"""
+
+
+def ig_reel(video_url, cover_url, caption, trial=False, feed=True, key=None, spare=None):
+    """key：内容キー（題材）。関所（dedupe.py）で同じ内容キー・同じ1行目の投稿があれば出さずに None
+    spare：動画の処理に失敗したとき、もう1回だけ試す (動画, 表紙) の URL（なければ同じ URL）"""
     keys = [key] if isinstance(key, str) else key
-    return dedupe.run("instagram", keys, caption, lambda: _ig_reel(video_url, cover_url, caption, trial, feed), kind="reel")
+
+    def send():
+        try:
+            return _ig_reel(video_url, cover_url, caption, trial, feed)
+        except MediaError as e:  # 公開の前に失敗しているので、もう一度送っても二重にならない
+            print(f"::warning::{e} → もう一度送ります")
+            return _ig_reel(*(spare or (video_url, cover_url)), caption, trial, feed)
+
+    return dedupe.run("instagram", keys, caption, send, kind="reel")
 
 
 def _ig_reel(video_url, cover_url, caption, trial=False, feed=True):
@@ -489,7 +525,7 @@ def _ig_reel(video_url, cover_url, caption, trial=False, feed=True):
         if st.get("status_code") == "FINISHED":
             break
         if st.get("status_code") in ("ERROR", "EXPIRED"):
-            raise RuntimeError(f"Instagram の動画処理に失敗: {st}")
+            raise MediaError(f"Instagram の動画処理に失敗: {st}")
     else:
         raise RuntimeError("Instagram の動画処理が10分以内に終わりませんでした")
     return http("POST", f"{api}/{uid}/media_publish", {"creation_id": c["id"], "access_token": token}).get("id")
@@ -535,17 +571,13 @@ def publish(outdir):
     p = json.load(open(f"{outdir}/post.json", encoding="utf-8"))
     vid = p["id"]
     keys = p.get("keys") or dedupe.legacy_reel_keys(p["slot"], p["key"])
-    url, cover = f"{SITE}/sns/{vid}.mp4", f"{SITE}/sns/{vid}.jpg"
-    if not wait_url(url):
-        # サイトの更新が止まっているときは、GitHub に置いた同じ動画を使う（cg_short.py と同じ。2026-12-22：12/21・12/22 の豆知識リールがこれで出なかった）
-        raw = "https://raw.githubusercontent.com/mametarou0510mame-coder/fishingbase-japan/main/public/sns"
-        print(f"::warning::動画がサイトに公開されていません。GitHub の URL で投稿します: {url}")
-        url, cover = f"{raw}/{vid}.mp4", f"{raw}/{vid}.jpg"
+    urls = media_urls(vid)
+    url, cover = urls[0]
     log = load_log()
     rec = {"slot": p["slot"], "key": p["key"], "id": vid, "at": now().isoformat(timespec="minutes")}
     failed = False
     try:
-        ig = ig_reel(url, cover, discuss.with_yt(p["caption"]), key=keys) if "instagram" in p.get("platforms", ["instagram"]) else None
+        ig = ig_reel(url, cover, discuss.with_yt(p["caption"]), key=keys, spare=urls[-1]) if "instagram" in p.get("platforms", ["instagram"]) else None
         if ig:
             rec["instagram"] = ig
             print(f"::notice::instagram ok {ig}")

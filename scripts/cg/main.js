@@ -9598,11 +9598,11 @@ Object.assign(SHOTS, {
   // 潮位で変わる：k0 クイズ → k1 干潮へ下げて強まる → k2 満潮では弱い・1.3m/s の例 → k3 大潮の干潮で干上がると弱まる → k4 下げ〜干潮
   rg_tide(t, d, s, k) {
     const P = PORTRAIT, tk = (i) => t - (s[`_k${i}`] ?? 99);
-    const lv = k === 0 ? 0.35 : k === 1 ? lerp(0.9, -0.25, ease(tk(1) / 7)) : k === 2 ? (tk(2) < 4 ? 0.9 : lerp(0.9, -0.25, ease((tk(2) - 4) / 2))) : k === 3 ? lerp(-0.25, -0.95, ease(tk(3) / 3)) : -0.25;
+    const lv = k === 0 ? 0.35 : k === 1 ? lerp(0.9, -0.25, ease(tk(1) / (P ? 1.8 : 7))) : k === 2 ? (P ? lerp(-0.25, 0.9, ease(tk(2) / 1.5)) : tk(2) < 4 ? 0.9 : lerp(0.9, -0.25, ease((tk(2) - 4) / 2))) : k === 3 ? lerp(P ? 0.9 : -0.25, -0.95, ease(tk(3) / (P ? 1.6 : 3))) : -0.25;
     const pow = lv > -0.3 ? clamp01((0.95 - lv) / 1.2) : 1 - 0.65 * clamp01((-0.3 - lv) / 0.6);
     rgTop(t + 150, { alpha: 0.3 + 0.7 * pow, speed: 1.2 + 3.2 * pow });
     sfTop.userData.surf.material.uniforms.tide.value = lv;
-    sfTopView(40, 8, 1.0, t);
+    P ? sfTopView(34, 0, 1.5, t) : sfTopView(40, 8, 1.0, t);
     if (k === 0) {
       html += acDim(0.35);
       html += `<div class="big" style="top:${P ? 420 : 200}px;font-size:${P ? 60 : 60}px">クイズ　離岸流が強いのは？</div>`;
@@ -9617,7 +9617,7 @@ Object.assign(SHOTS, {
       <div style="position:absolute;left:${gL + 260}px;top:${gT - 50}px;color:#fff;font-weight:900;font-size:28px;text-shadow:0 2px 6px #000">離岸流の強さ</div>
       <div style="position:absolute;left:${gL + 260}px;top:${gT}px;width:300px;height:44px;background:rgba(6,22,42,.75);border:3px solid #fff;border-radius:12px;overflow:hidden"><div style="width:${(pow * 100).toFixed(0)}%;height:100%;background:linear-gradient(90deg,#4cc3ff,#e3412b)"></div></div>`;
     const st = lv > 0.5 ? ["満潮：砂州が深く沈む", "波が崩れにくく、流れは弱い", "gold"] : lv < -0.6 ? ["砂州が干上がる", "波が崩れる場所が減り、かえって弱まる", "gold"] : ["干潮前後：砂州で波が崩れる", "溝の流れが強まる", "gold ans"];
-    label(SFTp(44, 0.5, 34), st[0], st[1], fadeIn(t, 0.6), st[2], P ? 0 : 420, 60);
+    label(SFTp(P ? 60 : 44, 0.5, P ? 0 : 34), st[0], st[1], fadeIn(t, 0.6), st[2], P ? 0 : 420, 60);
     if (k === 1) rgSrc("MacMahan ほか 2006, Coastal Engineering 53／Bruneau ほか 2014", fadeIn(tk(1), 0.4));
     if (k === 2) {
       html += acCard(`<div style="font-size:30px;font-weight:900;color:#10345a">実測の例（英国の海岸）</div><div style="font-size:28px;font-weight:800;margin-top:8px">干潮前後に<span style="color:#c2410c;font-size:52px">秒速1.3m</span></div>`, fadeIn(tk(2), 4.2), P ? [60, 1150, 960] : [1280, 560, 520]);
@@ -23757,9 +23757,14 @@ Object.assign(SHOTS, {
     const lampA = clamp01((st.nk - 0.6) / 0.3);
     nhBase(st.nk, lampA, T);
     nhMebarus(T, { cx: 4.6, sx: 1.1, h0: Math.max(0.5, st.m - 0.6), h1: st.m + 0.5, n: 9 });
-    nhKasago(0, T, { dy: st.k * 0.35 }); nhKasago(1, T, { dy: st.k * 0.3 });
-    nhLook([7.6, 1.2, 6.6], [3.0, 1.9, -0.5], 46, 5);
+    const gk = nhKasago(0, T, { dy: st.k * 0.35 }); nhKasago(1, T, { dy: st.k * 0.3 });
+    const P = PORTRAIT; // 縦（ショート）：グラフを上、海の中を下に
+    P ? nhLook([7.6, 1.8, 8.8], [4.0, 4.1, -0.5], 52, 5) : nhLook([7.6, 1.2, 6.6], [3.0, 1.9, -0.5], 46, 5);
     ftFlush();
+    if (P) {
+      nwTag(NHp(4.6, nhFloor(4.6, -0.6) + st.m + 0.55, -0.6), "メバル", "", fadeIn(t, 0.6), { dy: -10, border: "#4cc3ff" });
+      if (gk) nwTag(NHp(gk.cx, gk.cy, 0.3), "ガシラ", "", fadeIn(t, 1.0), { dy: 90, border: "#ff8a3d" });
+    }
     const nm = st.nk > 0.85 ? "夜" : hr < 20 && hr > 15.5 ? "夕方（まずめ）" : hr > 27 && hr < 31.5 ? "朝（まずめ）" : "昼";
     html += `<div style="position:absolute;left:70px;top:170px;background:rgba(6,28,48,.85);color:#fff;border-radius:18px;padding:12px 26px;font-weight:900;font-size:42px;border:2px solid rgba(255,255,255,.4)">🕒 ${nwClock(hr)}　<span style="color:#ffd166">${nm}</span></div>`;
     const gx = (h) => 60 + ((h - 14) / 18.5) * 560, gy = (v) => 230 - v * 55;
@@ -23771,7 +23776,7 @@ Object.assign(SHOTS, {
     });
     [[14, "14時"], [18, "18時"], [24, "0時"], [30, "6時"]].forEach(([h, tx]) => (g += `<line x1="${gx(h)}" y1="20" x2="${gx(h)}" y2="236" stroke="#c9d6e2" stroke-width="2"/><text x="${gx(h)}" y="262" font-size="22" text-anchor="middle" font-weight="800" fill="#3a5a78">${tx}</text>`));
     g += `<line x1="60" y1="236" x2="620" y2="236" stroke="#8aa0b4" stroke-width="3"/><text x="0" y="242" font-size="20" font-weight="800" fill="#3a5a78">底</text>`;
-    html += ftCard(false, `<b style="font-size:30px">底からの高さ（模式図）</b> <span style="font-size:24px;font-weight:900;color:#1f6fd1">━ メバル</span> <span style="font-size:24px;font-weight:900;color:#e06a1a">━ ガシラ</span><svg viewBox="0 0 640 270" width="100%">${g}</svg>`, 1, [1180, 150, 680], [60, 1540, 960]);
+    html += ftCard(P, `<b style="font-size:30px">底からの高さ（模式図）</b> <span style="font-size:24px;font-weight:900;color:#1f6fd1">━ メバル</span> <span style="font-size:24px;font-weight:900;color:#e06a1a">━ ガシラ</span><svg viewBox="0 0 640 270" width="100%">${g}</svg>`, 1, [1180, 150, 680], [70, 345, 640]);
     nhNote("時間と高さの変わり方は模式図（数値ではない）。魚の動きはイメージ（魚は大きく表示）");
     rcSrc(k === 0 ? "BE-PAL（根魚釣りのコツ）の解説から" : "");
   },
