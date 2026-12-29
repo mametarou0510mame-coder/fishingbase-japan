@@ -476,5 +476,11 @@
   "kawa": true,
   "publish_at": "2027-01-02T12:17:00+09:00",
   "scheduled": true
+ },
+ "cg-shiome-yane": {
+  "youtube": "LVFtc7G1yY4",
+  "at": "2027-01-02T18:17+09:00",
+  "publish_at": "2027-01-02T18:17:00+09:00",
+  "scheduled": true
  }
 }
