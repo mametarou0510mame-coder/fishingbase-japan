@@ -3,7 +3,8 @@
 #   bash scripts/sns/long_upload_one.sh <slug> <publish_at（RFC3339。空ならすぐ公開）>
 set -eo pipefail
 S="$1"; W="$2"
-git fetch -q --depth 1 origin +long-media:refs/remotes/origin/long-media
+# long-media は動画がたまって大きい。中身は要る物だけ取りに行く（--filter=blob:none。全部取ると20分以上止まることがあった。2026-12-29）
+git fetch -q --depth 1 --filter=blob:none origin +long-media:refs/remotes/origin/long-media
 mkdir -p out
 for f in "$S.jpg" "$S-chapters.txt"; do git show "origin/long-media:$f" > "out/$f" || { echo "::error::long-media に $f がありません"; exit 1; }; done
 # 100MB を超える動画は分割して保存してある（$S.mp4.part-00, -01 …）

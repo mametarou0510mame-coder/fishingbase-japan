@@ -20,9 +20,7 @@ jobs:
   compress:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4 # 履歴ごと全部取ると long-media の動画まで落ちてきて20分以上止まる（2026-12-29）。long-media は下で要る分だけ取る
       - name: Download and compress
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,12 +35,14 @@ jobs:
           echo "::notice::preview $(du -h /tmp/cg/$S-preview.mp4 | cut -f1) at ${VB}k"
           git config user.name "tsuredoki-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git worktree add /tmp/media origin/long-media && cd /tmp/media && git checkout -B long-media
+          git fetch -q --depth 1 --filter=blob:none origin +long-media:refs/remotes/origin/long-media
+          git worktree add --no-checkout --detach /tmp/media origin/long-media && cd /tmp/media
+          git sparse-checkout set --no-cone "/$S*" "/cg/$S*" && git checkout -q -B long-media
           mkdir -p cg && cp /tmp/cg/$S-preview.mp4 cg/
           # 投稿用：元の画質の動画を 90MB ずつに分けて、長尺動画と同じ場所（ブランチの直下）に置く
           rm -f $S.mp4.part-*
           split -b 90M -d -a 2 /tmp/cg/$S.mp4 $S.mp4.part-
           cp /tmp/cg/$S.jpg $S.jpg
           cp /tmp/cg/$S-chapters.txt $S-chapters.txt
-          git add -A && git commit -qm "CG video for upload: $S"
+          git add -A --sparse && git commit -qm "CG video for upload: $S"
           for i in 1 2 3 4 5; do git push origin long-media && exit 0; sleep 15; git pull --rebase origin long-media; done; exit 1
