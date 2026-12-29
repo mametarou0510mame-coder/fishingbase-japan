@@ -35709,7 +35709,7 @@ Object.assign(SHOTS, {
       look(path(SYp(-6, P ? 74 : 44, 34), SYp(-3, P ? 66 : 38, 27), e), SYp(P ? -8 : -5, 0, -1.5), 46);
       imTop(0.55); imFlash((1 - t / 0.3) * 0.5);
       const on = fadeIn(t, (s._k0 ?? 0.6) + 5.2, 0.4);
-      if (t < 5.6) imPop("屋根は、<span style='color:" + IM_Q + "'>どっち側</span>？ 目印は川", W / 2, 195, 96, (t - 0.4) / 0.35); else imPop("<span style='color:" + SY_MUD + "'>濁った側</span>が、屋根", W / 2, 195, 116, (t - 5.8) / 0.35);
+      if (t < 5.6) imPop("屋根は、<span style='color:" + IM_Q + "'>どっち側</span>？ 目印は川", W / 2, 195, 96, (t - 0.4) / 0.35); else imPop("<span style='color:" + SY_MUD + "'>濁っているほう</span>が、屋根", W / 2, 195, 116, (t - 5.8) / 0.35);
       sdTag(SYp(P ? -30 : -34, 3, 0), "川", 1, { fs: 48, bg: "#fff", col: "#10345a" }); sdTag(SYp(-8, 0.5, 1), "屋根", on, { fs: 64, col: SY_MUD }); sdTag(SYp(P ? 12 : 18, 0.5, P ? 16 : 6), "沖", 1, { fs: 44 }); sdTag(SYp(7.6, 0.5, P ? -12 : -11), "潮目の線", fadeIn(t, 2.4, 0.4), { fs: 40 });
     } else {
       const u = t - k1; sySec(T, { mode: 1, fx: -4, adv: 1.8 * T }).sq.visible = true; syG.sq.visible = false;
