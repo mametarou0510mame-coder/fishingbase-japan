@@ -3,7 +3,7 @@
 export type Tool = { href: string; name: string; text: string; icon: "lure" | "reel" | "weight" | "tide" | "print" | "map" | "plan"; ready: boolean };
 
 export const TOOLS: Tool[] = [
-  { href: "/tools/lure/", name: "ルアーの泳ぎシミュレーター", text: "ミノーの形・重さ・糸・風・潮から、泳ぐ層と泳ぎ方を推定して3Dで見せます", icon: "lure", ready: false },
+  { href: "/tools/lure/", name: "ルアーの泳ぎシミュレーター", text: "試作版。ミノーの形・重さ・糸・風・潮から、泳ぐ層と泳ぎ方を推定して3Dで見せます", icon: "lure", ready: true },
   { href: "/tools/reel/", name: "下巻き量の計算", text: "リールと糸を選ぶだけで、下巻きの長さとハンドルの回数がわかる", icon: "reel", ready: true },
   { href: "/tools/weight/", name: "ジグ・オモリの重さ", text: "水深と潮を選ぶだけで、底が取れる重さと着底までの秒数がわかる", icon: "weight", ready: true },
   { href: "/tide/", name: "全国のタイドグラフ", text: "約240地点の潮と、気象庁の実測潮位", icon: "tide", ready: true },

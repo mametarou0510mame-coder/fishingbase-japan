@@ -1,6 +1,5 @@
 .lab {
-  --deep: #05202c; --mid: #0a3a4a; --foam: #eefaf9; --mist: #a5c7cd; --hair: #ffffff24; --hot: #ff5a3c;
-  --num: var(--font-num, "Barlow Condensed"), "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --deep: var(--bg); --mid: var(--sand); --foam: var(--ink); --mist: var(--muted); --hair: var(--line); /* --hot と --num はサイト共通（globals.css） */
   background: var(--deep); color: var(--foam); color-scheme: dark; margin: -20px -16px 0; display: grid; grid-template-columns: minmax(0, 1fr); overflow: clip;
 }
 .lab * { min-width: 0; }
@@ -88,6 +87,7 @@
 .note a { color: inherit; }
 .lab button:focus-visible, .lab input:focus-visible, .lab summary:focus-visible, .compass svg:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+@media (max-width: 480px) { .read dd { white-space: nowrap; } .read dd small { font-size: 0.68rem; margin-left: 1px; } }
 @media (min-width: 900px) {
   .lab { grid-template-columns: minmax(0, 1fr) 372px; grid-template-rows: 500px auto 1fr; margin: 0; border-radius: 16px; }
   .stage { position: relative; height: auto; grid-column: 1; }

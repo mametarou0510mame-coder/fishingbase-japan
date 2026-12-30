@@ -98,6 +98,22 @@ with sync_playwright() as p:
         pg.screenshot(path=f"shots/tools-{name}.png")
         ok(not errs, f"{name} 画面のエラーなし {errs[:3]}")
         ctx.close()
+    # ルアーの泳ぎシミュレーター：型と重さを変えると答えの数字が変わる（3Dが出ない環境でも数字は動く）
+    for name, vp in (("m", {"width": 390, "height": 844}), ("d", {"width": 1280, "height": 900})):
+        pg = b.new_page(viewport=vp)
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        pg.goto(BASE + "/tools/lure/")
+        pg.wait_for_timeout(2500)
+        num = lambda: pg.locator("main strong").first.inner_text()
+        before = num()
+        pg.click("main button:has-text('ディープ')")
+        pg.wait_for_timeout(800)
+        ok(num() != before, f"ルアー {name} 型を変えると深さが変わる（{before!r} → {num()!r}）")
+        ok(pg.evaluate("document.documentElement.scrollWidth") <= vp["width"], f"ルアー {name} 横にはみ出さない")
+        ok(not errs, f"ルアー {name} 画面のエラーなし {errs[:3]}")
+        pg.screenshot(path=f"shots/lure-{name}.png")
+        pg.close()
     # メニュー・ツールのリンク先がすべてある
     pg = b.new_page()
     pg.goto(BASE + "/tools/")
