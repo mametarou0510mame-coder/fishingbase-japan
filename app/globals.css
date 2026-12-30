@@ -711,7 +711,10 @@ body.app-mode main.wrap { max-width: none; padding: 0; margin: 0; }
 .catch-body { flex: 1; min-width: 0; }
 .catch-body .aq-card-actions { flex-direction: row; flex-wrap: wrap; margin: 6px 0 0; gap: 10px; align-items: center; }
 /* 地図のタイルだけ暗い水中の色に寄せる（点の色は変えない） */
-.fa-map .leaflet-tile-pane { filter: invert(1) hue-rotate(170deg) brightness(.8) saturate(.7) sepia(.12); }
+.fa-map .leaflet-tile-pane { filter: grayscale(1) brightness(.6) contrast(2) invert(1) brightness(.62) sepia(1) hue-rotate(150deg) saturate(2.2); }
 .fa-map.leaflet-container { background: #0c4c5e; }
 .fa .leaflet-control-attribution { background: rgba(5, 32, 44, .8); color: var(--muted); }
 .fa .leaflet-control-attribution a { color: var(--sea-2); }
+.fa .leaflet-bar a { background: var(--ink); color: var(--bg); }
+.fa-type { color: #fff; }
+.fa-pad h2 { border: 0; padding: 0; }
