@@ -6,7 +6,7 @@
   --bg: #05202c;       /* 地 */
   --card: #072a38;     /* 面（小窓・横の欄・固定の見出し） */
   --sand: #0a3a4a;     /* 面（押せる所・表の見出し） */
-  --water: #1c7587;    /* 水面 */
+  --water: #1a6a7b;    /* 水面 */
   --ink: #eefaf9;
   --muted: #a5c7cd;
   --line: #ffffff24;
@@ -28,7 +28,7 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: linear-gradient(var(--water), #0c4c5e 170px, var(--bg) 520px) no-repeat var(--bg);
+  background: linear-gradient(var(--water), #0c4c5e 120px, var(--bg) 520px) no-repeat var(--bg);
   color: var(--ink);
   font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", system-ui, sans-serif;
   line-height: 1.8;
@@ -647,7 +647,7 @@ body.app-mode main.wrap { max-width: none; padding: 0; margin: 0; }
 .tv-now-grid div { border-top: 1px solid var(--line); padding: 8px 0; }
 .tv-now-grid dt { font-size: 0.7rem; color: rgba(255, 255, 255, .8); }
 .tv-now-grid dd { margin: 0; font: 600 1.7rem/1.2 var(--num); }
-.tv-now-grid small { font-size: 0.72rem; font-weight: 600; }
+.tv-now-grid small { font: 400 0.76rem "Hiragino Sans", "Noto Sans JP", sans-serif; margin-left: 2px; }
 .tv-dev { color: #ffd08a; }
 .tv-nav { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .tv-nav button { border: 0; background: var(--sand); color: var(--ink); border-radius: 22px; min-width: 44px; height: 44px; font-size: 1.2rem; cursor: pointer; }
