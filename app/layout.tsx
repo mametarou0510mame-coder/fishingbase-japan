@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import SocialFollow from "@/app/components/SocialFollow";
-import { Dela_Gothic_One } from "next/font/google";
+import { Barlow_Condensed, Dela_Gothic_One } from "next/font/google";
 import Logo from "@/app/components/Logo";
 import SiteNav from "@/app/components/SiteNav";
 import PwaRegister from "@/app/components/PwaRegister";
@@ -10,6 +10,8 @@ import "./globals.css";
 
 // ロゴと大見出し用の看板風ゴシック（本文は端末標準のゴシック）
 const display = Dela_Gothic_One({ weight: "400", preload: false, display: "swap", variable: "--font-display" });
+// 大きく見せる数字用の細長い書体
+const num = Barlow_Condensed({ weight: ["500", "600"], subsets: ["latin"], display: "swap", variable: "--font-num" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -35,12 +37,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#10345A",
+  themeColor: "#1c7587",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja" className={display.variable}>
+    <html lang="ja" className={`${display.variable} ${num.variable}`}>
       {SITE.adsenseClient && (
         <head>
           <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`} crossOrigin="anonymous" />
@@ -55,9 +57,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <SiteNav />
           </div>
-          <svg className="header-wave" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0 H1200 V8 C1100 20 1000 20 900 10 S700 0 600 10 S400 22 300 12 S100 2 0 12 Z" />
-          </svg>
         </header>
         <main className="wrap">{children}</main>
         <footer className="site-footer">

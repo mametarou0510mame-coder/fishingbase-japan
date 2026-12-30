@@ -247,8 +247,8 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
                 {/* 夜の帯・まずめ */}
                 {d.sun && (
                   <>
-                    <rect x={x0} y={top} width={d.sun.rise * PX} height={ROWS.tide} fill="var(--sea)" opacity={0.08} />
-                    <rect x={x0 + d.sun.set * PX} y={top} width={(24 - d.sun.set) * PX} height={ROWS.tide} fill="var(--sea)" opacity={0.08} />
+                    <rect x={x0} y={top} width={d.sun.rise * PX} height={ROWS.tide} fill="var(--night)" opacity={0.3} />
+                    <rect x={x0 + d.sun.set * PX} y={top} width={(24 - d.sun.set) * PX} height={ROWS.tide} fill="var(--night)" opacity={0.3} />
                     <rect x={x0 + (d.sun.rise - 1.5) * PX} y={top} width={3 * PX} height={ROWS.tide} fill="var(--glow)" opacity={0.16} />
                     <rect x={x0 + (d.sun.set - 1.5) * PX} y={top} width={3 * PX} height={ROWS.tide} fill="var(--glow)" opacity={0.16} />
                   </>
@@ -350,7 +350,7 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
             <polyline
               points={obs.pts.map((p) => `${(p.h * PX).toFixed(1)},${y(p.cm).toFixed(1)}`).join(" ")}
               fill="none"
-              stroke="#f08a24"
+              stroke="#ffa04a"
               strokeWidth={2}
               strokeLinejoin="round"
             >
@@ -361,7 +361,7 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
             <g>
               <line x1={nowX} y1={top} x2={nowX} y2={H} stroke="var(--float)" strokeWidth={1.6} />
               <rect x={nowX - 16} y={top + 2} width={32} height={15} rx={7.5} fill="var(--float)" />
-              <text x={nowX} y={top + 13} fontSize={10} textAnchor="middle" fill="#fff" fontWeight={800}>
+              <text x={nowX} y={top + 13} fontSize={10} textAnchor="middle" fill="#05202c" fontWeight={800}>
                 いま
               </text>
             </g>
@@ -563,7 +563,7 @@ export default function ShioBoard({ spotName, spotType, days: allDays, tips, rec
         </li>
         {obs && isToday && (
           <li>
-            <i style={{ background: "#f08a24", height: 3 }} />
+            <i style={{ background: "#ffa04a", height: 3 }} />
             {obs.near ? `実測潮位（今日・近くの${obs.name}の観測から推定）` : "実測潮位（今日）"}
           </li>
         )}

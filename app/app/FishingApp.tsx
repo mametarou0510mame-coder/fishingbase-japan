@@ -179,7 +179,7 @@ export default function FishingApp() {
       }).addTo(m);
       Lf.control.zoom({ position: "topright" }).addTo(m);
       for (const s of spots) {
-        const mk = Lf.circleMarker([s.lat, s.lon], { radius: 9, color: "#fff", weight: 2, fillColor: TYPE_COLOR[s.type] ?? "#10345A", fillOpacity: 0.95 }).addTo(m);
+        const mk = Lf.circleMarker([s.lat, s.lon], { radius: 9, color: "#fff", weight: 2, fillColor: TYPE_COLOR[s.type] ?? "#1c7587", fillOpacity: 0.95 }).addTo(m);
         mk.bindTooltip(s.name, { direction: "top", offset: [0, -8] });
         mk.on("click", () => open(s.slug, true));
       }

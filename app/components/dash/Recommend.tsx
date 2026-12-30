@@ -75,7 +75,7 @@ export default function Recommend({ dates, spots }: { dates: string[]; spots: Re
               <span className={`tone ${grade.tone}`} title={grade.label}>{grade.mark}</span>
               <div>
                 <Link href={s.href}>{s.name}</Link>
-                <p className="rc-time">{windows.map((w) => `${w.from}〜${w.to}時`).join("、")}</p>
+                <p className="rc-time">{windows.map((w) => <span key={w.from}>{w.from}–{w.to}<small>時</small></span>)}</p>
                 <p>
                   {[s.area, d.wind != null && `風${d.wind}m`, d.wave != null && `波${d.wave.toFixed(1)}m`].filter(Boolean).join("・")}
                 </p>

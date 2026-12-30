@@ -7,8 +7,8 @@ type Data = { run: string; stepHours: number; ws: (number | null)[]; wd: (number
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 const DIR = ["北", "北北東", "北東", "東北東", "東", "東南東", "南東", "南南東", "南", "南南西", "南西", "西南西", "西", "西北西", "北西", "北北西"];
-const windColor = (v: number | null) => (v == null ? "#9aa8b5" : v >= 10 ? "#c62828" : v >= 7 ? "#e08a00" : v >= 4 ? "#1f6fb2" : "#2e9e5b");
-const waveColor = (v: number | null) => (v == null ? "#9aa8b5" : v >= 2 ? "#c62828" : v >= 1.2 ? "#e08a00" : "#10345a");
+const windColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 10 ? "var(--float)" : v >= 7 ? "var(--glow)" : v >= 4 ? "var(--sea-2)" : "var(--ink)");
+const waveColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 2 ? "var(--float)" : v >= 1.2 ? "var(--glow)" : "var(--ink)");
 
 export default function MarineTable({ code }: { code: string }) {
   const [d, setD] = useState<Data | null>(null);

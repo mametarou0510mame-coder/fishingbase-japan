@@ -15,6 +15,16 @@ export const dayName = (date: string, today: string) => {
   return { label: n === 0 ? "今日" : n === 1 ? "明日" : `${WEEK[wd]}曜`, md: `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`, wd };
 };
 
+const Hours = ({ list }: { list: { from: number; to: number }[] }) =>
+  list.map((w) => (
+    <span key={w.from}>
+      {w.from}
+      <i>–</i>
+      {w.to}
+      <small>時</small>
+    </span>
+  ));
+
 // 選んだ地点の、潮・ねらい目・風・波
 export default function PointPanel({ point, nowH }: { point: Point; nowH: number }) {
   const today = jstToday();
@@ -36,6 +46,8 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
   const left = isToday ? day.windows.filter((w) => w.to > nowH) : day.windows;
   // 今日は、残っているねらい目の点数で印を付ける
   const aim = day.grade.tone !== "stop" && isToday && left.length ? gradeOfScore(Math.max(...left.map((w) => w.score))) : day.grade;
+  // 今日の分が終わったら、次に狙える日の最初の時間を見せる
+  const next = days.find((d) => d.date > day.date && d.grade.tone !== "stop" && d.windows.length);
   return (
     <>
       <header className="pp-head">
@@ -45,6 +57,35 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
         </div>
         <FavoriteButton slug={point.id} name={point.name} />
       </header>
+
+      <div className="pp-aim">
+        {day.grade.tone === "stop" || day.score == null ? (
+          <>
+            <p>{dayName(day.date, today).label}の{point.kind === "spot" ? "釣り場" : "海"}</p>
+            <strong className="word">{day.grade.label}</strong>
+          </>
+        ) : left.length ? (
+          <>
+            <p>
+              ねらい目 <span className={`tone ${aim.tone}`}>{aim.mark}</span> <small>{[...new Set(left.flatMap((w) => w.reasons))].join("・")}</small>
+            </p>
+            <strong>
+              <Hours list={left} />
+            </strong>
+          </>
+        ) : (
+          <>
+            <p>{isToday && day.windows.length ? "今日のねらい目は過ぎました" : "目立つねらい目はありません"}</p>
+            {next ? (
+              <strong>
+                <small className="when">次は{dayName(next.date, today).label}</small>
+                <Hours list={next.windows.slice(0, 1)} />
+              </strong>
+            ) : null}
+          </>
+        )}
+      </div>
+      {day.safety.level > 0 && <p className="pp-warn">⚠ {day.safety.reasons.slice(0, 2).join("、")}</p>}
 
       <div className="pp-days" role="group" aria-label="日付">
         {days.map((d) => {
@@ -62,21 +103,6 @@ export default function PointPanel({ point, nowH }: { point: Point; nowH: number
       </div>
 
       <PointChart days={point.days} day={day} nowH={isToday ? nowH : null} />
-
-      <p className="pp-aim">
-        <span className={`tone ${aim.tone}`}>{aim.mark}</span>
-        {day.grade.tone === "stop" || day.score == null ? (
-          <b>{day.grade.label}</b>
-        ) : left.length ? (
-          <span>
-            <b>ねらい目 {left.map((w) => `${w.from}〜${w.to}時`).join("、")}</b>
-            <small>{[...new Set(left.flatMap((w) => w.reasons))].join("・")}</small>
-          </span>
-        ) : (
-          <span>{isToday && day.windows.length ? "今日のねらい目は過ぎました" : "目立つねらい目はありません"}</span>
-        )}
-      </p>
-      {day.safety.level > 0 && <p className="pp-warn">⚠ {day.safety.reasons.slice(0, 2).join("、")}</p>}
 
       <div className="pp-two">
         <section>

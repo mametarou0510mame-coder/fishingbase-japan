@@ -57,7 +57,7 @@ export default function TidePicker({ items, regions }: { items: PickItem[]; regi
         {near && <ul style={{ marginTop: 8 }}>{near.map((n) => chip(n.item, `${n.km < 10 ? n.km.toFixed(1) : Math.round(n.km)}km`))}</ul>}
       </div>
       <p className="small tv-k">
-        <span className="tv-obs-dot" style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#f08a24" }} /> は実測潮位も見られる地点です。
+        <span className="tv-obs-dot" style={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", background: "#ffa04a" }} /> は実測潮位も見られる地点です。
       </p>
       {regions.map((r) => {
         const list = items.filter((s) => r.prefs.includes(s.pref));

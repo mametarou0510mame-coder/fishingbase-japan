@@ -6,10 +6,10 @@
 .depth { display: flex; align-items: center; gap: 14px; }
 .depth input[type="range"] { flex: 1; min-width: 0; height: 44px; accent-color: var(--sea-2); }
 
-.result { position: sticky; bottom: calc(8px + var(--tabbar-h, 0px)); display: grid; grid-template-columns: 116px 1fr; gap: 8px 14px; align-items: center; padding: 10px 14px; border: 1.5px solid var(--sea); border-radius: 14px; background: var(--card); box-shadow: 0 4px 18px rgba(0, 20, 40, 0.16); }
+.result { position: sticky; bottom: calc(8px + var(--tabbar-h, 0px)); display: grid; grid-template-columns: 116px 1fr; gap: 8px 14px; align-items: center; padding: 10px 14px; border-radius: 16px; background: linear-gradient(#0f5a6e, #083443); box-shadow: 0 6px 24px rgba(0, 10, 16, 0.5); }
 .answer p { margin: 0; line-height: 1.45; }
 .label { font-size: 0.85rem; color: var(--muted); }
-.big b { font-size: 2.1rem; line-height: 1.1; color: var(--sea); font-variant-numeric: tabular-nums; }
+.big b { font: 600 3.2rem/1.2 var(--num); color: var(--sea); font-variant-numeric: tabular-nums; }
 .mid { font-size: 1.1rem; font-weight: 700; }
 .facts { font-size: 0.92rem; }
 .warn { color: var(--float); }

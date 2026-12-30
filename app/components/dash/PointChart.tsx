@@ -100,10 +100,11 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
         >
           <defs>
             <linearGradient id={grad} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--sea-2)" stopOpacity=".32" />
-              <stop offset="1" stopColor="var(--sea-2)" stopOpacity=".04" />
+              <stop offset="0" stopColor="#1c7587" />
+              <stop offset="1" stopColor="#083443" />
             </linearGradient>
           </defs>
+          <path d={`${line}L${x(24)},${base}L${x(0)},${base}Z`} fill={`url(#${grad})`} />
           {day.sun && (
             <>
               <rect x={x(0)} y={TOP} width={x(day.sun.rise) - x(0)} height={PLOT} className="pc-night" />
@@ -127,7 +128,6 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
               </text>
             </g>
           ))}
-          <path d={`${line}L${x(24)},${base}L${x(0)},${base}Z`} fill={`url(#${grad})`} />
           <path d={line} className="pc-line" />
           {marks.map((m) => (
             <g key={`${m.hi}${m.time}`}>
