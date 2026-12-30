@@ -673,9 +673,9 @@ body.app-mode main.wrap { max-width: none; padding: 0; margin: 0; }
 .tv-hover { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 2; opacity: .6; }
 .tv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; padding: 0; margin: 2px 0; font-size: 0.75rem; color: var(--muted); }
 .tv-legend i { display: inline-block; width: 16px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2.5px solid; }
-.tv-l-pred { border-color: var(--sea-2); }
-.tv-l-obs { border-color: #ffa04a; }
-.tv-l-corr { border-color: #ffa04a; border-top-style: dashed !important; }
+.tv-legend .tv-l-pred { border-color: var(--sea-2); }
+.tv-legend .tv-l-obs { border-color: #ffa04a; }
+.tv-legend .tv-l-corr { border-color: #ffa04a; border-top-style: dashed !important; }
 .tv-l-night { border-top: 8px solid var(--night) !important; opacity: .5; }
 .tv-hl { margin: 2px 2px 6px; }
 .tv-pick { display: grid; gap: 10px; }
