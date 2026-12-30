@@ -9312,11 +9312,13 @@
    "keys": [
     "short-cg-shiodomari-b"
    ],
-   "state": "posting",
+   "state": "done",
    "at": "2026-12-31T01:19+09:00",
    "kind": "short",
    "line": "潮が速い時と止まる時、ジグはどう沈む？【ツレドキ関西】 #Shorts",
-   "run": "52782335124"
+   "run": "52782335124",
+   "id": "l8oxRix2fxQ",
+   "done_at": "2026-12-31T01:19+09:00"
   }
  ]
 }
