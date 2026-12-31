@@ -123,10 +123,11 @@ def test_morning_neta_one_a_day_and_only_with_go(env, tmp_path):
     env.setenv("THREADS_TOKEN", "t")
     (tmp_path / "content/threads").mkdir(parents=True)
     (tmp_path / "content/threads/neta.json").write_text(json.dumps(
-        [{"id": "a", "text": "未承認"}, {"id": "b", "text": "一つ目", "go": True}, {"id": "c", "text": "二つ目", "go": True}]))
+        [{"id": "a", "text": "未承認"}, {"id": "b", "text": "一つ目", "go": "2027-01-02"}, {"id": "c", "text": "二つ目", "go": "2027-01-03"}]))
     env.chdir(tmp_path)
     assert post.compose_next_neta(at("2027-01-02T00:10")) is None  # 夜中の公開では出さない
     assert post.compose_next_neta(at("2027-01-02T12:10")) is None
+    assert post.compose_next_neta(at("2027-01-01T08:40")) is None  # go の日より前は出さない
     p = post.compose_next_neta(at("2027-01-02T07:45"))
     assert p["threads"] == "一つ目" and post.publish(p) == []
     assert calls[0][1]["topic_tag"] == "釣り"

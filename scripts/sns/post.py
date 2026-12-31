@@ -3,7 +3,7 @@
 
   python post.py compose <mode> <outdir>  … 投稿文を作る（mode: auto / tomorrow / weekend / catches）
   python post.py compose neta:<id> <outdir>  … content/threads/neta.json のネタ1本（Threads だけ。オーナーの go が出たものだけ）
-  python post.py compose neta <outdir>       … 朝のネタ枠：neta.json の "go": true のうち、まだ出していない先頭の1本（7〜11時台だけ・1日1本）
+  python post.py compose neta <outdir>       … 朝のネタ枠：neta.json の "go" の日が来たもののうち、まだ出していない先頭の1本（7〜11時台だけ・1日1本）
   python post.py publish <outdir>         … キーが設定されているSNSに投稿する（未設定なら何もしない）
   python post.py check                    … Threads の鍵が使えるかだけ確かめる（投稿しない）
 
@@ -257,7 +257,7 @@ def compose_neta(nid):
 
 
 def compose_next_neta(t):
-    """朝の枠。オーナーの go（"go": true）が出たネタを、並び順に1日1本だけ"""
+    """朝の枠。オーナーの go が出たネタ（"go" に出してよい日）を、その日以降に並び順で1日1本だけ"""
     if not 7 <= t.hour < 12:
         return None
     day = f"neta-day-{t.strftime('%Y-%m-%d')}"
@@ -265,7 +265,7 @@ def compose_next_neta(t):
     if day in used:
         return None
     for x in json.load(open("content/threads/neta.json", encoding="utf-8")):
-        if x.get("go") and f"neta-{x['id']}" not in used:
+        if x.get("go") and x["go"] <= day[9:] and f"neta-{x['id']}" not in used:
             return {"threads": x["text"], "keys": [f"neta-{x['id']}", day]}
     return None
 

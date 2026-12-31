@@ -36,6 +36,6 @@ https://github.com/mametarou0510mame-coder/fishingbase-japan/settings/secrets/ac
 ## 朝のネタ枠（Threads だけ）
 
 - 毎朝のコラムの公開（Deploy site）が終わると動き、7〜11時台だけ、`content/threads/neta.json` の先頭から1日1本を出す。
-- 出すのは `"go": true` が付いたネタだけ。オーナーの go が出たものに付ける。付いていなければ何も出ない。
+- 出すのは `"go": "2027-01-02"` のように出してよい日が付き、その日が来たネタだけ。オーナーの go が出たものに付ける。付いていなければ何も出ない。
 - 止めるときは `"go"` を消す。コラムの公開が無い日は出ない。
 - Threads の投稿には、トピック「釣り」を付ける。断られたらトピックなしで出す。
