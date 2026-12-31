@@ -482,5 +482,11 @@
   "at": "2027-01-02T18:17+09:00",
   "publish_at": "2027-01-02T18:17:00+09:00",
   "scheduled": true
+ },
+ "cg-chakutei": {
+  "youtube": "W436H_HrpTE",
+  "at": "2027-01-06T18:17+09:00",
+  "publish_at": "2027-01-06T18:17:00+09:00",
+  "scheduled": true
  }
 }
