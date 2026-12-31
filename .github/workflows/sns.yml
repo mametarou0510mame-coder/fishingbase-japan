@@ -1,27 +1,28 @@
 name: SNS auto post
 
-# 自動投稿（Instagram・Threads・X）。キーが未設定のSNSには投稿せず、下書き（sns-media ブランチの draft.md）だけを作る。
-#  毎朝 6:40  今日のねらい目TOP3（Instagram画像・Threads・X）
-#  毎夕 18:30 今日の釣果ハイライト（Threads・X）
-#  金曜 20:00 週末の釣り予報（Instagram画像・Threads・X）
+# Threads・X の自動投稿（scripts/sns/post.py）。キーが未設定のSNSには投稿しない。手順は docs/setup/threads-x.md
+#   昼（12〜17時台）最新の釣果まとめ ／ 夜（18〜23時台）明日のねらい目（金曜は週末の釣り予報）
+# GitHub の定時実行は5〜19時間遅れるため、Claude の予定タスクが起動する「Instagram images」が終わったら動く。
+# 同じ内容は関所（dedupe.py）が止めるので、何回動いても1回しか出ない。
 on:
+  workflow_run:
+    workflows: ["Instagram images"]
+    types: [completed]
   schedule:
-    - cron: "40 21 * * *" # 06:40 JST
-    - cron: "30 9 * * *" # 18:30 JST
-    - cron: "0 11 * * 5" # 金曜 20:00 JST
+    - cron: "0 11 * * 5" # 週1回、Threads のトークンを延長するだけ（投稿はしない）
   workflow_dispatch:
     inputs:
       mode:
-        description: "morning / evening / weekend"
+        description: "auto / tomorrow / weekend / catches"
         required: true
-        default: morning
+        default: auto
       publish:
-        description: "true で投稿する（false は下書きだけ）"
+        description: "true で投稿する（false は投稿文を作って見るだけ）"
         required: true
         default: "false"
 
 permissions:
-  contents: write
+  contents: write # 関所が data/sns/posted.json に記録する
 
 concurrency:
   group: sns
@@ -29,64 +30,32 @@ concurrency:
 
 jobs:
   post:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Decide mode
-        id: mode
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "mode=${{ github.event.inputs.mode }}" >> $GITHUB_OUTPUT
-            echo "publish=${{ github.event.inputs.publish }}" >> $GITHUB_OUTPUT
-          else
-            case "${{ github.event.schedule }}" in
-              "40 21 * * *") echo "mode=morning" >> $GITHUB_OUTPUT ;;
-              "30 9 * * *") echo "mode=evening" >> $GITHUB_OUTPUT ;;
-              "0 11 * * 5") echo "mode=weekend" >> $GITHUB_OUTPUT ;;
-            esac
-            echo "publish=true" >> $GITHUB_OUTPUT
-          fi
-      - name: Install fonts and Pillow
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra > /dev/null
-          pip install --quiet pillow
+        with:
+          ref: main
       - name: Compose
-        run: python scripts/sns/post.py compose ${{ steps.mode.outputs.mode }} /tmp/sns
-      - name: Save image and draft to sns-media branch
-        id: media
-        run: |
-          [ -f /tmp/sns/post.json ] || exit 0
-          IMG=$(python -c "import json;print(json.load(open('/tmp/sns/post.json'))['image'])")
-          git config user.name "tsuredoki-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin sns-media || true
-          if git rev-parse --verify origin/sns-media >/dev/null 2>&1; then
-            git worktree add /tmp/media origin/sns-media
-            cd /tmp/media && git checkout -B sns-media
-          else
-            git worktree add --detach /tmp/media && cd /tmp/media && git checkout --orphan sns-media && git rm -rf . -q || true
-          fi
-          cp /tmp/sns/$IMG /tmp/sns/draft.md /tmp/media/
-          # 古い画像は新しい順に30枚だけ残す
-          ls -1t /tmp/media/*.jpg 2>/dev/null | tail -n +31 | xargs -r rm -f
-          git add -A && git commit -qm "sns media $IMG" && git push -f origin sns-media
-          echo "url=https://raw.githubusercontent.com/${{ github.repository }}/sns-media/$IMG" >> $GITHUB_OUTPUT
-      - name: Publish
-        if: steps.mode.outputs.publish == 'true' && steps.media.outputs.url != ''
         env:
+          MODE: ${{ github.event.inputs.mode || 'auto' }}
+        run: python scripts/sns/post.py compose "$MODE" /tmp/sns
+      - name: Publish
+        if: github.event_name == 'workflow_run' || github.event.inputs.publish == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
           THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
-          # Instagram はリール動画の定期投稿（sns-reels.yml）に任せるため、ここでは投稿しない
           X_API_KEY: ${{ secrets.X_API_KEY }}
           X_API_SECRET: ${{ secrets.X_API_SECRET }}
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
-        run: python scripts/sns/post.py publish /tmp/sns "${{ steps.media.outputs.url }}"
+        run: python scripts/sns/post.py publish /tmp/sns
 
   # Threads のトークンは60日で切れるため、週1回延長する（GH_PAT があるときだけ、シークレットを書き換える）
   refresh-threads-token:
-    if: github.event.schedule == '0 11 * * 5'
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     steps:
       - name: Refresh

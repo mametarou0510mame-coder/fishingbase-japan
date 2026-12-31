@@ -35,4 +35,4 @@ jobs:
         env:
           DEDUPE_LOCAL: "1"
           DEDUPE_LIVE: "0"
-        run: python -m pytest -q tests/test_dedupe.py
+        run: python -m pytest -q tests/test_dedupe.py tests/test_post.py

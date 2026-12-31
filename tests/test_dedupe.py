@@ -209,7 +209,7 @@ def glob_py():
 
 
 def test_every_sender_goes_through_the_gate():
-    """Instagram・YouTube に投稿する API（media_publish・videos のアップロード）を呼ぶ関数は、関所（dedupe.run）から呼ばれる"""
+    """Instagram・YouTube・Threads・X に投稿する API（media_publish・videos のアップロードなど）を呼ぶ関数は、関所（dedupe.run）から呼ばれる"""
     import re
     senders = {
         "scripts/sns/reels.py": ["_ig_reel", "_yt_short"],
@@ -217,10 +217,10 @@ def test_every_sender_goes_through_the_gate():
         "scripts/sns/ig_images.py": ["_publish"],
         "scripts/sns/ig_carousel.py": ["_post"],
         "scripts/sns/ig_single.py": ["_post"],
-        "scripts/sns/post.py": ["_post_instagram"],
+        "scripts/sns/post.py": ["_post_threads", "_post_x"],
         "scripts/sns/yt_long.py": ["upload"],
     }
-    pat = re.compile(r"media_publish|upload/youtube/v3/videos\?")
+    pat = re.compile(r"media_publish|threads_publish|api\.x\.com/2/tweets|upload/youtube/v3/videos\?")
     for f in glob_py():
         src = open(f, encoding="utf-8").read()
         if not pat.search(src):
