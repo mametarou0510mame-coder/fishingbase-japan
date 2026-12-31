@@ -80,10 +80,12 @@ jobs:
           S=${{ matrix.slug }}
           git config user.name "tsuredoki-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch -q origin long-media
-          git worktree add /tmp/media origin/long-media && cd /tmp/media && git checkout -B long-media
+          # long-media は大きい。全部取ると40分以上止まることがあった（2026-12-31）。要る所だけ取る（cg-compress.yml と同じ）
+          git fetch -q --depth 1 --filter=blob:none origin +long-media:refs/remotes/origin/long-media
+          git worktree add --no-checkout --detach /tmp/media origin/long-media && cd /tmp/media
+          git sparse-checkout set --no-cone "/preview/$S.*" && git checkout -q -B long-media
           mkdir -p preview && cp $GITHUB_WORKSPACE/out/$S.mp4 $GITHUB_WORKSPACE/out/$S.jpg preview/
-          git add -A && git commit -qm "short preview: $S"
+          git add -A --sparse && git commit -qm "short preview: $S"
           for i in 1 2 3 4 5; do git push origin long-media && exit 0; sleep 15; git pull --rebase origin long-media; done; exit 1
       - uses: actions/upload-artifact@v4
         with:
