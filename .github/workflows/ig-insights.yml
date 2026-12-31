@@ -23,4 +23,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add data/sns/ig-insights.json && git commit -qm "Instagram インサイトの記録" || exit 0
-          for i in 1 2 3 4 5; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done
+          git push
