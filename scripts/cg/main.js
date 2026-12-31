@@ -36149,6 +36149,290 @@ Object.assign(SHOTS, {
     }
   },
 });
+// =====================================================================
+// 【見える化】狙いどおりに落ちたのに、なぜルアーはそこにいない？（cg-chakutei、ct_*）2026-12-31。型は「リプレイ判定」（同じ1投を、上と海の中から時計つきで見直し、2投目で直す）。
+// 台本 docs/strategy/scripts/cg-chakutei.md（第2版）。事実は docs/research/fish-knowledge.md「投げたルアー・仕掛けの横のずれ」。4m・20秒は簡単な計算の例。
+// 部品：ctUW（深さ10mの海の中。dp の岩を隠して沈み根 ctRoot を1つ置く）・ctSurf（海面。沈み根の影 ctShade つき）・ctFoam（泡のかたまり。どの海面にも置ける）・
+//   ctSplash（着水のしぶきと輪）・ctWorm（ジグヘッド＋ワーム、rlHit で針に掛けられる）・ctUpDown（上＝海面／下＝海の中の2分割。下は被写界深度つき）・ctMeas（長さの線）。
+// 画面の決まり：岸から沖を見た向き。潮は左から右（＋x）。沈み根は x=-2、1投目は (-2) に着水して (+2) に着底、2投目は (-6) に着水して根のそば。
+// =====================================================================
+const CT_RX = -2, CT_D = 10, CT_Z = 0.55, CT_COL = "#ffd23f";
+let ctG = null;
+function ctBuild() {
+  if (ctG) return ctG;
+  const g = {}, reg = (o) => { o.visible = false; extras.push(o); return o; };
+  // 沈み根：dp の岩を写して1つのかたまりに
+  g.rocks = dpGrp.children.filter((c) => DP_ROCKS.some(([, x, , , ry], i) => Math.abs(c.position.x - x) < 1e-6 && Math.abs(c.position.z - DP_ROCKS[i][2]) < 1e-6 && Math.abs(c.rotation.y - ry) < 1e-6));
+  g.root = reg(new THREE.Group()); dpGrp.add(g.root);
+  const src = (id) => g.rocks[DP_ROCKS.findIndex((r) => r[0] === id)];
+  // [種類, 中心x, 中心z, 横幅 m, 回す角, 沈める割合]
+  [["r0", -0.15, -1.35, 2.5, 0.5, 0.1], ["r1", -1.25, -0.75, 1.35, 2.1, 0.15], ["r2", 0.95, -0.75, 1.5, 1.2, 0.12], ["r3", 0.1, -0.2, 1.0, 0.4, 0.2], ["r2", -1.5, -1.9, 1.7, 2.6, 0.1], ["r3", 1.65, -0.15, 0.6, 1.9, 0.2], ["r1", -0.75, 0.1, 0.5, 0.2, 0.25], ["r0", 1.35, -2.0, 1.8, 2.2, 0.1], ["r3", -1.95, 0.0, 0.42, 1.2, 0.25]].forEach(([id, x, z, w, ry, sink]) => { const q = src(id); if (!q) return; const o = q.clone(); o.visible = true; o.position.set(0, 0, 0); o.scale.setScalar(1); o.rotation.set(0, ry, 0); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(V(0, 0, 0)), z3 = b.getSize(V(0, 0, 0)), k = w / Math.max(z3.x, z3.z); o.scale.setScalar(k); o.position.set(CT_RX + x - c.x * k, dpH0(CT_RX + x, z) - (b.min.y + z3.y * sink) * k, z - c.z * k); g.root.add(o); });
+  // 根に生える海藻（ゆれる帯）
+  { const N = 64, rk = g.root.children.slice(), rc = new THREE.Raycaster(), geo = new THREE.PlaneGeometry(0.05, 1, 2, 9).translate(0, 0.5, 0), r = rng(4219), ph = new Float32Array(N), m = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: { time: U.time, fogc: { value: DP_FOGC } }, side: THREE.DoubleSide,
+      vertexShader: `attribute float ph; uniform float time; varying vec2 vUv; varying float vPh; varying float vD; void main(){ vUv = uv; vPh = ph; vec3 p = position; float u = uv.y; p.x *= 1.0 - 0.6*u*u + 0.3*sin(u*9.0 + ph)*u; vec4 w = modelMatrix*instanceMatrix*vec4(p,1.); w.x += (0.16 + 0.07*sin(time*1.1 + ph + u*2.4))*u*u; w.z += 0.04*cos(time*0.9 + ph*1.3 + u*2.0)*u*u; vec4 mv = viewMatrix*w; vD = -mv.z; gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `varying vec2 vUv; varying float vPh; varying float vD; uniform vec3 fogc; void main(){ float k = fract(vPh*0.37); vec3 c = mix(vec3(0.035,0.05,0.015), mix(vec3(0.15,0.13,0.03), vec3(0.08,0.13,0.035), k), 0.25 + 0.75*vUv.y); c *= 0.8 + 0.4*smoothstep(0.5, 0.0, abs(vUv.x - 0.5)); c = mix(fogc, c, exp(-vD*vD*0.0026)); gl_FragColor = vec4(c, 1.0); }` }), N), O = new THREE.Object3D();
+    g.root.updateMatrixWorld(true); dpGrp.updateMatrixWorld(true); for (let i = 0; i < N; i++) { let x = 0, z = 0; do { const c = [[-0.35, -1.0, 0.8], [-1.35, -0.7, 0.4], [1.05, -0.85, 0.45], [1.3, -1.7, 0.6]][i % 4], a = r() * 6.283, q = Math.sqrt(r()); x = c[0] + c[2] * q * Math.cos(a); z = c[1] + 0.7 * c[2] * q * Math.sin(a); } while (z > -0.35 && Math.abs(x) < 0.8); rc.set(DPp(CT_RX + x, 5, z), V(0, -1, 0)); const hit = rc.intersectObjects(rk, true)[0], y = hit ? hit.point.y - DP.y - 0.04 : dpH0(CT_RX + x, z) - 0.04; O.position.set(CT_RX + x, y, z); O.rotation.set(0, r() * 3.1, 0); O.scale.set(1, 0.22 + 0.36 * r(), 1); O.updateMatrix(); m.setMatrixAt(i, O.matrix); ph[i] = r() * 40; } geo.setAttribute("ph", new THREE.InstancedBufferAttribute(ph, 1)); m.frustumCulled = false; g.root.add(m); }
+  // 海面から見える根の影
+  g.shade = reg(new THREE.Mesh(new THREE.PlaneGeometry(7, 6, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, uniforms: { time: U.time },
+    vertexShader: `varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vQ; uniform float time; ${SD_N} void main(){ vec2 p = vQ + 0.10*vec2(sin(time*1.1 + vQ.y*3.0), cos(time*0.9 + vQ.x*2.6)); float r = length(p*vec2(0.62, 0.78)) + 0.75*(sdf(p*0.9 + 3.0) - 0.5); float a = smoothstep(1.35, 0.75, r); vec3 c = mix(vec3(0.02,0.10,0.13), vec3(0.10,0.17,0.13), sdf(p*2.3)); gl_FragColor = vec4(c, a*0.72); }` }))); g.shade.renderOrder = 2; world.add(g.shade);
+  g.tint = reg(new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, uniforms: { time: U.time }, vertexShader: `varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vQ; uniform float time; ${SD_N} void main(){ float n = sdf(vQ*0.55 + vec2(time*0.10, -time*0.06)), w = sdf(vQ*vec2(1.5, 2.3) + time*0.25); vec3 c = mix(vec3(0.02,0.34,0.44), vec3(0.10,0.58,0.62), smoothstep(0.3, 0.72, n)); c += vec3(0.30,0.36,0.34)*smoothstep(0.60, 0.80, w); gl_FragColor = vec4(c, 0.62*smoothstep(26.0, 7.0, length(vQ))); }` }))); g.tint.renderOrder = 1; g.tint.position.copy(SYp(0, 0.08, 0)); world.add(g.tint);
+  // 泡のかたまり
+  g.foam = reg(new THREE.Group()); world.add(g.foam);
+  g.fs = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.4).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false, uniforms: { time: U.time },
+    vertexShader: `varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec2 vQ; uniform float time; ${SD_N} void main(){ float r = length(vQ*vec2(0.75, 1.1)) + 0.9*(sdf(vQ*1.7 + 7.0) - 0.5), n = sdf(vQ*5.5 + 2.0 + 0.06*time); float a = smoothstep(1.0, 0.55, r)*smoothstep(0.34, 0.56, n + 0.12*(1.0 - r)); gl_FragColor = vec4(vec3(0.95,0.98,0.99), a*0.9); }` })); g.fs.renderOrder = 3; g.fs.position.y = 0.1; g.foam.add(g.fs);
+  g.fb = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6).scale(1, 0.55, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, emissive: 0xa8c0ca, emissiveIntensity: 0.45 }), 150); g.fb.frustumCulled = false; g.fb.renderOrder = 4; g.foam.add(g.fb);
+  // しぶき
+  g.spl = reg(new THREE.Group()); world.add(g.spl);
+  g.ring = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide })); m.renderOrder = 5; g.spl.add(m); return m; });
+  g.drop = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, emissive: 0xbfe0ee, emissiveIntensity: 0.5 }), 70); g.drop.frustumCulled = false; g.drop.renderOrder = 6; g.spl.add(g.drop);
+  // ジグヘッド＋ワーム（+x が頭。実寸 約9cm）
+  g.worm = (heavy) => {
+    const w = reg(new THREE.Group()); world.add(w);
+    const lead = rlMat({ col: heavy ? 0x2b4a86 : 0x7d868d, metal: 0.7, rough: 0.35, coat: 1 }), steel = rlMat({ col: 0xc9d0d6, metal: 1, rough: 0.2 }), soft = rlMat({ col: heavy ? 0x7fd0e8 : 0xff7a2a, rough: 0.35, coat: 1 }), hr = heavy ? 0.0115 : 0.009;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(hr, 24, 16), lead); head.scale.set(1.15, 1, 0.95); head.position.x = 0.03; w.add(head);
+    [-1, 1].forEach((sd) => { const e = rlEye(0.0032, rlMat({ col: 0xf6e9c0, rough: 0.2, coat: 1 }), rlMat({ col: 0x070707, rough: 0.1, coat: 1 }), 0.55), n = V(0.35, 0.15, sd).normalize(); e.position.set(0.03 + n.x * hr * 1.1, n.y * hr, n.z * hr * 0.93); e.quaternion.setFromUnitVectors(V(0, 1, 0), n); w.add(e); });
+    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.0022, 0.0006, 8, 18), steel); eye.position.set(0.032, hr + 0.002, 0); w.add(eye);
+    const prof = []; for (let i = 0; i <= 40; i++) { const f = i / 40; prof.push(new THREE.Vector2((0.0068 - 0.0042 * f * f) * (0.94 + 0.08 * Math.sin(f * 75)) * (i === 40 ? 0.7 : 1), -f * 0.05)); }
+    const body = new THREE.Group(), bm = new THREE.Mesh(new THREE.LatheGeometry(prof, 18).rotateZ(-Math.PI / 2), soft); bm.position.x = 0.024; body.add(bm); w.add(body);
+    const tail = new THREE.Group(); tail.position.x = -0.0255; body.add(tail);
+    const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0024, 0.0015, 0.012, 10).rotateZ(-Math.PI / 2), soft); t1.position.x = -0.005; const t2 = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 16, 12), soft); t2.scale.set(0.35, 1, 0.75); t2.position.set(-0.012, -0.002, 0); t2.rotation.z = 0.35; tail.add(t1, t2);
+    const h = rlHookGeo({ len: 0.036, gap: 0.0125, wire: 0.0012 }), xf = (p) => V(-p.x, p.y, -p.z).applyAxisAngle(V(0, 0, 1), -Math.PI / 2).add(V(0.028, 0, 0)), hk = new THREE.Mesh(h.geo.clone().rotateY(Math.PI).rotateZ(-Math.PI / 2).translate(0.028, 0, 0), steel); w.add(hk);
+    const tip = new THREE.Object3D(); tip.position.copy(xf(h.bite)); w.add(tip);
+    w.userData = { body, tail, tips: [tip], pivots: [], eye: V(0.032, hr + 0.004, 0) }; return w;
+  };
+  g.w = [g.worm(false), g.worm(true)];
+  g.line = Array.from({ length: 12 }, () => { const m = reg(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshBasicMaterial({ color: 0xfff2c8, fog: false }))); world.add(m); return m; });
+  return (ctG = g);
+}
+function ctLine(pts, r) { const g = ctG; pts.slice(0, -1).forEach((a, i) => { const m = g.line[i], b = pts[i + 1]; if (!m) return; const dv = b.clone().sub(a); m.visible = true; m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.set(r, dv.length() * 1.02, r); m.quaternion.setFromUnitVectors(V(0, 1, 0), dv.normalize()); }); }
+// 糸：ルアーのアイから、たるみをつけて b へ
+function ctRope(a, b, sag, r) { const pts = []; for (let i = 0; i <= 11; i++) { const u = i / 11; pts.push(a.clone().lerp(b, u).add(V(0, -sag * 4 * u * (1 - u), 0))); } ctLine(pts, r); }
+// ワームを置く。th：頭の向き（画面の中の角度）、yaw：カメラへ振る。戻り値：アイの位置（ワールド）
+function ctLure(p, th, vis, T, o = {}) {
+  const w = ctBuild().w[o.heavy ? 1 : 0]; w.visible = true; w.position.copy(p); w.rotation.set(0, o.yaw ?? 0, th); w.scale.setScalar(vis);
+  w.userData.body.visible = !o.noBody; w.userData.tail.rotation.y = (o.wag ?? 0.7) * Math.sin(T * 13); if (o.shadow !== false) dpShadowOn(w); w.updateMatrixWorld(true);
+  return w.localToWorld(w.userData.eye.clone());
+}
+// 確認用（render_cg.py --clear の時だけ）：魚の下端と、真下の砂・根とのすきま
+function ctClr(f, who) {
+  if (!f || window.__ftClear === undefined) return; f.object.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(f.object), c = b.getCenter(V(0, 0, 0)), S = 0.1; let g = b.min.y - DP.y - dpH(c.x - DP.x, c.z - DP.z), w = who + "/砂";
+  if (!ctG.hgt) { ctG.hgt = new Map(); ctG.root.updateMatrixWorld(true); const v = V(0, 0, 0); ctG.root.children.forEach((r) => { if (!r.isInstancedMesh) r.traverse((m) => { if (!m.isMesh) return; const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld); const k = Math.round(v.x / S) + "," + Math.round(v.z / S); if (v.y > (ctG.hgt.get(k) ?? -1e9)) ctG.hgt.set(k, v.y); } }); }); }
+  if (ctG.root.visible) [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.2], [0.5, 0.8]].forEach(([i, j]) => { const h = ctG.hgt.get(Math.round(lerp(b.min.x, b.max.x, i) / S) + "," + Math.round(lerp(b.min.z, b.max.z, j) / S)); if (h !== undefined && b.min.y - h < g) { g = b.min.y - h; w = who + "/根"; } });
+  if (g < window.__ftClear) { window.__ftClear = g; window.__ftClearWho = w; }
+}
+// 海の中
+function ctUW(T, o = {}) {
+  ctBuild(); uwBase(o.depth ?? 6, { surfY: CT_D, camY: 0 });
+  ctG.rocks.forEach((c) => { if (c.visible) { c.visible = false; uwHidden.push(c); } });
+  ctG.root.visible = o.root !== false;
+  if (o.fish !== false) for (let i = 0; i < 7; i++) { const f = fkGet("mebaru", 1400 + i, 17 + (i % 3) * 2), r = rng((71 + i) * 2654435761); r(); r(); if (f) fkPlace(f, DPp(CT_RX - 1.3 + 2.6 * r() + 0.15 * Math.sin(T * 0.5 + i), 1.75 + 0.9 * r() + 0.05 * Math.sin(T * 0.8 + 2 * i), -1.9 + 1.0 * r()), i % 3 ? 0.1 : Math.PI, 0.22, T, { freq: 1.1, amp: 0.05, seed: i }); ctClr(f, "mebaru"); }
+}
+// 根のそばのガシラ（底にじっとしている）
+function ctGashira(T, x = CT_RX - 0.35, z = 0.35, yaw = 0.25, o = {}) { const f = fkGet("kasago", 1420 + (o.i ?? 0), o.cm ?? 27); if (!f) return null; fkPlace(f, DPp(x, dpH(x, z) + (o.h ?? 0.36 + 0.4 * (o.cm ?? 27) / 100), z), yaw, o.pitch ?? 0.12, T, { freq: 0.6, amp: 0.025, seed: 4 }); if (f.mesh.mouth) f.mesh.mouth(o.mouth ?? 0.08 + 0.06 * Math.sin(T * 1.8)); dpShadowOn(f.object); ctClr(f, "gashira"); return f; }
+// 流れの筋（海の中。右へ）
+const ctFlow = (T, a) => { if (a > 0.01) sdStreak(190 * T, a, 120); };
+// 海面。shade：根の影
+function ctSurf(T, o = {}) { ctBuild(); const g = syOn("surf"); g.u.fx.value = -400; g.u.foam.value = 0; g.quay.visible = false; ctG.shade.visible = o.shade !== false; ctG.tint.visible = true; ctG.tint.position.copy(SYp(0, 0.08, 0)); ctG.tint.material.depthTest = false; ctG.shade.position.copy(SYp(CT_RX, 0.09, -0.5)); return g; }
+function ctFoam(p, T, a = 1, sc = 1) {
+  const g = ctBuild(); g.foam.visible = a > 0.01; g.foam.position.copy(p); g.foam.scale.setScalar(sc); const r = rng(5127), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  for (let i = 0; i < 150; i++) { const an = r() * 6.283, d = Math.pow(r(), 0.7), s = 0.016 + 0.036 * Math.pow(r(), 2.5); M.compose(V(1.15 * d * Math.cos(an) + 0.03 * Math.sin(T * 0.8 + i), 0.10 + 0.025 * Math.sin(T * 1.4 + i), 0.78 * d * Math.sin(an) + 0.03 * Math.cos(T * 0.7 + i)), Q, V(s, s, s).multiplyScalar(a)); g.fb.setMatrixAt(i, M); }
+  g.fb.instanceMatrix.needsUpdate = true;
+}
+// 着水：u＝着水からの秒
+function ctSplash(p, u, sc = 1) {
+  const g = ctBuild(); if (u < 0 || u > 3.2) return; g.spl.visible = true; g.spl.position.copy(p); g.spl.scale.setScalar(sc);
+  g.ring.forEach((m, i) => { const v = u - i * 0.28, R = Math.max(0.001, 0.15 + 1.05 * (1 - Math.exp(-v * 0.9))); m.visible = v > 0; m.position.y = 0.12 + 0.01 * i; m.scale.set(R, 1, R); m.material.opacity = 0.6 * clamp01(v * 8) * Math.pow(clamp01(1 - v / 1.9), 1.5); });
+  const r = rng(6611), M = new THREE.Matrix4(), Q = new THREE.Quaternion(); for (let i = 0; i < 70; i++) { const an = r() * 6.283, e = 0.55 + r() * 0.9, v = 2.0 + 2.2 * r(), y = 0.05 + v * Math.sin(e) * u - 4.9 * u * u, h = v * Math.cos(e) * u, s = 0.012 + 0.032 * r() * r(); M.compose(V(Math.cos(an) * h, y, Math.sin(an) * h), Q, V(1, 1, 1).multiplyScalar(y > 0 ? s : 0.0001)); g.drop.setMatrixAt(i, M); } g.drop.instanceMatrix.needsUpdate = true;
+}
+// 上＝海面（A）／下＝海の中（B、被写界深度つき）。A(asp)・B(asp) は、その枠のカメラで投影する関数 pj を受け取って札を描く
+function ctUpDown(A, B, k = 0.4) {
+  const h = Math.round(H * k), box = (y0, hh) => (v) => { const p = project(v); return { x: p.x, y: y0 + (p.y / H) * hh }; };
+  A(W / h, null); const camA = [camera.position.clone(), camera.quaternion.clone(), camera.fov]; A.lab && A.lab(box(0, h));
+  B(W / (H - h)); B.lab && B.lab(box(h, H - h));
+  renderer.setScissorTest(true); renderer.setViewport(0, 0, W, H - h); renderer.setScissor(0, 0, W, H - h);
+  window.__inset = () => {
+    const ht = html, ln = lines; window.__dpOff(); A(W / h); html = ht; lines = ln; syEnd(); surface.visible = false; hideSurface = false; rays.visible = snow.visible = false;
+    renderer.setViewport(0, H - h, W, h); renderer.setScissor(0, H - h, W, h); renderer.render(scene, camera);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); camera.aspect = W / H; camera.updateProjectionMatrix();
+  };
+  html += `<div style="position:absolute;left:0;right:0;top:${h - 5}px;height:10px;background:#fff"></div>`;
+  return h;
+}
+// 長さの線（画面の点 a→b）と、その上の字
+function ctMeas(a, b, txt, al, o = {}) {
+  if (al <= 0.01) return; const x1 = lerp(a.x, b.x, ease(al)), y1 = lerp(a.y, b.y, ease(al)), c = o.col ?? CT_COL, w = PORTRAIT ? 9 : 12, q = 30 * (PORTRAIT ? 0.7 : 1), d = `M${a.x} ${a.y} L${x1} ${y1} M${a.x} ${a.y - q} v${2 * q} M${x1} ${y1 - q} v${2 * q}`;
+  lines += `<path d="${d}" stroke="#02101c" stroke-width="${w * 1.9}" stroke-linecap="round" fill="none" opacity="0.6"/><path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+  if (txt) html += `<div style="position:absolute;left:${(a.x + x1) / 2}px;top:${(a.y + y1) / 2 + (o.dy ?? -70)}px;transform:translate(-50%,-50%);font-size:${(o.fs ?? 96) * (PORTRAIT ? 0.75 : 1)}px;font-weight:900;color:${c};white-space:nowrap;opacity:${clamp01(al * 2 - 0.6)};text-shadow:0 0 12px #02101c,0 0 6px #02101c,0 4px 0 rgba(0,0,0,.5)">${txt}</div>`;
+}
+const ctTagAt = (p, txt, a, o = {}) => { if (a <= 0.01) return; const f = (o.fs ?? 42) * (PORTRAIT ? 0.78 : 1); html += `<div style="position:absolute;left:${Math.max(180, Math.min(W - 180, p.x + (o.dx ?? 0)))}px;top:${p.y + (o.dy ?? 0)}px;transform:translate(-50%,-50%);opacity:${a};background:${o.bg ?? "rgba(2,16,28,.82)"};color:${o.col ?? "#fff"};border-radius:18px;padding:6px 24px;font-size:${f}px;font-weight:900;white-space:nowrap">${txt}</div>`; };
+const ctTag = (v, txt, a, o) => ctTagAt(project(v), txt, a, o);
+// 矢印（横）。dir −1＝左
+const ctArr = (p, dir, a, L = 260, col = CT_COL) => { if (a <= 0.01) return; const k = PORTRAIT ? 0.65 : 1, x0 = p.x - (dir * L * k) / 2, x1 = p.x + (dir * L * k) / 2, d = `M${x0} ${p.y} H${x1} M${x1 - dir * 46 * k} ${p.y - 36 * k} L${x1} ${p.y} L${x1 - dir * 46 * k} ${p.y + 36 * k}`; lines += `<path d="${d}" fill="none" stroke="#02101c" stroke-width="${30 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${0.55 * a}"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${18 * k}" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`; };
+const CT_CALC = "4m・20秒は簡単な計算の例（海面から底まで同じ流れで、糸を出しながら沈めた時）";
+// 1投目の、沈むあいだのルアーの位置。u：0 着水 〜 1 着底
+const ctFall = (u, x0 = CT_RX, z = CT_Z) => { const x = x0 + 4 * u; return V(x, lerp(CT_D, dpH(x, z) + 0.035, u), z); };
+// 横を向いて沈むワーム。寄り
+function ctSink(T, x, y, vis, z = CT_Z) { const p = DPp(x, y, z), e = ctLure(p, -0.45 + 0.06 * Math.sin(T * 2.1), vis, T, { yaw: 0.25 * Math.sin(T * 0.9) }); ctRope(e, e.clone().add(V(-1.6, 9, 3)), 0.25, 0.0011 * vis); return p; }
+// 根のきわでガシラが食う
+function ctHitCam(T, th, s = {}) {
+  ctUW(T, { depth: 6 }); const run = ease((th - 1.2) / 2.2), sl = th < 1.4 ? th * 0.45 : 0.63 + (th - 1.4), x = CT_RX + 0.35 + 0.18 * run + 0.03 * Math.sin(sl * 7), y = dpH(x, 0.8) + 0.62 + 0.45 * run + 0.03 * Math.sin(sl * 9), p = DPp(x, y, 0.8), w = 1.7;
+  const e = ctLure(p, 0.95 + 0.12 * Math.sin(sl * 8), w, T, { yaw: 0, wag: 0.3 }), f = fkGet("kasago", 1425, 28), ang = 0.62 + 0.24 * run + (0.1 + 0.1 * run) * Math.sin(sl * 8.5), tip = rlHit(ctG.w[0], 0, f, ang, T + sl, { freq: 3.6, amp: 0.12, seed: 2, roll: 0.12, k: s.hk ?? 1 });
+  if (f) { if (f.mesh.mouth) f.mesh.mouth(lerp(0.85, 0.4, ease(th / 0.8))); dpShadowOn(f.object); ctClr(f, "hit"); window.__hitGap = fkMouthAt(f, { k: ctG.w[0].userData.hitK }).distanceTo(tip); }
+  ctRope(e, e.clone().add(V(1.2, 8, 2.4)), 0, 0.0016);
+  const R = lerp(0.55, 0.98, ease(th / 3)), az = 0.35 - 0.45 * ease(th / 5), c = tip.clone().add(V(-0.07, -0.02, 0)); look(c.clone().add(V(Math.sin(az) * R, 0.05, Math.cos(az) * R)), c, 46, 0.02); dpEnd(tip, 5);
+  const q = project(tip); let gg = ""; for (let i = 0; i < 20; i++) { const age = (sl * 0.9 + i * 0.17) % 1.6, rr = rng((40 + i) * 2654435761); rr(); const r0 = rr(); gg += `<circle cx="${q.x + (r0 - 0.5) * 260 + 20 * Math.sin(age * 6 + i)}" cy="${q.y - 30 - age * 330}" r="${3 + r0 * 8}" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.45)" stroke-width="1.5" opacity="${clamp01(1.6 - age) * clamp01(4 - th * 0.8)}"/>`; } lines += gg;
+}
+// 堤防を後ろから見る（sd の堤防。沖＝−x、右＝−z）
+function ctQuay(T, o = {}) {
+  ctBuild(); sdSea(T, { quay: true, bub: o.bub ?? 90, along: 0, adv2: o.adv2 ?? 0, rough: o.rough ?? 0, foam: o.foam ?? 0 }); sdG.quayLine.visible = false; ctG.tint.visible = true; ctG.tint.position.copy(SDp(-14, 0.4, -7)); ctG.tint.material.depthTest = true; 
+  const c = o.cam ?? [SDp(10.4, 6.5, -5.0), SDp(-2.6, 0.2, -8.2)]; look(c[0], c[1], 48); sdSeaEnd();
+}
+const CT_TIP = [0.6, 5.0, -7.1];
+Object.assign(SHOTS, {
+  ct_hook(t, d, s, k) {
+    const T = t + 5, k1 = s._k1 ?? 99, k2 = s._k2 ?? 99, k3 = s._k3 ?? 99, cut = 2.1, P = PORTRAIT;
+    if (t < cut) {
+      ctSurf(T); const w = SYp(CT_RX, 0, -0.2), u = t - 0.12, z = ease((t - 0.5) / 1.6); ctFoam(SYp(CT_RX - 1.2 + 0.2 * t, 0, -2.6), T);
+      if (u < 0) ctLure(w.clone().add(V(0, 0.2 - 5 * u, 0)), -1.2, 3, T, { shadow: false }); ctSplash(w, u, 1.15);
+      look(path(SYp(CT_RX + 0.6, 3.4, 4.4), SYp(CT_RX + 0.2, 1.7, 2.4), z), path(SYp(CT_RX, 0, -0.9), SYp(CT_RX, 0, -0.4), z), 50); syEnd(); imTop(0.35);
+      imPop("ねらいの、<span style='color:" + CT_COL + "'>ど真ん中！</span>", W / 2, 200, 124, 0.5 + t / 0.3); ctTag(SYp(CT_RX - 1.0, 0.1, -1.5), "沈み根の真上", fadeIn(t, 0.7, 0.3), { fs: 46 }); sdNote("海の絵と魚の動きはイメージ。ルアーは大きめに表示"); return;
+    }
+    if (s.ask) { const u = t - cut; ctUW(T); uwSurf(T, 0.4); const y = 7.2 - 1.15 * u, x = CT_RX + 0.4 * (10 - y), p = ctSink(T, x, y, 3.2); look(p.clone().add(V(0.35, 0.1, 1.5)), p.clone().add(V(0, 0.05, 0)), 46, 0.03); dpEnd(p, 5); ctFlow(T, 0.7); imTop(0.5); imBub(u, 0.75, 54, 11); imPop("20秒後、", W / 2, 180, 100, (u - 0.3) / 0.3); imPop("<span style='color:" + IM_Q + "'>底のどこ？</span>", W / 2, 310, 130, (u - 0.8) / 0.35); sdNote("ルアーは大きめに表示"); return; }
+    if (t < k1 - 0.15) {
+      const u = t - cut; ctUW(T); ctGashira(T); const q = ctFall(1), p = DPp(q.x, dpH(q.x, 1.1) + 0.05, 1.1); const e = ctLure(p, 0.06, 3.6, T, { yaw: -0.4, wag: 0.15 }); ctRope(e, e.clone().add(V(3.4, 8, 3)), 0.4, 0.003);
+      const z = ease(u / 3); look(DPp(lerp(2.75, 3.2, z), lerp(0.42, 1.05, z), lerp(2.4, 4.7, z)), DPp(lerp(1.7, 0.1, z), lerp(0.25, 0.55, z), 0), 48, 0.03); dpEnd(p.clone().add(V(-0.8 * z, 0, -0.5 * z)), lerp(6, 2, z)); ctFlow(T, 0.35);
+      imTop(0.55); imBub(u, 0.7, 54, 45); const y = 0.12; ctMeas(project(DPp(CT_RX + 0.1, y, 0.25)), project(DPp(q.x - 0.16, y, 1.1)), "4m", ease((u - 0.45) / 0.6), { dy: P ? -60 : 78, fs: 120 });
+      imPop("底では、<span style='color:" + IM_Q + "'>ここ</span>", W / 2, 195, 116, (u - 0.25) / 0.3); sdNote(CT_CALC); return;
+    }
+    if (t < k2 - 0.15) {
+      const u = t - k1 + 0.15; ctUW(T); const f = ctGashira(T, CT_RX - 0.1, 0.45, 0.3); look(DPp(CT_RX + 1.7 - 0.12 * u, 0.75, 3.0 - 0.18 * u), DPp(CT_RX - 0.1, 0.72, -0.2), 46, 0.03); dpEnd(DPp(CT_RX - 0.1, 0.4, 0.45), 4); imTop(0.55); imFlash((1 - u / 0.3) * 0.5); ctFlow(T, 0.35);
+      if (u < 2.1) imPop("ねらいは、この<span style='color:" + CT_COL + "'>沈み根</span>", W / 2, 195, 112, u / 0.3); else imPop("<span style='color:" + IM_Q + "'>腕のせい</span>とは、かぎらない", W / 2, 195, 116, (u - 2.1) / 0.35); sdNote("魚の動きはイメージ"); return;
+    }
+    if (t < k3 - 0.15) {
+      const u = t - k2 + 0.15, y = 6.4 - 0.75 * u; ctUW(T); uwSurf(T, 0.45); const p = ctSink(T, -0.6 + 0.62 * u, y, 3.2); look(p.clone().add(V(-0.35 * u + 0.5, 0.15, 1.7)), p.clone().add(V(-0.25 * u + 0.25, 0.05, 0)), 48, 0.03); dpEnd(p, 5); ctFlow(T * 2.2, 0.95); imTop(0.55); imFlash((1 - u / 0.3) * 0.4);
+      imPop("沈むあいだも、<span style='color:" + SD_BLUE + "'>潮が動く</span>", W / 2, 195, 116, (u - 0.1) / 0.3); ctArr({ x: W / 2, y: P ? 1330 : 850 }, 1, fadeIn(u, 0.4, 0.3), 420, SD_BLUE); sdNote("流れは早回しのイメージ"); return;
+    }
+    const u = t - k3 + 0.15; ctSurf(T); const x = CT_RX - 1.0 + 0.85 * u; ctFoam(SYp(x, 0, 0.2), T, 1, 1.15); look(SYp(0.4 + 0.12 * u, 2.7, 4.8), SYp(-0.1, 0, -0.9), 50); syEnd(); imTop(0.5); imFlash((1 - u / 0.3) * 0.5);
+    imPop("手がかりは、<span style='color:" + CT_COL + "'>海面</span>に", W / 2, 195, 116, (u - 0.7) / 0.35); sdNote("泡の動きは早回し");
+  },
+  // 上と下を同時に、20秒のリプレイ
+  ct_replay(t, d, s, k) {
+    const T = t + 30, P = PORTRAIT, k1 = s._k1 ?? 0.6, k2 = s._k2 ?? 7, k3 = s._k3 ?? 11, su = t - k1 - 0.35, kk = P ? 0.36 : 0.4, wid = P ? 7.6 : lerp(13.5, 9.6, ease((t - k3 - 1.4) / 3.2));
+    const pts = [[k1 + 0.35, 0], [k2 + 0.1, 0.17], [k2 + 0.6, 0.25], [k2 + 1.7, 0.5], [k3 + 0.7, 1]]; let u = 0; for (let i = 0; i < 4; i++) if (t > pts[i][0]) u = lerp(pts[i][1], pts[i + 1][1], clamp01((t - pts[i][0]) / (pts[i + 1][0] - pts[i][0])));
+    const x = CT_RX + 4 * u, end = fadeIn(t, k3 + 0.7, 0.4), L = k1 > 2, p2 = fadeIn(t, k3 + (L ? 3.4 : 2.4), 0.6);
+    const A = (asp) => { ctSurf(T); ctFoam(SYp(x, 0, 0.55), T, 1, 0.62); ctSplash(SYp(CT_RX, 0, -0.2), su, 0.9); if (su < 0) ctLure(SYp(CT_RX, 0.3 - 6 * su, -0.2), -1.2, 5, T, { shadow: false }); const D = wid / asp / 2 / Math.tan((36 * Math.PI) / 360); const cz = P ? -0.75 : 0.3; sdLook(SYp(0, D, cz + 0.25), SYp(0, 0, cz), 36, asp); };
+    A.lab = (pj) => { ctTagAt(pj(SYp(CT_RX + 1.1, 0, -0.75)), "沈み根の真上", 1 - fadeIn(t, k3 + 2.2, 0.3), { fs: 34, dx: P ? 60 : 150 }); ctTagAt(pj(SYp(x + 0.95, 0, 0.55)), "泡", (L ? fadeIn(t, k3 + 1.7, 0.3) : 1) * (1 - p2), { fs: 36, dx: 50, bg: "#fff", col: "#10345a" }); ctMeas(pj(SYp(CT_RX, 0, P ? -0.42 : 0.3 - (0.72 * wid) / 13.5)), pj(SYp(x, 0, P ? -0.42 : 0.3 - (0.72 * wid) / 13.5)), "泡も、約4m", p2, { fs: 80, dy: P ? -46 : 66 }); };
+    const f0 = ctFall(u), B = (asp) => { ctUW(T, { depth: 5 }); uwSurf(T, 0.75); ctGashira(T, CT_RX - 0.35, 0.5, 0.2, { cm: 34 });
+      const p = DPp(f0.x, Math.max(f0.y, 0.32), CT_Z); if (su > 0) { const e = ctLure(p, end ? 0.02 : -0.45, P ? 8 : 5.5, T, { wag: end > 0.5 ? 0.1 : 0.7 }); ctRope(e, DPp(lerp(CT_RX, 1.0, u), CT_D + 3, 8), 0.4, 0.012); } if (end > 0) { dpPuff.visible = true; dpPuffU.o.value.set(2, dpH(2, CT_Z) + 0.02, CT_Z); dpPuffU.u.value = t - k3 - 0.7; }
+      const hh = wid / asp, D = hh / 2 / Math.tan((40 * Math.PI) / 360), lo = hh * 0.5 - 0.62, hi = CT_D + 0.25 - hh * 0.5, cy = su < 0 && k1 > 2 ? lerp(lo, hi, ease((t - 0.9) / (k1 - 1.1))) : Math.max(lo, Math.min(hi, f0.y + hh * 0.08)); sdLook(DPp(0, cy + 0.15, CT_Z + D), DPp(0, cy, CT_Z), 40, asp); dpEnd(p, 0); };
+    B.lab = (pj) => { let g = ""; for (let i = 0; i <= Math.floor(u * 20 + 1e-6); i++) { const q = ctFall(i / 20), c = pj(DPp(q.x, Math.max(q.y, 0.32), CT_Z)); if (c.y < H * kk + 60) continue; g += `<circle cx="${c.x}" cy="${c.y}" r="${P ? 6 : 8}" fill="${CT_COL}" stroke="#02101c" stroke-width="3"/>`; } if (su > 0) lines += g; ctTagAt(pj(DPp(CT_RX - 0.1, P ? 0.95 : 1.75, 0)), "沈み根", u > 0.62 || (k1 > 2 && t < 1.6) ? 1 : 0, { fs: 36 }); if (u > 0.1 && u < 1) { const c = pj(DPp(f0.x, Math.max(f0.y, 0.32), CT_Z)); ctArr({ x: c.x + (P ? 190 : 270), y: c.y }, 1, 0.9, 170, SD_BLUE); ctTagAt(c, "潮", 0.95, { fs: 34, dx: P ? 190 : 270, dy: -56, col: SD_BLUE }); } ctMeas(pj(DPp(CT_RX, P ? 0.12 : 0.24, 1.0)), pj(DPp(f0.x, P ? 0.12 : 0.24, 1.0)), "4m", end, { fs: 110, dx: 60, dy: P ? -56 : -72 }); };
+    const h = ctUpDown(A, B, kk);
+    // まん中の時計
+    const n = Math.round(u * 20), w = P ? 760 : 900, bx = W / 2 - w / 2; html += `<div style="position:absolute;left:${bx}px;top:${h - 44}px;width:${w}px;height:88px;background:#06182b;border:6px solid #fff;border-radius:48px;box-sizing:border-box;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:${u * 100}%;background:#c27a00"></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:54px;font-weight:900">${su < 0 ? "リプレイ" : n >= 20 ? "着底 20秒" : `着水から ${n}秒`}</div></div>`;
+    ctTagAt({ x: P ? 190 : 150, y: P ? 300 : 210 }, "真上から", 1, { fs: 38, bg: "#1f6fd1" }); ctTagAt({ x: P ? 190 : 150, y: h + (P ? 110 : 70) }, "海の中", 1, { fs: 38, bg: "#1f6fd1" }); imFlash((1 - t / 0.3) * 0.5); sdNote(P ? "4m・20秒は簡単な計算の例。ルアーは大きく表示" : CT_CALC + "。ルアーは大きく表示");
+  },
+  // 泡で測る：堤防の上から
+  ct_measure(t, d, s, k) {
+    const T = t + 60, P = PORTRAIT, k1 = s._k1 ?? 3.3, k2 = s._k2 ?? 7.2, cd = s.short ? 0.7 : 3.7, u = clamp01((t - k1 - cd) / Math.max(1.6, k2 + 0.8 - k1 - cd)), m = 4 * u, zz = P ? 0 : ease((t - k1 - 2) / 5), z0 = -0.9, fz = z0 - m;
+    ctQuay(T, { adv2: -m - 0.05 * t, cam: [SDp((P ? 11.5 : 10.0 - 1.2 * zz) - 0.05 * t, P ? 7.6 : 6.2 - 0.8 * zz, P ? -4.2 : -4.4), SDp(P ? -4.4 : -2.6, P ? 0.6 : 0.1, P ? -4.2 : -4.4)] }); ctFoam(SDp(-0.6, 0, fz), T, 1, 0.95); ctG.foam.rotation.y = Math.PI / 2; ctRope(SDp(...CT_TIP), SDp(-9 - 0.25 * t, 0, -7.2 - 0.5 * m), 0.35, 0.013);
+    imTop(0.55); imFlash((1 - t / 0.3) * 0.5); const a = project(SDp(-0.6, 0.05, z0)), b = project(SDp(-0.6, 0.05, fz)), v = fadeIn(t, k2 + 0.9, 0.5);
+    if (t < k1) imPop("計算では、<span style='color:" + CT_COL + "'>泡</span>が目安", W / 2, 195, 116, (t - 0.4) / 0.3);
+    else if (!s.short && t < k1 + 3.4) imPop("<span style='color:" + IM_OK + "'>糸の出が止まる</span>まで数える", W / 2, 195, 108, (t - k1) / 0.3);
+    else if (t < k2 + (s.short ? 0.2 : 0)) { imPop("近くの泡を、<span style='color:" + CT_COL + "'>20秒</span>見る", W / 2, 195, 112, (t - k1 - (s.short ? 0 : 3.4)) / 0.3); }
+    else if (s.short) { imPop("動いたぶん、", W / 2, 195, 90, (t - k2 - 0.2) / 0.3); imPop("<span style='color:" + IM_OK + "'>潮の来るほうへ</span>外す", W / 2, 320, 104, (t - k2 - 1.4) / 0.35); }
+    else imPop("泡が動いたぶん ＝ <span style='color:" + CT_COL + "'>ずれの目安</span>", W / 2, 195, 100, (t - k2) / 0.3);
+    if (t > k1 + cd - 0.4) html += `<div style="position:absolute;${P ? "left:60px;top:1230px" : "right:90px;top:300px"};width:${P ? 300 : 330}px;text-align:center;background:#06182b;border:8px solid #fff;border-radius:34px;color:#fff;font-weight:900;font-size:${P ? 96 : 120}px;line-height:1.25;opacity:${fadeIn(t, k1 + cd - 0.4, 0.3)}">${Math.round(u * 20)}<span style="font-size:50px">秒</span></div>`;
+    ctMeas(a, b, v > 0 && !s.short ? "例 4m" : "", u > 0.02 ? 1 : 0, { fs: 88, dy: 84 }); ctTagAt(b, "泡", (1 - v) * fadeIn(t, 0.8, 0.3), { fs: 38, dy: -78, bg: "#fff", col: "#10345a" });
+    if (v > 0 && !s.short) { const w = Math.abs(b.x - a.x) * 1.02, cx = (a.x + b.x) / 2, cy = Math.min(a.y, b.y) - 24, q = fadeIn(t, k2 + 3.6, 0.35), S = w / 200; lines += `<g transform="translate(${cx - w / 2} ${cy - 62 * S}) scale(${S})" opacity="${q}"><path d="M6 46 Q4 30 26 28 L52 25 Q68 4 96 4 L128 4 Q150 5 164 25 L184 29 Q197 32 196 46 Q196 52 188 52 H14 Q6 52 6 46 Z" fill="#e8edf2" stroke="#02101c" stroke-width="3"/><path d="M62 25 Q74 11 94 11 V25 Z M101 11 H126 Q142 12 152 25 H101 Z" fill="#33556e"/><circle cx="46" cy="50" r="12" fill="#1b232b"/><circle cx="46" cy="50" r="5" fill="#cfd6dc"/><circle cx="156" cy="50" r="12" fill="#1b232b"/><circle cx="156" cy="50" r="5" fill="#cfd6dc"/></g>`; }
+    sdNote(s.short ? "となりに人がいる時は、ななめに投げない。時間は早回し" : "海面から底まで同じ流れの時の計算。時間は早回し");
+  },
+  // 底を真上から：軽い／重い
+  ct_weight(t, d, s, k) {
+    const T = t + 90, P = PORTRAIT, k1 = s._k1 ?? 5, u = clamp01((t - 0.9) / 3.4), uh = Math.min(1, u * 2), zl = 1.35, zh = 2.45, x1 = CT_RX + 4 * u, x2 = CT_RX + 2 * uh, z = ease(t / d);
+    ctUW(T, { depth: 4, fish: false }); ctLure(DPp(x1, lerp(1.4, 0.12, u), zl), -0.1, 6.5, T, { yaw: 0.1 * Math.sin(T), wag: u < 1 ? 0.7 : 0.1 }); ctLure(DPp(x2, lerp(1.4, 0.14, uh), zh), -0.1, 7.5, T + 1, { heavy: true, yaw: 0.1 * Math.sin(T + 1), wag: uh < 1 ? 0.7 : 0.1 });
+    look(DPp(P ? -0.2 : 0.3, P ? 8.4 : lerp(6.6, 6.0, z), P ? 4.6 : lerp(4.4, 5.2, z)), DPp(P ? -0.2 : 0.3, 0, P ? 1.0 : 0.35), 48, 0.05); dpEnd(DPp(0, 0.2, 1.5), 0); ctFlow(T, 0.45); imTop(0.6); imBub(t, 0.7, 54, 21);
+    if (k < 1) { if (t < 2.4 || !s.bar) imPop("重くすれば、<span style='color:" + IM_Q + "'>ずれない？</span>", W / 2, 195, 116, (t - 0.2) / 0.3, { al: 1 - fadeIn(t, 2.3, 0.15) }); imPop("減るけど、<span style='color:" + IM_Q + "'>ゼロじゃない</span>", W / 2, 195, 116, (t - 2.5) / 0.35); }
+    else imPop((P ? "ずれも、" : "沈む時間が半分 → ずれも") + "<span style='color:" + IM_OK + "'>およそ半分</span>", W / 2, 195, 96, (t - k1) / 0.35);
+    const pj = (x, zz) => project(DPp(x, 0.1, zz)); ctMeas(pj(CT_RX, zl), pj(x1 - 0.35, zl), "", u > 0.12 ? 1 : 0); ctMeas(pj(CT_RX, zh), pj(x2 - 0.4, zh), "", uh > 0.25 ? 1 : 0, { col: SD_BLUE });
+    ctTagAt(pj(P ? 1.6 : 3.0, zl), "軽い　20秒で 4m", fadeIn(t, 4.4, 0.3), { fs: 44, dx: P ? 0 : 190, dy: P ? -90 : 0, col: CT_COL }); ctTagAt(pj(1.2, zh), "重い　10秒で 2m", fadeIn(t, 2.8, 0.3), { fs: 44, dx: P ? 40 : 170, dy: P ? 90 : 0, col: SD_BLUE }); ctTagAt(pj(CT_RX, zl), "着水した真下", fadeIn(t, 1.2, 0.3), { fs: 34, dx: P ? 0 : -170, dy: P ? -64 : 0 }); ctTagAt(pj(CT_RX + 1.5, 0.1), "沈み根", fadeIn(t, 0.8, 0.3), { fs: 38 });
+    sdNote("底を真上から見た図。数字は計算の例。ルアーは大きく表示");
+  },
+  // 2投目
+  ct_second(t, d, s, k) {
+    const T = t + 110, P = PORTRAIT, k1 = s._k1 ?? 5.8, k2 = s._k2 ?? 8.5, k3 = s._k3 ?? 11.4, hit = k3 + 3.5, X2 = CT_RX - 4, warn = () => { html += `<div style="position:absolute;${P ? "left:50%;transform:translateX(-50%);top:1190px" : "right:60px;bottom:90px"};background:#e03131;color:#fff;border-radius:16px;padding:8px 26px;font-size:${P ? 34 : 38}px;font-weight:900;white-space:nowrap">となりに人がいる時は、ななめに投げない</div>`; };
+    if (t < k2 - 0.1) {
+      ctSurf(T); const u = t - k1 - 0.15, L = SYp(X2, 0, -0.2), fly = clamp01((t - (k1 - 0.9)) / 1.05), e = ease((t - k1) / 1.6); ctFoam(SYp(-7.4 + 0.42 * t, 0, 1.5), T, 1, 0.7);  if (fly > 0 && u < 0) ctLure(SYp(X2 + 1.5 * (1 - fly), 0.1 + 4.2 * (1 - fly), 5 * (1 - fly) - 0.2), -0.9, 4, T, { shadow: false }); ctSplash(L, u, 1.2);
+      look(path(SYp(-3.9, 5.4, 6.6), SYp(-4.6, 4.2, 5.4), e), path(SYp(-4.0, 0, -0.6), SYp(-4.5, 0, -0.5), e), 48); syEnd(); imTop(0.5); imFlash((1 - t / 0.3) * 0.5);
+      const r0 = project(SYp(CT_RX, 0.1, -0.4)), a0 = project(SYp(X2, 0.1, -0.4)), a = ease((t - 2.4) / 1.4); ctTag(SYp(CT_RX, 0.1, -1.7), "沈み根", 1, { fs: 42 }); if (t < k1 + 1.4) ctMeas(r0, a0, "4m 外す", a, { fs: 88, dy: P ? 74 : 84 }); ctArr(project(SYp(P ? -4 : -7.2, 0, -2.5)), 1, fadeIn(t, 1.2, 0.3), 220, SD_BLUE); ctTag(SYp(P ? -4 : -7.2, 0, -2.5), "潮", fadeIn(t, 1.2, 0.3), { fs: 38, dy: -58, col: SD_BLUE }); ctTag(SYp(-7.4 + 0.42 * t, 0, 1.5), "泡", 1, { fs: 36, dx: P ? 110 : 150, bg: "#fff", col: "#10345a" });
+      if (t < 2.2) imPop("2投目。<span style='color:" + IM_Q + "'>根をねらわない</span>", W / 2, 195, 116, (t - 0.3) / 0.3); else if (t < k1) imPop("<span style='color:" + IM_OK + "'>潮の来るほうへ</span>外す", W / 2, 195, 116, (t - 2.2) / 0.3); else imPop("着水だけなら、<span style='color:" + IM_Q + "'>失敗</span>？", W / 2, 195, 116, (t - k1 - 0.2) / 0.3); warn(); return;
+    }
+    if (t < k3) { // 沈みながら根へ近づく。カメラは根の側へ引いて待つ
+      const u = clamp01((t - k2 + 0.1) / (k3 - k2 + 0.3)), v = 0.3 + 0.7 * u, y = lerp(6.6, 0.5, u), x = X2 + 4 * v + 0.25; ctUW(T); uwSurf(T, 0.4); ctGashira(T, CT_RX - 0.2, 0.35, Math.PI - 0.5); const p = ctSink(T, x, y, 4, lerp(CT_Z, 1.5, u)); look(DPp(lerp(-2.7, -1.3, u), lerp(5.4, 1.0, u), lerp(5.4, 3.6, u)), DPp(lerp(-3.4, -2.2, u), lerp(4.6, 0.7, u), 0), 52, 0.05); dpEnd(p, 2); ctFlow(T * 1.8, 0.6); imTop(0.55); imBub(t - k2 + 0.1, 0.7, 54, 45);
+      imPop("沈むほど、<span style='color:" + IM_OK + "'>根に近づく</span>", W / 2, 195, 116, (t - k2 - 0.3) / 0.3); return;
+    }
+    if (t < hit) {
+      const u = t - k3, x = CT_RX + 0.42, zz = 0.95, g2 = ease((u - 2.35) / 0.95), y = dpH(x, zz) + 0.05 + 0.10 * Math.abs(Math.sin(u * 2.6)) * clamp01((u - 1.0) * 2) * (1 - g2) + 0.46 * ease((u - 2.0) / 1.1), p = DPp(x, y, zz); ctUW(T); const e = ctLure(p, 0.15 + 0.3 * Math.abs(Math.sin(u * 2.6)) * clamp01((u - 1) * 2), 1.9, T, { yaw: Math.PI * 0.12, wag: 0.4 }); ctRope(e, e.clone().add(V(1.4, 8, 3)), 0.2, 0.002); dpPuff.visible = true; dpPuffU.o.value.set(x, dpH(x, zz) + 0.02, zz); dpPuffU.u.value = u;
+      const g = ease((u - 1.8) / 1.6), gx = lerp(lerp(CT_RX - 0.62, CT_RX + 0.0, g), CT_RX + 0.2, g2), gz = lerp(lerp(0.3, 0.75, g), 0.93, g2); ctGashira(T, gx, gz, lerp(0.2, -0.05, g), { i: 1, cm: 28, h: 0.47, pitch: lerp(0.05, -0.22, g), mouth: 0.1 + 0.5 * ease((u - 3.0) / 0.4) });
+      look(DPp(CT_RX + lerp(0.75, 0.4, u / 3.5), lerp(0.6, 0.66, g2), lerp(lerp(2.35, 1.95, u / 3.5), 1.75, g2)), DPp(CT_RX + lerp(0.1, 0.02, u / 3.5) + 0.14 * g2, lerp(0.3, 0.5, g2), lerp(0.6, 0.8, g2)), 50, 0.02); dpEnd(p, 5); imTop(0.55); imPop(u < 1.9 ? "着底。根の、<span style='color:" + IM_OK + "'>すぐそば</span>" : "ガシラの、いそうな場所", W / 2, 195, 112, (u < 1.9 ? u : u - 1.9) / 0.3); sdNote("魚の動きはイメージ。必ず釣れるわけではない"); return;
+    }
+    const th = t - hit; ctHitCam(T, th, s); imTop(0.45); imFlash((1 - th / 0.25) * 0.7); imPop("<span style='color:" + CT_COL + "'>ガシラ！</span>", W / 2, 200, 150, th / 0.3, { al: 1 - fadeIn(th, 2.4, 0.4) }); sdNote("魚の動きはイメージ。必ず釣れるわけではない");
+  },
+  ct_limit(t, d, s, k) {
+    const T = t + 140, P = PORTRAIT, k1 = s._k1 ?? 6.3, k2 = s._k2 ?? 13.4;
+    if (t < k1 - 0.1) {
+      const A = (asp) => { ctSurf(T, { shade: false }); ctFoam(SYp(3.4 - 1.15 * t, 0, 0.6), T, 1, 0.9); sdLook(SYp(0, 2.6, 5.2), SYp(0, 0, -0.6), 44, asp); };
+      A.lab = (pj) => { ctArr({ x: pj(SYp(3.4 - 1.15 * t, 0, 0.6)).x - 210, y: pj(SYp(0, 0, 0.6)).y }, -1, fadeIn(t, 0.5, 0.3), 200, "#fff"); };
+      const B = (asp) => { ctUW(T, { root: false, fish: false }); uwSurf(T, 0.4); const p = ctSink(T, -1.6 + 0.35 * t, 4.4 - 0.25 * t, 4.5); sdLook(DPp(0, 3.9, 4.2), DPp(0, 3.6, 0), 46, asp); dpEnd(p, 2); };
+      B.lab = (pj) => { ctArr({ x: pj(DPp(-1.6 + 0.35 * t, 3.5, CT_Z)).x + 300, y: pj(DPp(0, 4.4 - 0.25 * t, CT_Z)).y + 20 }, 1, fadeIn(t, 1.6, 0.3), 240, SD_BLUE); };
+      const h = ctUpDown(A, B, 0.45); let g = ""; for (let i = 0; i < 16; i++) { const r = rng((310 + i) * 2654435761); r(); const y = 150 + r() * (h - 190), L = 180 + 240 * r(), x = W + 400 - ((r() * 2600 + 1500 * t * (0.7 + 0.6 * r())) % (W + 900)); g += `<path d="M${x} ${y} q${-L / 2} ${-22} ${-L} 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>`; } lines += `<g opacity="${fadeIn(t, 0.3, 0.5)}">${g}</g>`;
+      ctTagAt({ x: 170, y: P ? 330 : 240 }, "海面", 1, { fs: 38, bg: "#1f6fd1" }); ctTagAt({ x: 170, y: h + 66 }, "海の中", 1, { fs: 38, bg: "#1f6fd1" }); imFlash((1 - t / 0.3) * 0.5);
+      if (t < 2.7) imPop("<span style='color:" + IM_Q + "'>強い風</span>・ちがう流れ", W / 2, h, 104, (t - 0.5) / 0.3, { bg: "#06182b", py: P }); else imPop("泡は、<span style='color:" + IM_Q + "'>当てにならない</span>", W / 2, h, 104, (t - 2.7) / 0.3, { bg: "#06182b", py: P }); sdNote("風と流れはイメージ"); return;
+    }
+    const u = t - k1 + 0.1, v = t - k2; ctQuay(T, { rough: 0.25, bub: 60, adv2: 0.6 * T, cam: P ? [SDp(13.4, 11.5, -6.7), SDp(-3.6, 0.6, -7.1)] : [SDp(9.6, 7.2, -11.6), SDp(-3.6, 0.4, -8.8)] }); const tip = SDp(...CT_TIP);
+    // 正面に投げた道（点線）と、右から戻るルアー（右＝−z）
+    const dash = (a, b, col, al, up = 0) => { let g = ""; const n = 26, m = Math.floor(n * al); for (let i = 0; i < m; i++) { const w = i / (n - 1), q = project(a.clone().lerp(b, w).add(V(0, up * 4 * w * (1 - w), 0))); g += `<circle cx="${q.x}" cy="${q.y}" r="${P ? 6 : 8}" fill="${col}" stroke="#02101c" stroke-width="2.5"/>`; } lines += `<g opacity="${u > 0 && v < 0 ? 1 - 0.65 * fadeIn(u, 4.4, 0.6) : 1}">${g}</g>`; };
+    if (v < 0) {
+      const back = clamp01((u - 2.6) / 4), L = path(SDp(-11, 0.12, P ? -11.5 : -14.6), SDp(-1.3, 0.12, P ? -9.6 : -10.4), back); dash(SDp(-0.8, 0.1, -7.1), SDp(-13, 0.1, -7.1), "#fff", ease((u - 1.2) / 1.0));
+      if (u > 2.4) { const e = ctLure(L, 0.2, 15, T, { yaw: -0.5, shadow: false }); ctRope(tip, e, 0.15, 0.02); ctTag(L, "ルアー", fadeIn(u, 2.8, 0.3), { fs: 38, dy: -64, bg: "#fff", col: "#10345a" }); }
+      ctTag(SDp(-8, 0.1, -7.1), "正面に投げた", fadeIn(u, 2.2, 0.3) * (1 - fadeIn(u, 5.6, 0.3)), { fs: 38, dx: -200 }); imTop(0.55); imFlash((1 - u / 0.3) * 0.5);
+      if (u < 2.4) imPop("手がかりは、<span style='color:" + CT_COL + "'>戻ってくるルアー</span>", W / 2, 195, 108, u / 0.3); else if (u < 5.4) imPop("<span style='color:" + CT_COL + "'>右</span>から上がってきたら", W / 2, 195, 116, (u - 2.4) / 0.3); else { imPop("潮は、<span style='color:" + SD_BLUE + "'>右へ</span>？", W / 2, 195, 130, (u - 5.4) / 0.3); ctArr(project(SDp(-0.6, 0, P ? -9.6 : -12.6)), 1, fadeIn(u, 5.5, 0.3), 460, SD_BLUE); }
+    } else {
+      const f = clamp01((v - 0.5) / 1.1), to = SDp(-11, 0.1, P ? -3.6 : -1.2), p = tip.clone().lerp(to, f).add(V(0, 2.4 * 4 * f * (1 - f), 0)); if (f < 1) { const e = ctLure(p, 0.4, 12, T, { yaw: 2.8, shadow: false }); ctRope(tip, e, 0.1, 0.014); } else { ctRope(tip, to, 0.2, 0.02); ctSplash(to, v - 1.6, 1.3); }
+      dash(SDp(0.6, 0.1, -7.1), SDp(-13, 0.1, -7.1), "#fff", 0.999); ctArr(project(SDp(-0.6, 0, P ? -4.4 : -2.4)), -1, fadeIn(v, 0.6, 0.3), 380, IM_OK); imTop(0.55); imPop("次は、<span style='color:" + IM_OK + "'>左へ</span>外してみる", W / 2, 195, 120, v / 0.3);
+    }
+    sdNote("ルアーと糸は大きく表示。となりに人がいる時は、ななめに投げない");
+  },
+  ct_sum(t, d, s, k) {
+    const T = t + 170, P = PORTRAIT, k0 = s._k0 ?? 0.6, k1 = s._k1 ?? 5.6, m = 0.42 * t;
+    ctQuay(T, { adv2: -m, cam: [SDp(9.2 - 0.1 * t, 4.8 - 0.05 * t, -3.0 + 0.12 * t), SDp(-3.2, 1.0, -9.4)] }); ctFoam(SDp(-1.6, 0, -6.6 - m), T, 1, 1); ctG.foam.rotation.y = Math.PI / 2; ctRope(SDp(...CT_TIP), SDp(-15, 0, -7), 0.5, 0.012); imTop(0.55); imFlash((1 - t / 0.3) * 0.4);
+    imPop("着底までと同じ秒数、", W / 2, 180, 84, (t - k0 - 0.1) / 0.3); imPop("あなたの釣り場の泡、<span style='color:" + CT_COL + "'>何m</span>動く？", W / 2, 306, P ? 84 : 104, (t - k0 - 1.7) / 0.35);
+    imPop("このあと ▶ 堤防の内側と外側", P ? W / 2 : 1440, P ? 1200 : 960, P ? 50 : 46, (t - 3.8) / 0.3, { bg: "#1f9d57", py: P }); sdNote("泡の動きは早回し");
+  },
+  // 終了画面：cg-doko-uchisoto
+  ct_next(t, d, s, k) {
+    const T = t + 190; ctUW(T); ctGashira(T, CT_RX + 0.6, 0.8, 0.2, { cm: 30 }); look(DPp(CT_RX + 2.3 - 0.06 * t, 0.9, 3.9), DPp(CT_RX + 1.5, 0.85, 0), 48, 0.05); dpEnd(DPp(CT_RX + 0.6, 0.4, 0.8), 2);
+    if (!PORTRAIT) window.__inset = () => { const h = html, l = lines; window.__dpOff(); SHOTS.du_sec(t + 4, 12, { clean: true }, 0); camera.fov *= 1 - 0.035 * t; camera.updateProjectionMatrix(); html = h; lines = l; surface.visible = !hideSurface; hideSurface = false; renderer.setScissorTest(true); renderer.setViewport(1014, H - 757, 812, 453); renderer.setScissor(1014, H - 757, 812, 453); renderer.render(scene, camera); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); };
+    const b = ease((t - 0.2) / 0.6); html += `<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,14,28,${0.6 * b}),rgba(2,14,28,0) 55%)"></div><div style="position:absolute;left:1010px;top:300px;width:820px;height:461px;border:8px solid ${IM_Q};border-radius:22px;box-sizing:border-box;opacity:${b}"></div><div style="position:absolute;left:1034px;top:683px;background:#06182b;color:#fff;font-size:40px;font-weight:900;padding:4px 20px;border-radius:12px;opacity:${b}">堤防の外側に遠投、もったいない？</div>`; imBub(t, 0.7, 54, 31);
+    imPop("次は、", 500, 420, 78, (t - 0.4) / 0.3, { bg: SD_CHIP }); imPop("<span style='color:" + IM_Q + "'>どこへ</span>落とす？", 500, 560, 116, (t - 1.2) / 0.35, { bg: SD_CHIP }); imPop("内側と外側、この動画で ▶", 500, 710, 50, (t - 2.6) / 0.3, { col: "#ffe7a8" });
+  },
+  // サムネ。s.v：1 上下2分割「着底まで20秒」／2 ガシラの顔「そっちじゃない」／3 真上から「4m」
+  ct_thumb(t, d, s) {
+    const v = s.v ?? 1, T = 12.4, txt = (x, y, sz, c, h, ex = "") => { html += `<div style="position:absolute;left:${x}px;top:${y}px;font-size:${sz}px;line-height:1.08;color:${c};font-weight:900;white-space:nowrap;text-shadow:0 10px 30px rgba(0,0,0,.85),0 0 6px #000,0 0 6px #000;${ex}">${h}</div>`; }, red = "background:#e03131;padding:6px 34px;border-radius:18px;text-shadow:none";
+    if (v === 1) {
+      const A = (asp) => { ctSurf(T); ctSplash(SYp(CT_RX, 0, -0.2), 0.32, 2.1); sdLook(SYp(-0.55, 2.5, 3.7), SYp(-0.55, 0, -0.35), 40, asp); }, B = (asp) => { ctUW(T, { depth: 4, fish: false }); ctGashira(T, CT_RX - 0.1, 1.3, 0.05, { cm: 100, h: 0.55, mouth: 0.6 }); const p = DPp(1.35, 0.42, 1.2), e = ctLure(p, -0.1, 11, T, { yaw: -0.35 }); ctRope(e, e.clone().add(V(0.6, 5, 0.5)), 0, 0.012); sdLook(DPp(-0.35, 0.95, 4.4), DPp(-0.35, 0.95, 0), 44, asp); dpEnd(p, 1); };
+      ctUpDown(A, B, 0.36); txt(1060, 60, 92, "#fff", "ど真ん中！", red); txt(700, 440, 118, "#fff", "着底まで"); txt(1190, 385, 220, "#ffd23f", "20秒");
+    } else if (v === 2) {
+      ctUW(T, { depth: 4, fish: false }); const f = ctGashira(T, CT_RX + 0.36, 1.35, 0.3, { cm: 56, h: 0.68, mouth: 0.9, pitch: 0.16 }), p = DPp(-0.62, 0.62, 0.9), e = ctLure(p, -0.2, 8, T, { yaw: 0.2 }); ctRope(e, e.clone().add(V(0.8, 6, 0)), 0, 0.007); look(DPp(CT_RX + 0.75, 0.62, 2.25), DPp(CT_RX + 0.75, 0.56, 0), 44, 0.02); dpEnd(f ? f.object.position.clone() : p, 4);
+      ctArr({ x: 1010, y: 420 }, 1, 1, 210); txt(905, 215, 150, "#fff", "4m"); txt(60, 50, 100, "#fff", "ど真ん中に落ちたのに", red); txt(60, 800, 215, "#ffd23f", "そっちじゃない");
+    } else {
+      ctUW(T, { depth: 3.5, fish: false }); const p = DPp(2.0, 0.2, 1.5), e = ctLure(p, -0.1, 13, T, { yaw: 0.25 }); look(DPp(0.1, 6.2, 3.4), DPp(0.1, 0, 0.45), 46, 0.05); dpEnd(DPp(0, 0.3, 1), 0);
+      const a = project(DPp(CT_RX, 0.6, 1.5)), b = project(DPp(1.3, 0.2, 1.5)); ctMeas(a, b, "", 1); txt(60, 50, 100, "#fff", "ねらいは沈み根", red); txt(560, 660, 380, "#ffd23f", "4m"); txt(1160, 830, 170, "#fff", "横にいた");
+    }
+  },
+});
 window.frame = function (o) {
   // o = { shot, t, d, s, k, T, cap, chapter, progress }
   U.time.value = o.T;
