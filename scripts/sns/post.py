@@ -3,6 +3,7 @@
 
   python post.py compose <mode> <outdir>  … 投稿文を作る（mode: auto / tomorrow / weekend / catches）
   python post.py publish <outdir>         … キーが設定されているSNSに投稿する（未設定なら何もしない）
+  python post.py check                    … Threads の鍵が使えるかだけ確かめる（投稿しない）
 
 - auto は日本時間で決める：12〜17時台＝釣果まとめ（catches）、18〜23時台＝明日のねらい目（tomorrow。金曜は weekend）、それ以外は出さない。
 - 内容はサイトの /sns/today.json から作る。釣果は施設・釣具店の発表の事実だけ。データが古いときは出さない。
@@ -258,8 +259,21 @@ def publish(post):
     return failed
 
 
+def check_threads():
+    """鍵の持ち主と、24時間の投稿枠を読む（枠は投稿の権限がないと読めない）"""
+    token = os.environ.get("THREADS_TOKEN")
+    if not token:
+        sys.exit("::error::[sns] THREADS_TOKEN が未設定です")
+    q = urllib.parse.urlencode({"access_token": token})
+    me = http("GET", f"https://graph.threads.net/v1.0/me?fields=id,username&{q}")
+    lim = http("GET", f"https://graph.threads.net/v1.0/me/threads_publishing_limit?fields=quota_usage,config&{q}")
+    print(f"::notice::[sns] Threads の鍵は使えます：@{me.get('username')}　投稿枠 {lim.get('data')}")
+
+
 def main():
     cmd, out = sys.argv[1], sys.argv[-1]
+    if cmd == "check":
+        return check_threads()
     path = os.path.join(out, "post.json")
     if cmd == "compose":
         now = dedupe.now()

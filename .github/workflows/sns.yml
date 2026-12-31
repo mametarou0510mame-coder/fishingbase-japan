@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto / tomorrow / weekend / catches"
+        description: "auto / tomorrow / weekend / catches / check（鍵の確認だけ）"
         required: true
         default: auto
       publish:
@@ -37,12 +37,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Check key
+        if: github.event.inputs.mode == 'check'
+        env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+        run: python scripts/sns/post.py check
       - name: Compose
+        if: github.event.inputs.mode != 'check'
         env:
           MODE: ${{ github.event.inputs.mode || 'auto' }}
         run: python scripts/sns/post.py compose "$MODE" /tmp/sns
       - name: Publish
-        if: github.event_name == 'workflow_run' || github.event.inputs.publish == 'true'
+        if: github.event_name == 'workflow_run' || (github.event.inputs.publish == 'true' && github.event.inputs.mode != 'check')
         env:
           GITHUB_TOKEN: ${{ github.token }}
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
