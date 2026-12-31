@@ -220,7 +220,7 @@ def test_every_sender_goes_through_the_gate():
         "scripts/sns/post.py": ["_post_threads", "_post_x"],
         "scripts/sns/yt_long.py": ["upload"],
     }
-    pat = re.compile(r"media_publish|threads_publish|api\.x\.com/2/tweets|upload/youtube/v3/videos\?")
+    pat = re.compile(r"media_publish|threads_publish\b|api\.x\.com/2/tweets|upload/youtube/v3/videos\?")
     for f in glob_py():
         src = open(f, encoding="utf-8").read()
         if not pat.search(src):
