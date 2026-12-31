@@ -36336,12 +36336,13 @@ Object.assign(SHOTS, {
   },
   // 泡で測る：堤防の上から
   ct_measure(t, d, s, k) {
-    const T = t + 60, P = PORTRAIT, k1 = s._k1 ?? 3.3, k2 = s._k2 ?? 7.2, cd = s.short ? 0.7 : 3.7, u = clamp01((t - k1 - cd) / Math.max(1.6, k2 + 0.8 - k1 - cd)), m = 4 * u, zz = P ? 0 : ease((t - k1 - 2) / 5), z0 = -0.9, fz = z0 - m;
+    const T = t + 60, P = PORTRAIT, k1 = s._k1 ?? 3.3, k2 = s._k2 ?? 7.2, cd = s.short ? 0.7 : 5.3, u = clamp01((t - k1 - cd) / Math.max(1.6, k2 + 0.8 - k1 - cd)), m = 4 * u, zz = P ? 0 : ease((t - k1 - 3) / 5), z0 = -0.9, fz = z0 - m;
     ctQuay(T, { adv2: -m - 0.05 * t, cam: [SDp((P ? 11.5 : 10.0 - 1.2 * zz) - 0.05 * t, P ? 7.6 : 6.2 - 0.8 * zz, P ? -4.2 : -4.4), SDp(P ? -4.4 : -2.6, P ? 0.6 : 0.1, P ? -4.2 : -4.4)] }); ctFoam(SDp(-0.6, 0, fz), T, 1, 0.95); ctG.foam.rotation.y = Math.PI / 2; ctRope(SDp(...CT_TIP), SDp(-9 - 0.25 * t, 0, -7.2 - 0.5 * m), 0.35, 0.013);
     imTop(0.55); imFlash((1 - t / 0.3) * 0.5); const a = project(SDp(-0.6, 0.05, z0)), b = project(SDp(-0.6, 0.05, fz)), v = fadeIn(t, k2 + 0.9, 0.5);
     if (t < k1) imPop("計算では、<span style='color:" + CT_COL + "'>泡</span>が目安", W / 2, 195, 116, (t - 0.4) / 0.3);
-    else if (!s.short && t < k1 + 3.4) imPop("<span style='color:" + IM_OK + "'>糸の出が止まる</span>まで数える", W / 2, 195, 108, (t - k1) / 0.3);
-    else if (t < k2 + (s.short ? 0.2 : 0)) { imPop("近くの泡を、<span style='color:" + CT_COL + "'>20秒</span>見る", W / 2, 195, 112, (t - k1 - (s.short ? 0 : 3.4)) / 0.3); }
+    else if (!s.short && t < k1 + 2.2) imPop("糸を出しながら沈める", W / 2, 195, 108, (t - k1) / 0.3);
+    else if (!s.short && t < k1 + 5) imPop("<span style='color:" + IM_OK + "'>糸の出が止まったら</span>、着底", W / 2, 195, 108, (t - k1 - 2.2) / 0.3);
+    else if (t < k2 + (s.short ? 0.2 : 0)) { imPop("近くの泡を、<span style='color:" + CT_COL + "'>20秒</span>見る", W / 2, 195, 112, (t - k1 - (s.short ? 0 : 5)) / 0.3); }
     else if (s.short) { imPop("動いたぶん、", W / 2, 195, 90, (t - k2 - 0.2) / 0.3); imPop("<span style='color:" + IM_OK + "'>潮の来るほうへ</span>外す", W / 2, 320, 104, (t - k2 - 1.4) / 0.35); }
     else imPop("泡が動いたぶん ＝ <span style='color:" + CT_COL + "'>ずれの目安</span>", W / 2, 195, 100, (t - k2) / 0.3);
     if (t > k1 + cd - 0.4) html += `<div style="position:absolute;${P ? "left:60px;top:1230px" : "right:90px;top:300px"};width:${P ? 300 : 330}px;text-align:center;background:#06182b;border:8px solid #fff;border-radius:34px;color:#fff;font-weight:900;font-size:${P ? 96 : 120}px;line-height:1.25;opacity:${fadeIn(t, k1 + cd - 0.4, 0.3)}">${Math.round(u * 20)}<span style="font-size:50px">秒</span></div>`;

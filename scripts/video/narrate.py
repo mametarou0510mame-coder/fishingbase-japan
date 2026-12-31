@@ -648,6 +648,7 @@ def speaker_id(sp):
 def synth(text, out, speaker=None, speed=None):
     speaker = speaker_id(speaker) or SPEAKER
     q = json.loads(post("/audio_query", {"text": reading(text), "speaker": speaker}))
+    print("   読み:", q.get("kana", ""))  # 実際の声の読み。書き出しの前にここで読みまちがいを探す（2026-12-31 オーナー指摘「だしが」）
     q["speedScale"] = speed or SPEED
     q["prePhonemeLength"] = 0.05
     q["postPhonemeLength"] = 0.1
