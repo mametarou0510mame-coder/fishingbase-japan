@@ -6,16 +6,19 @@ import { summarize } from "@/lib/catches";
 import { buildBoard } from "@/lib/shioData";
 import { isKansai, publishedSpots, spotHref } from "@/lib/spots";
 import type { DayResult } from "@/lib/shio";
+import coords from "@/lib/spotCoords.json";
+
+const COORDS = coords as Record<string, { lat: number; lon: number }>;
 
 export type RecDay = { tone: DayResult["grade"]["tone"]; caution: string | null; windows: DayResult["windows"]; wind: number | null; wave: number | null };
-export type RecSpot = { slug: string; name: string; href: string; area: string; kansai: boolean; recent: string[]; days: Record<string, RecDay> };
+export type RecSpot = { slug: string; name: string; href: string; area: string; kansai: boolean; lat: number | null; lon: number | null; recent: string[]; days: Record<string, RecDay> };
 
 const max = (a: (number | null)[]) => {
   const v = a.filter((x): x is number => x != null);
   return v.length ? Math.max(...v) : null;
 };
 
-// 今日・明日・あさってと、7日以内の土日
+// 今日から7日分
 export function buildRecommend(): { dates: string[]; spots: RecSpot[] } {
   let dates: string[] = [];
   const spots = publishedSpots()
@@ -32,6 +35,8 @@ export function buildRecommend(): { dates: string[]; spots: RecSpot[] } {
         href: spotHref(s),
         area: areaOfSpot(s.slug)?.name ?? "",
         kansai: isKansai(s.pref),
+        lat: COORDS[s.slug]?.lat ?? null,
+        lon: COORDS[s.slug]?.lon ?? null,
         recent: summary.slice(0, 3).map((x) => x.species.replace(/（.*?）/g, "")),
         days: Object.fromEntries(
           next.map((d) => {
@@ -51,7 +56,7 @@ export function buildRecommend(): { dates: string[]; spots: RecSpot[] } {
         ),
       };
     });
-  dates = dates.filter((d, i) => i < 3 || [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay()));
+  dates = dates.slice(0, 7);
   for (const s of spots) s.days = Object.fromEntries(Object.entries(s.days).filter(([d]) => dates.includes(d)));
   return { dates, spots };
 }

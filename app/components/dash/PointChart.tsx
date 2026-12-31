@@ -1,24 +1,23 @@
 "use client";
 
-// ダッシュボードの1日分のタイドグラフ。下に同じ時間軸で3時間ごとの天気・風・波を並べる。
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Arrow, WeatherIcon } from "@/app/components/ShioBoard";
+// 1日分のタイドグラフ。ねらい目の時間は、その時間の水を濃い青で塗って示す。下に同じ時間軸で3時間ごとの天気・風・波を並べる。
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointDay } from "@/lib/point";
 import { dirDeg } from "@/lib/shio";
 import { extremesAround, fmtHm, predictedAt, type TideDay } from "@/lib/tideCalc";
 
-const L = 34;
-const R = 10;
-const TOP = 34;
-const PLOT = 132;
-const AXIS = 20;
-const ROW = { wx: 30, wind: 36, wave: 22 };
+const H = 168;
+const FLOOR = 22; // いちばん低い潮でも残す水の厚み
+const HEAD = 56; // 上の余白（満潮と「いま」の文字の分）
+
+// 天気は1文字で出す（絵だけに頼らない）
+const WORDS: [RegExp, string][] = [[/雷/, "雷"], [/雪/, "雪"], [/雨/, "雨"], [/晴/, "晴"], [/くもり|曇/, "曇"]];
+const wx = (w: string | null) => (w ? WORDS.find(([re]) => re.test(w))?.[1] ?? "－" : "－");
 
 export const toTideMap = (days: PointDay[]) => new Map<string, TideDay>(days.map((d) => [d.date, { date: d.date, hourly: d.tide.slice(0, 24), high: d.high, low: d.low }]));
 
 export default function PointChart({ days, day, nowH }: { days: PointDay[]; day: PointDay; nowH: number | null }) {
   const box = useRef<HTMLDivElement>(null);
-  const grad = useId();
   const [W, setW] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   useEffect(() => {
@@ -40,31 +39,33 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
     return out;
   }, [map, day]);
 
-  // 段の並びは、どの地点・どの日でも同じにする（予報がないところは「－」）
-  const yWx = TOP + PLOT + AXIS;
-  const yWind = yWx + ROW.wx;
-  const yWave = yWind + ROW.wind;
-  const H = yWave + ROW.wave + 4;
   if (pts.length < 10) return <p className="small">この日の潮位表はまだありません。</p>;
 
   const lo = Math.min(...pts.map((p) => p.cm));
   const hi = Math.max(...pts.map((p) => p.cm));
-  const pad = (hi - lo) * 0.16 + 4;
-  const padTop = pad * 1.7; // 満潮の文字の分
-  const x = (h: number) => L + (h / 24) * (W - L - R);
-  const y = (cm: number) => TOP + (1 - (cm - (lo - pad)) / (hi - lo + pad + padTop)) * PLOT;
-  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.h).toFixed(1)},${y(p.cm).toFixed(1)}`).join("");
-  const base = TOP + PLOT;
+  const x = (h: number) => (h / 24) * W;
+  const y = (cm: number) => H - FLOOR - ((cm - lo) / (hi - lo || 1)) * (H - HEAD - FLOOR);
+  const cmAt = (h: number) => predictedAt(map, day.date, Math.min(24, Math.max(0, h))) ?? lo;
+  const water = (a: number, b: number) => {
+    const n = Math.max(8, Math.round((b - a) * 6));
+    const top = Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n).map((h) => `L${x(h).toFixed(1)},${y(cmAt(h)).toFixed(1)}`);
+    return `M${x(a).toFixed(1)},${H}${top.join("")}L${x(b).toFixed(1)},${H}Z`;
+  };
+  // 文字の幅（およそ64px）の中で、水面がいちばん高い所の上に置く
+  const above = (cx: number, half = 32) => Math.min(...[-1, -0.5, 0, 0.5, 1].map((k) => y(cmAt(((cx + k * half) / W) * 24))));
   const marks = [...day.high.map((e) => ({ ...e, hi: true })), ...day.low.map((e) => ({ ...e, hi: false }))].map((e) => {
     const [a, b] = e.time.split(":").map(Number);
-    return { ...e, h: a + b / 60 };
+    let cx = Math.min(Math.max(x(a + b / 60), 38), W - 38);
+    // 「いま」の線と重なるときは、線の左右の空いている方へずらす
+    if (nowH != null && Math.abs(cx - x(nowH)) < 38) cx = x(nowH) > 84 && cx <= x(nowH) ? x(nowH) - 38 : Math.min(x(nowH) + 40, W - 38);
+    return { ...e, cx, ty: above(cx) - 9 };
   });
   const at = hover ?? nowH;
   const cm = at == null ? null : predictedAt(map, day.date, at);
   const slot = at == null ? null : day.slots[Math.min(7, Math.floor(at / 3))];
   const pick = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    setHover(Math.min(24, Math.max(0, ((e.clientX - r.left - L) / (W - L - R)) * 24)));
+    setHover(Math.min(24, Math.max(0, ((e.clientX - r.left) / W) * 24)));
   };
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
@@ -72,7 +73,7 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
     setHover(Math.min(24, Math.max(0, (at ?? 12) + (e.key === "ArrowLeft" ? -0.5 : 0.5))));
   };
   return (
-    <div ref={box} className="pc" style={{ minHeight: H + 24 }}>
+    <div ref={box} className="pc" style={{ minHeight: H + 200 }}>
       <p className="pc-read">
         {at != null && cm != null ? (
           <>
@@ -82,7 +83,7 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
             {slot?.swh != null && <span>波 {slot.swh.toFixed(1)}m</span>}
           </>
         ) : (
-          <span>グラフをなぞると、その時刻の潮位と風・波が出ます</span>
+          <span>グラフをなぞると、その時刻の潮位が出ます</span>
         )}
       </p>
       {W > 0 && (
@@ -98,79 +99,78 @@ export default function PointChart({ days, day, nowH }: { days: PointDay[]; day:
           onKeyDown={onKey}
           onBlur={() => setHover(null)}
         >
-          <defs>
-            <linearGradient id={grad} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#1c7587" />
-              <stop offset="1" stopColor="#083443" />
-            </linearGradient>
-          </defs>
-          <path d={`${line}L${x(24)},${base}L${x(0)},${base}Z`} fill={`url(#${grad})`} />
-          {day.sun && (
-            <>
-              <rect x={x(0)} y={TOP} width={x(day.sun.rise) - x(0)} height={PLOT} className="pc-night" />
-              <rect x={x(day.sun.set)} y={TOP} width={x(24) - x(day.sun.set)} height={PLOT} className="pc-night" />
-            </>
-          )}
+          <path d={water(0, 24)} className="pc-water" />
           {day.windows.map((w) => (
-            <g key={w.from}>
-              <rect x={x(w.from)} y={TOP} width={x(w.to) - x(w.from)} height={PLOT} className="pc-win" />
-              <rect x={x(w.from)} y={TOP - 4} width={x(w.to) - x(w.from)} height={4} rx={2} className="pc-winbar" />
-              <text x={Math.min(Math.max(x((w.from + w.to) / 2), L + 20), W - R - 20)} y={TOP - 10} textAnchor="middle" className="pc-winlabel">
-                ねらい目
-              </text>
-            </g>
+            <path key={w.from} d={water(w.from, w.to)} className="pc-win" />
           ))}
-          {[0, 6, 12, 18, 24].map((h) => (
-            <g key={h}>
-              <line x1={x(h)} x2={x(h)} y1={TOP} y2={base} className="pc-grid" />
-              <text x={x(h)} y={base + 14} textAnchor={h === 24 ? "end" : "middle"} className="pc-axis">
-                {h}時
-              </text>
-            </g>
-          ))}
-          <path d={line} className="pc-line" />
-          {marks.map((m) => (
-            <g key={`${m.hi}${m.time}`}>
-              <circle cx={x(m.h)} cy={y(m.cm)} r={4} className="pc-dot" />
-              <text x={Math.min(Math.max(x(m.h), L + 24), W - R - 24)} y={m.hi ? y(m.cm) - 9 : y(m.cm) + 17} textAnchor="middle" className="pc-mark">
-                {m.hi ? "満" : "干"} {m.time}
-              </text>
-            </g>
-          ))}
-          <text x={0} y={yWx + 19} className="pc-row">
-              天気
-            </text>
-          <text x={0} y={yWind + 21} className="pc-row">
-              風m/s
-            </text>
-          <text x={0} y={yWave + 15} className="pc-row">
-              波m
-            </text>
-          {day.slots.map((s) => {
-            const cx = x(s.hour + 1.5);
-            const deg = dirDeg(s.windDir);
+          {day.windows.map((w) => {
+            const cx = x((w.from + w.to) / 2);
+            const inside = x(w.to) - x(w.from) >= 48;
+            const near = !inside && marks.some((m) => Math.abs(m.cx - cx) < 62);
             return (
-              <g key={s.hour}>
-                {s.weather ? (
-                  <WeatherIcon w={s.weather} x={cx - 10} y={yWx + 4} s={20} />
-                ) : (
-                  <text x={cx} y={yWx + 19} textAnchor="middle" className="pc-axis">－</text>
-                )}
-                {s.windMax != null && deg != null && <Arrow deg={deg} x={cx} y={yWind + 9} color={s.windMax >= 10 ? "var(--float)" : "var(--sea-2)"} s={0.95} />}
-                <text x={cx} y={yWind + 30} textAnchor="middle" className={(s.windMax ?? 0) >= 10 ? "pc-val warn" : "pc-val"}>
-                  {s.windMax ?? "－"}
-                </text>
-                <text x={cx} y={yWave + 15} textAnchor="middle" className={(s.swh ?? 0) >= 1.5 ? "pc-val warn" : "pc-val"}>
-                  {s.swh?.toFixed(1) ?? "－"}
-                </text>
-              </g>
+              <text key={w.from} x={Math.min(Math.max(cx, 24), W - 24)} y={inside ? H - 8 : above(cx, 16) - (near ? 26 : 9)} textAnchor="middle" className={inside ? "pc-winlabel in" : "pc-winlabel"}>
+                {w.from}–{w.to}
+              </text>
             );
           })}
-          {nowH != null && <line x1={x(nowH)} x2={x(nowH)} y1={TOP} y2={base} className="pc-now" />}
-          {hover != null && <line x1={x(hover)} x2={x(hover)} y1={TOP} y2={base} className="pc-hover" />}
-          {at != null && cm != null && <circle cx={x(at)} cy={y(cm)} r={5} className={hover == null ? "pc-nowdot" : "pc-hoverdot"} />}
+          {marks.map((m) => (
+            <text key={`${m.hi}${m.time}`} x={m.cx} y={m.ty} textAnchor="middle" className="pc-mark">
+              {m.hi ? "満" : "干"} {m.time}
+            </text>
+          ))}
+          {nowH != null && (
+            <>
+              <line x1={x(nowH)} x2={x(nowH)} y1={18} y2={H} className="pc-now" />
+              <text x={nowH > 21 ? x(nowH) - 6 : x(nowH) + 6} y={28} textAnchor={nowH > 21 ? "end" : "start"} className="pc-nowlabel">
+                いま
+              </text>
+            </>
+          )}
+          {hover != null && <line x1={x(hover)} x2={x(hover)} y1={18} y2={H} className="pc-hover" />}
         </svg>
       )}
+      {day.sun && (
+        <p className="pc-sun">
+          <span>日の出 {fmtHm(day.sun.rise)}</span>
+          <span>日の入 {fmtHm(day.sun.set)}</span>
+        </p>
+      )}
+      {/* 段の並びは、どの地点・どの日でも同じにする（予報がないところは「－」） */}
+      <div className="pc-table" role="table" aria-label="3時間ごとの天気・風・波">
+        <div role="row" className="pc-hours">
+          {day.slots.map((s) => (
+            <span key={s.hour} role="columnheader">{s.hour}時</span>
+          ))}
+        </div>
+        <h4>天気</h4>
+        <div role="row">
+          {day.slots.map((s) => (
+            <span key={s.hour} role="cell" title={s.weather ?? undefined}>{wx(s.weather)}</span>
+          ))}
+        </div>
+        <h4>風 m/s</h4>
+        <div role="row">
+          {day.slots.map((s) => {
+            const deg = dirDeg(s.windDir);
+            return (
+              <span key={s.hour} role="cell" title={s.windDir ?? undefined} className={(s.windMax ?? 0) >= 10 ? "warn" : ""}>
+                {s.windMax != null && deg != null && (
+                  <svg width={14} height={14} viewBox="0 0 16 16" style={{ transform: `rotate(${deg}deg)` }} aria-hidden>
+                    <path d="M8 1v13M3.500 9.500 8 14.500l4.500-5" />
+                  </svg>
+                )}
+                {s.windMax ?? "－"}
+              </span>
+            );
+          })}
+        </div>
+        <h4>波 m</h4>
+        <div role="row">
+          {day.slots.map((s) => (
+            <span key={s.hour} role="cell" className={(s.swh ?? 0) >= 1.5 ? "warn" : ""}>{s.swh?.toFixed(1) ?? "－"}</span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

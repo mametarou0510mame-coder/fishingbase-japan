@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/app/" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#10345A" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
 
 export default function AppPage() {
   return (

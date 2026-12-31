@@ -55,7 +55,7 @@ export default function LinksPage() {
 
       {hotOn && (
         <section className="hot-notes">
-          <h2>🔥 {HOT.title}</h2>
+          <h2>{HOT.title}</h2>
           <p>{HOT.sub}</p>
           <p className="small">場所：{HOT.spots.map((x) => x.name).join("・")}</p>
           <Link className="link-btn" href={HOT.guide}>釣り方を見る（{hotGuide?.title ?? "ガイド"}）</Link>
@@ -63,7 +63,7 @@ export default function LinksPage() {
       )}
 
       <nav className="link-list" aria-label="よく見られているページ">
-        <Link className="link-btn app" href="/app/">📱 アプリ：地図で釣り場を選んで、潮・天気・おすすめの釣り方</Link>
+        <Link className="link-btn app" href="/app/">アプリ：地図で釣り場を選んで、潮・天気・おすすめの釣り方</Link>
         <Link className="link-btn" href="/">今日・明日・週末のねらい目ランキング</Link>
         <Link className="link-btn" href="/kansai/area/">エリア別：最近釣れている魚</Link>
         <Link className="link-btn" href="/gyotaku/">デジタル魚拓・釣果記録</Link>
@@ -71,7 +71,7 @@ export default function LinksPage() {
         <Link className="link-btn" href="/map/">地図から釣り場を探す</Link>
         <Link className="link-btn" href="/start/">はじめての釣り 1回目プラン</Link>
         <Link className="link-btn" href="/gear/sale/">釣り道具のお得情報</Link>
-        <Link className="link-btn" href="/goods/">👕 ツレドキのTシャツ・パーカー（2,816円〜）</Link>
+        <Link className="link-btn" href="/goods/">ツレドキのTシャツ・パーカー（2,816円〜）</Link>
       </nav>
 
       {gear && hotGuide && (

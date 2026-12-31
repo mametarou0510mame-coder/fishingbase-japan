@@ -1,6 +1,5 @@
 import Link from "next/link";
-import MyPoints from "@/app/components/dash/MyPoints";
-import Recommend from "@/app/components/dash/Recommend";
+import Board from "@/app/components/dash/Home";
 import ToolCards from "@/app/components/ToolCards";
 import HOT from "@/content/hot-notes.json";
 import { AREAS } from "@/lib/areas";
@@ -48,16 +47,12 @@ export default function Home() {
   return (
     <div className="wide dash">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <h1>今日はどこで、何時に釣る？</h1>
-
-      <div className="dash-main">
-        <MyPoints />
-        <Recommend dates={rec.dates} spots={rec.spots} />
-      </div>
+      <h1 className="visually-hidden">今日はどこで、何時に釣る？</h1>
+      <Board dates={rec.dates} spots={rec.spots} />
 
       {HOT.until >= rec.dates[0] && (
         <section className="hot-notes">
-          <h2>🔥 {HOT.title}</h2>
+          <h2>{HOT.title}</h2>
           <p>{HOT.sub}</p>
           <ul>
             {HOT.spots.map((x) => (

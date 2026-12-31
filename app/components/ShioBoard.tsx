@@ -41,11 +41,11 @@ const hm = (h: number) => {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 };
 export const toneColor = (tone: DayResult["grade"]["tone"]) =>
-  tone === "best" ? "var(--glow)" : tone === "good" ? "var(--tide)" : tone === "fair" ? "var(--sea-2)" : tone === "stop" ? "var(--float)" : "var(--muted)";
-const safeColor = (lv: number) => (lv === 2 ? "var(--float)" : lv === 1 ? "var(--glow)" : "var(--tide)");
+  tone === "best" ? "var(--glow)" : tone === "good" ? "var(--tide)" : tone === "fair" ? "var(--muted)" : tone === "stop" ? "var(--float)" : "var(--muted)";
+const safeColor = (lv: number) => (lv === 2 ? "var(--float)" : lv === 1 ? "var(--care)" : "var(--tide)");
 const safeWord = (lv: number) => (lv === 2 ? "見合わせ推奨" : lv === 1 ? "注意して" : "おおむね安全");
-const windColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 10 ? "var(--float)" : v >= 7 ? "var(--glow)" : "var(--sea-2)");
-const waveColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 1.5 ? "var(--float)" : v >= 1.0 ? "var(--glow)" : "var(--tide)");
+const windColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 10 ? "var(--float)" : v >= 7 ? "var(--care)" : "var(--sea-2)");
+const waveColor = (v: number | null) => (v == null ? "var(--muted)" : v >= 1.5 ? "var(--float)" : v >= 1.0 ? "var(--care)" : "var(--tide)");
 // 釣りやすさを5段階の濃さに
 const idxOpacity = (v: number) => (v >= 71 ? 0.95 : v >= 53 ? 0.7 : v >= 35 ? 0.48 : v >= 18 ? 0.28 : 0.12);
 
@@ -138,7 +138,6 @@ function ScoreRing({ score, color, size = 76, label }: { score: number | null; c
         fill="none"
         stroke={color}
         strokeWidth={7}
-        strokeLinecap="round"
         strokeDasharray={`${(len * v) / 100} ${len}`}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
       />
@@ -217,12 +216,10 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
             <pattern id="shio-hatch" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <line x1={0} y1={0} x2={0} y2={6} stroke="var(--line)" strokeWidth={2} />
             </pattern>
-            <linearGradient id="shio-water" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--sea-2)" stopOpacity={0.4} />
-              <stop offset="1" stopColor="var(--sea-2)" stopOpacity={0.05} />
-            </linearGradient>
           </defs>
 
+          {/* 水を先に描き、夜の影・干満の印・文字を上に重ねる */}
+          <path d={area} fill="var(--water)" />
           {days.map((d, di) => {
             const x0 = di * DAYW;
             const p = md(d.date);
@@ -238,8 +235,8 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
                   {d.tideName}
                 </text>
                 <g transform={`translate(${x0 + 112} 5)`}>
-                  <rect width={34} height={16} rx={8} fill={toneColor(d.grade.tone)} />
-                  <text x={17} y={12} fontSize={10.5} fontWeight={800} textAnchor="middle" fill="#10283f">
+                  <rect width={34} height={16} fill={toneColor(d.grade.tone)} />
+                  <text x={17} y={12} fontSize={10.5} fontWeight={800} textAnchor="middle" fill="var(--bg)">
                     {d.score ?? "－"}
                   </text>
                 </g>
@@ -247,10 +244,10 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
                 {/* 夜の帯・まずめ */}
                 {d.sun && (
                   <>
-                    <rect x={x0} y={top} width={d.sun.rise * PX} height={ROWS.tide} fill="var(--night)" opacity={0.3} />
-                    <rect x={x0 + d.sun.set * PX} y={top} width={(24 - d.sun.set) * PX} height={ROWS.tide} fill="var(--night)" opacity={0.3} />
-                    <rect x={x0 + (d.sun.rise - 1.5) * PX} y={top} width={3 * PX} height={ROWS.tide} fill="var(--glow)" opacity={0.16} />
-                    <rect x={x0 + (d.sun.set - 1.5) * PX} y={top} width={3 * PX} height={ROWS.tide} fill="var(--glow)" opacity={0.16} />
+                    <rect x={x0} y={top} width={d.sun.rise * PX} height={ROWS.tide} fill="var(--night)" opacity={0.07} />
+                    <rect x={x0 + d.sun.set * PX} y={top} width={(24 - d.sun.set) * PX} height={ROWS.tide} fill="var(--night)" opacity={0.07} />
+                    <rect x={x0 + (d.sun.rise - 1.5) * PX} y={top} width={3 * PX} height={ROWS.tide} fill="var(--glow)" opacity={0.13} />
+                    <rect x={x0 + (d.sun.set - 1.5) * PX} y={top} width={3 * PX} height={ROWS.tide} fill="var(--glow)" opacity={0.13} />
                   </>
                 )}
                 {d.hours.map((h) =>
@@ -275,7 +272,7 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
                     y={yIdx + 3}
                     width={PX - 1}
                     height={ROWS.index - 6}
-                    rx={2.5}
+                   
                     fill={h.open ? (h.index >= SCORE.best ? "var(--glow)" : "var(--tide)") : "url(#shio-hatch)"}
                     opacity={h.open ? (h.index >= SCORE.best ? 1 : idxOpacity(h.index)) : 1}
                   >
@@ -322,19 +319,19 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
                         {s.pop != null ? `${s.pop}%` : ""}
                       </text>
                       {/* 風 */}
-                      {s.windMax != null && <rect x={cx - 19} y={yWind + 3} width={38} height={34} rx={8} fill={wc} fillOpacity={0.12} />}
+                      {s.windMax != null && <rect x={cx - 19} y={yWind + 3} width={38} height={34} fill={wc} fillOpacity={0.08} />}
                       {wd != null && <Arrow deg={wd} x={cx} y={yWind + 13} color={wc} />}
                       <text x={cx} y={yWind + 32} fontSize={11.5} textAnchor="middle" fill={wc} fontWeight={700}>
                         {s.windMax != null ? `${s.windEst ? "≧" : ""}${s.windMax}` : "－"}
                       </text>
                       {/* 波 */}
-                      {s.swh != null && <rect x={cx - 19} y={yWave + 3} width={38} height={34} rx={8} fill={vc} fillOpacity={0.12} />}
+                      {s.swh != null && <rect x={cx - 19} y={yWave + 3} width={38} height={34} fill={vc} fillOpacity={0.08} />}
                       {s.mwd != null && <Arrow deg={s.mwd} x={cx} y={yWave + 13} color={vc} />}
                       <text x={cx} y={yWave + 32} fontSize={11.5} textAnchor="middle" fill={s.swh != null ? "var(--ink)" : "var(--muted)"} fontWeight={700} fontStyle={s.waveEst ? "italic" : "normal"}>
                         {s.swh != null ? `${s.waveEst ? "約" : ""}${s.swh.toFixed(1)}` : "－"}
                       </text>
                       {/* 安全 */}
-                      <rect x={x0 + s.hour * PX + 3} y={ySafe + 3} width={3 * PX - 6} height={9} rx={4.5} fill={safeColor(sf.level)} opacity={0.9}>
+                      <rect x={x0 + s.hour * PX + 3} y={ySafe + 3} width={3 * PX - 6} height={9} fill={safeColor(sf.level)} opacity={0.9}>
                         <title>{`${s.hour}〜${s.hour + 3}時 ${safeWord(sf.level)}${sf.reasons.length ? "：" + sf.reasons.join("、") : ""}`}</title>
                       </rect>
                     </g>
@@ -344,13 +341,12 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
             );
           })}
 
-          <path d={area} fill="url(#shio-water)" />
-          <polyline points={pts.join(" ")} fill="none" stroke="var(--sea-2)" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" />
+          <polyline points={pts.join(" ")} fill="none" stroke="var(--sea-2)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {obs && nowX != null && obs.pts.length > 1 && (
             <polyline
               points={obs.pts.map((p) => `${(p.h * PX).toFixed(1)},${y(p.cm).toFixed(1)}`).join(" ")}
               fill="none"
-              stroke="#ffa04a"
+              stroke="var(--obs)"
               strokeWidth={2}
               strokeLinejoin="round"
             >
@@ -360,8 +356,8 @@ function Timeline({ days, nowX, scroller, obs }: { days: DayResult[]; nowX: numb
           {nowX != null && (
             <g>
               <line x1={nowX} y1={top} x2={nowX} y2={H} stroke="var(--float)" strokeWidth={1.6} />
-              <rect x={nowX - 16} y={top + 2} width={32} height={15} rx={7.5} fill="var(--float)" />
-              <text x={nowX} y={top + 13} fontSize={10} textAnchor="middle" fill="#05202c" fontWeight={800}>
+              <rect x={nowX - 16} y={top + 2} width={32} height={15} fill="var(--float)" />
+              <text x={nowX} y={top + 13} fontSize={10} textAnchor="middle" fill="var(--bg)" fontWeight={800}>
                 いま
               </text>
             </g>
@@ -554,16 +550,16 @@ export default function ShioBoard({ spotName, spotType, days: allDays, tips, rec
           営業時間外
         </li>
         <li>
-          <i style={{ background: "var(--tide)", borderRadius: 4 }} />
+          <i style={{ background: "var(--tide)" }} />
           安全
-          <i style={{ background: "var(--glow)", borderRadius: 4, marginLeft: 6 }} />
+          <i style={{ background: "var(--care)", marginLeft: 6 }} />
           注意
-          <i style={{ background: "var(--float)", borderRadius: 4, marginLeft: 6 }} />
+          <i style={{ background: "var(--float)", marginLeft: 6 }} />
           見合わせ
         </li>
         {obs && isToday && (
           <li>
-            <i style={{ background: "#ffa04a", height: 3 }} />
+            <i style={{ background: "var(--obs)", height: 3 }} />
             {obs.near ? `実測潮位（今日・近くの${obs.name}の観測から推定）` : "実測潮位（今日）"}
           </li>
         )}

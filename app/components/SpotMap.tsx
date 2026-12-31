@@ -7,11 +7,11 @@ export type MapView = { w: number; h: number; lon0: number; lat1: number; k: num
 export type MapSpot = { slug: string; name: string; href: string; type: string; area: string; lat: number; lon: number; rough: boolean; recent: string[]; catches?: { species: string; days: number }[] };
 
 const COLORS: Record<string, string> = {
-  海釣り施設: "#ff7a45",
-  公園の釣り場: "#5fc46f",
-  "沖堤防（渡船）": "#a48bff",
-  一般の釣り場: "#5db4ff",
-  海上釣り堀: "#ff6fa5",
+  海釣り施設: "#c8321a",
+  公園の釣り場: "#2b7a3f",
+  "沖堤防（渡船）": "#5b3fa0",
+  一般の釣り場: "#16191b",
+  海上釣り堀: "#b35300",
 };
 
 function inView(v: MapView, s: MapSpot) {
@@ -68,7 +68,7 @@ export default function SpotMap({ views, spots }: { views: { key: string; label:
           return (
             <g key={s.slug} className="pin" opacity={dim ? 0.2 : 1} onClick={() => setSel(s.slug)} role="button" tabIndex={0} aria-label={s.name}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSel(s.slug)}>
-              <circle cx={x} cy={y} r={sel === s.slug ? rr * 1.5 : rr} fill={COLORS[s.type] ?? "#333"} stroke="#05202c" strokeWidth={2} />
+              <circle cx={x} cy={y} r={sel === s.slug ? rr * 1.5 : rr} fill={COLORS[s.type] ?? "#333"} stroke="#ffffff" strokeWidth={2} />
               <title>{fish && d > 0 ? `${s.name}（${fish}：${d}日）` : s.name}</title>
             </g>
           );

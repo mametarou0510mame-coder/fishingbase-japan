@@ -1,6 +1,6 @@
 "use client";
 
-// 地点を探してお気に入りに登録する小窓。名前で探す・現在地から近い順
+// 場所を探して★（お気に入り）に登録する小窓。名前で探す・現在地から近い順
 import { useEffect, useRef, useState } from "react";
 import Star from "@/app/components/Star";
 import { tideFavId, toggleFavorite } from "@/lib/favorites";
@@ -51,10 +51,10 @@ export default function AddPoint({ open, favs, onClose, onAdd }: { open: boolean
   const shown = [...hits].sort((a, b) => (me ? km(a) - km(b) : byName(a) - byName(b))).slice(0, 40);
 
   return (
-    <dialog ref={ref} className="sheet" aria-label="地点を追加" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="sheet" aria-label="場所を探す" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="sheet-in">
         <header>
-          <h2>地点を追加</h2>
+          <h2>場所を探して★に追加</h2>
           <button type="button" className="sheet-x" aria-label="閉じる" onClick={onClose}>
             ×
           </button>

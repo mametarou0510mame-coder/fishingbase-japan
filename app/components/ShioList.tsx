@@ -10,8 +10,8 @@ export type ListArea = { name: string; spots: ListSpot[] };
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 const tone = (t: string) =>
-  t === "best" ? "var(--glow)" : t === "good" ? "var(--tide)" : t === "fair" ? "var(--sea-2)" : t === "stop" ? "var(--float)" : "var(--muted)";
-const safe = (l: number) => (l === 2 ? "var(--float)" : l === 1 ? "var(--glow)" : "var(--tide)");
+  t === "best" ? "var(--glow)" : t === "good" ? "var(--tide)" : t === "fair" ? "var(--muted)" : t === "stop" ? "var(--float)" : "var(--muted)";
+const safe = (l: number) => (l === 2 ? "var(--float)" : l === 1 ? "var(--care)" : "var(--tide)");
 const wIcon = (w: string | null) => (w === "晴れ" ? "☀" : w === "くもり" ? "☁" : w === "雨" ? "☂" : w === "雪" ? "❄" : "");
 const head = (date: string) => {
   const [y, m, d] = date.split("-").map(Number);

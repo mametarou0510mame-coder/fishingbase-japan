@@ -16,9 +16,6 @@ export function FloatMark({ size = 36 }: { size?: number }) {
 
 export default function Logo() {
   return (
-    <span className="logo-lockup">
-      <FloatMark />
-      <span className="logo-word">ツレドキ</span>
-    </span>
+    <span className="logo-word">ツレドキ</span>
   );
 }

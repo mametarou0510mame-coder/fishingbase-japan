@@ -10,12 +10,12 @@
 .own { display: grid; grid-template-columns: 5em auto auto 1fr; gap: 8px; align-items: center; margin-top: 8px; }
 
 /* 答えは画面の下にとどまり、選ぶたびに数字が変わるのが見える */
-.result { position: sticky; bottom: calc(8px + var(--tabbar-h, 0px)); display: grid; grid-template-columns: 76px 1fr; gap: 4px 14px; align-items: center; padding: 10px 14px; border-radius: 16px; background: linear-gradient(#0f5a6e, #083443); box-shadow: 0 6px 24px rgba(0, 10, 16, 0.5); }
+.result { position: sticky; bottom: var(--tabbar-h, 0px); display: grid; grid-template-columns: 76px 1fr; gap: 4px 14px; align-items: center; padding: 10px 14px; background: var(--sand); border-top: 3px solid var(--ink); }
 .answer p { margin: 0; line-height: 1.4; }
 .label { font-size: 0.85rem; color: var(--muted); }
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--glow); margin-right: 5px; }
+.dot { display: inline-block; width: 10px; height: 10px; background: var(--glow); margin-right: 5px; }
 .big { font-size: 1.1rem; font-weight: 700; }
-.big b { font: 600 3.6rem/1 var(--num); margin: 0 3px; color: var(--sea); font-variant-numeric: tabular-nums; }
+.big b { font: 700 3.6rem/1 var(--num); margin: 0 3px; color: var(--sea); font-variant-numeric: tabular-nums; }
 .mid { font-size: 1.15rem; font-weight: 700; }
 .warn { color: var(--float); }
 .turns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 12px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 0.92rem; }
@@ -24,8 +24,8 @@
 .note { margin: 0; }
 
 .spool { width: 100%; display: block; }
-.rim { fill: var(--sand); stroke: var(--line); stroke-width: 2; }
-.main { fill: var(--tide); }
+.rim { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+.main { fill: var(--water); }
 .back { fill: var(--glow); }
 .over { fill: var(--float); }
 .core { fill: var(--sand); stroke: var(--line); stroke-width: 2; }

@@ -242,7 +242,7 @@ export default function FishingApp() {
           ツレドキ
         </Link>
         <button type="button" className="fa-btn" onClick={locate}>
-          📍 近くのポイント
+          近くのポイント
         </button>
       </header>
       <div className={`fa-legend${sel || tsel ? " hide" : ""}`}>

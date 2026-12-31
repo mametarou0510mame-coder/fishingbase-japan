@@ -1,17 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import SocialFollow from "@/app/components/SocialFollow";
-import { Barlow_Condensed, Dela_Gothic_One } from "next/font/google";
+import { BIZ_UDPGothic } from "next/font/google";
 import Logo from "@/app/components/Logo";
 import SiteNav from "@/app/components/SiteNav";
 import PwaRegister from "@/app/components/PwaRegister";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
-// ロゴと大見出し用の看板風ゴシック（本文は端末標準のゴシック）
-const display = Dela_Gothic_One({ weight: "400", preload: false, display: "swap", variable: "--font-display" });
-// 大きく見せる数字用の細長い書体
-const num = Barlow_Condensed({ weight: ["500", "600"], subsets: ["latin"], display: "swap", variable: "--font-num" });
+// サイト全体の書体（読みやすさを確かめて作られた UD ゴシック）。必要な文字の分だけ読み込まれる
+const ud = BIZ_UDPGothic({ weight: ["400", "700"], preload: false, display: "swap", variable: "--font-ud" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -37,12 +35,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1a6a7b",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja" className={`${display.variable} ${num.variable}`}>
+    <html lang="ja" className={ud.variable}>
       {SITE.adsenseClient && (
         <head>
           <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsenseClient}`} crossOrigin="anonymous" />

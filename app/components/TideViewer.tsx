@@ -249,13 +249,7 @@ function Graph({ st, date, days, obs, nowH }: { st: ViewerStation; date: string;
         onPointerDown={onMove}
         onPointerLeave={() => setHover(null)}
       >
-        <defs>
-          <linearGradient id="tv-water" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#1c7587" />
-            <stop offset="1" stopColor="#083443" />
-          </linearGradient>
-        </defs>
-        {pred.length > 1 && <path d={`${path(pred)}L${x(pred[pred.length - 1].h).toFixed(1)},${H - B}L${x(pred[0].h).toFixed(1)},${H - B}Z`} fill="url(#tv-water)" />}
+        {pred.length > 1 && <path d={`${path(pred)}L${x(pred[pred.length - 1].h).toFixed(1)},${H - B}L${x(pred[0].h).toFixed(1)},${H - B}Z`} fill="var(--water)" />}
         {sun && (
           <>
             <rect x={x(0)} y={T} width={x(sun.rise) - x(0)} height={H - T - B} className="tv-night" />
