@@ -226,6 +226,8 @@ def finish(slug, d, timeline, total):
     render_long.add_ambient(audio)
     import sfx  # 効果音と音楽（台本に sfx・mood があるときだけ。scripts/cg/sfx.py）
     sfx.apply(audio, timeline, total)
+    import loudness  # 音量を YouTube の目安にそろえる（scripts/cg/loudness.py）
+    loudness.apply(audio)
     os.makedirs("build/long", exist_ok=True)
     out = f"build/long/{slug}.mp4"
     subprocess.run(

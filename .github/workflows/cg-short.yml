@@ -69,9 +69,9 @@ jobs:
           mkdir -p out
           # サイト（Cloudflare）は1ファイル25MiBまで。22MB 以下に収める
           D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 build/long/$S.mp4)
-          VB=$(python3 -c "print(int(21*8*1024/$D - 130))")
+          VB=$(python3 -c "print(int(21*8*1024/$D - 200))")
           ffmpeg -y -loglevel error -i build/long/$S.mp4 -c:v libx264 -preset slow -b:v ${VB}k -pass 1 -an -f mp4 /dev/null
-          ffmpeg -y -loglevel error -i build/long/$S.mp4 -c:v libx264 -preset slow -b:v ${VB}k -pass 2 -c:a aac -b:a 128k -movflags +faststart out/$S.mp4
+          ffmpeg -y -loglevel error -i build/long/$S.mp4 -c:v libx264 -preset slow -b:v ${VB}k -pass 2 -c:a copy -movflags +faststart out/$S.mp4 # 音は圧縮し直さない（2回かけると音割れすれすれになる。2026-12-31）
           ffmpeg -y -loglevel error -ss 12 -i out/$S.mp4 -frames:v 1 -q:v 2 out/$S.jpg
           echo "::notice::$S: $(du -h out/$S.mp4 | cut -f1), $(python3 -c "import json;print(json.load(open('build/long/$S.meta.json'))['duration'])")s"
       - name: Save preview (publish=false)

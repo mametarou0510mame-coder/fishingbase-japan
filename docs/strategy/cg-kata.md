@@ -58,6 +58,7 @@ cg-ito-mieru「魚に釣り糸は見えている？」（12/18〜19）で固ま�
 - 場面ごとの時刻：`python scripts/cg/tools/timeline_print.py <slug>`
 - ローカルの静止画：`pip install playwright` → `python scripts/cg/tools/local_render.py content/cg/<slug>.json --at 秒,秒`（`--stills`・`--thumb`・`--portrait`）。1コマ約3.4秒かかるので全編はローカルで描かない。
 - コマ表：`scripts/cg/tools/sheet.sh out.jpg 4 コマ…`（1.5秒おき16コマで1枚）。
+- 音量：書き出しの最後（render_cg.py --finish）に scripts/cg/loudness.py が YouTube の目安近くまで上げる（2026-12-31 オーナー決定。公開・予約ずみの動画は変えない）。ログの「音量：前 → 後」を見る。
 - 書き出した動画の点検：`scripts/cg/tools/ffskill.sh check v.mp4 --platform youtube` と `check v.mp4 --content`（音量・黒画面・無音・ちらつき。数秒）。使い方は .claude/skills/ffmpeg-skill/SKILL.md（2026-12-31 追加）。
 - 全編：`gh api -X POST repos/<owner>/<repo>/actions/workflows/cg-video.yml/dispatches -f ref=<branch> -f 'inputs[slug]=<slug>' -f 'inputs[chunks]=12'`（約75分）。特別制作はブランチで作り、go のあと main にマージ。
 - 動画を取ってくる：`gh api "repos/…/contents/cg/<slug>.mp4?ref=long-media" -H "Accept: application/vnd.github.raw" > v.mp4`
