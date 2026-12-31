@@ -73,5 +73,19 @@
  "tags": "#釣り #ルアー釣り #潮 #着底 #堤防釣り #海の中 #見える化 #3D #CG",
  "speaker": "青山龍星",
  "speed": 1.05,
- "voice_credit": "VOICEVOX:青山龍星"
+ "voice_credit": "VOICEVOX:青山龍星",
+ "dict": [
+  {
+   "surface": "ちゃくてい",
+   "pron": "チャクテイ",
+   "accent": 0,
+   "priority": 10
+  },
+  {
+   "surface": "ちゃくすい",
+   "pron": "チャクスイ",
+   "accent": 0,
+   "priority": 10
+  }
+ ]
 }

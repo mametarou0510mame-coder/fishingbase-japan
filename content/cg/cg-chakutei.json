@@ -271,6 +271,18 @@
    "surface": "糸の出",
    "pron": "イトノデ",
    "accent": 1
+  },
+  {
+   "surface": "ちゃくてい",
+   "pron": "チャクテイ",
+   "accent": 0,
+   "priority": 10
+  },
+  {
+   "surface": "ちゃくすい",
+   "pron": "チャクスイ",
+   "accent": 0,
+   "priority": 10
   }
  ]
 }
