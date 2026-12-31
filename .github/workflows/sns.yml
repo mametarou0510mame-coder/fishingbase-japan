@@ -3,17 +3,18 @@ name: SNS auto post
 # Threads・X の自動投稿（scripts/sns/post.py）。キーが未設定のSNSには投稿しない。手順は docs/setup/threads-x.md
 #   昼（12〜17時台）最新の釣果まとめ ／ 夜（18〜23時台）明日のねらい目（金曜は週末の釣り予報）
 # GitHub の定時実行は5〜19時間遅れるため、Claude の予定タスクが起動する「Instagram images」が終わったら動く。
+#   朝（7〜11時台）ネタ1本。毎朝のコラムの公開（Deploy site）が終わったら動く。neta.json の "go": true のものだけ
 # 同じ内容は関所（dedupe.py）が止めるので、何回動いても1回しか出ない。
 on:
   workflow_run:
-    workflows: ["Instagram images"]
+    workflows: ["Instagram images", "Deploy site"]
     types: [completed]
   schedule:
     - cron: "0 11 * * 5" # 週1回、Threads のトークンを延長するだけ（投稿はしない）
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto / tomorrow / weekend / catches / neta:<id>（ネタ1本） / check（鍵の確認だけ）"
+        description: "auto / tomorrow / weekend / catches / neta（朝のネタ枠） / neta:<id>（ネタ1本） / check（鍵の確認だけ）"
         required: true
         default: auto
       publish:
@@ -25,7 +26,7 @@ permissions:
   contents: write # 関所が data/sns/posted.json に記録する
 
 concurrency:
-  group: sns
+  group: sns-${{ github.event.workflow_run.name || 'manual' }} # 朝のネタの待ちが、昼夜の回を取り消さないように分ける
   cancel-in-progress: false
 
 jobs:
@@ -45,7 +46,8 @@ jobs:
       - name: Compose
         if: github.event.inputs.mode != 'check'
         env:
-          MODE: ${{ github.event.inputs.mode || 'auto' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MODE: ${{ github.event.workflow_run.name == 'Deploy site' && 'neta' || github.event.inputs.mode || 'auto' }}
         run: python scripts/sns/post.py compose "$MODE" /tmp/sns
       - name: Publish
         if: github.event_name == 'workflow_run' || (github.event.inputs.publish == 'true' && github.event.inputs.mode != 'check')

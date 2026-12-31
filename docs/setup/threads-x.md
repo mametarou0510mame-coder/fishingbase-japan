@@ -32,3 +32,10 @@ https://github.com/mametarou0510mame-coder/fishingbase-japan/settings/secrets/ac
 - 遅れて夜中・朝に動いた回と、サイトのデータが24時間より古い回は出さない
 - X の自動化ルール（https://help.x.com/en/rules-and-policies/x-automation ）：投稿は公式 API だけ。トレンドに乗せる自動投稿・AI の自動返信はしない
 - 止めたいとき：GitHub の Actions →「SNS auto post」→ Disable workflow
+
+## 朝のネタ枠（Threads だけ）
+
+- 毎朝のコラムの公開（Deploy site）が終わると動き、7〜11時台だけ、`content/threads/neta.json` の先頭から1日1本を出す。
+- 出すのは `"go": true` が付いたネタだけ。オーナーの go が出たものに付ける。付いていなければ何も出ない。
+- 止めるときは `"go"` を消す。コラムの公開が無い日は出ない。
+- Threads の投稿には、トピック「釣り」を付ける。断られたらトピックなしで出す。

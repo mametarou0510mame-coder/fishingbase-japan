@@ -3,6 +3,7 @@
 
   python post.py compose <mode> <outdir>  … 投稿文を作る（mode: auto / tomorrow / weekend / catches）
   python post.py compose neta:<id> <outdir>  … content/threads/neta.json のネタ1本（Threads だけ。オーナーの go が出たものだけ）
+  python post.py compose neta <outdir>       … 朝のネタ枠：neta.json の "go": true のうち、まだ出していない先頭の1本（7〜11時台だけ・1日1本）
   python post.py publish <outdir>         … キーが設定されているSNSに投稿する（未設定なら何もしない）
   python post.py check                    … Threads の鍵が使えるかだけ確かめる（投稿しない）
 
@@ -19,6 +20,7 @@ import dedupe  # noqa: E402  投稿の関所
 
 SITE = "https://tsuredoki-kansai.mametarou0510mame.workers.dev"
 WEEK = "月火水木金土日"
+TOPIC = "釣り"  # Threads のトピック（1投稿に1つ）
 
 
 def get_json(url):
@@ -193,7 +195,12 @@ def http_final(what, *args):
 def _post_threads(text):
     token = os.environ["THREADS_TOKEN"]
     uid = os.environ.get("THREADS_USER_ID") or "me"  # 未設定ならトークンの持ち主（me）に投稿する
-    c = http("POST", f"https://graph.threads.net/v1.0/{uid}/threads", {"media_type": "TEXT", "text": text, "access_token": token})
+    make = lambda **tag: http("POST", f"https://graph.threads.net/v1.0/{uid}/threads", {"media_type": "TEXT", "text": text, "access_token": token, **tag})
+    try:
+        c = make(topic_tag=TOPIC)
+    except RuntimeError as e:  # 下書きの段階なので、トピックなしで作り直しても二重にはならない
+        print(f"::warning::[sns] Threads: トピックを付けられないので、なしで出します（{e}）")
+        c = make()
     time.sleep(5)
     r = http_final("Threads", "POST", f"https://graph.threads.net/v1.0/{uid}/threads_publish", {"creation_id": c["id"], "access_token": token})
     return r.get("id") or "unknown"
@@ -249,6 +256,20 @@ def compose_neta(nid):
     return {"threads": text, "keys": [f"neta-{nid}"]}
 
 
+def compose_next_neta(t):
+    """朝の枠。オーナーの go（"go": true）が出たネタを、並び順に1日1本だけ"""
+    if not 7 <= t.hour < 12:
+        return None
+    day = f"neta-day-{t.strftime('%Y-%m-%d')}"
+    used = dedupe.used("threads")
+    if day in used:
+        return None
+    for x in json.load(open("content/threads/neta.json", encoding="utf-8")):
+        if x.get("go") and f"neta-{x['id']}" not in used:
+            return {"threads": x["text"], "keys": [f"neta-{x['id']}", day]}
+    return None
+
+
 def publish(post):
     """投稿する。失敗したSNSの名前を返す"""
     failed = []
@@ -286,7 +307,9 @@ def main():
     if cmd == "compose":
         now = dedupe.now()
         mode = pick_mode(now) if sys.argv[2] == "auto" else sys.argv[2]
-        if mode and mode.startswith("neta:"):
+        if mode == "neta":
+            post = compose_next_neta(now)
+        elif mode and mode.startswith("neta:"):
             post = compose_neta(mode[5:])
         else:
             post = compose(get_json(f"{SITE}/sns/today.json"), mode, now) if mode else None

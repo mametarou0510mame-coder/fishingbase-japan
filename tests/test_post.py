@@ -115,3 +115,35 @@ def test_neta_goes_to_threads_only_once(env):
     p = post.compose_neta(items[0]["id"])
     assert post.publish(p) == [] and post.publish(p) == []
     assert len(calls) == 2 and all("threads" in u for u in calls)
+
+
+def test_morning_neta_one_a_day_and_only_with_go(env, tmp_path):
+    calls = []
+    env.setattr(post, "http", lambda m, url, *a: calls.append((url, *a)) or {"id": "1"})
+    env.setenv("THREADS_TOKEN", "t")
+    (tmp_path / "content/threads").mkdir(parents=True)
+    (tmp_path / "content/threads/neta.json").write_text(json.dumps(
+        [{"id": "a", "text": "未承認"}, {"id": "b", "text": "一つ目", "go": True}, {"id": "c", "text": "二つ目", "go": True}]))
+    env.chdir(tmp_path)
+    assert post.compose_next_neta(at("2027-01-02T00:10")) is None  # 夜中の公開では出さない
+    assert post.compose_next_neta(at("2027-01-02T12:10")) is None
+    p = post.compose_next_neta(at("2027-01-02T07:45"))
+    assert p["threads"] == "一つ目" and post.publish(p) == []
+    assert calls[0][1]["topic_tag"] == "釣り"
+    assert post.compose_next_neta(at("2027-01-02T09:00")) is None  # 同じ日の2本目は出さない
+    assert post.compose_next_neta(at("2027-01-03T07:45"))["threads"] == "二つ目"
+
+
+def test_topic_refused_falls_back(env):
+    env.setenv("THREADS_TOKEN", "t")
+    calls = []
+
+    def http(m, url, data):
+        calls.append(data)
+        if "topic_tag" in data:
+            raise RuntimeError("HTTP 400 topic")
+        return {"id": "1"}
+
+    env.setattr(post, "http", http)
+    assert post.publish({"threads": "x", "keys": ["neta-x"]}) == []
+    assert len(calls) == 3  # トピックあり（断られた）・なし・確定
