@@ -102,3 +102,16 @@ def test_refused_can_retry_but_unknown_never_reposts(env):
     env.setattr(post, "http", fail(urllib.error.URLError("timed out")))
     assert post.publish(p) == [] and len(calls) == 2  # 出たか分からない
     assert post.publish(p) == [] and len(calls) == 2  # 出し直さない
+
+
+def test_neta_goes_to_threads_only_once(env):
+    calls = []
+    env.setattr(post, "http", lambda m, url, *a: calls.append(url) or {"id": "1"})
+    for k in ("THREADS_TOKEN", *post.X_KEYS):
+        env.setenv(k, "k")
+    items = json.load(open(os.path.join(ROOT, "content/threads/neta.json"), encoding="utf-8"))
+    assert len({x["id"] for x in items}) == len(items) and all(len(x["text"]) <= 500 for x in items)
+    env.chdir(ROOT)
+    p = post.compose_neta(items[0]["id"])
+    assert post.publish(p) == [] and post.publish(p) == []
+    assert len(calls) == 2 and all("threads" in u for u in calls)

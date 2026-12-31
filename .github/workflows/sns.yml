@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto / tomorrow / weekend / catches / check（鍵の確認だけ）"
+        description: "auto / tomorrow / weekend / catches / neta:<id>（ネタ1本） / check（鍵の確認だけ）"
         required: true
         default: auto
       publish:

@@ -2,6 +2,7 @@
 ツレドキ関西の自動投稿（Threads・X）。.github/workflows/sns.yml から動かす。
 
   python post.py compose <mode> <outdir>  … 投稿文を作る（mode: auto / tomorrow / weekend / catches）
+  python post.py compose neta:<id> <outdir>  … content/threads/neta.json のネタ1本（Threads だけ。オーナーの go が出たものだけ）
   python post.py publish <outdir>         … キーが設定されているSNSに投稿する（未設定なら何もしない）
   python post.py check                    … Threads の鍵が使えるかだけ確かめる（投稿しない）
 
@@ -243,10 +244,17 @@ def compose(data, mode, t):
     return fn(data, t.strftime("%Y-%m-%d"))
 
 
+def compose_neta(nid):
+    text = next(x["text"] for x in json.load(open("content/threads/neta.json", encoding="utf-8")) if x["id"] == nid)
+    return {"threads": text, "keys": [f"neta-{nid}"]}
+
+
 def publish(post):
     """投稿する。失敗したSNSの名前を返す"""
     failed = []
     for name, need, fn in TARGETS:
+        if name not in post:
+            continue
         if not all(os.environ.get(k) for k in need):
             print(f"::notice::[sns] {name}: skip（キー未設定）")
             continue
@@ -278,13 +286,16 @@ def main():
     if cmd == "compose":
         now = dedupe.now()
         mode = pick_mode(now) if sys.argv[2] == "auto" else sys.argv[2]
-        post = compose(get_json(f"{SITE}/sns/today.json"), mode, now) if mode else None
+        if mode and mode.startswith("neta:"):
+            post = compose_neta(mode[5:])
+        else:
+            post = compose(get_json(f"{SITE}/sns/today.json"), mode, now) if mode else None
         if not post:
             print("::notice::[sns] この回は投稿する内容がありません")
             return
         os.makedirs(out, exist_ok=True)
         json.dump(post, open(path, "w"), ensure_ascii=False, indent=1)
-        print(f"## X\n{post['x']}\n\n## Threads\n{post['threads']}")
+        print("\n\n".join(f"## {k}\n{post[k]}" for k in ("x", "threads") if k in post))
     elif cmd == "publish" and os.path.exists(path):
         if publish(json.load(open(path))):
             sys.exit(1)
