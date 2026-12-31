@@ -79,7 +79,7 @@ export default function MarineTable({ code }: { code: string }) {
               <span className="mt-k">雨</span>
               {cols.map((c) => {
                 const v = d.rain[c.i];
-                return <span key={c.h}>{v == null ? "－" : v >= 1 ? `☔${Math.round(v)}` : v >= 0.3 ? "☂" : "・"}</span>;
+                return <span key={c.h}>{v == null ? "－" : v >= 1 ? `☂${Math.round(v)}` : v >= 0.3 ? "☂" : "・"}</span>;
               })}
             </div>
           </div>
