@@ -1,112 +1,112 @@
 {
- "updatedOn": "2027-01-01",
+ "updatedOn": "2027-01-02",
  "sources": [
   {
    "spot": "marina-city-tsuri-koen",
    "name": "和歌山マリーナシティ釣り公園 釣果情報",
    "url": "https://www.marinacity.com/tsuri/news/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "hiraiso-umizuri-koen",
    "name": "平磯海づり公園 釣果情報",
    "url": "https://kobeumiduri.jp/fishresult/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "kishiwada-ichimonji",
    "name": "岸和田渡船 釣果情報",
    "url": "https://kishiwadatosen.com/result/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "suma-umizuri-koen",
    "name": "須磨海づり公園 釣果情報",
    "url": "https://sumasakana-park.com/fishing/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "amagasaki-uotsuri-koen",
    "name": "尼崎市立魚つり公園 釣果情報",
    "url": "https://amagasaki-uoturikouen.com/fishing/index.html",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "naruohama-umizuri-hiroba",
    "name": "鳴尾浜臨海公園 海づり広場 釣果情報",
    "url": "http://www.naruohama-park.com/choka/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "shimotsu-pialand",
    "name": "下津ピアーランド 釣果情報",
    "url": "https://www.shimotsu-pialand.com/fishing/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "minamiawaji-megafloat",
    "name": "南あわじ海釣り公園メガフロート 釣果情報（南あわじ市）",
    "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "hiraiso-umizuri-koen",
    "key": "maruha-akashi",
    "name": "まるは釣具 明石店 釣果ブログ",
    "url": "https://anglers.lekumo.biz/akashi/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "okura-kaigan-higashi",
    "key": "maruha-akashi",
    "name": "まるは釣具 明石店 釣果ブログ",
    "url": "https://anglers.lekumo.biz/akashi/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "tomakomai-ippon-bohatei",
    "name": "苫小牧港海釣り施設「一本防波堤」 釣果情報",
    "url": "https://ippon-b.com/choka/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "yokosuka-umibe-tsuri-koen",
    "name": "横須賀市 海辺つり公園 釣場情報・釣果状況",
    "url": "https://www.kanagawaparks.com/umibeturi/fishing/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "kashimako-uotsurien",
    "name": "鹿島港魚釣園 釣果ブログ",
    "url": "https://kashima-fa.com/blog/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "ichihara-umizuri-koen",
    "name": "オリジナルメーカー海づり公園 釣果情報",
    "url": "https://ichihara-umizuri.com/fishing/",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "fishing-park-hikari",
    "key": "point-91",
    "name": "釣具のポイント お持込釣果（山口）",
    "url": "https://www.point-i.jp/fishing_infos?area_id=91",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "wakita-umizuri-sanbashi",
    "key": "point-76",
    "name": "釣具のポイント お持込釣果（北九州・大分）",
    "url": "https://www.point-i.jp/fishing_infos?area_id=76",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   },
   {
    "spot": "kamoike-umizuri-koen",
    "key": "point-82",
    "name": "釣具のポイント お持込釣果（鹿児島）",
    "url": "https://www.point-i.jp/fishing_infos?area_id=82",
-   "lastSuccess": "2027-01-01"
+   "lastSuccess": "2027-01-02"
   }
  ],
  "monthly": {
@@ -75239,259 +75239,6 @@
   {
    "id": "kashima-2026-10-04-タコ",
    "date": "2026-10-04",
-   "species": "タコ",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "mega-2026-10-03-真鯛-1",
-   "date": "2026-10-03",
-   "species": "マダイ",
-   "sizeCm": 65,
-   "count": 1,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-チヌ-1",
-   "date": "2026-10-03",
-   "species": "チヌ（クロダイ）",
-   "sizeCm": 41,
-   "count": 2,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-クエ-1",
-   "date": "2026-10-03",
-   "species": "クエ",
-   "sizeCm": 36,
-   "count": 1,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-セイゴ-1",
-   "date": "2026-10-03",
-   "species": "スズキ",
-   "sizeCm": null,
-   "count": 3,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-チャリコ-1",
-   "date": "2026-10-03",
-   "species": "マダイ",
-   "sizeCm": null,
-   "count": 15,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-丸ハゲ-1",
-   "date": "2026-10-03",
-   "species": "カワハギ",
-   "sizeCm": null,
-   "count": 55,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-サヨリ-1",
-   "date": "2026-10-03",
-   "species": "サヨリ",
-   "sizeCm": null,
-   "count": 75,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-長ハゲ-1",
-   "date": "2026-10-03",
-   "species": "ウマヅラハギ",
-   "sizeCm": null,
-   "count": 8,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-ガシラ-1",
-   "date": "2026-10-03",
-   "species": "ガシラ（カサゴ）",
-   "sizeCm": null,
-   "count": 15,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-メバル-1",
-   "date": "2026-10-03",
-   "species": "メバル",
-   "sizeCm": null,
-   "count": 6,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "mega-2026-10-03-アオリイカ-1",
-   "date": "2026-10-03",
-   "species": "アオリイカ",
-   "sizeCm": null,
-   "count": 6,
-   "method": null,
-   "time": null,
-   "url": "https://www.city.minamiawaji.hyogo.jp/soshiki/suisan/umidurikouen.html",
-   "spot": "minamiawaji-megafloat"
-  },
-  {
-   "id": "https://ippon-b.com/choka/2026/10/04/3101/#0",
-   "date": "2026-10-03",
-   "species": "アイナメ",
-   "sizeCm": 47,
-   "count": 5,
-   "method": null,
-   "time": null,
-   "url": "https://ippon-b.com/choka/2026/10/04/3101/",
-   "spot": "tomakomai-ippon-bohatei"
-  },
-  {
-   "id": "https://ippon-b.com/choka/2026/10/04/3101/#1",
-   "date": "2026-10-03",
-   "species": "ソイ",
-   "sizeCm": 35,
-   "count": 1,
-   "method": null,
-   "time": null,
-   "url": "https://ippon-b.com/choka/2026/10/04/3101/",
-   "spot": "tomakomai-ippon-bohatei"
-  },
-  {
-   "id": "https://ippon-b.com/choka/2026/10/04/3101/#2",
-   "date": "2026-10-03",
-   "species": "サバ",
-   "sizeCm": 15,
-   "count": 80,
-   "method": null,
-   "time": null,
-   "url": "https://ippon-b.com/choka/2026/10/04/3101/",
-   "spot": "tomakomai-ippon-bohatei"
-  },
-  {
-   "id": "kashima-2026-10-03-ウスバハギ",
-   "date": "2026-10-03",
-   "species": "ウスバハギ",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-カワハギ",
-   "date": "2026-10-03",
-   "species": "カワハギ",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-イシダイ",
-   "date": "2026-10-03",
-   "species": "イシダイ",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-ハマチ・ブリ",
-   "date": "2026-10-03",
-   "species": "ハマチ・ブリ",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-ガシラ（カサゴ）",
-   "date": "2026-10-03",
-   "species": "ガシラ（カサゴ）",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-グレ（メジナ）",
-   "date": "2026-10-03",
-   "species": "グレ（メジナ）",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-ヒラメ",
-   "date": "2026-10-03",
-   "species": "ヒラメ",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-サバ",
-   "date": "2026-10-03",
-   "species": "サバ",
-   "sizeCm": null,
-   "count": null,
-   "method": null,
-   "time": null,
-   "url": "https://kashima-fa.com/2026%e5%b9%b410%e6%9c%88%ef%bc%88%e6%9c%80%e6%96%b0%e6%9b%b4%e6%96%b0%e6%97%a510%e6%9c%881%e6%97%a5%ef%bc%89/",
-   "spot": "kashimako-uotsurien"
-  },
-  {
-   "id": "kashima-2026-10-03-タコ",
-   "date": "2026-10-03",
    "species": "タコ",
    "sizeCm": null,
    "count": null,
