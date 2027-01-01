@@ -1,3753 +1,1633 @@
 {
- "at": "2027-01-01T08:57+09:00",
+ "at": "2027-01-01T12:52+09:00",
  "account": {
   "id": "17841416908829978",
   "followers_count": 18024,
-  "media_count": 320,
-  "username": "tsuredokikansai"
+  "media_count": 321
  },
- "account_views": [
-  {
-   "from": "2026-12-01T00:00:00+09:00",
-   "to": "2026-12-16T00:00:00+09:00",
-   "breakdown": "",
-   "r": {
-    "data": [
+ "online": {
+  "data": [
+   {
+    "id": "17841416908829978/insights/online_followers/lifetime",
+    "name": "online_followers",
+    "period": "lifetime",
+    "values": [
      {
-      "id": "17841416908829978/insights/views/day",
-      "name": "views",
-      "period": "day",
-      "title": "閲覧数",
-      "description": "あなたのコンテンツが再生または表示された回数です。コンテンツにはリール動画、投稿、ストーリーズが含まれます。",
-      "total_value": {
-       "value": 674630
-      }
-     }
-    ]
-   }
-  },
-  {
-   "from": "2026-12-01T00:00:00+09:00",
-   "to": "2026-12-16T00:00:00+09:00",
-   "breakdown": "&breakdown=media_product_type",
-   "r": {
-    "data": [
+      "value": {
+       "0": 6482,
+       "1": 6529,
+       "2": 6535,
+       "3": 6917,
+       "4": 6996,
+       "5": 6555,
+       "6": 5820,
+       "7": 4479,
+       "8": 3273,
+       "9": 2339,
+       "10": 1929,
+       "11": 1872,
+       "12": 2211,
+       "13": 3135,
+       "14": 4641,
+       "15": 5620,
+       "16": 5920,
+       "17": 6152,
+       "18": 6164,
+       "19": 6508,
+       "20": 6341,
+       "21": 6199,
+       "22": 6303,
+       "23": 6499
+      },
+      "end_time": "2026-12-30T08:00:00+0000"
+     },
      {
-      "id": "17841416908829978/insights/views/day",
-      "name": "views",
-      "period": "day",
-      "title": "閲覧数",
-      "description": "あなたのコンテンツが再生または表示された回数です。コンテンツにはリール動画、投稿、ストーリーズが含まれます。",
-      "total_value": {
-       "value": 674630,
-       "breakdowns": [
-        {
-         "dimension_keys": [
-          "media_product_type"
-         ],
-         "results": [
-          {
-           "dimension_values": [
-            "STORY"
-           ],
-           "value": 1
-          },
-          {
-           "dimension_values": [
-            "REEL"
-           ],
-           "value": 539449
-          },
-          {
-           "dimension_values": [
-            "CAROUSEL_CONTAINER"
-           ],
-           "value": 135175
-          },
-          {
-           "dimension_values": [
-            "POST"
-           ],
-           "value": 5
-          }
-         ]
-        }
-       ]
-      }
+      "value": {},
+      "end_time": "2026-12-31T08:00:00+0000"
      }
-    ]
+    ],
+    "title": "オンラインフォロワー",
+    "description": "指定された期間にオンラインだったこのプロフィールのフォロワーの合計数です"
    }
-  },
-  {
-   "from": "2026-12-01T00:00:00+09:00",
-   "to": "2026-12-16T00:00:00+09:00",
-   "breakdown": "&breakdown=follow_type",
-   "r": {
-    "data": [
-     {
-      "id": "17841416908829978/insights/views/day",
-      "name": "views",
-      "period": "day",
-      "title": "閲覧数",
-      "description": "あなたのコンテンツが再生または表示された回数です。コンテンツにはリール動画、投稿、ストーリーズが含まれます。",
-      "total_value": {
-       "value": 674630,
-       "breakdowns": [
-        {
-         "dimension_keys": [
-          "follow_type"
-         ],
-         "results": [
-          {
-           "dimension_values": [
-            "FOLLOWER"
-           ],
-           "value": 242170
-          },
-          {
-           "dimension_values": [
-            "UNKNOWN"
-           ],
-           "value": 110
-          },
-          {
-           "dimension_values": [
-            "NON_FOLLOWER"
-           ],
-           "value": 432350
-          }
-         ]
-        }
-       ]
-      }
-     }
-    ]
-   }
-  },
-  {
-   "from": "2026-12-16T00:00:00+09:00",
-   "to": "2027-01-01T00:00:00+09:00",
-   "breakdown": "",
-   "r": {
-    "data": [
-     {
-      "id": "17841416908829978/insights/views/day",
-      "name": "views",
-      "period": "day",
-      "title": "閲覧数",
-      "description": "あなたのコンテンツが再生または表示された回数です。コンテンツにはリール動画、投稿、ストーリーズが含まれます。",
-      "total_value": {
-       "value": 515553
-      }
-     }
-    ]
-   }
-  },
-  {
-   "from": "2026-12-16T00:00:00+09:00",
-   "to": "2027-01-01T00:00:00+09:00",
-   "breakdown": "&breakdown=media_product_type",
-   "r": {
-    "data": [
-     {
-      "id": "17841416908829978/insights/views/day",
-      "name": "views",
-      "period": "day",
-      "title": "閲覧数",
-      "description": "あなたのコンテンツが再生または表示された回数です。コンテンツにはリール動画、投稿、ストーリーズが含まれます。",
-      "total_value": {
-       "value": 515553,
-       "breakdowns": [
-        {
-         "dimension_keys": [
-          "media_product_type"
-         ],
-         "results": [
-          {
-           "dimension_values": [
-            "CAROUSEL_ITEM"
-           ],
-           "value": 1
-          },
-          {
-           "dimension_values": [
-            "STORY"
-           ],
-           "value": 2463
-          },
-          {
-           "dimension_values": [
-            "POST"
-           ],
-           "value": 2417
-          },
-          {
-           "dimension_values": [
-            "CAROUSEL_CONTAINER"
-           ],
-           "value": 282331
-          },
-          {
-           "dimension_values": [
-            "REEL"
-           ],
-           "value": 228341
-          }
-         ]
-        }
-       ]
-      }
-     }
-    ]
-   }
-  },
-  {
-   "from": "2026-12-16T00:00:00+09:00",
-   "to": "2027-01-01T00:00:00+09:00",
-   "breakdown": "&breakdown=follow_type",
-   "r": {
-    "data": [
-     {
-      "id": "17841416908829978/insights/views/day",
-      "name": "views",
-      "period": "day",
-      "title": "閲覧数",
-      "description": "あなたのコンテンツが再生または表示された回数です。コンテンツにはリール動画、投稿、ストーリーズが含まれます。",
-      "total_value": {
-       "value": 515553,
-       "breakdowns": [
-        {
-         "dimension_keys": [
-          "follow_type"
-         ],
-         "results": [
-          {
-           "dimension_values": [
-            "FOLLOWER"
-           ],
-           "value": 339754
-          },
-          {
-           "dimension_values": [
-            "NON_FOLLOWER"
-           ],
-           "value": 175762
-          },
-          {
-           "dimension_values": [
-            "UNKNOWN"
-           ],
-           "value": 37
-          }
-         ]
-        }
-       ]
-      }
-     }
-    ]
-   }
+  ],
+  "paging": {
+   "previous": "https://graph.facebook.com/v26.0/17841416908829978/insights?metric=online_followers&period=lifetime&access_token=EAAeZCtnfbSQsBS5TcBzsoSQgZAh5nz6CRjBS2y3Eh2gDjRSlHzIoFLz5ZC94vylRb3yedIm3fAZAbHzENn0W5ZBRjuwrbxbwFt7ZCKLPug8ukEwjAYZAoVoYdUoSjVZB6dewJF6b0kUejoueUjz1gOUFK8Ve1Y1ThHfpYIqdiLytDMwUDZCMZA4fPMswtliKEciIOn&since=1798429942&until=1798602742",
+   "next": "https://graph.facebook.com/v26.0/17841416908829978/insights?metric=online_followers&period=lifetime&access_token=EAAeZCtnfbSQsBS5TcBzsoSQgZAh5nz6CRjBS2y3Eh2gDjRSlHzIoFLz5ZC94vylRb3yedIm3fAZAbHzENn0W5ZBRjuwrbxbwFt7ZCKLPug8ukEwjAYZAoVoYdUoSjVZB6dewJF6b0kUejoueUjz1gOUFK8Ve1Y1ThHfpYIqdiLytDMwUDZCMZA4fPMswtliKEciIOn&since=1798775544&until=1798948344"
   }
- ],
+ },
+ "daily": {
+  "2026-11-01": {
+   "POST": 50,
+   "REEL": 97023,
+   "CAROUSEL_CONTAINER": 5648
+  },
+  "2026-11-02": {
+   "REEL": 126070,
+   "CAROUSEL_CONTAINER": 4548
+  },
+  "2026-11-03": {
+   "CAROUSEL_CONTAINER": 6425,
+   "REEL": 323137
+  },
+  "2026-11-04": {
+   "REEL": 144771,
+   "CAROUSEL_CONTAINER": 6175
+  },
+  "2026-11-05": {
+   "REEL": 115468,
+   "CAROUSEL_CONTAINER": 5534,
+   "DEFAULT_DO_NOT_USE": 1
+  },
+  "2026-11-06": {
+   "CAROUSEL_CONTAINER": 5612,
+   "REEL": 250416
+  },
+  "2026-11-07": {
+   "REEL": 111575,
+   "CAROUSEL_CONTAINER": 6344
+  },
+  "2026-11-08": {
+   "CAROUSEL_CONTAINER": 4983,
+   "REEL": 62650
+  },
+  "2026-11-09": {
+   "REEL": 50761,
+   "CAROUSEL_CONTAINER": 9356,
+   "POST": 1
+  },
+  "2026-11-10": {
+   "REEL": 69691,
+   "CAROUSEL_CONTAINER": 5227
+  },
+  "2026-11-11": {
+   "REEL": 156673,
+   "CAROUSEL_CONTAINER": 3770,
+   "STORY": 1875
+  },
+  "2026-11-12": {
+   "CAROUSEL_CONTAINER": 6392,
+   "REEL": 107464,
+   "STORY": 3970
+  },
+  "2026-11-13": {
+   "POST": 1,
+   "REEL": 84622,
+   "STORY": 2991,
+   "CAROUSEL_CONTAINER": 5665
+  },
+  "2026-11-14": {
+   "POST": 1167,
+   "STORY": 986,
+   "CAROUSEL_CONTAINER": 6143,
+   "REEL": 77747
+  },
+  "2026-11-15": {
+   "POST": 1755,
+   "REEL": 74057,
+   "CAROUSEL_CONTAINER": 3950,
+   "STORY": 3568
+  },
+  "2026-11-16": {
+   "REEL": 47408,
+   "STORY": 2669,
+   "POST": 377,
+   "CAROUSEL_CONTAINER": 5112
+  },
+  "2026-11-17": {
+   "REEL": 114193,
+   "POST": 248,
+   "STORY": 3852,
+   "CAROUSEL_CONTAINER": 8564
+  },
+  "2026-11-18": {
+   "REEL": 215996,
+   "POST": 309,
+   "STORY": 2580,
+   "CAROUSEL_CONTAINER": 7847
+  },
+  "2026-11-19": {
+   "REEL": 94534,
+   "STORY": 4383,
+   "CAROUSEL_CONTAINER": 11839,
+   "POST": 187
+  },
+  "2026-11-20": {
+   "STORY": 722,
+   "POST": 205,
+   "REEL": 70221,
+   "CAROUSEL_CONTAINER": 9295
+  },
+  "2026-11-21": {
+   "STORY": 2072,
+   "REEL": 54115,
+   "CAROUSEL_CONTAINER": 6867,
+   "POST": 198
+  },
+  "2026-11-22": {
+   "REEL": 83117,
+   "POST": 148,
+   "STORY": 449,
+   "CAROUSEL_CONTAINER": 6102
+  },
+  "2026-11-23": {
+   "STORY": 3759,
+   "CAROUSEL_CONTAINER": 9004,
+   "REEL": 108241,
+   "POST": 172
+  },
+  "2026-11-24": {
+   "REEL": 90873,
+   "STORY": 2213,
+   "CAROUSEL_CONTAINER": 11772,
+   "POST": 75
+  },
+  "2026-11-25": {
+   "POST": 77,
+   "REEL": 56652,
+   "CAROUSEL_CONTAINER": 9459
+  },
+  "2026-11-26": {
+   "POST": 97,
+   "REEL": 43467,
+   "CAROUSEL_CONTAINER": 11111
+  },
+  "2026-11-27": {
+   "REEL": 29004,
+   "CAROUSEL_CONTAINER": 9687,
+   "POST": 88
+  },
+  "2026-11-28": {
+   "POST": 60,
+   "REEL": 39063,
+   "CAROUSEL_CONTAINER": 9508
+  },
+  "2026-11-29": {
+   "POST": 2,
+   "REEL": 108352,
+   "CAROUSEL_CONTAINER": 8406,
+   "STORY": 3174
+  },
+  "2026-11-30": {
+   "REEL": 55171,
+   "STORY": 562,
+   "CAROUSEL_CONTAINER": 7932
+  },
+  "2026-12-01": {
+   "POST": 1,
+   "CAROUSEL_CONTAINER": 5662,
+   "REEL": 36201
+  },
+  "2026-12-02": {
+   "POST": 2,
+   "STORY": 1,
+   "REEL": 99429,
+   "CAROUSEL_CONTAINER": 7483
+  },
+  "2026-12-03": {
+   "REEL": 62544,
+   "CAROUSEL_CONTAINER": 6025
+  },
+  "2026-12-04": {
+   "REEL": 48036,
+   "CAROUSEL_CONTAINER": 6085
+  },
+  "2026-12-05": {
+   "CAROUSEL_CONTAINER": 8549,
+   "REEL": 66600
+  },
+  "2026-12-06": {
+   "REEL": 47832,
+   "CAROUSEL_CONTAINER": 8344
+  },
+  "2026-12-07": {
+   "REEL": 21270,
+   "CAROUSEL_CONTAINER": 7422
+  },
+  "2026-12-08": {
+   "REEL": 24408,
+   "CAROUSEL_CONTAINER": 8121,
+   "POST": 2
+  },
+  "2026-12-09": {
+   "REEL": 18736,
+   "CAROUSEL_CONTAINER": 7648
+  },
+  "2026-12-10": {
+   "REEL": 23578,
+   "CAROUSEL_CONTAINER": 7345
+  },
+  "2026-12-11": {
+   "REEL": 21804,
+   "CAROUSEL_CONTAINER": 10303
+  },
+  "2026-12-12": {
+   "REEL": 18164,
+   "CAROUSEL_CONTAINER": 10517
+  },
+  "2026-12-13": {
+   "REEL": 18299,
+   "CAROUSEL_CONTAINER": 9380
+  },
+  "2026-12-14": {
+   "REEL": 17276,
+   "CAROUSEL_CONTAINER": 14443
+  },
+  "2026-12-15": {
+   "REEL": 15272,
+   "CAROUSEL_CONTAINER": 17848
+  },
+  "2026-12-16": {
+   "CAROUSEL_CONTAINER": 15151,
+   "REEL": 11773
+  },
+  "2026-12-17": {
+   "CAROUSEL_CONTAINER": 17503,
+   "REEL": 16052
+  },
+  "2026-12-18": {
+   "REEL": 14041,
+   "CAROUSEL_CONTAINER": 15016
+  },
+  "2026-12-19": {
+   "REEL": 14699,
+   "CAROUSEL_CONTAINER": 16210
+  },
+  "2026-12-20": {
+   "REEL": 19770,
+   "CAROUSEL_CONTAINER": 17600
+  },
+  "2026-12-21": {
+   "REEL": 13478,
+   "CAROUSEL_CONTAINER": 29021,
+   "POST": 1
+  },
+  "2026-12-22": {
+   "REEL": 11960,
+   "CAROUSEL_CONTAINER": 20737
+  },
+  "2026-12-23": {
+   "REEL": 22883,
+   "CAROUSEL_CONTAINER": 16019
+  },
+  "2026-12-24": {
+   "CAROUSEL_CONTAINER": 18409,
+   "REEL": 20477
+  },
+  "2026-12-25": {
+   "CAROUSEL_ITEM": 1,
+   "REEL": 18158,
+   "CAROUSEL_CONTAINER": 17507,
+   "STORY": 2361
+  },
+  "2026-12-26": {
+   "REEL": 11578,
+   "CAROUSEL_CONTAINER": 14611,
+   "STORY": 102
+  },
+  "2026-12-27": {
+   "CAROUSEL_CONTAINER": 16261,
+   "REEL": 12383
+  },
+  "2026-12-28": {
+   "CAROUSEL_CONTAINER": 20064,
+   "REEL": 10294
+  },
+  "2026-12-29": {
+   "REEL": 8991,
+   "CAROUSEL_CONTAINER": 21744
+  },
+  "2026-12-30": {
+   "CAROUSEL_CONTAINER": 15950,
+   "REEL": 10347
+  },
+  "2026-12-31": {
+   "POST": 3081,
+   "REEL": 13983,
+   "CAROUSEL_CONTAINER": 13467
+  },
+  "2027-01-01": {
+   "error": "no data"
+  }
+ },
+ "follow": {
+  "2026-11-01": {
+   "POST/NON_FOLLOWER": 34,
+   "POST/FOLLOWER": 2940,
+   "STORY/NON_FOLLOWER": 900,
+   "STORY/FOLLOWER": 12490,
+   "REEL/NON_FOLLOWER": 1631715,
+   "REEL/FOLLOWER": 220234,
+   "CAROUSEL_CONTAINER/FOLLOWER": 84823,
+   "REEL/UNKNOWN": 176,
+   "CAROUSEL_CONTAINER/NON_FOLLOWER": 949,
+   "DEFAULT_DO_NOT_USE/FOLLOWER": 1
+  },
+  "2026-11-16": {
+   "REEL/UNKNOWN": 177,
+   "POST/NON_FOLLOWER": 100,
+   "STORY/NON_FOLLOWER": 1302,
+   "REEL/NON_FOLLOWER": 1028248,
+   "STORY/FOLLOWER": 25133,
+   "REEL/FOLLOWER": 181982,
+   "CAROUSEL_CONTAINER/FOLLOWER": 103927,
+   "CAROUSEL_CONTAINER/NON_FOLLOWER": 28578,
+   "POST/FOLLOWER": 2143
+  },
+  "2026-12-01": {
+   "STORY/FOLLOWER": 1,
+   "POST/NON_FOLLOWER": 1,
+   "POST/FOLLOWER": 4,
+   "REEL/UNKNOWN": 110,
+   "CAROUSEL_CONTAINER/FOLLOWER": 117729,
+   "REEL/NON_FOLLOWER": 414903,
+   "REEL/FOLLOWER": 124436,
+   "CAROUSEL_CONTAINER/NON_FOLLOWER": 17446
+  },
+  "2026-12-16": {
+   "CAROUSEL_ITEM/FOLLOWER": 1,
+   "STORY/FOLLOWER": 2447,
+   "STORY/NON_FOLLOWER": 16,
+   "POST/NON_FOLLOWER": 259,
+   "REEL/UNKNOWN": 40,
+   "POST/FOLLOWER": 2823,
+   "REEL/FOLLOWER": 78895,
+   "CAROUSEL_CONTAINER/NON_FOLLOWER": 25382,
+   "REEL/NON_FOLLOWER": 151932,
+   "CAROUSEL_CONTAINER/FOLLOWER": 259888
+  }
+ },
  "media": [
   {
-   "at": "2027-01-01T06:05+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】ワカサギの卵は、何日でかえる？\n\n茨城県の資料では、水温7℃のと",
-   "views": 594,
-   "reach": 429,
-   "saved": 1,
-   "shares": 0
+   "at": "2027-01-01T12:38+09:00",
+   "type": "CAROUSEL_ALBUM",
+   "n": 3,
+   "likes": 3,
+   "comments": 0,
+   "cap": "【釣りの豆知識】セイゴ・フッコ・スズキの境目は何cm？\n\n茨城県の資料では、30cmまでをセイゴ、60cmまでをフッコ、",
+   "views": 150,
+   "reach": 47,
+   "saved": 0,
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 0
   },
   {
    "at": "2027-01-01T00:00+09:00",
    "type": "IMAGE",
-   "product": "FEED",
-   "cap": "あけましておめでとうございます🎍 昨年はツレドキ関西を見ていただき、本当にありが",
-   "views": 2439,
-   "reach": 1512,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-31T23:02+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "神戸が満潮の時刻、すぐ西の明石海峡では潮がいちばん速いころとされます。なぜ止まら",
-   "views": 7154,
-   "reach": 5821,
-   "saved": 13,
-   "shares": 1
+   "n": 0,
+   "likes": 58,
+   "comments": 0,
+   "cap": "あけましておめでとうございます🎍 昨年はツレドキ関西を見ていただき、本当にありがとうございました。\n\nいいね・保存・コメ",
+   "views": 3105,
+   "reach": 2011,
+   "saved": 2,
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 3
   },
   {
    "at": "2026-12-31T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】ブリの視力は、大きくなると上がる？\n\n研究では、ブリの視力は体長",
-   "views": 2706,
-   "reach": 1245,
-   "saved": 4,
-   "shares": 0
+   "n": 3,
+   "likes": 33,
+   "comments": 1,
+   "cap": "【釣りの豆知識】ブリの視力は、大きくなると上がる？\n\n研究では、ブリの視力は体長15mmで0.04、390mmで0.23",
+   "views": 3942,
+   "reach": 1823,
+   "saved": 5,
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 4
   },
   {
    "at": "2026-12-31T18:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】1月1日（金） 小潮\n\n前の日のうちに、釣行計画にどうぞ。\n",
-   "views": 1913,
-   "reach": 817,
+   "n": 5,
+   "likes": 23,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】1月1日（金） 小潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼1月1日（金） 小潮（⚠ 41か所で",
+   "views": 2190,
+   "reach": 940,
    "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 4
   },
   {
    "at": "2026-12-31T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】播磨灘は、冬なぜ冷えやすい？\n\n徳島県の資料では、播磨灘は最大で",
-   "views": 2844,
-   "reach": 1307,
+   "n": 3,
+   "likes": 28,
+   "comments": 1,
+   "cap": "【釣りの豆知識】播磨灘は、冬なぜ冷えやすい？\n\n徳島県の資料では、播磨灘は最大でも水深約40mと浅く、外の気温の影響を強",
+   "views": 3120,
+   "reach": 1436,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-31T05:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】ブリの子は、何cmから魚を食べる？\n\n水産研究・教育機構の資料で",
-   "views": 2799,
-   "reach": 2246,
-   "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-30T23:03+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】見えない潮の流れ、釣り場でどう見つける？\n3DCGなら流れを色の粒で",
-   "views": 5388,
-   "reach": 4469,
-   "saved": 10,
-   "shares": 1
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 2
   },
   {
    "at": "2026-12-30T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】大阪の大潮と小潮、潮の差は何cm？\n\n気象庁の潮位表で2026年",
-   "views": 2564,
-   "reach": 1129,
+   "n": 3,
+   "likes": 25,
+   "comments": 1,
+   "cap": "【釣りの豆知識】大阪の大潮と小潮、潮の差は何cm？\n\n気象庁の潮位表で2026年11月の大阪を見ると、いちばん大きい日の",
+   "views": 2638,
+   "reach": 1157,
    "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 1
   },
   {
    "at": "2026-12-30T18:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月31日（木） 小潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 2900,
-   "reach": 1357,
+   "n": 5,
+   "likes": 31,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月31日（木） 小潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月31日（木） 小潮\n・6:",
+   "views": 2966,
+   "reach": 1398,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 2,
+   "profile_visits": 4
   },
   {
    "at": "2026-12-30T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】ナマズは真っ暗でも、なぜ魚を追える？\n\n獲物が泳いだあとに残る水",
-   "views": 3479,
-   "reach": 1522,
+   "n": 3,
+   "likes": 24,
+   "comments": 1,
+   "cap": "【釣りの豆知識】ナマズは真っ暗でも、なぜ魚を追える？\n\n獲物が泳いだあとに残る水の乱れを、体の「側線」でたどることが、実",
+   "views": 3548,
+   "reach": 1552,
    "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-30T06:34+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】ヒラメやカレイは、音が聞こえにくい？\n\n音を伝え直す「うきぶくろ",
-   "views": 1677,
-   "reach": 1216,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-29T23:03+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】ティップラン、船が流れてエギが浮く。どうする？\n船をいかりで止めずに",
-   "views": 4957,
-   "reach": 4120,
-   "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 1
   },
   {
    "at": "2026-12-29T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】ブリの寿命は何年？\n\n水産研究・教育機構の資源評価では、寿命は7",
-   "views": 11300,
-   "reach": 5354,
+   "n": 3,
+   "likes": 75,
+   "comments": 1,
+   "cap": "【釣りの豆知識】ブリの寿命は何年？\n\n水産研究・教育機構の資源評価では、寿命は7歳前後。9歳の報告もあります。\n太平洋側",
+   "views": 11432,
+   "reach": 5403,
    "saved": 6,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 19
   },
   {
    "at": "2026-12-29T20:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月30日（水） 小潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 3132,
-   "reach": 1406,
+   "n": 5,
+   "likes": 32,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月30日（水） 小潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月30日（水） 小潮\n・6:",
+   "views": 3164,
+   "reach": 1420,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 10
   },
   {
    "at": "2026-12-29T12:38+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】マダイがいちばんよく聞こえる音は？\n\n日本の実験では、0歳と1歳",
-   "views": 6924,
-   "reach": 3090,
+   "n": 3,
+   "likes": 49,
+   "comments": 1,
+   "cap": "【釣りの豆知識】マダイがいちばんよく聞こえる音は？\n\n日本の実験では、0歳と1歳のマダイは約300ヘルツ、2歳は約200",
+   "views": 7012,
+   "reach": 3122,
    "saved": 4,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 7
   },
   {
    "at": "2026-12-28T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】マアジの群れは、夜どうなる？\n\n佐渡の人工魚礁の調査（2008年",
-   "views": 7214,
-   "reach": 3099,
+   "n": 3,
+   "likes": 62,
+   "comments": 1,
+   "cap": "【釣りの豆知識】マアジの群れは、夜どうなる？\n\n佐渡の人工魚礁の調査（2008年）では、昼は魚礁のまわりで大きな群れ、夜",
+   "views": 7259,
+   "reach": 3117,
    "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-28T21:32+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "冬に水温が下がった海で、マダイは目の前のエサを食べるのか。\n古い飼育試験の記録か",
-   "views": 6981,
-   "reach": 5892,
-   "saved": 3,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 5
   },
   {
    "at": "2026-12-28T18:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月29日（火） 中潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 4208,
-   "reach": 1877,
+   "n": 5,
+   "likes": 32,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月29日（火） 中潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月29日（火） 中潮\n・5:",
+   "views": 4233,
+   "reach": 1900,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 2,
+   "profile_visits": 28
   },
   {
    "at": "2026-12-28T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】シロギスは夜、砂にもぐって寝る？\n\n「夜は砂にもぐって寝る」とよ",
-   "views": 5762,
-   "reach": 2549,
+   "n": 3,
+   "likes": 41,
+   "comments": 1,
+   "cap": "【釣りの豆知識】シロギスは夜、砂にもぐって寝る？\n\n「夜は砂にもぐって寝る」とよく書かれていますが、必ずそうとは限りませ",
+   "views": 5794,
+   "reach": 2570,
    "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-28T04:25+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】「平均風速」と「瞬間風速」のちがいは？\n\n気象庁の決まりでは、平",
-   "views": 1952,
-   "reach": 1641,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-27T23:01+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "冬の鳴門の海で起きる「浮き鯛」。小鳴門海峡の水温が何度を切ると起きやすい？\n徳島",
-   "views": 7875,
-   "reach": 6293,
-   "saved": 19,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 6
   },
   {
    "at": "2026-12-27T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】ワカサギは卵をいくつ産む？\n\n茨城県の資料では、1尾で2,000",
-   "views": 2817,
-   "reach": 1091,
+   "n": 3,
+   "likes": 24,
+   "comments": 1,
+   "cap": "【釣りの豆知識】ワカサギは卵をいくつ産む？\n\n茨城県の資料では、1尾で2,000〜20,000粒。体重1gあたり約1,0",
+   "views": 2836,
+   "reach": 1105,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 1
   },
   {
    "at": "2026-12-27T18:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月28日（月） 中潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 3838,
-   "reach": 1612,
+   "n": 5,
+   "likes": 37,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月28日（月） 中潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月28日（月） 中潮（⚠ 1",
+   "views": 3853,
+   "reach": 1619,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 16
   },
   {
    "at": "2026-12-27T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】予報の「やや強い風」は風速何m？\n\n平均風速10m以上、15m未",
-   "views": 4725,
-   "reach": 1953,
+   "n": 3,
+   "likes": 37,
+   "comments": 1,
+   "cap": "【釣りの豆知識】予報の「やや強い風」は風速何m？\n\n平均風速10m以上、15m未満です。向かい風で歩きにくくなり、傘がさ",
+   "views": 4749,
+   "reach": 1967,
    "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-27T04:20+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】タチウオに「うろこ」はある？\n\nありません。体をおおっているのは",
-   "views": 3184,
-   "reach": 2441,
-   "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 5
   },
   {
    "at": "2026-12-26T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】マアナゴは昼、どこにいる？\n\n砂の中や、岩のすき間などにひそんで",
-   "views": 3531,
-   "reach": 1452,
+   "n": 3,
+   "likes": 31,
+   "comments": 1,
+   "cap": "【釣りの豆知識】マアナゴは昼、どこにいる？\n\n砂の中や、岩のすき間などにひそんでいます。夜に出てきて、小魚やエビ・カニの",
+   "views": 3566,
+   "reach": 1472,
    "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-26T19:34+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "冬に釣れるワカサギは何歳？\n冬の終わり、湖に流れこむ川の浅い砂利に産みつけられた",
-   "views": 4408,
-   "reach": 3455,
-   "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 3
   },
   {
    "at": "2026-12-26T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】キュウセンは夜、どこで寝る？\n\n砂の中です。昼に活動するベラのな",
-   "views": 4871,
-   "reach": 2225,
+   "n": 3,
+   "likes": 34,
+   "comments": 1,
+   "cap": "【釣りの豆知識】キュウセンは夜、どこで寝る？\n\n砂の中です。昼に活動するベラのなかまで、夜は砂にもぐって、横になって寝る",
+   "views": 4895,
+   "reach": 2249,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-26T05:22+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】離岸流に流されたら、どう泳ぐ？\n\n岸と平行に泳いで流れから抜け、",
-   "views": 2157,
-   "reach": 1626,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-25T23:16+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "潮が止まった港の角、どこに投げる？\n潮が止まると、泡はばらばらに散って、泡の筋も",
-   "views": 8659,
-   "reach": 7584,
-   "saved": 21,
-   "shares": 2
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 3
   },
   {
    "at": "2026-12-25T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】30cmのチヌは何kg？\n\n富山湾の調査では、30cmで約0.5",
-   "views": 5452,
-   "reach": 2338,
+   "n": 3,
+   "likes": 33,
+   "comments": 1,
+   "cap": "【釣りの豆知識】30cmのチヌは何kg？\n\n富山湾の調査では、30cmで約0.5kgでした（尾の切れこみまでの長さ）。\n",
+   "views": 5480,
+   "reach": 2354,
    "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 9
   },
   {
    "at": "2026-12-25T18:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【週末の釣れる時間】12月26日（土） 大潮 12月27日（日） 中潮\n\n前の日",
-   "views": 4802,
-   "reach": 2210,
+   "n": 7,
+   "likes": 40,
+   "comments": 0,
+   "cap": "【週末の釣れる時間】12月26日（土） 大潮 12月27日（日） 中潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月",
+   "views": 4831,
+   "reach": 2219,
    "saved": 3,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 13
   },
   {
    "at": "2026-12-25T12:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】マアジは2歳で何cm？\n\n太平洋側のマアジは、1歳で約18cm、",
-   "views": 7519,
-   "reach": 3527,
+   "n": 3,
+   "likes": 54,
+   "comments": 3,
+   "cap": "【釣りの豆知識】マアジは2歳で何cm？\n\n太平洋側のマアジは、1歳で約18cm、2歳で約24cmになるとされています（尾",
+   "views": 7533,
+   "reach": 3532,
    "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-25T05:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】風が弱いのに波が高いのはなぜ？\n\n遠くの風で生まれた波が「うねり",
-   "views": 3998,
-   "reach": 3240,
-   "saved": 4,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-24T23:16+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【どこに投げる？】港の角、魚はどこ？\n目立つ流れのまん中ではなく、角を曲がってす",
-   "views": 15989,
-   "reach": 13126,
-   "saved": 54,
-   "shares": 3
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 13
   },
   {
    "at": "2026-12-24T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】予報の「波1m」は何の高さ？\n\nいちばん高い波ではありません。高",
-   "views": 8545,
-   "reach": 4120,
+   "n": 3,
+   "likes": 63,
+   "comments": 3,
+   "cap": "【釣りの豆知識】予報の「波1m」は何の高さ？\n\nいちばん高い波ではありません。高い方から3分の1の波を平均した「有義波高",
+   "views": 8565,
+   "reach": 4135,
    "saved": 12,
-   "shares": 0
+   "shares": 0,
+   "follows": 2,
+   "profile_visits": 17
   },
   {
    "at": "2026-12-24T18:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月25日（金） 大潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 4441,
-   "reach": 2049,
+   "n": 5,
+   "likes": 41,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月25日（金） 大潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月25日（金） 大潮（⚠ 5",
+   "views": 4462,
+   "reach": 2057,
    "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 16
   },
   {
    "at": "2026-12-24T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】水の中の音は、空気中より速い？\n\n速いです。音は空気中では1秒に",
-   "views": 5253,
-   "reach": 2313,
+   "n": 3,
+   "likes": 36,
+   "comments": 1,
+   "cap": "【釣りの豆知識】水の中の音は、空気中より速い？\n\n速いです。音は空気中では1秒に約340m、水の中では約1,500m進み",
+   "views": 5274,
+   "reach": 2322,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-24T05:28+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】「黒潮大蛇行」ってなに？\n\n黒潮が紀伊半島の潮岬から離れたまま安",
-   "views": 5516,
-   "reach": 4324,
-   "saved": 7,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-23T23:28+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "船のサワラ、追ってきたら手元はどうする？\nブレードジグを「止める」「ゆっくり巻く",
-   "views": 19360,
-   "reach": 15905,
-   "saved": 13,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 5
   },
   {
    "at": "2026-12-23T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】ギンガメアジは寒さに弱い？\n\n京都大学の報告では、1985年12",
-   "views": 5204,
-   "reach": 2175,
+   "n": 3,
+   "likes": 32,
+   "comments": 1,
+   "cap": "【釣りの豆知識】ギンガメアジは寒さに弱い？\n\n京都大学の報告では、1985年12月の寒波で水族館の水槽が13.6℃まで下",
+   "views": 5218,
+   "reach": 2187,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 6
   },
   {
    "at": "2026-12-23T18:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月24日（木） 大潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 3651,
-   "reach": 1659,
+   "n": 5,
+   "likes": 34,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月24日（木） 大潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月24日（木） 大潮（⚠ 1",
+   "views": 3661,
+   "reach": 1664,
    "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 3
   },
   {
    "at": "2026-12-23T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】チヌの産卵は夕方？\n\n広島大学の調べでは、広島湾のカキ養殖いかだ",
-   "views": 3926,
-   "reach": 1610,
+   "n": 3,
+   "likes": 40,
+   "comments": 1,
+   "cap": "【釣りの豆知識】チヌの産卵は夕方？\n\n広島大学の調べでは、広島湾のカキ養殖いかだのまわりで、クロダイ（チヌ）は日没前後に",
+   "views": 3948,
+   "reach": 1623,
    "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-23T05:50+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】ハゼは4か月で何cmになる？\n\n茨城県の涸沼では、例年5月ごろに",
-   "views": 1943,
-   "reach": 1510,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-23T00:00+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】放流マダイの目印は「鼻の穴」？\n魚の鼻の穴は前と後ろの2つ",
-   "views": 6409,
-   "reach": 5415,
-   "saved": 3,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 4
   },
   {
    "at": "2026-12-22T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】アマゴとサツキマスは同じ魚？\n\nサツキマスは、川で生まれたアマゴ",
-   "views": 3677,
-   "reach": 1634,
+   "n": 3,
+   "likes": 35,
+   "comments": 2,
+   "cap": "【釣りの豆知識】アマゴとサツキマスは同じ魚？\n\nサツキマスは、川で生まれたアマゴのうち、海へ下って育ったものです。\n海で",
+   "views": 3698,
+   "reach": 1641,
    "saved": 0,
-   "shares": 1
+   "shares": 1,
+   "follows": 0,
+   "profile_visits": 3
   },
   {
    "at": "2026-12-22T18:48+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月23日（水） 大潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 4690,
-   "reach": 2167,
+   "n": 5,
+   "likes": 47,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月23日（水） 大潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月23日（水） 大潮\n・3:",
+   "views": 4706,
+   "reach": 2175,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 3,
+   "profile_visits": 10
   },
   {
    "at": "2026-12-22T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】アジに「クロ」と「キ」がいる？\n\n長崎県の資料では、マアジには、",
-   "views": 10875,
-   "reach": 5671,
+   "n": 3,
+   "likes": 70,
+   "comments": 1,
+   "cap": "【釣りの豆知識】アジに「クロ」と「キ」がいる？\n\n長崎県の資料では、マアジには、沖合を回遊する黒っぽい「クロアジ」と、瀬",
+   "views": 10902,
+   "reach": 5676,
    "saved": 4,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-21T23:17+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "同じ直径のPE・ナイロン・フロロカーボンを同時に落とすと、先に沈むのはどれ？\n沈",
-   "views": 10385,
-   "reach": 8033,
-   "saved": 33,
-   "shares": 1
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 15
   },
   {
    "at": "2026-12-21T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】サワラは1か月で何cm育つ？\n\n鳥取県の標識放流では、福井県の敦",
-   "views": 11087,
-   "reach": 5219,
+   "n": 3,
+   "likes": 75,
+   "comments": 3,
+   "cap": "【釣りの豆知識】サワラは1か月で何cm育つ？\n\n鳥取県の標識放流では、福井県の敦賀湾で放したサワラが229日後に鳥取県の",
+   "views": 11112,
+   "reach": 5242,
    "saved": 5,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 21
   },
   {
    "at": "2026-12-21T20:40+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "答え：大阪湾の海がいちばん冷たいのは2月（平均10.3℃）。12月の15.8℃か",
-   "views": 16780,
-   "reach": 9238,
+   "n": 7,
+   "likes": 95,
+   "comments": 0,
+   "cap": "答え：大阪湾の海がいちばん冷たいのは2月（平均10.3℃）。12月の15.8℃から、まだ約5℃下がります。\n\n空気がいち",
+   "views": 16808,
+   "reach": 9245,
    "saved": 14,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 17
   },
   {
    "at": "2026-12-21T12:38+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】アオリイカの寿命は何年？\n\nアオリイカの寿命はおよそ1年。多くは",
-   "views": 8222,
-   "reach": 4046,
+   "n": 3,
+   "likes": 62,
+   "comments": 1,
+   "cap": "【釣りの豆知識】アオリイカの寿命は何年？\n\nアオリイカの寿命はおよそ1年。多くは卵を産んだあと死ぬとされます（徳島県の資",
+   "views": 8233,
+   "reach": 4053,
    "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-20T23:16+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "太くて透明な糸と、細くて茶色い糸。魚が見分けたのはどっち？\n魚が糸を見分けられる",
-   "views": 16452,
-   "reach": 12879,
-   "saved": 15,
-   "shares": 1
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 7
   },
   {
    "at": "2026-12-20T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】「地だこ」と「渡りだこ」ってなに？\n\nマダコには、同じ場所に居着",
-   "views": 6178,
-   "reach": 2700,
+   "n": 3,
+   "likes": 41,
+   "comments": 3,
+   "cap": "【釣りの豆知識】「地だこ」と「渡りだこ」ってなに？\n\nマダコには、同じ場所に居着く「地だこ」と、季節で大きく移動する「渡",
+   "views": 6189,
+   "reach": 2715,
    "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 3
   },
   {
    "at": "2026-12-20T18:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月21日（月） 中潮\n\n前の日のうちに、釣行計画にどうぞ",
-   "views": 3978,
-   "reach": 1608,
+   "n": 5,
+   "likes": 31,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月21日（月） 中潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月21日（月） 中潮\n・4:",
+   "views": 3989,
+   "reach": 1619,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 8
   },
   {
    "at": "2026-12-20T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】「モジャコ」ってなに？\n\nブリの赤ちゃんは「モジャコ」と呼ばれ、",
-   "views": 5633,
-   "reach": 2411,
+   "n": 3,
+   "likes": 39,
+   "comments": 1,
+   "cap": "【釣りの豆知識】「モジャコ」ってなに？\n\nブリの赤ちゃんは「モジャコ」と呼ばれ、海に浮かぶ流れ藻について、小さなプランク",
+   "views": 5643,
+   "reach": 2424,
    "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-19T23:17+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "冬、アユはどこにいる？\n秋に生まれた6ミリの赤ちゃんは、夜の川を下って海へ。12",
-   "views": 15170,
-   "reach": 12234,
-   "saved": 10,
-   "shares": 1
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 3
   },
   {
    "at": "2026-12-19T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】アオリイカは胴より大きい獲物も食べる？\n\n徳島県の資料では、アオ",
-   "views": 9417,
-   "reach": 3954,
+   "n": 3,
+   "likes": 52,
+   "comments": 1,
+   "cap": "【釣りの豆知識】アオリイカは胴より大きい獲物も食べる？\n\n徳島県の資料では、アオリイカは外套背長（胴の長さ）の1.5倍ほ",
+   "views": 9423,
+   "reach": 3961,
    "saved": 4,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 7
   },
   {
    "at": "2026-12-19T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】タチウオの産卵の時期は変わる？\n\n和歌山県の調べでは、タチウオの",
-   "views": 7322,
-   "reach": 3821,
+   "n": 3,
+   "likes": 55,
+   "comments": 2,
+   "cap": "【釣りの豆知識】タチウオの産卵の時期は変わる？\n\n和歌山県の調べでは、タチウオの卵が多く見つかる時期は、1980年代は主",
+   "views": 7330,
+   "reach": 3834,
    "saved": 2,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-18T23:02+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "船のタチウオ。底を取り直した人のカウンターは、さっきより大きい数字に。糸が斜めに",
-   "views": 10361,
-   "reach": 8401,
-   "saved": 2,
-   "shares": 2
+   "shares": 1,
+   "follows": 2,
+   "profile_visits": 7
   },
   {
    "at": "2026-12-18T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】イカの腕は何本？\n\nイカの腕は10本で、そのうち2本は獲物を捕ら",
-   "views": 4823,
-   "reach": 2082,
+   "n": 3,
+   "likes": 36,
+   "comments": 1,
+   "cap": "【釣りの豆知識】イカの腕は何本？\n\nイカの腕は10本で、そのうち2本は獲物を捕らえるための長い「触腕」です。\nヤリイカの",
+   "views": 4837,
+   "reach": 2090,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 4
   },
   {
    "at": "2026-12-18T18:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【週末の釣れる時間】12月19日（土） 若潮 12月20日（日） 中潮\n\n前の日",
-   "views": 4542,
-   "reach": 2210,
+   "n": 7,
+   "likes": 41,
+   "comments": 0,
+   "cap": "【週末の釣れる時間】12月19日（土） 若潮 12月20日（日） 中潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月",
+   "views": 4549,
+   "reach": 2216,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 11
   },
   {
    "at": "2026-12-18T12:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】タチウオはメスのほうが大きくなる？\n\n京都府の若狭湾の研究では、",
-   "views": 6910,
+   "n": 3,
+   "likes": 56,
+   "comments": 2,
+   "cap": "【釣りの豆知識】タチウオはメスのほうが大きくなる？\n\n京都府の若狭湾の研究では、3歳をすぎるとメスのほうが速く育ち、いち",
+   "views": 6918,
    "reach": 3418,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-17T23:02+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "船のタチウオ。同じタナに合わせた2人のテンヤを、同じ時計で見くらべました。\n誘っ",
-   "views": 18814,
-   "reach": 15959,
-   "saved": 25,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 10
   },
   {
    "at": "2026-12-17T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの疑問】アタリがあるのに掛からないのはなぜ？ 早合わせと糸ふけ\n\nアタリが",
+   "n": 7,
+   "likes": 60,
+   "comments": 0,
+   "cap": "【釣りの疑問】アタリがあるのに掛からないのはなぜ？ 早合わせと糸ふけ\n\nアタリがあるのに掛からない時、先に見直すのは「合",
    "views": 8032,
    "reach": 3834,
    "saved": 5,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 7
   },
   {
    "at": "2026-12-17T18:41+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの疑問】船の仕掛けが流されるのはなぜ？ オモリの重さと二枚潮\n\n船の仕掛け",
-   "views": 5935,
+   "n": 7,
+   "likes": 40,
+   "comments": 0,
+   "cap": "【釣りの疑問】船の仕掛けが流されるのはなぜ？ オモリの重さと二枚潮\n\n船の仕掛けが流されるのは、海の中の糸が潮に押される",
+   "views": 5936,
    "reach": 2681,
    "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 5
   },
   {
    "at": "2026-12-17T18:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月18日（金） 長潮\n\n前の日のうちに、釣行計画にどうぞ",
+   "n": 5,
+   "likes": 30,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月18日（金） 長潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月18日（金） 長潮（⚠ 2",
    "views": 4052,
    "reach": 1648,
    "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-16T23:05+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【どこに投げる？】堤防の足元、魚はどこ？\n壁から少し離れた所は、変化のない平らな",
-   "views": 7515,
-   "reach": 6217,
-   "saved": 11,
-   "shares": 3
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 6
   },
   {
    "at": "2026-12-16T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの疑問】冬の堤防、メバルとガシラはどこにいる？ 同じ足元でも「高さ」がちが",
+   "n": 7,
+   "likes": 52,
+   "comments": 0,
+   "cap": "【釣りの疑問】冬の堤防、メバルとガシラはどこにいる？ 同じ足元でも「高さ」がちがう\n\nガシラ（カサゴ）は底の石やすき間の",
    "views": 5892,
    "reach": 2823,
    "saved": 7,
-   "shares": 1
+   "shares": 1,
+   "follows": 0,
+   "profile_visits": 5
   },
   {
    "at": "2026-12-16T18:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月17日（木） 小潮\n\n前の日のうちに、釣行計画にどうぞ",
+   "n": 5,
+   "likes": 40,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月17日（木） 小潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月17日（木） 小潮（⚠ 6",
    "views": 4982,
    "reach": 2282,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 26
   },
   {
    "at": "2026-12-16T12:38+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】チヌは30年生きる？\n\n富山県の研究で、富山湾のクロダイを調べた",
+   "n": 3,
+   "likes": 62,
+   "comments": 2,
+   "cap": "【釣りの豆知識】チヌは30年生きる？\n\n富山県の研究で、富山湾のクロダイを調べたところ、最高齢はおよそ30歳でした。\n同",
    "views": 7369,
    "reach": 3477,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-15T23:04+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【3D】タチウオはなぜ立って泳ぐ？\nタチウオは昼、海底から数m上で立ち泳ぎをし、",
-   "views": 10356,
-   "reach": 8301,
-   "saved": 15,
-   "shares": 1
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 8
   },
   {
    "at": "2026-12-15T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】20cmのガシラは何歳？\n\n山口県の資料では、カサゴ（ガシラ）は",
-   "views": 11705,
+   "n": 3,
+   "likes": 71,
+   "comments": 2,
+   "cap": "【釣りの豆知識】20cmのガシラは何歳？\n\n山口県の資料では、カサゴ（ガシラ）は1年で7〜12cm、2年で14〜16cm",
+   "views": 11706,
    "reach": 5306,
    "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-15T20:45+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】満潮の時刻が毎日ずれるのはなぜ？\n\n気象庁によると、満潮・干潮の",
-   "views": 2568,
-   "reach": 2030,
-   "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 21
   },
   {
    "at": "2026-12-15T18:38+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【明日の釣れる時間】12月16日（水） 小潮\n\n前の日のうちに、釣行計画にどうぞ",
+   "n": 5,
+   "likes": 42,
+   "comments": 0,
+   "cap": "【明日の釣れる時間】12月16日（水） 小潮\n\n前の日のうちに、釣行計画にどうぞ。\n\n▼12月16日（水） 小潮\n・5:",
    "views": 4789,
    "reach": 2155,
    "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 3,
+   "profile_visits": 20
   },
   {
    "at": "2026-12-15T12:38+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】深場の魚、胃が口から出るのはなぜ？\n\n深い所から急に釣り上げると",
+   "n": 3,
+   "likes": 49,
+   "comments": 3,
+   "cap": "【釣りの豆知識】深場の魚、胃が口から出るのはなぜ？\n\n深い所から急に釣り上げると、水圧が下がって浮き袋の中の気体が膨らみ",
    "views": 8864,
    "reach": 4307,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-14T23:01+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】大人になると、オスのシーバスは川から消える？\n京都大学など",
-   "views": 10682,
-   "reach": 8398,
-   "saved": 45,
-   "shares": 3
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 7
   },
   {
    "at": "2026-12-14T23:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】フロロとナイロンのちがいは？\n\nメーカーの資料では、フロロカーボ",
+   "n": 3,
+   "likes": 71,
+   "comments": 1,
+   "cap": "【釣りの豆知識】フロロとナイロンのちがいは？\n\nメーカーの資料では、フロロカーボンの屈折率は1.42、ナイロンは1.53",
    "views": 9764,
    "reach": 4607,
    "saved": 7,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 21
   },
   {
    "at": "2026-12-14T12:38+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】「メバル」は3種類いる？\n\n広島県の資料では、「メバル」と呼ばれ",
+   "n": 3,
+   "likes": 40,
+   "comments": 1,
+   "cap": "【釣りの豆知識】「メバル」は3種類いる？\n\n広島県の資料では、「メバル」と呼ばれてきた魚は、アカメバル・クロメバル・シロ",
    "views": 5017,
    "reach": 2347,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-14T02:54+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】シーバスアングラー必見！ 川の大人のシーバス、9割以上がメ",
-   "views": 17662,
-   "reach": 14033,
-   "saved": 44,
-   "shares": 2
-  },
-  {
-   "at": "2026-12-13T14:46+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】チヌは若いうちは全部オス？\n\n大阪府の資料では、クロダイ（チヌ）",
-   "views": 3248,
-   "reach": 2645,
-   "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 7
   },
   {
    "at": "2026-12-13T14:22+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】メバルとガシラは卵を産まない？\n\nメバルやカサゴ（ガシラ）は、お",
+   "n": 3,
+   "likes": 50,
+   "comments": 2,
+   "cap": "【釣りの豆知識】メバルとガシラは卵を産まない？\n\nメバルやカサゴ（ガシラ）は、お腹の中で卵をかえして、子どもを産む「卵胎",
    "views": 9139,
    "reach": 4365,
    "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 15
   },
   {
    "at": "2026-12-12T15:45+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの疑問】タイラバはなぜ合わせない？ アタリが出ても同じ速さで巻く理由\n\nタ",
+   "n": 7,
+   "likes": 77,
+   "comments": 3,
+   "cap": "【釣りの疑問】タイラバはなぜ合わせない？ アタリが出ても同じ速さで巻く理由\n\nタイラバは、アタリが出ても竿をあおらず、同",
    "views": 9225,
    "reach": 4578,
    "saved": 14,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-12T04:44+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【どこに投げる？】満潮と干潮、魚はどこ？\n満潮の前後は、足元の壁の貝と捨て石のま",
-   "views": 21614,
-   "reach": 18183,
-   "saved": 70,
-   "shares": 7
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 15
   },
   {
    "at": "2026-12-11T15:48+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの疑問】サビキで隣だけ釣れるのはなぜ？ まず疑うのは「タナ」\n\n隣の人だけ",
+   "n": 7,
+   "likes": 69,
+   "comments": 0,
+   "cap": "【釣りの疑問】サビキで隣だけ釣れるのはなぜ？ まず疑うのは「タナ」\n\n隣の人だけ釣れる時、いちばん先に疑うのは、仕掛けを",
    "views": 12735,
    "reach": 6838,
    "saved": 6,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-11T03:44+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】30kgのクエは何歳？\n魚の頭の中には「耳石」という小さな",
-   "views": 13759,
-   "reach": 10686,
-   "saved": 15,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-10T18:06+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月10日（木） 大潮\n\n① 高砂海浜公園（向島公園）　◎",
-   "views": 3025,
-   "reach": 2518,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-10T14:21+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 2837,
-   "reach": 2438,
-   "saved": 4,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 15
   },
   {
    "at": "2026-12-10T13:31+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】フグが釣れたらどうする？\n\nフグは歯が鋭く、仕掛けを切ってしまう",
+   "n": 3,
+   "likes": 48,
+   "comments": 1,
+   "cap": "【釣りの豆知識】フグが釣れたらどうする？\n\nフグは歯が鋭く、仕掛けを切ってしまう魚です。\n毒があるので、持ち帰って自分で",
    "views": 8715,
    "reach": 4127,
    "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-10T10:10+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】12月11日（金） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 5490,
-   "reach": 4626,
-   "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-09T14:07+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月9日（水） 大潮\n\n① 武庫川一文字　◎5〜7時（潮が",
-   "views": 2546,
-   "reach": 2196,
-   "saved": 1,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-09T10:02+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 1865,
-   "reach": 1510,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-09T09:26+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "昼から行ったら、もう釣れない？【釣れないのだ。\n寝坊して昼から堤防のサビキ。潮が",
-   "views": 11309,
-   "reach": 9012,
-   "saved": 16,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 8
   },
   {
    "at": "2026-12-09T09:18+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.22】チヌのウキ釣り（撒き餌で寄せて釣る）\n\n撒き餌でチヌ",
+   "n": 6,
+   "likes": 72,
+   "comments": 2,
+   "cap": "【釣り方ガイド No.22】チヌのウキ釣り（撒き餌で寄せて釣る）\n\n撒き餌でチヌを寄せ、軽い仕掛けをゆっくり沈めて食わせ",
    "views": 6313,
    "reach": 3259,
    "saved": 13,
-   "shares": 2
-  },
-  {
-   "at": "2026-12-09T07:09+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】12月10日（木） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 3959,
-   "reach": 3250,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-08T15:59+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月8日（火） 大潮\n\n① 高砂海浜公園（向島公園）　◎5",
-   "views": 2452,
-   "reach": 1972,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-08T12:51+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 2756,
-   "reach": 2316,
-   "saved": 3,
-   "shares": 0
+   "shares": 2,
+   "follows": 0,
+   "profile_visits": 23
   },
   {
    "at": "2026-12-08T12:10+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.21】メバリング入門（冬から春の夜の定番）\n\n軽いジグヘッ",
+   "n": 6,
+   "likes": 60,
+   "comments": 1,
+   "cap": "【釣り方ガイド No.21】メバリング入門（冬から春の夜の定番）\n\n軽いジグヘッドとワームで、メバルを釣るルアー釣りです",
    "views": 7253,
    "reach": 3601,
    "saved": 16,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-08T09:05+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】12月9日（水） 大潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2511,
-   "reach": 2003,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-07T11:13+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月7日（月） 中潮\n\n① 高砂海浜公園（向島公園）　◎4",
-   "views": 3908,
-   "reach": 3396,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-07T07:07+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 4003,
-   "reach": 3520,
-   "saved": 5,
-   "shares": 2
+   "shares": 0,
+   "follows": 2,
+   "profile_visits": 16
   },
   {
    "at": "2026-12-07T06:29+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】夜光（グロー）ってなに？\n\n光をためて、暗い所で光る素材のことで",
+   "n": 3,
+   "likes": 56,
+   "comments": 2,
+   "cap": "【釣りの豆知識】夜光（グロー）ってなに？\n\n光をためて、暗い所で光る素材のことです。\n使う前にライトで光らせておくと、朝",
    "views": 8365,
    "reach": 4469,
    "saved": 9,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-07T05:48+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】裏が黒いヒラメは放流魚？\n人が育てて放流したヒラメには、白",
-   "views": 16063,
-   "reach": 12593,
-   "saved": 10,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-07T05:38+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【クイズ20問】この魚、いちばんおいしいのは何月？ 旬",
-   "views": 2593,
-   "reach": 2219,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-07T03:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】12月8日（火） 大潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2346,
-   "reach": 1943,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-07T00:45+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【クイズ20問】この魚、何の仲間？ タチウオはサバ、カ",
-   "views": 3584,
-   "reach": 3010,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-06T10:58+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月6日（日） 中潮\n\n① 高砂海浜公園（向島公園）　◎4",
-   "views": 2081,
-   "reach": 1700,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-06T07:04+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 3611,
-   "reach": 3113,
-   "saved": 7,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 12
   },
   {
    "at": "2026-12-06T06:28+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.20】アジング入門（軽いジグヘッドで夜のアジ）\n\n1g前後",
+   "n": 6,
+   "likes": 72,
+   "comments": 2,
+   "cap": "【釣り方ガイド No.20】アジング入門（軽いジグヘッドで夜のアジ）\n\n1g前後のとても軽いジグヘッドに小さなワームを付",
    "views": 8448,
    "reach": 4219,
    "saved": 36,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-06T05:44+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【どこに投げる？】堤防の内側と外側、魚はどこ？\n遠くの沖へ遠投しても、その真下は",
-   "views": 36184,
-   "reach": 31379,
-   "saved": 35,
-   "shares": 4
-  },
-  {
-   "at": "2026-12-06T05:35+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【クイズ20問】この魚、いちばんおいしいのは何月？ 旬と",
-   "views": 2298,
-   "reach": 1905,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-06T04:01+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】12月7日（月） 中潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2867,
-   "reach": 2434,
-   "saved": 2,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-06T00:42+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【保存版】釣った魚をおいしく持ち帰る 締め方・血抜き・",
-   "views": 3817,
-   "reach": 2917,
-   "saved": 7,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-05T07:14+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 2896,
-   "reach": 2511,
-   "saved": 1,
-   "shares": 0
+   "shares": 1,
+   "follows": 2,
+   "profile_visits": 22
   },
   {
    "at": "2026-12-05T06:37+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】撒き餌の効果は？\n\n撒き餌は、匂いと濁りで魚を寄せるエサです。\n",
+   "n": 3,
+   "likes": 45,
+   "comments": 1,
+   "cap": "【釣りの豆知識】撒き餌の効果は？\n\n撒き餌は、匂いと濁りで魚を寄せるエサです。\n仕掛けと同じ所に効かせるのがコツ。撒き餌",
    "views": 5615,
    "reach": 2772,
    "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-05T05:59+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【クイズ20問】この魚、何の仲間？ タチウオはサバ、カワ",
-   "views": 3501,
-   "reach": 3028,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-05T05:11+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【どこに投げる？】漁港の中、魚はどこ？\n止まっている船のそば・係留ロープの近くは",
-   "views": 43915,
-   "reach": 34344,
-   "saved": 118,
-   "shares": 10
-  },
-  {
-   "at": "2026-12-05T04:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】12月6日（日） 中潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 7207,
-   "reach": 6106,
-   "saved": 7,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-05T03:23+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】ヒラメの目は、生まれたときは両側にある？\n京都大学白浜水族",
-   "views": 5092,
-   "reach": 3975,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-04T06:00+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月4日（金） 若潮\n\n① 南あわじ海釣り公園メガフロート",
-   "views": 5021,
-   "reach": 3847,
-   "saved": 4,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-04T01:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 3653,
-   "reach": 3117,
-   "saved": 8,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 4
   },
   {
    "at": "2026-12-04T01:03+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】水温と釣れ方の関係は？\n\n魚は水温の変化にとても敏感です。\n急に",
+   "n": 3,
+   "likes": 55,
+   "comments": 1,
+   "cap": "【釣りの豆知識】水温と釣れ方の関係は？\n\n魚は水温の変化にとても敏感です。\n急に冷え込むと食いが落ちやすく、安定している",
    "views": 7377,
    "reach": 3549,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-04T00:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【保存版】釣った魚をおいしく持ち帰る 締め方・血抜き・氷",
-   "views": 6127,
-   "reach": 4785,
-   "saved": 14,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-04T00:28+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】大潮・小潮はなぜ起きる？\n潮の満ち引きの主な原因は、月と太陽の「起潮",
-   "views": 6732,
-   "reach": 5522,
-   "saved": 16,
-   "shares": 1
-  },
-  {
-   "at": "2026-12-03T21:16+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】イカナゴは夏、砂の中で眠る？\n香川県水産試験場の資料による",
-   "views": 7878,
-   "reach": 6184,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-03T20:23+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "隣だけ釣れる日、海の中では？【釣れないのだ。\n同じ堤防・同じ仕掛け・同じエサ。な",
-   "views": 12661,
-   "reach": 10053,
-   "saved": 12,
-   "shares": 2
-  },
-  {
-   "at": "2026-12-03T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【初心者向け】はじめての釣り、当日の動き 前の日の準備",
-   "views": 2298,
-   "reach": 1828,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-03T01:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月3日（木） 長潮\n\n① カタタの筏釣り　◎15〜16時",
-   "views": 7150,
-   "reach": 6183,
-   "saved": 7,
-   "shares": 2
-  },
-  {
-   "at": "2026-12-02T21:49+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 3770,
-   "reach": 3182,
-   "saved": 1,
-   "shares": 1
+   "shares": 0,
+   "follows": 2,
+   "profile_visits": 6
   },
   {
    "at": "2026-12-02T20:59+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.19】エギングでアオリイカ（しゃくって、落として抱かせる）",
+   "n": 6,
+   "likes": 59,
+   "comments": 1,
+   "cap": "【釣り方ガイド No.19】エギングでアオリイカ（しゃくって、落として抱かせる）\n\nエギ（イカ用のルアー）を投げて底まで",
    "views": 6824,
    "reach": 3201,
    "saved": 8,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-02T19:55+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【初心者向け】はじめての釣り、当日の動き 前の日の準備か",
-   "views": 4046,
-   "reach": 3360,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-02T17:18+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】12月3日（木） 長潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 6568,
-   "reach": 5688,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-02T16:45+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【CG実験】船の仕掛けはどう沈む？\n糸とオモリの動きを、重さ・水の抵抗・潮の速さ",
-   "views": 98249,
-   "reach": 85242,
-   "saved": 155,
-   "shares": 4
-  },
-  {
-   "at": "2026-12-02T11:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】冬の堤防、何が釣れる？ メバル・ガシラ・カレイ・アジの",
-   "views": 2537,
-   "reach": 2030,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-01T18:39+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】12月1日（火） 小潮\n\n① カタタの筏釣り　◎6〜9時（潮",
-   "views": 8153,
-   "reach": 7137,
-   "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-01T14:04+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 3651,
-   "reach": 2967,
-   "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 9
   },
   {
    "at": "2026-12-01T13:11+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】秋に釣れる魚は？\n\n秋は、一年で一番いろいろな魚が釣れる季節です",
+   "n": 3,
+   "likes": 49,
+   "comments": 1,
+   "cap": "【釣りの豆知識】秋に釣れる魚は？\n\n秋は、一年で一番いろいろな魚が釣れる季節です。\n青物、タチウオ、サワラ、アオリイカ、",
    "views": 6969,
    "reach": 3365,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-01T10:57+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】冬の堤防、何が釣れる？ メバル・ガシラ・カレイ・アジの釣",
-   "views": 3181,
-   "reach": 2528,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-12-01T09:08+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月27日（金） 中潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 2092,
-   "reach": 1632,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-30T21:05+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【どこに投げる？】まっすぐな堤防、魚はどこ？\n先端から正面の遠くは、変化のない平",
-   "views": 30609,
-   "reach": 26617,
-   "saved": 28,
-   "shares": 2
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 8
   },
   {
    "at": "2026-11-30T06:27+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.18】ノマセ（泳がせ）釣り（生きた小アジで大物を）\n\nサビ",
+   "n": 6,
+   "likes": 90,
+   "comments": 3,
+   "cap": "【釣り方ガイド No.18】ノマセ（泳がせ）釣り（生きた小アジで大物を）\n\nサビキで釣った小アジなどを生きたまま針に付け",
    "views": 11301,
    "reach": 6137,
    "saved": 25,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-30T03:38+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】カツオは昼も夜も浅い？\n和歌山県水産試験場と水産研究・教育",
-   "views": 13766,
-   "reach": 11318,
-   "saved": 22,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-29T21:15+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】冬の堤防、メバルとガシラはどこにいる？\nガシラ（カサゴ）は岩場にすみ",
-   "views": 8508,
-   "reach": 7083,
-   "saved": 18,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-29T21:00+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】船のティップランエギング、海の中\n船が風で流れる「ドテラ流し」では糸",
-   "views": 13371,
-   "reach": 10907,
-   "saved": 26,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-29T20:50+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】コマセの煙幕、仕掛けは中にある？\nカゴから出たコマセは、沈みながら潮",
-   "views": 10722,
-   "reach": 8890,
-   "saved": 14,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-29T20:32+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】タイラバ、アタリで合わせると？\n竿を大きく立てると、タイラバは1秒で",
-   "views": 45566,
-   "reach": 37779,
-   "saved": 51,
-   "shares": 9
-  },
-  {
-   "at": "2026-11-29T20:22+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【3D】タチウオはなぜ立って泳ぐ？\nタチウオは昼、海底から数m上で立ち泳ぎをし、",
-   "views": 10779,
-   "reach": 8447,
-   "saved": 22,
-   "shares": 3
-  },
-  {
-   "at": "2026-11-29T14:12+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】堤防の足音・話し声は魚に届く？\n空気の中の音は水面でほとんど跳ね返り",
-   "views": 28260,
-   "reach": 23014,
-   "saved": 23,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-29T13:54+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】冬のチヌはノリを食べに来る？\n徳島県の水産研究所が2024",
-   "views": 18707,
-   "reach": 15682,
-   "saved": 11,
-   "shares": 1
+   "shares": 0,
+   "follows": 3,
+   "profile_visits": 29
   },
   {
    "at": "2026-11-29T06:16+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】雷が鳴ったらどうする？\n\n釣り竿は電気を通しやすく、雷が落ちやす",
+   "n": 3,
+   "likes": 36,
+   "comments": 1,
+   "cap": "【釣りの豆知識】雷が鳴ったらどうする？\n\n釣り竿は電気を通しやすく、雷が落ちやすくなります。\n雷の音が聞こえたら、すぐに",
    "views": 5284,
    "reach": 2395,
    "saved": 0,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 4
   },
   {
    "at": "2026-11-28T07:18+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】風速何メートルまで釣りできる？\n\n風速5メートルを超えると、竿が",
+   "n": 3,
+   "likes": 88,
+   "comments": 1,
+   "cap": "【釣りの豆知識】風速何メートルまで釣りできる？\n\n風速5メートルを超えると、竿が振りにくくなります。\n10メートル以上は",
    "views": 12087,
    "reach": 6052,
    "saved": 5,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 32
   },
   {
    "at": "2026-11-27T07:34+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.17】ジグサビキ（撒き餌なしで小魚も青物も）\n\nメタルジグ",
+   "n": 6,
+   "likes": 67,
+   "comments": 2,
+   "cap": "【釣り方ガイド No.17】ジグサビキ（撒き餌なしで小魚も青物も）\n\nメタルジグの上に小さなサビキ仕掛けを付けて、投げて",
    "views": 11673,
    "reach": 6673,
    "saved": 29,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-27T07:00+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】魚からはどこまで見えている？\n魚の視力は0.1〜0.4くらいの近視（",
-   "views": 21755,
-   "reach": 18472,
-   "saved": 45,
-   "shares": 7
-  },
-  {
-   "at": "2026-11-27T04:51+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【週末の釣れる時間】\n\n▼11月28日（土） 中潮\n・下津ピアーランド　◎6〜8",
-   "views": 3744,
-   "reach": 3010,
-   "saved": 2,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-26T12:11+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月26日（木） 大潮\n\n① 高砂海浜公園（向島公園）　◎",
-   "views": 7390,
-   "reach": 6508,
-   "saved": 8,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-26T08:22+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 3572,
-   "reach": 2950,
-   "saved": 5,
-   "shares": 0
+   "shares": 0,
+   "follows": 3,
+   "profile_visits": 32
   },
   {
    "at": "2026-11-26T07:43+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.16】ジグの重さとカラーの選び方（潮・光・濁りで選ぶ）\n\n",
+   "n": 6,
+   "likes": 68,
+   "comments": 1,
+   "cap": "【釣り方ガイド No.16】ジグの重さとカラーの選び方（潮・光・濁りで選ぶ）\n\nメタルジグは、重さ、形、色で使い分けます",
    "views": 8712,
    "reach": 4374,
    "saved": 29,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-26T05:19+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月27日（金） 中潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 3090,
-   "reach": 2634,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-26T04:41+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】魚にも「昼型」と「夜型」がいる？\n日本海南西部の底魚を網で",
-   "views": 16495,
-   "reach": 13627,
-   "saved": 25,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-25T12:48+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月25日（水） 大潮\n\n① 高砂海浜公園（向島公園）　◎",
-   "views": 3967,
-   "reach": 3329,
-   "saved": 6,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-25T08:43+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】大潮・小潮ってなに？\n\n満潮と干潮の差が大きい日が大潮、小さい日",
-   "views": 4220,
-   "reach": 3572,
-   "saved": 10,
-   "shares": 1
+   "shares": 0,
+   "follows": 3,
+   "profile_visits": 14
   },
   {
    "at": "2026-11-25T08:15+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】根掛かりしたらどうする？\n\n仕掛けが海底の岩などに引っかかること",
+   "n": 3,
+   "likes": 61,
+   "comments": 1,
+   "cap": "【釣りの豆知識】根掛かりしたらどうする？\n\n仕掛けが海底の岩などに引っかかることを、根掛かりと言います。\n糸をゆるめたり",
    "views": 11929,
    "reach": 5767,
    "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-25T05:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月26日（木） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 8407,
-   "reach": 7289,
-   "saved": 6,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-25T05:37+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】強い風の日、釣りやすいのはどっちの岸？\n海の上を吹く風でできる波（風",
-   "views": 26322,
-   "reach": 21873,
-   "saved": 38,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-24T14:03+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月24日（火） 大潮\n\n① 平磯海づり公園　◎4〜6時（",
-   "views": 4174,
-   "reach": 3578,
-   "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 18
   },
   {
    "at": "2026-11-24T10:39+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.15】青物のパターン（潮目・ナブラ・ベイトの層）\n\n青物は",
+   "n": 6,
+   "likes": 68,
+   "comments": 1,
+   "cap": "【釣り方ガイド No.15】青物のパターン（潮目・ナブラ・ベイトの層）\n\n青物は、エサになる小魚（ベイト）を追って回遊し",
    "views": 11195,
    "reach": 5965,
    "saved": 19,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-24T07:17+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月25日（水） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 4287,
-   "reach": 3732,
-   "saved": 3,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-24T06:54+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】もしもサワラがいなくなったら？\n瀬戸内海のサワラの漁獲量は",
-   "views": 85376,
-   "reach": 69852,
-   "saved": 84,
-   "shares": 9
-  },
-  {
-   "at": "2026-11-23T05:53+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】海上釣り堀ってどんなところ？\n\n海に浮かべたいけすに、マダイやハ",
-   "views": 3093,
-   "reach": 2427,
-   "saved": 3,
-   "shares": 0
+   "shares": 0,
+   "follows": 2,
+   "profile_visits": 20
   },
   {
    "at": "2026-11-23T05:28+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】「アタリ」と「合わせ」ってなに？\n\nアタリは、魚がエサを食った合",
+   "n": 3,
+   "likes": 34,
+   "comments": 1,
+   "cap": "【釣りの豆知識】「アタリ」と「合わせ」ってなに？\n\nアタリは、魚がエサを食った合図のことです。\n合わせは、アタリが来た時",
    "views": 4786,
    "reach": 2132,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-23T03:05+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月24日（火） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 4077,
-   "reach": 3255,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-23T02:24+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】ナブラ発見！ 船はどう近づく？\nナブラ（青物に追われた小魚が海面では",
-   "views": 82010,
-   "reach": 69123,
-   "saved": 115,
-   "shares": 14
-  },
-  {
-   "at": "2026-11-22T09:45+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月22日（日） 大潮\n\n① 高砂海浜公園（向島公園）　◎",
-   "views": 5365,
-   "reach": 4600,
-   "saved": 5,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-22T05:48+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】偏光グラスの効果は？\n\n水面のギラギラした反射を抑えて、水の中が",
-   "views": 3620,
-   "reach": 2678,
-   "saved": 1,
-   "shares": 1
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 13
   },
   {
    "at": "2026-11-22T05:14+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】「タナ」ってなに？\n\n魚が泳いでいる深さのことです。\n同じ場所で",
+   "n": 3,
+   "likes": 35,
+   "comments": 1,
+   "cap": "【釣りの豆知識】「タナ」ってなに？\n\n魚が泳いでいる深さのことです。\n同じ場所でも、深さが合わないと釣れません。釣れない",
    "views": 5002,
    "reach": 2147,
    "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-22T02:51+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月23日（月） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 5807,
-   "reach": 4848,
-   "saved": 7,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-22T02:24+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】もしもアジがいなくなったら？\nマアジはシラスや若いイワシを",
-   "views": 8109,
-   "reach": 6579,
-   "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-21T14:27+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "釣り仲間との「明日どこ行く？」、これ1つで決まります🎣\n潮・天気・風・波・釣果を",
-   "views": 6772,
-   "reach": 5577,
-   "saved": 9,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-21T10:52+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月21日（土） 中潮\n\n① 和歌山北港海つり公園　◎16",
-   "views": 2935,
-   "reach": 2395,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-21T07:03+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】「上げ三分、下げ七分」ってなに？\n\n満潮に向かう上げ潮の三分目と",
-   "views": 8785,
-   "reach": 6853,
-   "saved": 31,
-   "shares": 1
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 12
   },
   {
    "at": "2026-11-21T06:30+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.14】サワラ・サゴシのブレードジグ（ただ巻きで釣る）\n\nブ",
+   "n": 6,
+   "likes": 73,
+   "comments": 1,
+   "cap": "【釣り方ガイド No.14】サワラ・サゴシのブレードジグ（ただ巻きで釣る）\n\nブレードジグは、ジグのお尻に付いた金属の羽",
    "views": 7922,
    "reach": 3867,
    "saved": 16,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-21T03:53+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月22日（日） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 5385,
-   "reach": 4157,
-   "saved": 6,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-21T01:50+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】もしもイワシがいなくなったら？\n若狭湾の胃の中の調査では、",
-   "views": 8299,
-   "reach": 6705,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-21T01:41+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】漁港のスロープ、どこに投げる？\n船を下ろす坂＝スロープの終わりには段",
-   "views": 14150,
-   "reach": 11601,
-   "saved": 16,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-20T10:57+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月20日（金） 中潮\n\n① 舞鶴親海公園　○7〜9時（潮",
-   "views": 3959,
-   "reach": 3259,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-20T07:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】満潮と干潮は1日何回？\n\n満潮と干潮は、ふつう1日に2回ずつあり",
-   "views": 2668,
-   "reach": 2291,
-   "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 13
   },
   {
    "at": "2026-11-20T06:46+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.13】サワラの高速ただ巻き（メタルジグで速く巻く）\n\nサワ",
+   "n": 6,
+   "likes": 137,
+   "comments": 2,
+   "cap": "【釣り方ガイド No.13】サワラの高速ただ巻き（メタルジグで速く巻く）\n\nサワラ（サゴシ）は泳ぐのが速く、速く動くもの",
    "views": 19513,
    "reach": 11305,
    "saved": 36,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-20T04:13+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【週末の釣れる時間】\n\n▼11月21日（土） 中潮\n・高砂海浜公園（向島公園）　",
-   "views": 3126,
-   "reach": 2619,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-19T11:05+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月19日（木） 若潮\n\n① 尼崎市立魚つり公園　◎18〜",
-   "views": 5831,
-   "reach": 4724,
-   "saved": 9,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-19T07:23+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】海釣り施設のいいところは？\n\n手すりやトイレがあり、初心者や家族",
-   "views": 2578,
-   "reach": 2127,
-   "saved": 1,
-   "shares": 0
+   "shares": 1,
+   "follows": 11,
+   "profile_visits": 41
   },
   {
    "at": "2026-11-19T06:34+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】リールの「ドラグ」ってなに？\n\n強く引かれた時に、糸が少しずつ出",
+   "n": 3,
+   "likes": 41,
+   "comments": 1,
+   "cap": "【釣りの豆知識】リールの「ドラグ」ってなに？\n\n強く引かれた時に、糸が少しずつ出て、切れるのを防ぐ仕組みです。\n糸の強さ",
    "views": 6177,
    "reach": 2757,
    "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-19T03:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】テトラ帯、どこに投げる？\nテトラ（消波ブロック）のすき間は、カサゴ（",
-   "views": 32395,
-   "reach": 28430,
-   "saved": 42,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-18T12:19+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】河口で、川の水は海の水の上を流れる？\n答えは「上を流れる」。海の水は",
-   "views": 20386,
-   "reach": 17068,
-   "saved": 61,
-   "shares": 5
-  },
-  {
-   "at": "2026-11-18T06:37+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月18日（水） 長潮\n\n① 舞鶴親海公園　◎16〜18時",
-   "views": 13144,
-   "reach": 11603,
-   "saved": 11,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-18T00:34+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】沖堤防（渡船）のルールは？\n\n渡船では、ライフジャケットの着用が",
-   "views": 3785,
-   "reach": 3054,
-   "saved": 1,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 11
   },
   {
    "at": "2026-11-17T23:36+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.12】ワンピッチジャークのコツ（リズムで青物を誘う）\n\nワ",
+   "n": 6,
+   "likes": 80,
+   "comments": 2,
+   "cap": "【釣り方ガイド No.12】ワンピッチジャークのコツ（リズムで青物を誘う）\n\nワンピッチジャークは「竿を1回しゃくる間に",
    "views": 12754,
    "reach": 6955,
    "saved": 33,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-17T20:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月18日（水） 長潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 2394,
-   "reach": 2019,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-17T19:07+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】船のメバル、アタリが来たら？\n答えは「合わせずに、ゆっくり巻く」。メ",
-   "views": 27296,
-   "reach": 23453,
-   "saved": 27,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-17T18:35+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】海の中で赤は消える？\n水は赤い光を吸収します。きれいな水で",
-   "views": 58729,
-   "reach": 49812,
-   "saved": 190,
-   "shares": 9
-  },
-  {
-   "at": "2026-11-17T06:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月17日（火） 小潮\n\n① カタタの筏釣り　◎6〜9時（",
-   "views": 6640,
-   "reach": 6001,
-   "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-17T01:28+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】なぜ血抜きをするの？\n\n血が身に残ると、生臭くなりやすいからです",
-   "views": 5870,
-   "reach": 4674,
-   "saved": 7,
-   "shares": 0
+   "shares": 0,
+   "follows": 5,
+   "profile_visits": 25
   },
   {
    "at": "2026-11-17T01:00+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】PEとナイロン、何が違う？\n\nPEは細くて強く、ほとんど伸びない",
+   "n": 3,
+   "likes": 39,
+   "comments": 5,
+   "cap": "【釣りの豆知識】PEとナイロン、何が違う？\n\nPEは細くて強く、ほとんど伸びないので、アタリがよく伝わります。\nナイロン",
    "views": 6154,
    "reach": 2719,
    "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-16T20:55+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月17日（火） 小潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 2148,
-   "reach": 1775,
-   "saved": 3,
-   "shares": 0
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 5
   },
   {
    "at": "2026-11-16T20:51+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【ツレドキグッズ新作】TSUREDOKI ANGLER'S CLUB 🎣\n\nいつ",
-   "views": 6289,
+   "n": 7,
+   "likes": 39,
+   "comments": 0,
+   "cap": "【ツレドキグッズ新作】TSUREDOKI ANGLER'S CLUB 🎣\n\nいつも動画やサイトを見てくれている皆さんは、",
+   "views": 6295,
    "reach": 2598,
    "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-16T19:44+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】サーフ、離岸流のどこに投げる？\n打ち寄せた波の水が集まって沖へ戻る細",
-   "views": 36108,
-   "reach": 29651,
-   "saved": 149,
-   "shares": 3
-  },
-  {
-   "at": "2026-11-16T17:46+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【データで検証】「大阪で釣れたら神戸でも釣れる」は本当",
-   "views": 3757,
-   "reach": 3006,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-16T06:21+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月16日（月） 小潮\n\n① 和歌山マリーナシティ釣り公園",
-   "views": 6578,
-   "reach": 5936,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-16T00:23+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】フグが釣れたらどうする？\n\nフグは歯が鋭く、仕掛けを切ってしまう",
-   "views": 6061,
-   "reach": 4635,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-15T21:59+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】「大阪で釣れたら神戸でも釣れる」は本当？",
-   "views": 4617,
-   "reach": 3696,
-   "saved": 6,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-15T20:22+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月16日（月） 小潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 3775,
-   "reach": 3230,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-15T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【季節当てクイズ20問】この日の釣果、何月？ 釣れた魚",
-   "views": 1928,
-   "reach": 1588,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-15T16:18+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】ジギング、ゆったりと速いしゃくりで、ジグの動きはどう違う？\n同じジグ",
-   "views": 43290,
-   "reach": 38397,
-   "saved": 50,
-   "shares": 4
+   "shares": 0,
+   "follows": 1,
+   "profile_visits": 5
   },
   {
    "at": "2026-11-15T15:38+09:00",
    "type": "IMAGE",
-   "product": "FEED",
-   "cap": "イシダイ 40cm、デジタル魚拓にしてみました🎣\n\nこの魚拓は、ツレドキのサイト",
+   "n": 0,
+   "likes": 28,
+   "comments": 0,
+   "cap": "イシダイ 40cm、デジタル魚拓にしてみました🎣\n\nこの魚拓は、ツレドキのサイトで写真から無料で作れます。\n\n① 魚の写",
    "views": 5171,
    "reach": 3478,
    "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-15T06:20+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月15日（日） 小潮\n\n① カタタの筏釣り　◎6〜8時（",
-   "views": 8470,
-   "reach": 7529,
-   "saved": 11,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-15T00:21+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】夜光（グロー）ってなに？\n\n光をためて、暗い所で光る素材のことで",
-   "views": 3582,
-   "reach": 2803,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-14T21:57+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【季節当てクイズ20問】この日の釣果、何月？ 釣れた魚だ",
-   "views": 3125,
-   "reach": 2720,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-14T21:05+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】青物ジギング、ジグの選び方\nジグの形は、エサになっている小魚（ベイト",
-   "views": 10792,
-   "reach": 8583,
-   "saved": 21,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-14T20:55+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】河口、どこに投げる？\n答えは「川の水と海の水のさかい目」。泡や色の筋",
-   "views": 38041,
-   "reach": 32330,
-   "saved": 129,
-   "shares": 4
-  },
-  {
-   "at": "2026-11-14T20:19+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月15日（日） 小潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 6537,
-   "reach": 5800,
-   "saved": 5,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-14T16:01+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【保存版】釣った魚で食中毒にならないために アニサキス",
-   "views": 2921,
-   "reach": 2234,
-   "saved": 2,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-14T06:34+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月14日（土） 中潮\n\n① 下津ピアーランド　◎6〜8時",
-   "views": 6779,
-   "reach": 6031,
-   "saved": 6,
-   "shares": 1
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 11
   },
   {
    "at": "2026-11-13T23:30+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.10】タチウオのワインド（ワームを左右にダートさせる）\n\n",
+   "n": 6,
+   "likes": 34,
+   "comments": 1,
+   "cap": "【釣り方ガイド No.10】タチウオのワインド（ワームを左右にダートさせる）\n\n専用のジグヘッドにワームを付け、竿をしゃ",
    "views": 6433,
    "reach": 2933,
    "saved": 8,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-13T22:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【保存版】釣った魚で食中毒にならないために アニサキス・",
-   "views": 4823,
-   "reach": 3789,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-13T20:33+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【週末の釣れる時間】\n\n▼11月14日（土） 中潮\n・下津ピアーランド　◎6〜8",
-   "views": 3871,
-   "reach": 3284,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-13T18:38+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜タチウオ仕掛けのポイントアップ\n\n・タチウオウキ釣",
-   "views": 2136,
-   "reach": 1799,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-13T06:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月13日（金） 中潮\n\n① 須磨海づり公園　◎7〜8時（",
-   "views": 13509,
-   "reach": 12252,
-   "saved": 13,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-13T00:35+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】撒き餌の効果は？\n\n撒き餌は、匂いと濁りで魚を寄せるエサです。\n",
-   "views": 3849,
-   "reach": 3108,
-   "saved": 4,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-12T20:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月13日（金） 中潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 2481,
-   "reach": 2006,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-12T18:41+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜クーラーボックスのポイントアップ\n\n・クーラーボッ",
-   "views": 1941,
-   "reach": 1657,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-12T18:29+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】タイラバ、アタリが来たら？\n答えは「同じ速さで巻き続ける」。掛かった",
-   "views": 123587,
-   "reach": 109565,
-   "saved": 194,
-   "shares": 15
-  },
-  {
-   "at": "2026-11-12T07:02+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月12日（木） 中潮\n\n① 鳴尾浜臨海公園 海づり広場　",
-   "views": 2627,
-   "reach": 2303,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-11T22:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】「シーバスは秋」は本当？ 釣りの季節の言",
-   "views": 3646,
-   "reach": 3103,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-11T20:35+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月12日（木） 中潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 10333,
-   "reach": 9285,
-   "saved": 6,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-11T18:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜ライフジャケットのポイントアップ\n\n・セールsal",
-   "views": 2162,
-   "reach": 1935,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-11T18:29+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】船のタチウオ、水深70mの海の中\nテンヤの基本はストップ＆ゴー（ハン",
-   "views": 215329,
-   "reach": 185638,
-   "saved": 386,
-   "shares": 33
-  },
-  {
-   "at": "2026-11-11T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データクイズ20問】どっちが釣れる？ 6年分の釣果で答",
-   "views": 2801,
-   "reach": 2338,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-11T06:28+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月11日（水） 大潮\n\n① 武庫川一文字　◎5〜8時（潮",
-   "views": 8282,
-   "reach": 7420,
-   "saved": 6,
-   "shares": 3
-  },
-  {
-   "at": "2026-11-11T00:43+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】水温と釣れ方の関係は？\n\n魚は水温の変化にとても敏感です。\n急に",
-   "views": 7345,
-   "reach": 6429,
-   "saved": 14,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-10T22:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】この魚が釣れた日、ほかに何が釣れた？ 「",
-   "views": 3642,
-   "reach": 3019,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-10T20:39+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月11日（水） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 4556,
-   "reach": 3941,
-   "saved": 4,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-10T18:35+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜サビキ釣りセットのポイントアップ\n\n・初心者 入門",
-   "views": 1977,
-   "reach": 1670,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-10T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開中】【データで検証】魚が「来る日」は毎年同じ？ 6年分の釣",
-   "views": 2649,
-   "reach": 2252,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-10T14:20+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】アオリイカの寿命は約1年\n春〜夏に岸の近くで卵を産み、多く",
-   "views": 75075,
-   "reach": 64885,
-   "saved": 98,
-   "shares": 12
-  },
-  {
-   "at": "2026-11-10T06:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月10日（火） 大潮\n\n① 武庫川一文字　◎5〜7時（潮",
-   "views": 2190,
-   "reach": 1815,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-10T00:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】秋に釣れる魚は？\n\n秋は、一年で一番いろいろな魚が釣れる季節です",
-   "views": 3235,
-   "reach": 2566,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-09T22:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】魚が「来る日」は毎年同じ？ 6年分の釣果",
-   "views": 2192,
-   "reach": 1882,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-09T20:33+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月10日（火） 大潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 5316,
-   "reach": 4607,
-   "saved": 7,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 14
   },
   {
    "at": "2026-11-09T19:31+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【PR】ショアジギングのおすすめタックルセット（初級・中級・上級）🎣\n\n関西の堤",
+   "n": 8,
+   "likes": 72,
+   "comments": 2,
+   "cap": "【PR】ショアジギングのおすすめタックルセット（初級・中級・上級）🎣\n\n関西の堤防・沖堤防で、40g前後のジグを投げる人",
    "views": 9871,
    "reach": 4744,
    "saved": 31,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-09T18:45+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜サビキ仕掛けのポイントアップ\n\n・デュオ 五目ショ",
-   "views": 1567,
-   "reach": 1353,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-09T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【クイズ30問】魚へんの漢字、いくつ読める？ 釣りの魚か",
-   "views": 2519,
-   "reach": 2164,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-09T06:20+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月9日（月） 大潮\n\n① 鳴尾浜臨海公園 海づり広場　◎",
-   "views": 11917,
-   "reach": 10780,
-   "saved": 10,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-09T00:18+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】雷が鳴ったらどうする？\n\n釣り竿は電気を通しやすく、雷が落ちやす",
-   "views": 3262,
-   "reach": 2619,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-08T23:22+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "釣り場で着る、ツレドキのTシャツができました。\n朝日の水平線、ぶち曲がる竿、跳ね",
-   "views": 2411,
-   "reach": 2164,
-   "saved": 0,
-   "shares": 0
+   "shares": 1,
+   "follows": 2,
+   "profile_visits": 33
   },
   {
    "at": "2026-11-08T23:18+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣り方ガイド No.9】タチウオのテンヤ（エサを巻いて引いてくる）\n\nオモリの",
+   "n": 6,
+   "likes": 47,
+   "comments": 3,
+   "cap": "【釣り方ガイド No.9】タチウオのテンヤ（エサを巻いて引いてくる）\n\nオモリの付いた針（テンヤ）にキビナゴやイワシを針",
    "views": 6357,
    "reach": 3126,
    "saved": 17,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-08T21:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】「昨日釣れたら今日も釣れる」は本当？ 6",
-   "views": 2416,
-   "reach": 1982,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-08T20:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】高い堤防で青物が釣れたら、どうやって上げる？\nタモ網（5m・枠55〜60",
-   "views": 15504,
-   "reach": 12841,
-   "saved": 14,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-08T20:20+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月9日（月） 大潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2382,
-   "reach": 2006,
-   "saved": 0,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-08T18:29+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜タチウオ仕掛けのポイントアップ\n\n・フジワラ 波止",
-   "views": 1640,
-   "reach": 1372,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-08T15:59+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【保存版】触ってはいけない海の生き物10 堤防で出会う毒",
-   "views": 2636,
-   "reach": 2144,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-08T12:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.29】危険な魚の外し方（トゲ・歯・毒に注意）\n\n堤防では、",
-   "views": 3166,
-   "reach": 2584,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-08T06:20+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月8日（日） 中潮\n\n① 高砂海浜公園（向島公園）　◎5",
-   "views": 6698,
-   "reach": 6005,
-   "saved": 2,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-08T00:20+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】風速何メートルまで釣りできる？\n\n風速5メートルを超えると、竿が",
-   "views": 10443,
-   "reach": 8541,
-   "saved": 14,
-   "shares": 4
-  },
-  {
-   "at": "2026-11-07T21:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】「青物は11月で終わり」は本当？ 6年分",
-   "views": 17650,
-   "reach": 13496,
-   "saved": 32,
-   "shares": 4
-  },
-  {
-   "at": "2026-11-07T20:18+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月8日（日） 中潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2750,
-   "reach": 2267,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-07T18:29+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜クーラーボックスのポイントアップ\n\n・クーラーボッ",
-   "views": 1603,
-   "reach": 1322,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-07T15:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】「平日のほうが釣れる」は本当？ 曜日別の",
-   "views": 3178,
-   "reach": 2477,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-07T12:29+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.28】釣った魚の締め方と持ち帰り（おいしく食べるために）\n",
-   "views": 5674,
-   "reach": 4259,
-   "saved": 22,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-07T12:27+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "このL字の堤防、チヌならどこに投げる？\n答えは「足元の壁ぎわ」。遠投せず、流れの",
-   "views": 9900,
-   "reach": 8177,
-   "saved": 25,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-07T06:24+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月7日（土） 中潮\n\n① 高砂海浜公園（向島公園）　◎5",
-   "views": 3401,
-   "reach": 2800,
-   "saved": 6,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-07T01:26+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】根掛かりしたらどうする？\n\n仕掛けが海底の岩などに引っかかること",
-   "views": 10859,
-   "reach": 8901,
-   "saved": 12,
-   "shares": 2
+   "shares": 0,
+   "follows": 2,
+   "profile_visits": 18
   },
   {
    "at": "2026-11-06T23:32+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】ガシラってどんな魚？\n\nカサゴのことを、関西ではガシラと呼びます",
+   "n": 3,
+   "likes": 30,
+   "comments": 2,
+   "cap": "【釣りの豆知識】ガシラってどんな魚？\n\nカサゴのことを、関西ではガシラと呼びます。\n岩のすき間にすんでいて、一年中釣れる",
    "views": 5760,
    "reach": 2645,
    "saved": 2,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-06T22:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【クイズ30問】あなたの釣り知識は何級？ 関西の呼び名・",
-   "views": 3508,
-   "reach": 3028,
-   "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-06T21:21+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】同じ40gのジグでも、落ち方がちがう。\nセンターバランス＝ひらひら・ゆっ",
-   "views": 34462,
-   "reach": 28886,
-   "saved": 69,
-   "shares": 12
-  },
-  {
-   "at": "2026-11-06T20:32+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【週末の釣れる時間】\n\n▼11月7日（土） 中潮（⚠ 8か所で風速10m以上の予",
-   "views": 2855,
-   "reach": 2507,
-   "saved": 0,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-06T18:41+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜ライフジャケットのポイントアップ\n\n・セールsal",
-   "views": 1826,
-   "reach": 1584,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-06T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【持ち帰りのルール】釣った魚、持ち帰っていい？ 大きさ・",
-   "views": 3787,
-   "reach": 3290,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-06T14:43+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】潮が満ちると、魚はどこへ？\n満ち潮で足元の浅い所に水がかぶると、チヌ",
-   "views": 259524,
-   "reach": 229779,
-   "saved": 537,
-   "shares": 41
-  },
-  {
-   "at": "2026-11-06T12:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.27】ライフジャケットと安全（釣りに行く前に必ず）\n\n海釣",
-   "views": 2084,
-   "reach": 1857,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-06T12:24+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "このL字の堤防、シーバスならどこに投げる？\n答えは「角のヨレ」。上流に投げてルア",
-   "views": 75362,
-   "reach": 68158,
-   "saved": 184,
-   "shares": 15
-  },
-  {
-   "at": "2026-11-06T06:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月6日（金） 中潮\n\n① 高砂海浜公園（向島公園）　◎4",
-   "views": 2959,
-   "reach": 2580,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-06T00:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】「アタリ」と「合わせ」ってなに？\n\nアタリは、魚がエサを食った合",
-   "views": 3086,
-   "reach": 2494,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-05T22:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【冬の夜釣り入門】寒さ対策と安全の基本 海中転落のデータ",
-   "views": 4048,
-   "reach": 3434,
-   "saved": 3,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-05T20:38+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月6日（金） 中潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2585,
-   "reach": 2181,
-   "saved": 1,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-05T19:03+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】沖の一文字、どこに投げる？\n横に流れる潮なら「下流側の端の裏」。満ち",
-   "views": 47449,
-   "reach": 41079,
-   "saved": 186,
-   "shares": 14
-  },
-  {
-   "at": "2026-11-05T18:40+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜サビキ釣りセットのポイントアップ\n\n・初心者 入門",
-   "views": 1721,
-   "reach": 1548,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-05T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【初心者必見】釣りでやりがちなNG10選 安全・マナー・",
-   "views": 3845,
-   "reach": 3173,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-05T12:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.26】シーバスの基本（ミノーで夜の明暗を狙う）\n\nシーバス",
-   "views": 7262,
-   "reach": 5922,
-   "saved": 24,
-   "shares": 9
-  },
-  {
-   "at": "2026-11-05T07:27+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "このL字の堤防、青物ならどこに投げる？\n答えは「先端の裏の潮目」。うずを巻く流れ",
-   "views": 39663,
-   "reach": 34176,
-   "saved": 88,
-   "shares": 10
-  },
-  {
-   "at": "2026-11-05T06:34+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月5日（木） 若潮\n\n① 和歌山北港海つり公園　◎5〜8",
-   "views": 4130,
-   "reach": 3607,
-   "saved": 6,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-05T00:33+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】「タナ」ってなに？\n\n魚が泳いでいる深さのことです。\n同じ場所で",
-   "views": 2223,
-   "reach": 1930,
-   "saved": 2,
-   "shares": 0
+   "shares": 2,
+   "follows": 0,
+   "profile_visits": 12
   },
   {
    "at": "2026-11-04T23:35+09:00",
    "type": "CAROUSEL_ALBUM",
-   "product": "FEED",
-   "cap": "【釣りの豆知識】サゴシとサワラの違いは？\n\n同じ魚で、大きさで呼び名が変わります",
+   "n": 3,
+   "likes": 37,
+   "comments": 1,
+   "cap": "【釣りの豆知識】サゴシとサワラの違いは？\n\n同じ魚で、大きさで呼び名が変わります。\n関西では、50センチくらいまでをサゴ",
    "views": 6146,
    "reach": 2921,
    "saved": 2,
-   "shares": 0
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 10
   },
   {
-   "at": "2026-11-04T22:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】「朝一番が一番釣れる」は本当？ 時間帯別",
-   "views": 5188,
-   "reach": 4272,
-   "saved": 6,
-   "shares": 0
+   "at": "2026-10-28T23:29+09:00",
+   "type": "CAROUSEL_ALBUM",
+   "n": 3,
+   "likes": 28,
+   "comments": 1,
+   "cap": "【釣りの豆知識】「時合い」ってなに？\n\n魚が急に釣れ出す、短い時間のことです。\n潮が動き始める時や、朝夕のまずめに来やす",
+   "views": 2295,
+   "reach": 1129,
+   "saved": 2,
+   "shares": 0,
+   "follows": 0,
+   "profile_visits": 2
   },
   {
-   "at": "2026-11-04T21:23+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】初級・中級・上級のおすすめタックルセット。\n初級（最初の1セットに）：シ",
-   "views": 13466,
-   "reach": 10634,
-   "saved": 49,
-   "shares": 4
-  },
-  {
-   "at": "2026-11-04T20:38+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月5日（木） 若潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2653,
-   "reach": 2316,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-04T19:44+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】チヌはみんなオスで生まれる？\n生まれたときはすべてオス、4",
-   "views": 6126,
-   "reach": 5122,
-   "saved": 4,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-04T18:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜サビキ仕掛けのポイントアップ\n\n・デュオ 五目ショ",
-   "views": 1633,
-   "reach": 1478,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-04T12:29+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.25】カワハギの胴突き（エサ取り名人を釣る）\n\nオモリが一",
-   "views": 4042,
-   "reach": 3225,
-   "saved": 9,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-04T08:14+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】20cmのガシラは何歳？\nカサゴの全長の目安：オスは3歳で",
-   "views": 52639,
-   "reach": 43918,
-   "saved": 60,
-   "shares": 36
-  },
-  {
-   "at": "2026-11-04T06:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月4日（水） 長潮\n\n① 高砂海浜公園（向島公園）　◎1",
-   "views": 4868,
-   "reach": 4211,
-   "saved": 4,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-03T20:32+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月4日（水） 長潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 10975,
-   "reach": 9821,
-   "saved": 19,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-03T18:33+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜タチウオ仕掛けのポイントアップ\n\n・集魚灯 グリー",
-   "views": 2123,
-   "reach": 1882,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-03T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【11月の関西】今月釣れる魚ベスト5と狙う時間 約3,2",
-   "views": 5626,
-   "reach": 4408,
-   "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-03T15:14+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】L字の堤防・港の入り口、どこに投げる？\nL字は「角のヨレ」と「先端の",
-   "views": 292329,
-   "reach": 262889,
-   "saved": 991,
-   "shares": 82
-  },
-  {
-   "at": "2026-11-03T13:17+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【無料】釣り人のためのサイト「ツレドキ」でできること\n\n✔ 全国239地点の潮見",
-   "views": 2821,
-   "reach": 2460,
+   "at": "2026-10-27T23:52+09:00",
+   "type": "CAROUSEL_ALBUM",
+   "n": 6,
+   "likes": 24,
+   "comments": 1,
+   "cap": "【釣り方ガイド No.4】ちょい投げでキス・ハゼ（砂地の底を引く）\n\nオモリと天秤の付いた仕掛けを軽く投げ、砂地の底をゆ",
+   "views": 2009,
+   "reach": 1064,
    "saved": 3,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-03T12:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.24】堤防のタコ釣り（タコエギで壁ぎわを探る）\n\nタコエギ",
-   "views": 3033,
-   "reach": 2598,
-   "saved": 6,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-03T10:40+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】メバル・ガシラは卵を産まない？\nお腹の中で受精・ふ化して、",
-   "views": 6491,
-   "reach": 5675,
-   "saved": 2,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-03T10:37+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】磯場、どこに投げる？\n答えは水の下の「沈み根」。少し向こうに落として",
-   "views": 35390,
-   "reach": 29593,
-   "saved": 178,
-   "shares": 10
-  },
-  {
-   "at": "2026-11-03T08:07+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】タチウオはなぜ夜に釣れる？\n昼は海底付近、夜は中層〜表層へ",
-   "views": 110740,
-   "reach": 97044,
-   "saved": 231,
-   "shares": 36
-  },
-  {
-   "at": "2026-11-03T06:29+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月3日（火） 小潮\n\n① 高砂海浜公園（向島公園）　◎1",
-   "views": 6914,
-   "reach": 6116,
-   "saved": 7,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-03T00:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】リールの「ドラグ」ってなに？\n\n強く引かれた時に、糸が少しずつ出",
-   "views": 3346,
-   "reach": 2811,
-   "saved": 5,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-02T22:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【家族で釣り】子ども連れで行ける関西の海釣り施設 貸し竿",
-   "views": 2054,
-   "reach": 1835,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-02T20:32+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月3日（火） 小潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 2947,
-   "reach": 2447,
-   "saved": 1,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-02T18:44+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜クーラーボックスのポイントアップ\n\n・クーラーボッ",
-   "views": 1829,
-   "reach": 1646,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-02T16:30+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで検証】「大潮は釣れる」は本当？ 釣れる時間の見",
-   "views": 17620,
-   "reach": 14092,
-   "saved": 44,
-   "shares": 2
-  },
-  {
-   "at": "2026-11-02T12:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.23】チヌの落とし込み（壁ぎわをエサが落ちていく）\n\n岸壁",
-   "views": 4307,
-   "reach": 3754,
-   "saved": 5,
-   "shares": 3
-  },
-  {
-   "at": "2026-11-02T06:19+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月2日（月） 小潮\n\n① 和歌山マリーナシティ釣り公園　",
-   "views": 13921,
-   "reach": 12340,
-   "saved": 22,
-   "shares": 4
-  },
-  {
-   "at": "2026-11-02T00:18+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】PEとナイロン、何が違う？\n\nPEは細くて強く、ほとんど伸びない",
-   "views": 5570,
-   "reach": 4674,
-   "saved": 11,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-01T21:54+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【見分け方図鑑】そっくりな魚どう見分ける？ 関西の堤防で",
-   "views": 3003,
-   "reach": 2457,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-01T20:16+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月2日（月） 小潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 3114,
-   "reach": 2681,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-01T18:26+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜ライフジャケットのポイントアップ\n\n・セールsal",
-   "views": 1580,
-   "reach": 1400,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-01T15:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【データで見る】関西の釣りカレンダー12か月 何月に何が",
-   "views": 1876,
-   "reach": 1601,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-01T12:28+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.22】チヌのウキ釣り（撒き餌で寄せて釣る）\n\n撒き餌でチヌ",
-   "views": 3035,
-   "reach": 2612,
-   "saved": 13,
-   "shares": 1
-  },
-  {
-   "at": "2026-11-01T08:01+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】ブリの一生\n東シナ海で生まれ、流れ藻の下で育ち、日本の海を",
-   "views": 16153,
-   "reach": 12667,
-   "saved": 34,
-   "shares": 4
-  },
-  {
-   "at": "2026-11-01T06:18+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】11月1日（日） 小潮\n\n① 和歌山マリーナシティ釣り公園　",
-   "views": 2651,
-   "reach": 2181,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-11-01T00:17+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】釣りの「号」ってなに？\n\n糸の太さ、針の大きさ、オモリの重さを表",
-   "views": 4867,
-   "reach": 4243,
-   "saved": 12,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-31T21:52+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】【保存版】釣りに行くか決める 風・波・天気の読み方 予報",
-   "views": 2372,
-   "reach": 1988,
-   "saved": 2,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-31T20:14+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】11月1日（日） 小潮\n\n前の日のうちに、明日の釣行計画にど",
-   "views": 5044,
-   "reach": 4460,
-   "saved": 4,
-   "shares": 2
-  },
-  {
-   "at": "2026-10-31T19:17+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【ツレドキアカデミー】瀬戸内海のサワラはなぜ戻ってきた？\n資源量は1998年の約",
-   "views": 33368,
-   "reach": 28283,
-   "saved": 50,
-   "shares": 8
-  },
-  {
-   "at": "2026-10-31T18:23+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜サビキ釣りセットのポイントアップ\n\n・サビキ釣りセ",
-   "views": 1614,
-   "reach": 1469,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-31T15:48+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】釣りを始める前に知っておきたいこと 安全・結び方・魚の扱",
-   "views": 1686,
-   "reach": 1512,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-31T12:24+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.21】メバリング入門（冬から春の夜の定番）\n\n軽いジグヘッ",
-   "views": 2642,
-   "reach": 2204,
-   "saved": 4,
-   "shares": 1
-  },
-  {
-   "at": "2026-10-31T06:19+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】10月31日（土） 中潮\n\n① とっとパーク小島　◎6〜9時",
-   "views": 2711,
-   "reach": 2357,
-   "saved": 1,
-   "shares": 1
-  },
-  {
-   "at": "2026-10-31T00:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】アジの「ゼイゴ」ってなに？\n\nアジの尾の近くにある、硬いトゲのよ",
-   "views": 4489,
-   "reach": 3764,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-30T21:56+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】堤防の五目釣り ちょい投げ・穴釣り・カワハギ・サヨリ\n\n",
-   "views": 2551,
-   "reach": 2260,
-   "saved": 1,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-30T21:31+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】実戦編：この堤防、どこに投げる？\n突堤の先端・河口・テトラ帯。流れを",
-   "views": 475423,
-   "reach": 432893,
-   "saved": 2257,
-   "shares": 241
-  },
-  {
-   "at": "2026-10-30T20:19+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【週末の釣れる時間】\n\n▼10月31日（土） 中潮\n・とっとパーク小島　◎6〜9",
-   "views": 4830,
-   "reach": 4396,
-   "saved": 7,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-30T18:32+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【PR】今日のお得な釣り道具｜サビキ仕掛けのポイントアップ\n\n・9ー3号 これ一",
-   "views": 2145,
-   "reach": 1982,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-30T15:54+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】堤防から大物を狙う ノマセ釣りとシーバス\n\n約9分の完全",
-   "views": 5507,
-   "reach": 4610,
-   "saved": 21,
-   "shares": 1
-  },
-  {
-   "at": "2026-10-30T14:13+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【3D】冬になると魚はどこへ？\n海を輪切りにして、水温を色で見える化しました。\n",
-   "views": 39375,
-   "reach": 34635,
-   "saved": 95,
-   "shares": 6
-  },
-  {
-   "at": "2026-10-30T12:24+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣り方ガイド No.20】アジング入門（軽いジグヘッドで夜のアジ）\n\n1g前後",
-   "views": 5016,
-   "reach": 3934,
-   "saved": 43,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-30T06:23+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【今日の釣れる時間】10月30日（金） 中潮\n\n① 下津ピアーランド　◎5〜8時",
-   "views": 16106,
-   "reach": 14338,
-   "saved": 24,
-   "shares": 6
-  },
-  {
-   "at": "2026-10-30T00:36+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【釣りの豆知識】タチウオの「指○本」ってなに？\n\nタチウオの体の幅を、手の指の本",
-   "views": 3022,
-   "reach": 2779,
-   "saved": 0,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-29T23:58+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【3Dスロー】魚から見たルアーの動き\nメタルジグのジャークとフォール、ワーム、ブ",
-   "views": 18142,
-   "reach": 14876,
-   "saved": 62,
-   "shares": 7
-  },
-  {
-   "at": "2026-10-29T23:47+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【CG再現】冬の堤防 危険5つ\n高波・転落・テトラ・夜・釣り針。知っていれば防げ",
-   "views": 9028,
-   "reach": 7577,
-   "saved": 11,
-   "shares": 0
-  },
-  {
-   "at": "2026-10-29T23:43+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【見える化】潮目・ヨレ・反転流\n目に見えない海の流れを、3DCGで色の粒にしまし",
-   "views": 381848,
-   "reach": 318645,
-   "saved": 2791,
-   "shares": 495
-  },
-  {
-   "at": "2026-10-29T21:58+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【YouTubeで公開】チヌ（クロダイ）攻略 ウキ釣りと落とし込み\n\n約8分の完",
-   "views": 4180,
-   "reach": 3555,
-   "saved": 12,
-   "shares": 4
-  },
-  {
-   "at": "2026-10-29T20:24+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【明日の釣れる時間】10月30日（金） 中潮\n\n前の日のうちに、明日の釣行計画に",
-   "views": 5360,
-   "reach": 4902,
-   "saved": 2,
-   "shares": 1
-  },
-  {
-   "at": "2026-10-29T18:43+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【3D再現】ナブラの下で何が起きている？\n小魚がボールのように固まる「ベイトボー",
-   "views": 10709,
-   "reach": 9024,
-   "saved": 21,
-   "shares": 6
-  },
-  {
-   "at": "2026-10-29T18:40+09:00",
-   "type": "VIDEO",
-   "product": "REELS",
-   "cap": "【3D解剖】堤防の海の中、魚はどこにいる？\n表層・底・テトラ・夜の常夜灯。魚のい",
-   "views": 42352,
-   "reach": 35479,
-   "saved": 193,
-   "shares": 24
+   "shares": 1,
+   "follows": 0,
+   "profile_visits": 1
   }
  ]
 }
