@@ -9526,11 +9526,13 @@
    "keys": [
     "short-cg-shiome-yane"
    ],
-   "state": "posting",
+   "state": "done",
    "at": "2027-01-02T01:27+09:00",
    "kind": "short",
    "line": "海の濁り、下まで濁っている？ 潮目の真下にもぐってみた【ツレドキ関西】 #Shorts",
-   "run": "53163484615"
+   "run": "53163484615",
+   "id": "aX0wExPP1AQ",
+   "done_at": "2027-01-02T01:27+09:00"
   }
  ]
 }
