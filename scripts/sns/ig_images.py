@@ -1,12 +1,13 @@
 # Instagram の画像投稿（カルーセル＝スワイプで見る複数枚）。
 #   night 23:00 釣り方（ガイド）・釣りの豆知識・サイトの機能紹介・コラム のうち、まだ出していない題材（1日2件の1件目）
 #   day   12:30 同じく、まだ出していない題材（1日2件の2件目。2026-12-11 オーナー決定）
+#   eve   20:30 火・金は3D「数字1つ」、土・日は釣り方ガイドの続編（data/sns/ig-plan.json。2027-01-05 から）。day はコラム、night は豆知識を先に選ぶ
 #   jikan 18:00〜23:59 明日の釣れる時間（金曜は週末＝土・日）。1つの日付につき1回だけ（2026-12-11 オーナー：釣れる時間はすべてカルーセル）
 #   morning 今アツい釣り場（手動だけ）
 # 題材は内容キー（trivia-<id>・guide-<slug>・column-<slug>・jikan-<日付> など）で、リールとカルーセルで共通。
 # 出し切ったらその枠は出さない（同じものを出し直さない。2026-12-11 オーナー「ダブりは確実にないように」）。投稿は関所（dedupe.py）を通す。
 # 使い方:
-#   python scripts/sns/ig_images.py make <night|day|jikan|morning> <outdir>   … 画像とキャプションを作る
+#   python scripts/sns/ig_images.py make <night|day|eve|jikan|morning> <outdir>   … 画像とキャプションを作る
 #   python scripts/sns/ig_images.py publish <outdir> <画像のURLの頭>  … Instagram に投稿する
 import json, os, sys, time
 from datetime import datetime, timedelta, timezone
@@ -121,8 +122,8 @@ def rows_body(rows, big=46, small=34):
     def body(d, y):
         for i, (a, b) in enumerate(rows):
             fa, fb = F(FONT_BOLD, big), F(FONT_REG, small)
-            la = wrap(d, a, fa, W - 220)[:2]
-            lb = wrap(d, b, fb, W - 220)[:3] if b else []
+            la = wrap(d, a, fa, W - 250)[:2]
+            lb = wrap(d, b, fb, W - 250)[:3] if b else []
             h = 40 + len(la) * (big + 12) + len(lb) * (small + 10)
             if y + h > H - 110:
                 break
@@ -317,7 +318,7 @@ def make_guide(out, used):
 
 
 def make_trivia(out, used):
-    t = reels.pick_trivia(used)
+    t = reels.pick_trivia(used, kind="carousel")
     if not t:
         return None
     cover(f"{out}/1.jpg", f"釣りの豆知識 No.{t['no']}", "Q. " + t["title"], "答えはスワイプ →", page_hint=False)
@@ -487,14 +488,29 @@ def column_keys(c):
     return [f"column-{c['slug']}"] + COLUMN_ALIAS.get(c["slug"], [])
 
 
-def pick_column(used):
+PLAN = "data/sns/ig-plan.json"
+
+
+def load_plan():
+    try:
+        return json.load(open(PLAN, encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def pick_column(used, plan=None):
+    """plan を渡すと（2027-01-05 から）、ig-plan.json の column_order の順 → 残りは古い順。column_skip は出さない"""
     import glob
     cs = sorted((json.load(open(f, encoding="utf-8")) for f in glob.glob("content/columns/*.json") if not os.path.basename(f).startswith("_")), key=lambda c: c["no"])
+    if plan:
+        rank = {s: i for i, s in enumerate(plan.get("column_order", []))}
+        skip = set(plan.get("column_skip", []))
+        cs = sorted((c for c in cs if c["slug"] not in skip), key=lambda c: (rank.get(c["slug"], len(rank)), c["no"]))
     return next((c for c in cs if not set(column_keys(c)) & used), None)
 
 
-def make_column(out, used):
-    c = pick_column(used)
+def make_column(out, used, plan=None):
+    c = pick_column(used, plan)
     if not c:
         return None
     cover(f"{out}/1.jpg", f"釣りの疑問 No.{c['no']}", c["title"].split(" ")[0], "答えはスワイプ →", page_hint=False)
@@ -516,6 +532,44 @@ def make_column(out, used):
     cap += site_lead(f"/column/{c['slug']}/", "出典つきのくわしい解説")
     cap += ["", TAGS + " #釣りの疑問"]
     return files, "\n".join(cap), column_keys(c)
+
+
+# ---------- 20:30 の枠（eve。2027-01-02 オーナー go の計画） ----------
+def make_zokuhen(out, slug):
+    """釣り方ガイドの続編（content/zokuhen/<slug>.json）。cards は {"h": 見出し, "rows": [[太字, 補足]…]} か {"h", "text": [段落…]}"""
+    z = json.load(open(f"content/zokuhen/{slug}.json", encoding="utf-8"))
+    cover(f"{out}/1.jpg", z["tag"], z["title"], z["sub"])
+    files = ["1.jpg"]
+    for i, c in enumerate(z["cards"], 1):
+        body = rows_body([tuple(r) for r in c["rows"]], 54, 42) if c.get("rows") else text_body(c["text"], 52)
+        card(f"{out}/{i + 1}.jpg", i, c["h"], body)
+        files.append(f"{i + 1}.jpg")
+    cap = list(z["caption"]) + site_lead(f"/guide/{z['guide']}/", "釣り方ガイド（手順・道具リスト）") + ["", TAGS + " " + z["tags"]]
+    return files, "\n".join(cap), z["slug"]
+
+
+def make_ready(out, name):
+    """作ってある画像（content/sns/ig/<name>/1.jpg… と caption.txt。3D「数字1つ」など、オーナーが確認したもの）"""
+    import shutil
+    d = f"content/sns/ig/{name}"
+    files = sorted([f for f in os.listdir(d) if f[:-4].isdigit() and f.endswith(".jpg")], key=lambda f: int(f[:-4]))
+    for f in files:
+        shutil.copy(f"{d}/{f}", f"{out}/{f}")
+    return files, open(f"{d}/caption.txt", encoding="utf-8").read().strip(), f"ig-manual-{name}"  # ig_carousel.py と同じキー
+
+
+def make_eve(out, used, plan, date):
+    name = plan.get("eve", {}).get(date)
+    if not name:
+        return None
+    if name == "trivia":
+        return make_trivia(out, used)
+    return make_zokuhen(out, name) if os.path.exists(f"content/zokuhen/{name}.json") else make_ready(out, name)
+
+
+def night_rests(used, date):
+    """火・金に 20:30 の3Dが出た日は、night の豆知識を休む（3Dが night の代わり）"""
+    return datetime.fromisoformat(date).weekday() in (1, 4) and f"slot-eve-{date}" in used
 
 
 # ---------- 明日の釣れる時間（2026-12-11 オーナー：釣れる時間はすべてカルーセル。前の日の 18:00〜23:59 に1回だけ） ----------
@@ -608,6 +662,9 @@ def set_deadline(info, deadline):
         info["deadline"] = deadline.isoformat(timespec="minutes")
 
 
+SLOT_AT = {"day": (12, 30), "eve": (20, 30), "night": (23, 0)}
+
+
 def make(slot, out):
     os.makedirs(out, exist_ok=True)
     used = dedupe.used("instagram")
@@ -641,8 +698,9 @@ def make(slot, out):
         # night（23:00）・day（12:30）：まだ出していない題材を、機能紹介 → 釣り方・豆知識（1日おき）→ コラム の順で
         # 2026-12-14：同じ枠（その日の day・night）は1回だけ。GitHub の定時実行の遅れと手動・予定タスクの起動が重なっても、
         #   別の題材でもう1件出さないように、枠のキー slot-<slot>-<日付> を内容キーに足して関所に通す
-        base = now().replace(hour=23 if slot == "night" else 12, minute=0 if slot == "night" else 30, second=0, microsecond=0)
-        if (slot == "night" and now().hour < 12) or (slot == "day" and now().hour < 6):
+        hh, mm = SLOT_AT[slot]
+        base = now().replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if (slot in ("night", "eve") and now().hour < 12) or (slot == "day" and now().hour < 6):
             base -= timedelta(days=1)  # 日付をまたいで遅れた回
         slot_key = f"slot-{slot}-{base.date().isoformat()}"
         if now() < base - timedelta(hours=1):
@@ -653,20 +711,33 @@ def make(slot, out):
         if slot_key in used:
             print(f"::notice::{slot_key} は出し済み（または投稿中）です。この枠は出しません")
             return
+        plan, d = load_plan(), base.date().isoformat()
+        planned = bool(plan) and d >= plan["start"]
+        if slot == "eve" and not (planned and plan.get("eve", {}).get(d)):
+            print(f"::notice::eve：{d} に出すものは ig-plan.json に入っていません")
+            return
+        if slot == "night" and planned and night_rests(used, d):
+            print(f"::notice::night：{d} は 20:30 に3Dを出したので休みます")
+            return
         k = day.toordinal() % 2
         order = [make_feature] + ([make_guide, make_trivia] if (k == 0) == (slot == "night") else [make_trivia, make_guide]) + [make_column]
+        if slot == "eve":
+            order = [lambda o, u: make_eve(o, u, plan, d)]
+        elif planned:  # 2027-01-05 から：昼はコラム（豆知識より見られている）、夜はしぼった豆知識
+            col = lambda o, u: make_column(o, u, plan)  # noqa: E731
+            order = [make_feature] + ([col, make_guide, make_trivia] if slot == "day" else [make_trivia, make_guide, col])
         res = None
         for fn in order:
             res = fn(out, used)
             if res:
                 break
-        deadline = base + timedelta(hours=12)
+        deadline = base + timedelta(hours=2 if slot == "eve" else 12)  # eve は 22:30 まで（night と重ねない）
     if not res:
         print(f"::warning::{slot}：まだ出していない題材がありません。この枠は出しません（同じものを出し直さない）。新しい題材を足してください")
         return
     files, cap, keys = res
     keys = [keys] if isinstance(keys, str) else list(keys)
-    if slot in ("night", "day"):
+    if slot in SLOT_AT:
         keys.append(slot_key)
     stamp = f"{slot}-{ds}"
     info = {"key": keys[0], "keys": keys, "stamp": stamp, "files": files, "caption": cap}

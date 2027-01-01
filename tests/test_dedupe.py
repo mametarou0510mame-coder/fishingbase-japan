@@ -111,15 +111,31 @@ def plan_30_days(start=None, days=30):
                 if yt:
                     take(d, "youtube", "short", [sh])
                 take(d, "instagram", "reel", [sh])
-        # カルーセル2件（day・night）
-        for slot in ("day", "night"):
+        # カルーセル（day・eve・night）。2027-01-05 からは data/sns/ig-plan.json の順
+        igp = ig_images.load_plan()
+        planned = bool(igp) and d >= igp["start"]
+        for slot in ("day", "eve", "night"):
+            if slot == "eve":
+                name = igp.get("eve", {}).get(d) if planned else None
+                if name == "trivia":
+                    t = reels.pick_trivia(used["instagram"], kind="carousel")
+                    name = f"trivia-{t['id']}" if t else None
+                elif name and not os.path.exists(f"content/zokuhen/{name}.json"):
+                    name = f"ig-manual-{name}"
+                if name:
+                    take(d, "instagram", "carousel-eve", [name, f"slot-eve-{d}"])
+                continue
+            if slot == "night" and planned and ig_images.night_rests(used["instagram"], d):
+                continue
             k = d0.toordinal() % 2
             order = [ig_images.FEATURES and (lambda u: next(([f["key"]] for f in ig_images.FEATURES if f["key"] not in u), None)),
                      (lambda u: (lambda g: [f"guide-{g['slug']}"] if g else None)(ig_images.pick_guide(u))),
-                     (lambda u: (lambda t: [f"trivia-{t['id']}"] if t else None)(reels.pick_trivia(u))),
-                     (lambda u: (lambda c: ig_images.column_keys(c) if c else None)(ig_images.pick_column(u)))]
+                     (lambda u: (lambda t: [f"trivia-{t['id']}"] if t else None)(reels.pick_trivia(u, kind="carousel"))),
+                     (lambda u: (lambda c: ig_images.column_keys(c) if c else None)(ig_images.pick_column(u, igp if planned else None)))]
             if (k == 0) != (slot == "night"):
                 order[1], order[2] = order[2], order[1]
+            if planned:
+                order = [order[0], order[3]] + order[1:3] if slot == "day" else order
             for fn in order:
                 keys = fn(used["instagram"])
                 if keys:
@@ -170,6 +186,54 @@ def test_saturday_after_weekend_post_is_skipped(store):
     assert ig_images.jikan_targets(datetime.fromisoformat("2027-01-04T06:00:00+09:00")) == []
 
 
+def _make_at(monkeypatch, tmp_path, slot, at, used):
+    monkeypatch.setattr(ig_images, "now", lambda: datetime.fromisoformat(at))
+    monkeypatch.setattr(ig_images.dedupe, "used", lambda platform, rec=None: set(used))
+    out = tmp_path / f"{slot}-{at[:13]}"
+    ig_images.make(slot, str(out))
+    return json.load(open(out / "post.json", encoding="utf-8")) if (out / "post.json").exists() else None
+
+
+def test_ig_plan_slots(tmp_path, monkeypatch):
+    """2027-01-05 から：昼はコラム、夜はしぼった豆知識、20:30 は ig-plan.json にある日だけ"""
+    base = {f["key"] for f in ig_images.FEATURES} | {f"guide-{json.load(open(f, encoding='utf-8'))['slug']}" for f in __import__("glob").glob("content/guides/[!_]*.json")}
+    # 1/4 までは今までどおり（豆知識が先）
+    assert _make_at(monkeypatch, tmp_path, "day", "2027-01-04T12:15:00+09:00", base)["key"].startswith("trivia-")
+    p = _make_at(monkeypatch, tmp_path, "day", "2027-01-05T12:15:00+09:00", base)
+    assert p["keys"] == ["column-manchou-kanchou-teibou", "slot-day-2027-01-05"]
+    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-05T22:40:00+09:00", base)["key"].startswith("trivia-")
+    # 20:30：予定のない日は出さない。続編は出る。22:30 を過ぎたら出さない
+    assert _make_at(monkeypatch, tmp_path, "eve", "2027-01-06T20:15:00+09:00", base) is None
+    p = _make_at(monkeypatch, tmp_path, "eve", "2027-01-09T20:15:00+09:00", base)
+    assert p["keys"] == ["zoku-mebaring-tsurenai", "slot-eve-2027-01-09"]
+    assert p["deadline"].startswith("2027-01-09T22:30")
+    # 火・金に3Dが出た日だけ night を休む。3Dが出ていなければ night は出る
+    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-08T22:40:00+09:00", base | {"slot-eve-2027-01-08"}) is None
+    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-08T22:41:00+09:00", base)
+    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-09T22:40:00+09:00", base | {"slot-eve-2027-01-09"})
+
+
+def test_ig_plan_names_exist():
+    """ig-plan.json に書いた名前の中身が本当にある（書きまちがいで枠が空かないように）"""
+    plan = ig_images.load_plan()
+    slugs = {json.load(open(f, encoding="utf-8"))["slug"] for f in __import__("glob").glob("content/columns/[!_]*.json")}
+    assert set(plan["column_order"]) | set(plan["column_skip"]) <= slugs
+    assert not set(plan["column_order"]) & set(plan["column_skip"])
+    for d, name in plan["eve"].items():
+        date.fromisoformat(d)
+        assert name == "trivia" or os.path.exists(f"content/zokuhen/{name}.json") or os.path.exists(f"content/sns/ig/{name}/caption.txt"), f"{d} {name}"
+
+
+def test_reel_only_trivia():
+    """"use": "reel" の豆知識は、カルーセルには出さず、リールが先に使う"""
+    items = json.load(open("content/trivia.json", encoding="utf-8"))
+    only = {x["id"] for x in items if x.get("use") == "reel"}
+    assert reels.pick_trivia(set())["id"] in only
+    assert reels.pick_trivia(set(), kind="carousel")["id"] not in only
+    rest = {f"trivia-{x['id']}" for x in items if x["id"] not in only}
+    assert reels.pick_trivia(rest, kind="carousel") is None
+
+
 # ③ ---------------------------------------------------------------
 def test_exhausted_topics_post_nothing(store, tmp_path, monkeypatch):
     import glob
@@ -189,7 +253,7 @@ def test_exhausted_topics_post_nothing(store, tmp_path, monkeypatch):
     reels.make("trivia", str(out))
     assert not (out / "post.json").exists()
     # カルーセルの make も何も作らない（出し直さない）
-    for slot in ("night", "day"):
+    for slot in ("night", "day", "eve"):
         o = tmp_path / slot
         ig_images.make(slot, str(o))
         assert not (o / "post.json").exists()

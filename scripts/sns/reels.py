@@ -242,11 +242,15 @@ def make_deals(day):
 
 
 # ---------- 00:00 豆知識 ----------
-def pick_trivia(used=None):
-    """まだ Instagram に出していない豆知識（リール・カルーセル共通の内容キー trivia-<id>）。出し切ったら None（同じものを出し直さない。2026-12-11）"""
+def pick_trivia(used=None, kind="reel"):
+    """まだ Instagram に出していない豆知識（リール・カルーセル共通の内容キー trivia-<id>）。出し切ったら None（同じものを出し直さない。2026-12-11）
+    "use": "reel" の題材（川の魚など、カルーセルで伸びないもの）はリールが先に使い、カルーセルには出さない（2027-01-02）"""
     items = json.load(open("content/trivia.json", encoding="utf-8"))
     used = dedupe.used("instagram") if used is None else used
-    return next((x for x in items if f"trivia-{x['id']}" not in used), None)
+    left = [x for x in items if f"trivia-{x['id']}" not in used]
+    only_reel = [x for x in left if x.get("use") == "reel"]
+    rest = [x for x in left if x.get("use") != "reel"]
+    return next(iter(only_reel + rest if kind == "reel" else rest), None)
 
 
 def make_trivia(day, log):

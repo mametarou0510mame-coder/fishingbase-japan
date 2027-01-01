@@ -9,8 +9,15 @@
 | カワドキ | 土 12:17（予約公開） | data/sns/kawa-slots.json | 同上 |
 | YouTube ショート | 日・月（前の土の長尺の1本目・2本目）、木・金（前の水の長尺の1本目・2本目）21:17 | content/cg/short-<slug>.json・short-<slug>-b.json | long-upload の reserve-shorts → cg-short.yml |
 | Instagram 3Dリール | 毎日1本 21:17 以降（日・月・木・金は YouTube ショートと同じもの。火・水・土は過去の3D動画の新しい切り抜き＝data/sns/ig-clips.json、土はカワドキのショートも） | 同上 | long-upload の ig-due |
-| Instagram カルーセル | 1日2件：12:30（day）・23:00（night）。まだ出していない題材 | ig_images.py | ig-images.yml |
+| Instagram カルーセル（2027-01-05 から） | 12:30（day）毎日＝コラム／20:30（eve）火・金＝3D「数字1つ」、土・日＝釣り方ガイドの続編／23:00（night）＝しぼった豆知識（火・金に3Dが出た日は休み） | **data/sns/ig-plan.json**・ig_images.py | ig-images.yml |
 | 明日の釣れる時間（カルーセル） | 毎日 18:07（だめなら 21:07）。金曜は週末版（土・日）。1つの日付につき1回 | ig_images.py jikan | ig-images.yml |
+
+- **カルーセルの計画（2027-01-02 オーナー go、1〜3月）**：目標は写真＋カルーセルの閲覧を毎月50万回以上（ボーナスの条件。リールは入らない）。計画書 https://claude.ai/artifact/MPqUWCDhwNKTSiQGU4W2Xi
+  - 出すものは data/sns/ig-plan.json で決める。column_order＝コラムの順（書いていないコラムはその後に古い順で出る）、column_skip＝出さないコラム、eve＝20:30 に出すもの（日付→名前）。
+  - 3D「数字1つ」は **オーナーが画像を確認して go を出したものだけ** content/sns/ig/<名前>/ に置いて eve に入れる。入れていない火・金は 23:00 の豆知識がそのまま出る。
+  - 土・日の続編は content/zokuhen/<名前>.json（cards の rows は1枚3〜4行）。eve に入れ忘れると土・日の 20:30 は何も出ない。
+  - 豆知識は、川の魚など伸びにくい題材に "use": "reel" を付ける（リールが先に使い、カルーセルには出さない）。海・関西の魚・困りごとを足す。
+  - eve は 22:30 を過ぎたら出さない（GitHub の cron は遅れるので、起動は予定タスクの 20:37）。
 
 - 長尺・カワドキは **オーナーが最終チェックで go を出した回だけ** 枠に入れる。ORDER（在庫）から自動では出さない。ほかの曜日に長尺の slot を入れない。
 - 豆知識・ガイドなど、長尺から作ったもの以外のショートは YouTube に出さない。Instagram の予告リール（ig-yt-promo）は止めた。

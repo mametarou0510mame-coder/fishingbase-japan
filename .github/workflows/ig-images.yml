@@ -11,12 +11,13 @@ on:
   schedule:
     - cron: "40 13 * * *" # 22:40 JST に作り始め、23:00 に投稿（night）
     - cron: "10 3 * * *" # 12:10 JST に作り始め、12:30 に投稿（day）
+    - cron: "10 11 * * *" # 20:10 JST に作り始め、20:30 に投稿（eve。data/sns/ig-plan.json にある日だけ）
     - cron: "7 9 * * *" # 18:07 JST 明日の釣れる時間（jikan）
     - cron: "7 12 * * *" # 21:07 JST 明日の釣れる時間（出せていなければ）
   workflow_dispatch:
     inputs:
       slot:
-        description: "night / day / jikan / morning"
+        description: "night / day / eve / jikan / morning"
         required: true
         default: night
       publish:
@@ -57,6 +58,7 @@ jobs:
           else
             case "${{ github.event.schedule }}" in
               "40 13 * * *") echo "slot=night" >> $GITHUB_OUTPUT ;;
+              "10 11 * * *") echo "slot=eve" >> $GITHUB_OUTPUT ;;
               "10 3 * * *") echo "slot=day" >> $GITHUB_OUTPUT ;;
               *) echo "slot=jikan" >> $GITHUB_OUTPUT ;;
             esac
@@ -130,7 +132,7 @@ jobs:
       - name: Wait until posting time
         if: steps.s.outputs.wait == 'true' && steps.make.outputs.ok == 'true' && steps.s.outputs.slot != 'jikan'
         run: |
-          case "${{ steps.s.outputs.slot }}" in morning) H=6; M=0 ;; day) H=12; M=30 ;; *) H=23; M=0 ;; esac
+          case "${{ steps.s.outputs.slot }}" in morning) H=6; M=0 ;; day) H=12; M=30 ;; eve) H=20; M=30 ;; *) H=23; M=0 ;; esac
           python - <<PY
           import time
           from datetime import datetime, timedelta, timezone

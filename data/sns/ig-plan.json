@@ -1,0 +1,42 @@
+{
+ "_note": "Instagram カルーセルの計画（2027-01-02 オーナー go。1〜3月に写真＋カルーセルの閲覧を毎月50万回以上にする。計画書 https://claude.ai/artifact/MPqUWCDhwNKTSiQGU4W2Xi ）。読むのは scripts/sns/ig_images.py。start の日から、day（12:30）はコラムを先に、night（23:00）はしぼった豆知識を先に選ぶ。eve（20:30）は eve の日付に入れたものだけを出す",
+ "start": "2027-01-05",
+ "column_order": [
+  "manchou-kanchou-teibou",
+  "fuyu-chinu-esa-nori",
+  "teibou-ashimoto-tsureru",
+  "yoru-hiru-tsureru-sakana",
+  "teibou-uchigawa-sotogawa",
+  "tetra-doko-nerau",
+  "mebaru-sanran-jiki",
+  "kawahagi-esa-torareru",
+  "sabiki-tsurenai-jikantai",
+  "akai-lure-mienai",
+  "asamazume-naze-tsureru",
+  "teibou-sentan-tsureru",
+  "gyoko-doko-nerau",
+  "sakana-shiryoku",
+  "ashioto-sakana-nigeru",
+  "fune-aji-komase-douchou",
+  "tachiuo-tachioyogi-naze",
+  "tiprun-tomeru-riyuu",
+  "fune-tachiuo-tenya-sasoi"
+ ],
+ "column_skip": [
+  "kaze-tsuri-fuusoku",
+  "negakari-hazushikata",
+  "ooshio-koshio-naze",
+  "1gatsu-teibou-tsureru-sakana"
+ ],
+ "_eve": "日付 → 出すもの。火・金は3D「数字1つ」（content/sns/ig/<名前>/ の画像と caption.txt。オーナーが確認して go のものだけ入れる）、土・日は釣り方ガイドの続編（content/zokuhen/<名前>.json）、\"trivia\" は豆知識を 23:00 でなく 20:30 に出す時間の試し（1/11 と 1/25 の週の月・水・木。1/4 と 1/18 の週は 23:00 のまま。2月の頭に比べる）。火・金に3Dが出た日は night を休む。3Dが入っていない日は night の豆知識がそのまま出る",
+ "eve": {
+  "2027-01-09": "zoku-mebaring-tsurenai",
+  "2027-01-10": "zoku-anazuri-ana",
+  "2027-01-11": "trivia",
+  "2027-01-13": "trivia",
+  "2027-01-14": "trivia",
+  "2027-01-25": "trivia",
+  "2027-01-27": "trivia",
+  "2027-01-28": "trivia"
+ }
+}
