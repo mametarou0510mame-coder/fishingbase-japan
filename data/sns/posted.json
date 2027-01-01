@@ -9438,6 +9438,18 @@
    "run": "53055173088",
    "id": "18148259425716299",
    "done_at": "2027-01-01T08:26+09:00"
+  },
+  {
+   "platform": "instagram",
+   "keys": [
+    "trivia-suzuki-seigo-fukko",
+    "slot-day-2027-01-01"
+   ],
+   "state": "posting",
+   "at": "2027-01-01T12:38+09:00",
+   "kind": "carousel",
+   "line": "【釣りの豆知識】セイゴ・フッコ・スズキの境目は何cm？",
+   "run": "53083273072"
   }
  ]
 }
