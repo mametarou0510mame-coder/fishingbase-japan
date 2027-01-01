@@ -9,7 +9,7 @@
 | カワドキ | 土 12:17（予約公開） | data/sns/kawa-slots.json | 同上 |
 | YouTube ショート | 日・月（前の土の長尺の1本目・2本目）、木・金（前の水の長尺の1本目・2本目）21:17 | content/cg/short-<slug>.json・short-<slug>-b.json | long-upload の reserve-shorts → cg-short.yml |
 | Instagram 3Dリール | 毎日1本 21:17 以降（日・月・木・金は YouTube ショートと同じもの。火・水・土は過去の3D動画の新しい切り抜き＝data/sns/ig-clips.json、土はカワドキのショートも） | 同上 | long-upload の ig-due |
-| Instagram カルーセル（2027-01-05 から） | 12:30（day）毎日＝コラム／20:30（eve）火・金＝3D「数字1つ」、土・日＝釣り方ガイドの続編／23:00（night）＝しぼった豆知識（火・金に3Dが出た日は休み） | **data/sns/ig-plan.json**・ig_images.py | ig-images.yml |
+| Instagram カルーセル（2027-01-02 から） | 12:30（day）毎日＝コラム／20:30（eve）火・金＝3D「数字1つ」、土・日＝釣り方ガイドの続編／23:00（night）＝しぼった豆知識（火・金に3Dが出た日は休み） | **data/sns/ig-plan.json**・ig_images.py | ig-images.yml |
 | 明日の釣れる時間（カルーセル） | 毎日 18:07（だめなら 21:07）。金曜は週末版（土・日）。1つの日付につき1回 | ig_images.py jikan | ig-images.yml |
 
 - **カルーセルの計画（2027-01-02 オーナー go、1〜3月）**：目標は写真＋カルーセルの閲覧を毎月50万回以上（ボーナスの条件。リールは入らない）。計画書 https://claude.ai/artifact/MPqUWCDhwNKTSiQGU4W2Xi

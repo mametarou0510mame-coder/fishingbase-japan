@@ -111,7 +111,7 @@ def plan_30_days(start=None, days=30):
                 if yt:
                     take(d, "youtube", "short", [sh])
                 take(d, "instagram", "reel", [sh])
-        # カルーセル（day・eve・night）。2027-01-05 からは data/sns/ig-plan.json の順
+        # カルーセル（day・eve・night）。2027-01-02 からは data/sns/ig-plan.json の順
         igp = ig_images.load_plan()
         planned = bool(igp) and d >= igp["start"]
         for slot in ("day", "eve", "night"):
@@ -195,22 +195,22 @@ def _make_at(monkeypatch, tmp_path, slot, at, used):
 
 
 def test_ig_plan_slots(tmp_path, monkeypatch):
-    """2027-01-05 から：昼はコラム、夜はしぼった豆知識、20:30 は ig-plan.json にある日だけ"""
+    """2027-01-02 から：昼はコラム、夜はしぼった豆知識、20:30 は ig-plan.json にある日だけ"""
     base = {f["key"] for f in ig_images.FEATURES} | {f"guide-{json.load(open(f, encoding='utf-8'))['slug']}" for f in __import__("glob").glob("content/guides/[!_]*.json")}
-    # 1/4 までは今までどおり（豆知識が先）
-    assert _make_at(monkeypatch, tmp_path, "day", "2027-01-04T12:15:00+09:00", base)["key"].startswith("trivia-")
-    p = _make_at(monkeypatch, tmp_path, "day", "2027-01-05T12:15:00+09:00", base)
-    assert p["keys"] == ["column-manchou-kanchou-teibou", "slot-day-2027-01-05"]
-    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-05T22:40:00+09:00", base)["key"].startswith("trivia-")
+    # 1/1 までは今までどおり（豆知識が先）
+    assert _make_at(monkeypatch, tmp_path, "day", "2027-01-01T12:15:00+09:00", base)["key"].startswith("trivia-")
+    p = _make_at(monkeypatch, tmp_path, "day", "2027-01-02T12:15:00+09:00", base)
+    assert p["keys"] == ["column-manchou-kanchou-teibou", "slot-day-2027-01-02"]
+    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-02T22:40:00+09:00", base)["key"].startswith("trivia-")
     # 20:30：予定のない日は出さない。続編は出る。22:30 を過ぎたら出さない
     assert _make_at(monkeypatch, tmp_path, "eve", "2027-01-06T20:15:00+09:00", base) is None
-    p = _make_at(monkeypatch, tmp_path, "eve", "2027-01-09T20:15:00+09:00", base)
-    assert p["keys"] == ["zoku-mebaring-tsurenai", "slot-eve-2027-01-09"]
-    assert p["deadline"].startswith("2027-01-09T22:30")
+    p = _make_at(monkeypatch, tmp_path, "eve", "2027-01-03T20:15:00+09:00", base)
+    assert p["keys"] == ["zoku-anazuri-ana", "slot-eve-2027-01-03"]
+    assert p["deadline"].startswith("2027-01-03T22:30")
     # 火・金に3Dが出た日だけ night を休む。3Dが出ていなければ night は出る
     assert _make_at(monkeypatch, tmp_path, "night", "2027-01-08T22:40:00+09:00", base | {"slot-eve-2027-01-08"}) is None
     assert _make_at(monkeypatch, tmp_path, "night", "2027-01-08T22:41:00+09:00", base)
-    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-09T22:40:00+09:00", base | {"slot-eve-2027-01-09"})
+    assert _make_at(monkeypatch, tmp_path, "night", "2027-01-03T22:40:00+09:00", base | {"slot-eve-2027-01-03"})
 
 
 def test_ig_plan_names_exist():

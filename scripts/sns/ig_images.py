@@ -1,7 +1,7 @@
 # Instagram の画像投稿（カルーセル＝スワイプで見る複数枚）。
 #   night 23:00 釣り方（ガイド）・釣りの豆知識・サイトの機能紹介・コラム のうち、まだ出していない題材（1日2件の1件目）
 #   day   12:30 同じく、まだ出していない題材（1日2件の2件目。2026-12-11 オーナー決定）
-#   eve   20:30 火・金は3D「数字1つ」、土・日は釣り方ガイドの続編（data/sns/ig-plan.json。2027-01-05 から）。day はコラム、night は豆知識を先に選ぶ
+#   eve   20:30 火・金は3D「数字1つ」、土・日は釣り方ガイドの続編（data/sns/ig-plan.json。2027-01-02 から）。day はコラム、night は豆知識を先に選ぶ
 #   jikan 18:00〜23:59 明日の釣れる時間（金曜は週末＝土・日）。1つの日付につき1回だけ（2026-12-11 オーナー：釣れる時間はすべてカルーセル）
 #   morning 今アツい釣り場（手動だけ）
 # 題材は内容キー（trivia-<id>・guide-<slug>・column-<slug>・jikan-<日付> など）で、リールとカルーセルで共通。
@@ -499,7 +499,7 @@ def load_plan():
 
 
 def pick_column(used, plan=None):
-    """plan を渡すと（2027-01-05 から）、ig-plan.json の column_order の順 → 残りは古い順。column_skip は出さない"""
+    """plan を渡すと（2027-01-02 から）、ig-plan.json の column_order の順 → 残りは古い順。column_skip は出さない"""
     import glob
     cs = sorted((json.load(open(f, encoding="utf-8")) for f in glob.glob("content/columns/*.json") if not os.path.basename(f).startswith("_")), key=lambda c: c["no"])
     if plan:
@@ -723,7 +723,7 @@ def make(slot, out):
         order = [make_feature] + ([make_guide, make_trivia] if (k == 0) == (slot == "night") else [make_trivia, make_guide]) + [make_column]
         if slot == "eve":
             order = [lambda o, u: make_eve(o, u, plan, d)]
-        elif planned:  # 2027-01-05 から：昼はコラム（豆知識より見られている）、夜はしぼった豆知識
+        elif planned:  # 2027-01-02 から：昼はコラム（豆知識より見られている）、夜はしぼった豆知識
             col = lambda o, u: make_column(o, u, plan)  # noqa: E731
             order = [make_feature] + ([col, make_guide, make_trivia] if slot == "day" else [make_trivia, make_guide, col])
         res = None
