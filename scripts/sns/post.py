@@ -110,7 +110,7 @@ def compose_tomorrow(data, today):
 def highlights(items, n=4):
     best_by_spot = {}
     for it in items:
-        if "種類不明" in it["species"]:
+        if "種類不明" in it["species"] or not (it["sizeCm"] or it["count"]):  # 大きさも数も無いものは、見出しだけになるので載せない
             continue
         key = it["spot"]
         score = (it["sizeCm"] or 0) * 10 + min(it["count"] or 0, 500)

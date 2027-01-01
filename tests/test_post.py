@@ -148,3 +148,10 @@ def test_topic_refused_falls_back(env):
     env.setattr(post, "http", http)
     assert post.publish({"threads": "x", "keys": ["neta-x"]}) == []
     assert len(calls) == 3  # トピックあり（断られた）・なし・確定
+
+
+def test_catches_without_size_and_count_are_left_out():
+    d = site(2)
+    d["catches"]["2026-12-31"][0].update(species="アイナメ", sizeCm=None, count=None)
+    t = post.compose(d, "catches", at("2027-01-01T12:40"))["threads"]
+    assert "アイナメ" not in t and "メバル 21cm" in t
