@@ -2055,6 +2055,15 @@
    "id": "cg-shiodomari-b-2026-12-31",
    "at": "2027-01-01T23:00+09:00",
    "instagram": "18042509195912127"
+  },
+  {
+   "slot": "cg-short",
+   "key": "short-cg-shiome-yane",
+   "id": "cg-shiome-yane-2027-01-02",
+   "at": "2027-01-02T01:27+09:00",
+   "youtube": "aX0wExPP1AQ",
+   "youtube_publish_at": "2027-01-03T12:17:00Z",
+   "scheduled": true
   }
  ]
 }
