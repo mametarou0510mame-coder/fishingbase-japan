@@ -1,5 +1,5 @@
 {
- "updatedOn": "2027-01-01",
+ "updatedOn": "2027-01-02",
  "categories": [
   {
    "key": "sabiki",
@@ -44,42 +44,64 @@
   },
   {
    "key": "lifejacket",
-   "label": "ライフジャケット",
-   "kind": "point",
-   "unverified": true,
+   "label": "ライフジャケット（桜マーク）",
+   "kind": "popular",
+   "unverified": false,
    "items": [
     {
-     "name": "セールsale 最大42％OFF ブルーストーム BLUESTORM 膨脹式ライフジャケット Re モーゲット 国土交通省型式承認品 Typ",
-     "price": 16050,
-     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pjxlo.kz1wa7b4.g00pjxlo.kz1wbff8%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fesports%252F6000000122734%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fesports%252Fi%252F11582163%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pjxlo.kz1wa7b4.g00pjxlo.kz1wbff8%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fesports%252F6000000122734%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fesports%252Fi%252F11582163%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
-     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/esports/cabinet/6000-149/6000000122734.jpg?_ex=200x200",
-     "shop": "YOCABITO 楽天市場店",
+     "name": "SEAWOLF(シーウルフ) SW-J-F06 腰巻 ライフジャケット 桜マーク 自動・手動膨脹式 TYPE-A ベルトタイプ 国土交通省型",
+     "price": 13100,
+     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00th3uo.kz1wac2c.g00th3uo.kz1wb500%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fseawolf%252F20000000%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fseawolf%252Fi%252F10000001%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00th3uo.kz1wac2c.g00th3uo.kz1wb500%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fseawolf%252F20000000%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fseawolf%252Fi%252F10000001%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
+     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/seawolf/cabinet/imgrc0123527760.jpg?_ex=200x200",
+     "shop": "SEAWOLF公式ショップ 楽天市場店",
      "pointRate": 1,
-     "pointEnd": "2027-01-01 23:59",
-     "review": 0,
-     "reviewCount": 0
+     "pointEnd": "",
+     "review": 4.69,
+     "reviewCount": 371
     },
     {
-     "name": "セールsale 最大36％OFF ブルーストーム BLUESTORM 膨脹式ライフジャケット Re ティバノウエスト 2.0 国土交通省型式",
-     "price": 21195,
-     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pjxlo.kz1wa7b4.g00pjxlo.kz1wbff8%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fesports%252F6000000143927%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fesports%252Fi%252F11594275%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pjxlo.kz1wa7b4.g00pjxlo.kz1wbff8%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fesports%252F6000000143927%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fesports%252Fi%252F11594275%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
-     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/esports/cabinet/6000-221/6000000143927.jpg?_ex=200x200",
-     "shop": "YOCABITO 楽天市場店",
+     "name": "ビーウェーブ 桜マーク 手動膨張式 ライフジャケット タイプA ウエストベルト型 オーシャンWR-3型 国土交通省認定品 レッド ブルー ブ",
+     "price": 14590,
+     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00po81o.kz1wad97.g00po81o.kz1wb57e%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fneonet%252Fgrp-ol-wr3%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fneonet%252Fi%252F10023557%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00po81o.kz1wad97.g00po81o.kz1wb57e%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fneonet%252Fgrp-ol-wr3%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fneonet%252Fi%252F10023557%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
+     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/neonet/cabinet/img024/grp-ol-wr3_1.jpg?_ex=200x200",
+     "shop": "ネオネットマリン楽天市場店",
      "pointRate": 1,
-     "pointEnd": "2027-01-01 23:59",
-     "review": 0,
-     "reviewCount": 0
+     "pointEnd": "",
+     "review": 4.68,
+     "reviewCount": 102
     },
     {
-     "name": "セールsale 最大36％OFF ブルーストーム BLUESTORM 膨脹式ライフジャケット Re ティバノウエスト 国土交通省型式承認品 ",
-     "price": 18900,
-     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pjxlo.kz1wa7b4.g00pjxlo.kz1wbff8%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fesports%252F6000000133619%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fesports%252Fi%252F11585959%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pjxlo.kz1wa7b4.g00pjxlo.kz1wbff8%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fesports%252F6000000133619%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fesports%252Fi%252F11585959%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
-     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/esports/cabinet/6000-163/6000000133619.jpg?_ex=200x200",
-     "shop": "YOCABITO 楽天市場店",
+     "name": "BASARO (バサロ) ライフジャケット 桜マーク 国土交通省型式承認品 タイプA 手動膨張式 救命胴衣 大人用 釣り 腰 腰巻き ベルト",
+     "price": 12980,
+     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00s0p7o.kz1wad1f.g00s0p7o.kz1wb3ab%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fauc-club-jseed%252Fb-lifejack-if01%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fauc-club-jseed%252Fi%252F10000619%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00s0p7o.kz1wad1f.g00s0p7o.kz1wb3ab%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fauc-club-jseed%252Fb-lifejack-if01%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fauc-club-jseed%252Fi%252F10000619%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
+     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/auc-club-jseed/cabinet/lifejac-if01/image3.jpg?_ex=200x200",
+     "shop": "SL inc.楽天市場店",
      "pointRate": 1,
-     "pointEnd": "2027-01-01 23:59",
-     "review": 0,
-     "reviewCount": 0
+     "pointEnd": "",
+     "review": 4.69,
+     "reviewCount": 78
+    },
+    {
+     "name": "BASARO (バサロ) ライフジャケット 桜マーク タイプA 釣り 国土交通省型式承認品 救命胴衣 自動膨張式 大人用 腰巻き ベルトタイ",
+     "price": 14980,
+     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00s0p7o.kz1wad1f.g00s0p7o.kz1wb3ab%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fauc-club-jseed%252Fb-lifejack-xh01%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fauc-club-jseed%252Fi%252F10000620%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00s0p7o.kz1wad1f.g00s0p7o.kz1wb3ab%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fauc-club-jseed%252Fb-lifejack-xh01%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fauc-club-jseed%252Fi%252F10000620%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
+     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/auc-club-jseed/cabinet/lifejac-xh/imgrc0109629690.jpg?_ex=200x200",
+     "shop": "SL inc.楽天市場店",
+     "pointRate": 1,
+     "pointEnd": "",
+     "review": 4.78,
+     "reviewCount": 72
+    },
+    {
+     "name": "ライフジャケット 桜マーク 小児用 高階救命器具 BLUESTORM ブルーストーム ヒューペ 子供用 子供 BSJ-212 イエロー / ",
+     "price": 6600,
+     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pki7o.kz1wacc5.g00pki7o.kz1wbb01%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fseibumarine%252F43497%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fseibumarine%252Fi%252F10022998%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pki7o.kz1wacc5.g00pki7o.kz1wbb01%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fseibumarine%252F43497%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fseibumarine%252Fi%252F10022998%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
+     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/seibumarine/cabinet/life-saving/life-jacket/43497.jpg?_ex=200x200",
+     "shop": "ユニマットマリン",
+     "pointRate": 1,
+     "pointEnd": "",
+     "review": 4.69,
+     "reviewCount": 68
     }
    ]
   },
@@ -110,6 +132,17 @@
      "pointEnd": "2027-01-31 23:59",
      "review": 4.42,
      "reviewCount": 73
+    },
+    {
+     "name": "LVYUAN ポータブル冷蔵庫 車載冷蔵庫 9L 18L 小型 車載用 家庭用 -20℃〜20℃ 12V 24V車対応 AC DC電源対応 ",
+     "price": 16598,
+     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00teflo.kz1wa7bb.g00teflo.kz1wb44f%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Flvyuan%252Fc9%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Flvyuan%252Fi%252F10000569%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00teflo.kz1wa7bb.g00teflo.kz1wb44f%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Flvyuan%252Fc9%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Flvyuan%252Fi%252F10000569%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
+     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/lvyuan/cabinet/13252572/3.jpg?_ex=200x200",
+     "shop": "LVYUAN楽天市場店",
+     "pointRate": 15,
+     "pointEnd": "2027-01-04 23:59",
+     "review": 4.47,
+     "reviewCount": 45
     },
     {
      "name": "保冷剤 長時間 クーラーショック アイスパック COOLER SHOCK SET Sサイズ 5個セット 繰り返し使える強力保冷パック クーラ",
@@ -143,17 +176,6 @@
      "pointEnd": "2027-01-20 23:59",
      "review": 4.59,
      "reviewCount": 32
-    },
-    {
-     "name": "ロゴス クーラーボックス ハイパー氷点下クーラー XL 81670090 アウトドア 保冷バック BBQ 保冷バッグ キャンプ 保冷ボックス",
-     "price": 15400,
-     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pj47o.kz1wabe8.g00pj47o.kz1wba3f%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fmitsuyoshi%252Flogos-cooler-0012%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fmitsuyoshi%252Fi%252F10009349%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pj47o.kz1wabe8.g00pj47o.kz1wba3f%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fmitsuyoshi%252Flogos-cooler-0012%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fmitsuyoshi%252Fi%252F10009349%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
-     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/mitsuyoshi/cabinet/top/rkyan/0101-3/logos-cooler-0012.jpg?_ex=200x200",
-     "shop": "ニッチ・リッチ・キャッチ",
-     "pointRate": 10,
-     "pointEnd": "9999-12-31 23:59",
-     "review": 4.48,
-     "reviewCount": 29
     }
    ]
   },
@@ -219,13 +241,13 @@
      "reviewCount": 0
     },
     {
-     "name": "太刀魚 超全力フッキング ハリだらけ水平2列 ワイヤー+ナイロン 1セット M HW325",
-     "price": 422,
-     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pj4xo.kz1wa605.g00pj4xo.kz1wb886%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fpoint%252F4993722322535%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fpoint%252Fi%252F12799268%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00pj4xo.kz1wa605.g00pj4xo.kz1wb886%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fpoint%252F4993722322535%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fpoint%252Fi%252F12799268%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
-     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/point/cabinet/535/4993722322535.jpg?_ex=200x200",
-     "shop": "釣具のポイント 楽天市場店",
-     "pointRate": 10,
-     "pointEnd": "2027-01-08 01:59",
+     "name": "ダイワ(Daiwa) 船タチウオテンヤSS40 AH MH 40号 フルイエローグロー 07345873",
+     "price": 1167,
+     "url": "https://hb.afl.rakuten.co.jp/hgc/5898e85a.312d89ad.5898e85b.c7f5d2cd/?pc=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00tabxo.kz1waa24.g00tabxo.kz1wbb56%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fnaturum-fishing%252F3484249%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fnaturum-fishing%252Fi%252F10917508%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151&m=https%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2Fg00tabxo.kz1waa24.g00tabxo.kz1wbb56%2F%3Fpc%3Dhttps%253A%252F%252Fitem.rakuten.co.jp%252Fnaturum-fishing%252F3484249%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252Fnaturum-fishing%252Fi%252F10917508%252F%26rafcid%3Dwsc_i_is_f8c1b5d9-5c98-4cfa-9b5c-f52f5f4b2151",
+     "image": "https://thumbnail.image.rakuten.co.jp/@0_mall/naturum-fishing/cabinet/goods/034842/49_1.jpg?_ex=200x200",
+     "shop": "ナチュラム フィッシング専門店",
+     "pointRate": 3,
+     "pointEnd": "2027-01-05 23:59",
      "review": 0,
      "reviewCount": 0
     }
