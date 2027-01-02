@@ -753,6 +753,15 @@
    ],
    "id": "18014186678785603",
    "at": "2027-01-01T23:00+09:00"
+  },
+  {
+   "key": "column-manchou-kanchou-teibou",
+   "keys": [
+    "column-manchou-kanchou-teibou",
+    "slot-day-2027-01-02"
+   ],
+   "id": "18173301745470187",
+   "at": "2027-01-02T12:39+09:00"
   }
  ]
 }
